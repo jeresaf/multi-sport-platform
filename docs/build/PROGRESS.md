@@ -7,8 +7,10 @@ at the start of every review.
 
 - **Current slice:** S07 — Organisations, teams and venues (docs/build/slices/S07-organisations-teams-venues.md,
   written by the S06 slice review). S00–S06 are done
-- **Current task:** — (S07-T7a in review: #145; T7 is two PRs, T7b the slice demo e2e, docs and slice close)
-- **Next:** S07-T7b — Slice demo e2e, docs and slice close
+- **Current task:** S07-T7b — Slice demo e2e (`admin-registry-demo`), D24 docs, slice acceptance and close (plan
+  approved 2026-11-29: test tenants Shoebill Sports Association and Sunbird Schools Sports Circle; the freed team shown
+  by `MAX_TEAMS` usage before and after)
+- **Next:** the S07 slice review
 - **Blocked on:** —
 
 ## Next up
