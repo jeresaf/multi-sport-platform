@@ -63,12 +63,17 @@ internal static partial class AccountTestData
         return Uri.UnescapeDataString(match.Groups["token"].Value);
     }
 
-    /// <summary>Delivers the outbox (twice: audit entries are messages a consumer appends).</summary>
+    /// <summary>Delivers the outbox in rounds, since a consumer appends messages (audit entries) of its own.</summary>
     public static async Task DeliverOutboxAsync(IServiceProvider services, CancellationToken cancellationToken)
     {
+        // Until a round finds nothing (a DEMO seed writes more than a batch); bounded so a consumer that keeps appending
+        // messages fails here instead of as a count mismatch later.
+        const int maxRounds = 50;
         var processor = services.GetRequiredService<OutboxProcessor>();
-        await processor.ProcessOnceAsync(cancellationToken);
-        await processor.ProcessOnceAsync(cancellationToken);
+        for (var round = 0; await processor.ProcessOnceAsync(cancellationToken) > 0; round++)
+        {
+            round.ShouldBeLessThan(maxRounds, "The outbox still had messages after the last round: a consumer keeps appending them.");
+        }
     }
 
     [GeneratedRegex(@"/reset-password\?token=(?<token>[^\s&]+)")]
