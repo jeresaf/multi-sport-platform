@@ -31,6 +31,7 @@ from definitions (Match, Game, Bout, Innings…). New terms are added here first
 | Guardian consent | Recorded consent for a minor's data/public exposure | Registration approval |
 | Organisation | Long-lived institution: club, school, academy, federation, company | Team, tenant |
 | Team | Persistent playing identity (e.g. Ntinda Swifts FC Senior Men) | Roster, organisation |
+| Team category | Gender category, age group and level of a team, shown together ("Senior Men", "Under-17 Girls"); descriptive only (S07 D7) | Edition age limit, sport variant |
 | Venue | Persistent place where contests happen | Fixture |
 
 ## Team operations

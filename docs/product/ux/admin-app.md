@@ -567,13 +567,13 @@ Members & roles (invite, assign roles with scopes) · Sports (enable within enti
   at once. All six are in the address. Columns: name (the short name under it), category ("Under-17 Boys", "Senior
   Men · Reserve"), sport, organisation (a link with `organisation.read`; "Independent" without one), status; on a phone
   they stack under the name. No organisation filter: the organisation's Teams tab lists its teams (owner, T6c plan).
-  **Add team** comes with T6c-2a.
+  **Add team** came with T6c-2a (below).
 - **A team** (`/t/{slug}/teams/{id}`): the header (logo, or its initials in a square; name, status, category and
   sport; the status moves), then the tabs in `?tab=`: **Overview** (Team: name, short name, name since, sport, age
   group, gender, level, code, motto, founded; Organisation and ground: the organisation and the home venue, links with
   their read actions; Colours: each a swatch with its hex) and **History** (the status changes, newest first, then the
   former names with the dates each was used, its short name and code). Players and Staff are S08's and aren't shown;
-  Names & IDs and the logo and badge come with T6c-2b.
+  Names & IDs and the logo and badge came with T6c-2b (below).
 - **Status moves** (`team.status.change`, a reason required): from Active **Make inactive**, **Suspend**, **Disband**,
   **Archive**; from Inactive **Reactivate**, **Suspend**, **Disband**, **Archive**; from Suspended **Make inactive**,
   **Lift suspension**, **Disband**, **Archive**; from Disbanded **Reform**, **Archive**; from Archived **Unarchive**,
@@ -604,6 +604,40 @@ Members & roles (invite, assign roles with scopes) · Sports (enable within enti
   logo can be removed in any status. A viewer sees the logo without a control. The control is
   `components/registry/image-control.tsx` (`RecordImageControl`), for a team's logo and badge too (T6c-2).
 - Screenshots `organisation-logo-dialog`, `organisation-names` (CI's `screenshots` artifact).
+
+#### As built (S07-T6c-2a, Add team, Edit details, Rename)
+
+- **Add team** (`/t/{slug}/teams/new`, `team.create`; also from an organisation's Teams tab with `?organisationId=`):
+  the sport picker lists only the tenant's enabled sports, named from their definitions, and starts from the only one
+  when there is one; with none it says "No sport is enabled for your organisation yet…" and shows no form. The live
+  duplicate warning (the shared panel with **Open** and **This is a different one**) checks the names, sport, category
+  and organisation. The organisation and home venue are chosen with the shared record search
+  (`components/registry/record-search-field.tsx`); a dissolved organisation or a closed venue is shown but not offered,
+  and a chosen venue that doesn't list the sport is noted. At the plan's limit the alert shows "Your plan allows N
+  teams."
+- **Edit details** (`team.update`): the sport and the name are shown, not edited (the name with a link to Rename); the
+  warning runs again only when the short name, the category or the organisation changes. A conflict offers **Reload**.
+- **Rename** is its own page (`team.rename`): the new name, the short name and code from then on (prefilled) and the
+  day it takes effect (after the current name's start, not after the tenant's today). It is offered while the team
+  isn't disbanded or archived and its name didn't begin today; once saved it opens History, where the old name is
+  listed with the dates it was used.
+
+#### As built (S07-T6c-2b, Names & IDs, the logo and the badge)
+
+- **Names & IDs** (`?tab=names`): the shared tab with nicknames and other spellings only (a former name comes from
+  Rename and is in History), 120 characters, closed to new ones when the team is disbanded or archived.
+- **Logo and badge**: two shared `RecordImageControl`s (`team.logo.set`/`remove`, `team.badge.set`/`remove`) in the
+  header under the actions, as the organisation's logo. The header shows the logo, Overview the badge ("None" without
+  one). A disbanded or archived team takes no new image; removing works in any status.
+
+#### As built (S07-T7b, slice demo)
+- **e2e** `admin-registry-demo`: the slice demo on two tenants of its own (Shoebill Sports Association, Sunbird
+  Schools Sports Circle). A registrar sees a multi-sport club's three teams, adds a venue, is warned that a new team
+  looks like an existing one and opens it instead, renames a team from 1 January (the old name stays in History with
+  its dates), adds its badge and home venue, and disbands an under-17 team with a reason, which then shows under
+  "Disbanded" and lowers the tenant's `MAX_TEAMS` usage by one. The add form offers only the enabled sport. The public
+  team read shows the new name, the badge and the home venue and no internal field. The second tenant's owner sees
+  none of the first's organisations, teams or venues. The audit trail keeps the reasons.
 
 ### Competitions
 - **Competition list** and **competition detail** (Overview · Editions · History).
