@@ -66,10 +66,13 @@ internal static partial class AccountTestData
     /// <summary>Delivers the outbox in rounds, since a consumer appends messages (audit entries) of its own.</summary>
     public static async Task DeliverOutboxAsync(IServiceProvider services, CancellationToken cancellationToken)
     {
-        // Until a round finds nothing (a DEMO seed writes more than a batch); bounded in case a consumer keeps failing.
+        // Until a round finds nothing (a DEMO seed writes more than a batch); bounded so a consumer that keeps appending
+        // messages fails here instead of as a count mismatch later.
+        const int maxRounds = 50;
         var processor = services.GetRequiredService<OutboxProcessor>();
-        for (var batch = 0; batch < 50 && await processor.ProcessOnceAsync(cancellationToken) > 0; batch++)
+        for (var round = 0; await processor.ProcessOnceAsync(cancellationToken) > 0; round++)
         {
+            round.ShouldBeLessThan(maxRounds, "The outbox still had messages after the last round: a consumer keeps appending them.");
         }
     }
 

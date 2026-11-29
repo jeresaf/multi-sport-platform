@@ -6,9 +6,9 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SportsPlatform.BuildingBlocks.Actors;
 using SportsPlatform.BuildingBlocks.Auditing;
-using SportsPlatform.BuildingBlocks.Persistence.Messaging;
 using SportsPlatform.BuildingBlocks.Persistence.Seeding;
 using SportsPlatform.IntegrationTests.Audit;
+using SportsPlatform.IntegrationTests.Identity;
 using SportsPlatform.IntegrationTests.Infrastructure;
 using SportsPlatform.IntegrationTests.Tenancy;
 using SportsPlatform.Modules.Platform.Domain.Audit;
@@ -338,11 +338,8 @@ public sealed class DemoPeopleSeederTests(PostgresFixture fixture) : DatabaseTes
 
     private async Task<List<AuditEntry>> RegistryAuditEntriesAsync()
     {
-        // The seed writes more audit entries than one outbox batch: process until nothing is left.
-        var processor = App.Services.GetRequiredService<OutboxProcessor>();
-        for (var batch = 0; batch < 20 && await processor.ProcessOnceAsync(Ct) > 0; batch++)
-        {
-        }
+        // The seed writes more audit entries than one outbox batch.
+        await AccountTestData.DeliverOutboxAsync(App.Services, Ct);
 
         string[] prefixes = ["person.", "athlete_profile.", "staff_profile.", "official_profile."];
         return [.. (await AuditTestData.EntriesAsync(App.Services, Ct)).Where(e => prefixes.Any(p => e.ActionCode.StartsWith(p, StringComparison.Ordinal)))];

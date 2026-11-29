@@ -236,6 +236,12 @@ public sealed class DemoRegistrySeederTests(PostgresFixture fixture) : DatabaseT
         elssc.Venues.ShouldAllBe(v => v.TenantId == _elsscId);
         elssc.Organisations.ShouldAllBe(o => o.TenantId == _elsscId);
         elssc.Teams.ShouldAllBe(t => t.TenantId == _elsscId);
+
+        // Under ELSSC's scope none of KMSA's records show up, by name.
+        var kmsa = await RegistryAsync(_kmsaId);
+        elssc.Venues.Select(v => v.Name).Intersect(kmsa.Venues.Select(v => v.Name)).ShouldBeEmpty();
+        elssc.Organisations.Select(o => o.DisplayName).Intersect(kmsa.Organisations.Select(o => o.DisplayName)).ShouldBeEmpty();
+        elssc.Teams.Select(t => t.Name).Intersect(kmsa.Teams.Select(t => t.Name)).ShouldBeEmpty();
     }
 
     private static Task<SeedReport> SeedDemoAsync(WebApplicationFactory<Program> app) =>
