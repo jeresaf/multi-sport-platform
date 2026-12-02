@@ -5,7 +5,6 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Microsoft.Extensions.Time.Testing;
 using SportsPlatform.BuildingBlocks.Actions;
 using SportsPlatform.BuildingBlocks.Persistence;
 using SportsPlatform.BuildingBlocks.Tenancy;
@@ -35,7 +34,7 @@ public sealed class TestApp : WebApplicationFactory<Program>
         TestAuthentication.UseHttps(ClientOptions);
     }
 
-    public FakeTimeProvider Clock { get; } = new(new DateTimeOffset(2026, 10, 17, 9, 0, 0, TimeSpan.Zero));
+    public TestClock Clock { get; } = new();
 
     public TelemetryCapture Telemetry { get; } = new();
 
