@@ -4,6 +4,7 @@ using SportsPlatform.BuildingBlocks.Persistence;
 using SportsPlatform.BuildingBlocks.Results;
 using SportsPlatform.BuildingBlocks.Tenancy;
 using SportsPlatform.Modules.TeamOperations.Domain.PlayerMemberships;
+using SportsPlatform.Modules.TeamOperations.Domain.StaffAssignments;
 using SportsPlatform.Modules.TeamOperations.Domain.TeamPolicies;
 
 namespace SportsPlatform.Modules.TeamOperations.Infrastructure;
@@ -36,6 +37,11 @@ public static class TeamOperationsConcurrencyConflicts
         if (type == typeof(PlayerMembership))
         {
             return TeamOperationsErrors.PlayerMembershipConcurrencyConflict;
+        }
+
+        if (type == typeof(StaffAssignment))
+        {
+            return TeamOperationsErrors.StaffAssignmentConcurrencyConflict;
         }
 
         return type == typeof(TeamPolicy) ? TeamOperationsErrors.TeamPolicyConcurrencyConflict : null;

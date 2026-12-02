@@ -3,8 +3,8 @@ using SportsPlatform.BuildingBlocks.Actions;
 namespace SportsPlatform.Modules.TeamOperations;
 
 /// <summary>
-/// The Team Operations module's actions; exported to docs/generated/actions.md by the CLI. Every membership action is
-/// scopable by <c>TEAM</c> as well as the tenant (S08 D13): S08-T3 carries the team's scope in requests and grants them
+/// The Team Operations module's actions; exported to docs/generated/actions.md by the CLI. Every membership and staff
+/// action is scopable by <c>TEAM</c> as well as the tenant (S08 D13): S08-T3 carries the team's scope in requests and grants them
 /// to <c>TEAM_MANAGER</c> (Q65). The team rules (D11) are the tenant's only.
 /// </summary>
 public static class TeamOperationsActions
@@ -68,6 +68,52 @@ public static class TeamOperationsActions
         since: "S08",
         scopableBy: [AssignmentScope.Tenant, AssignmentScope.Team],
         grantedWith: ["player_membership.read", "team.read"]);
+
+    public static readonly ActionDefinition StaffAssignmentRead = new(
+        "staff_assignment.read",
+        "View a team's staff, past and present: each assignment's role, dates and status, with its status history and end reason.",
+        ActionScope.Tenant,
+        AuditRequirement.None,
+        since: "S08",
+        scopableBy: [AssignmentScope.Tenant, AssignmentScope.Team],
+        availableWhenReadOnly: true);
+
+    /// <summary>A clash answers the assignment in the way, and the created one is answered as <c>staff_assignment.read</c> does.</summary>
+    public static readonly ActionDefinition StaffAssignmentCreate = new(
+        "staff_assignment.create",
+        "Add a person to a team's staff in a role of the sport, now or as a past assignment; the person needs a staff capability for the role.",
+        ActionScope.Tenant,
+        AuditRequirement.Required,
+        since: "S08",
+        scopableBy: [AssignmentScope.Tenant, AssignmentScope.Team],
+        grantedWith: ["staff_assignment.read", "team.read"]);
+
+    public static readonly ActionDefinition StaffAssignmentSuspend = new(
+        "staff_assignment.suspend",
+        "Suspend a staff assignment, with a reason: the person keeps the role's days.",
+        ActionScope.Tenant,
+        AuditRequirement.RequiredWithReason,
+        since: "S08",
+        scopableBy: [AssignmentScope.Tenant, AssignmentScope.Team],
+        grantedWith: ["staff_assignment.read", "team.read"]);
+
+    public static readonly ActionDefinition StaffAssignmentReinstate = new(
+        "staff_assignment.reinstate",
+        "Reinstate a suspended staff assignment, with an optional reason.",
+        ActionScope.Tenant,
+        AuditRequirement.Required,
+        since: "S08",
+        scopableBy: [AssignmentScope.Tenant, AssignmentScope.Team],
+        grantedWith: ["staff_assignment.read", "team.read"]);
+
+    public static readonly ActionDefinition StaffAssignmentEnd = new(
+        "staff_assignment.end",
+        "End a staff assignment on a day up to today, with an end reason and an optional note; it stays in the team's and the person's history.",
+        ActionScope.Tenant,
+        AuditRequirement.Required,
+        since: "S08",
+        scopableBy: [AssignmentScope.Tenant, AssignmentScope.Team],
+        grantedWith: ["staff_assignment.read", "team.read"]);
 
     public static readonly ActionDefinition TeamPolicyRead = new(
         "team_policy.read",
