@@ -31,18 +31,28 @@ public sealed class PeopleDirectoryRoleProfilesTests(PostgresFixture fixture) : 
              new StaffCapabilityDetails(Testhoop, "TH_COACH", null)],
             SystemActor.Instance, Now).IsSuccess.ShouldBeTrue();
         var ivan = NewPerson(IvanMukasa);
+
+        // Archived profiles are left out (review #148 R2).
+        var mariam = NewPerson(MariamNankya);
+        mariam.AddAthleteProfile(TestballFull, new AthleteProfileDetails("TB_MID", [], null, null), SystemActor.Instance, Now).IsSuccess.ShouldBeTrue();
+        mariam.ChangeAthleteProfileStatus(mariam.AthleteProfiles.Single().Id, ProfileStatus.Archived, "Added by mistake", SystemActor.Instance, Now)
+            .IsSuccess.ShouldBeTrue();
+        mariam.AddStaffProfile([new StaffCapabilityDetails(TestballFull, "TB_COACH", null)], SystemActor.Instance, Now).IsSuccess.ShouldBeTrue();
+        mariam.ChangeStaffProfileStatus(mariam.StaffProfiles.Single().Id, ProfileStatus.Archived, "Added by mistake", SystemActor.Instance, Now)
+            .IsSuccess.ShouldBeTrue();
         await using (var scope = ScopeFor(App.Services, Kmsa, out var context))
         {
-            context.AddRange(john, denis, ivan);
+            context.AddRange(john, denis, ivan, mariam);
             await context.SaveChangesAsync(Ct);
         }
 
         var elsscs = await SavePersonAsync(App.Services, Elssc, BrendaAkello, Ct);
 
-        var profiles = (await RoleProfilesAsync(Kmsa, TestballFull, john.Id, denis.Id, ivan.Id, elsscs.Id, Guid.CreateVersion7()))
+        var profiles = (await RoleProfilesAsync(Kmsa, TestballFull, john.Id, denis.Id, ivan.Id, mariam.Id, elsscs.Id, Guid.CreateVersion7()))
             .ToDictionary(p => p.PersonId);
 
-        profiles.Keys.ShouldBe([john.Id, denis.Id, ivan.Id], ignoreOrder: true);
+        profiles.Keys.ShouldBe([john.Id, denis.Id, ivan.Id, mariam.Id], ignoreOrder: true);
+        (profiles[mariam.Id].Athlete, profiles[mariam.Id].StaffCapabilities.Count).ShouldBe((null, 0));
         profiles[john.Id].Athlete.ShouldBe(new AthleteProfileSummary(RoleProfileStatus.Active, "TB_STRIKER"));
         profiles[john.Id].StaffCapabilities.ShouldBeEmpty();
         profiles[denis.Id].Athlete.ShouldBe(new AthleteProfileSummary(RoleProfileStatus.Retired, null));
