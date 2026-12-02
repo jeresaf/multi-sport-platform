@@ -18,7 +18,7 @@ import { readTeam, registry, teamsUsed } from "./support/registry";
 
 // The S07 slice demo (docs/build/slices/S07-organisations-teams-venues.md, "Demo") through the screens against the real
 // API, on tenants of this run's own (KMSA and ELSSC stay the manual demo, seeded by registry.demo.*): Shoebill's
-// registrar sees a multi-sport club's teams, adds a venue, is warned that a new team looks like one already there and
+// registrar sees a club's teams in the sport (the multi-sport rule is shown by its tests), adds a venue, is warned that a new team looks like one already there and
 // opens it instead, renames a team from 1 January (the old name stays with its dates), adds its badge and home venue,
 // finds only the enabled sport offered, reads the team publicly, and disbands an under-17 team with a reason, which
 // frees a place under the plan's team limit. Sunbird's owner sees none of it. The audit trail keeps the reasons. The
@@ -29,8 +29,8 @@ const publicTeamFields = [
   "ageGroup",
   "badge",
   "code",
-  "foundedYear",
   "formerNames",
+  "foundedYear",
   "genderCategory",
   "homeVenue",
   "id",
@@ -64,7 +64,7 @@ test("slice demo: a club's teams, a venue, a team's warning, a rename, a badge, 
   // Two tenants, seven teams, the screens' steps and the audit trail's polls.
   test.slow();
   // Its public site is on, so the public read answers for it.
-  const shoebill = await ownTenant(request, "shoebill-sports", "Shoebill Sports Association", { publicEnabled: true });
+  const shoebill = await ownTenant(request, "shoebill-association", "Shoebill Sports Association", { publicEnabled: true });
   const owner = { email: personEmail("grace.nakato", shoebill.slug), password: newPassword() };
   await acceptByApi(request, await inviteOwnerOf(request, shoebill.id, owner.email), owner.password);
   await signInByApi(request, owner.email, owner.password);

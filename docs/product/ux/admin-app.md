@@ -631,8 +631,9 @@ Members & roles (invite, assign roles with scopes) · Sports (enable within enti
   one). A disbanded or archived team takes no new image; removing works in any status.
 
 #### As built (S07-T7b, slice demo)
+
 - **e2e** `admin-registry-demo`: the slice demo on two tenants of its own (Shoebill Sports Association, Sunbird
-  Schools Sports Circle). A registrar sees a multi-sport club's three teams, adds a venue, is warned that a new team
+  Schools Sports Circle). A registrar sees a club's three teams, adds a venue, is warned that a new team
   looks like an existing one and opens it instead, renames a team from 1 January (the old name stays in History with
   its dates), adds its badge and home venue, and disbands an under-17 team with a reason, which then shows under
   "Disbanded" and lowers the tenant's `MAX_TEAMS` usage by one. The add form offers only the enabled sport. The public

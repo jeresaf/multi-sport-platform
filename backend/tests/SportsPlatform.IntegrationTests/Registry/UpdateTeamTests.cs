@@ -380,6 +380,12 @@ public sealed class UpdateTeamTests(PostgresFixture fixture) : DatabaseTest(fixt
             {
                 response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
             }
+
+            // Each change was saved once the lock was free.
+            (await registrar.ReadJsonAsync(TeamPath(shortName.Id), Ct)).GetProperty("shortName").GetString().ShouldBe("Kestrels");
+            (await registrar.ReadJsonAsync(TeamPath(category.Id), Ct)).GetProperty("ageGroup").GetString().ShouldBe("U17");
+            (await registrar.ReadJsonAsync(TeamPath(organisation.Id), Ct)).GetProperty("organisation").GetProperty("id").GetGuid().ShouldBe(club.Id);
+            (await registrar.ReadJsonAsync(TeamPath(slug.Id), Ct)).GetProperty("slug").GetString().ShouldBe("mutundwe-meteors-senior");
         }
         finally
         {

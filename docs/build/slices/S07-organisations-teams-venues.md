@@ -416,7 +416,7 @@ Deliver:
 Acceptance:
 - [x] `seed --category DEMO` twice gives KMSA its clubs, five venues and football teams, and ELSSC its schools, venue
       and teams, with no change on the second run (test). (T7a `DemoRegistrySeederTests`.)
-- [x] The slice demo runs in CI. (T7b e2e `admin-registry-demo` in the E2E job.)
+- [ ] The slice demo runs in CI. (T7b e2e `admin-registry-demo` in the E2E job; ticked once the PR's E2E job is green.)
 
 ## Carried over from S06 (slice review 2026-11-21)
 
@@ -449,8 +449,8 @@ The rest of S06's tech debt has its own trigger in PROGRESS.md ("From S06").
       `RlsCoverageTests` still lists `outbox_messages` and `tenant_domains` only; `AUTH_FORBIDDEN` cases in each
       endpoint's test class, `RoleCatalogueTests`; `PublicOrganisationAndVenueReadTests`, `PublicTeamReadTests`, and the
       e2e's exact field list.)
-- [x] No sport code in generic backend or web code; the DEMO seed and the slice demo run. (`SportLiteralTests`, the
-      web ESLint rule; `DemoRegistrySeederTests`; `admin-registry-demo`, which names no sport.)
+- [ ] No sport code in generic backend or web code; the DEMO seed and the slice demo run. (`SportLiteralTests`, the
+      web ESLint rule; `DemoRegistrySeederTests`; `admin-registry-demo`, which names no sport; ticked once it is green in CI.)
 - [x] Docs updated (D24); the S06 carry-overs above are done or moved, and PROGRESS.md says where. (D2 in T1a, the
       parent's version in T2c-1, `DocumentsQueryInteger` in T1b-2 with the other lists as tech debt "From S07".)
 
@@ -800,7 +800,7 @@ The rest of S06's tech debt has its own trigger in PROGRESS.md ("From S06").
   tests use the API helpers; owner, plan).
 - **T7b (slice demo e2e, docs, slice close):** `admin-registry-demo` runs the Demo on two tenants of its own, Shoebill
   Sports Association and Sunbird Schools Sports Circle (owner, plan 2026-11-29), with `support/registry.ts` for the
-  scene. The scene comes from the API; the screens do the rest. The freed team is shown by the platform administrator's
+  scene. The scene comes from the API; the screens do the rest. (Slug `shoebill-association`: `shoebill-sports` is the S05 sports demo's.) The freed team is shown by the platform administrator's
   `MAX_TEAMS` usage before and after the disband, 7 then 6 (owner, plan). The public read is checked against the exact
   fields of `PublicTeamResponse` and its badge path answers WebP. D24: most docs were updated task by task; T7b adds
   admin-app.md's T6c-2a, T6c-2b and the e2e, glossary.md's team category, api-conventions.md's `idOrSlug` and slugs,
