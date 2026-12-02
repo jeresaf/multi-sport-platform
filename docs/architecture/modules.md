@@ -290,9 +290,11 @@ Sports Configuration (positions) and Tenancy (the tenant's date, its own `Tenant
 (`ModuleDependencyTests`) holds every module to the arrows above. `teamops.player_memberships` (its own root, with
 `player_membership_status_changes`, append-only): `POST /api/admin/v1/teams/{teamId}/player-memberships` (current or
 past; with `endCurrent`, a move ends the person's current membership the day before, in one save and one audit entry),
-`GET …/player-memberships` (open by default, `status`, `onDate`) and `GET …/{membershipId}` (with its history). The
-concurrency rule and the shirt numbers are checked under `teamops.memberships:<tenantId>`, with the defaults
-(`ONE_PER_VARIANT`, `REFUSE`) until S08-T1b's team policies.
+`GET …/player-memberships` (open by default, `status`, `onDate`) and `GET …/{membershipId}` (with its history);
+`POST …/{membershipId}/suspend`, `/reinstate` and `/end` (S08-T1b-1; no lock: none takes a place or a number). One
+person's memberships in one team never share a day, whatever the loan flag (Q66). The concurrency rule and the shirt
+numbers are checked under `teamops.memberships:<tenantId>`, with the defaults (`ONE_PER_VARIANT`, `REFUSE`) until
+S08-T1b-2's team policies.
 **Absorbs:** pack specs 15, 17, and the missing staff-assignment piece. Owner's managers: **Staff Manager,
 Transfer Manager** (Roster Manager's UI lives on the team page; its data is in Competitions).
 

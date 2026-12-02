@@ -396,3 +396,8 @@ The rest of S07's tech debt keeps its trigger in PROGRESS.md ("From S07").
   their status (owner). A past membership takes no `endCurrent`: T5's form offers **End it and add here** only for a
   current one. Error area `PLAYER_` added to api-conventions.md. T1's acceptance boxes are
   ticked when T1b lands (`ANY`, `WARN`).
+- **S08-T1b-1:** suspend (reason required), reinstate (optional reason) and end (reason, date, note) as
+  `POST …/player-memberships/{membershipId}/{suspend|reinstate|end}`; none takes the lock (owner: reinstate takes
+  nothing a suspended member didn't hold). A suspended member keeps the number and the place in the rule. Q66: the
+  same-team rule compares dates for every membership, open or ended, loan or not (`PLAYER_MEMBERSHIP_EXISTS`); Q67 is
+  end then add, tested.
