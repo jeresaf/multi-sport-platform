@@ -24,6 +24,7 @@
     <ProjectReference Include="..\Modules\Identity\SportsPlatform.Modules.Identity\SportsPlatform.Modules.Identity.csproj" />
     <ProjectReference Include="..\Modules\SportsConfiguration\SportsPlatform.Modules.SportsConfiguration\SportsPlatform.Modules.SportsConfiguration.csproj" />
     <ProjectReference Include="..\Modules\Registry\SportsPlatform.Modules.Registry\SportsPlatform.Modules.Registry.csproj" />
+    <ProjectReference Include="..\Modules\TeamOperations\SportsPlatform.Modules.TeamOperations\SportsPlatform.Modules.TeamOperations.csproj" />
   </ItemGroup>
 
 </Project>

@@ -21,7 +21,7 @@ Tenancy & Commercial ──► Platform, Sports Configuration (read: sport varia
 Identity & Access    ──► Platform, Tenancy
 Sports Configuration ──► Platform
 Registry             ──► Platform, Tenancy, Sports Configuration
-Team Operations      ──► Registry, Sports Configuration
+Team Operations      ──► Registry, Sports Configuration, Tenancy (the tenant's date, Q64)
 Competitions         ──► Registry, Team Operations, Sports Configuration, Tenancy
 Match Operations     ──► Competitions, Team Operations, Registry, Sports Configuration
 Standings & Progression ──► Competitions, Match Operations, Sports Configuration
@@ -269,6 +269,9 @@ public asset route's paths (`PublicImages`, through `IMediaAssets.GetPublicPath`
 order) and `…/teams/{idOrSlug}` with the organisation and home venue (null when archived), the former names with their
 dates, and the logo and badge as public paths. `q` matches the name, the short name and a former name; never a
 nickname, a spelling or an identifier.
+**As built (S08-T1a):** `IPeopleDirectory.GetRoleProfilesAsync(ids, variant)` in Contracts: for each person of the
+scope's tenant, the open athlete profile for the variant (status, primary position) and the open staff profile's
+capabilities in it (role, status); archived profiles left out, no action checked.
 **Absorbs:** pack specs 08–14. Owner's systems: **Player Management System**, the identity half of
 **Team Management System**. Owner's rule "duplicate players within the same tenant should be avoided at all
 costs" is implemented here (docs/build/slices/S06-people-registry.md).
@@ -282,6 +285,14 @@ assignments (role, start/end), transfers and loans (later: windows, approvals), 
 `TransferCompleted` events, approved commands for imports.
 **Does not own:** competition rosters (Competitions, ADR-0008), people/team identity (Registry).
 **First slice:** S08 (memberships, staff), S24 (transfers).
+**As built (S08-T1a):** schema `teamops`; it references the Contracts of Registry (people, teams, role profiles),
+Sports Configuration (positions) and Tenancy (the tenant's date, its own `TenantToday`, Q64); an architecture test
+(`ModuleDependencyTests`) holds every module to the arrows above. `teamops.player_memberships` (its own root, with
+`player_membership_status_changes`, append-only): `POST /api/admin/v1/teams/{teamId}/player-memberships` (current or
+past; with `endCurrent`, a move ends the person's current membership the day before, in one save and one audit entry),
+`GET …/player-memberships` (open by default, `status`, `onDate`) and `GET …/{membershipId}` (with its history). The
+concurrency rule and the shirt numbers are checked under `teamops.memberships:<tenantId>`, with the defaults
+(`ONE_PER_VARIANT`, `REFUSE`) until S08-T1b's team policies.
 **Absorbs:** pack specs 15, 17, and the missing staff-assignment piece. Owner's managers: **Staff Manager,
 Transfer Manager** (Roster Manager's UI lives on the team page; its data is in Competitions).
 

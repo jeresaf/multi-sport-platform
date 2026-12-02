@@ -123,9 +123,15 @@ public static class TableAccessPolicies
         // Team aliases (S07-T3c, RLS): former names are kept for ever, nicknames and spellings removed with a reason; never deleted.
         ["registry.team_aliases"] = TableAccess.ReadWrite,
 
+        // Player memberships (S08-T1a, RLS): ended, never deleted; the status history is kept for ever.
+        ["teamops.player_memberships"] = TableAccess.ReadWrite,
+        ["teamops.player_membership_status_changes"] = TableAccess.AppendOnly,
+
         ["identity.outbox_messages"] = TableAccess.ReadWrite,
         ["registry.outbox_messages"] = TableAccess.ReadWrite,
         ["registry.inbox_messages"] = TableAccess.ReadWrite,
+        ["teamops.outbox_messages"] = TableAccess.ReadWrite,
+        ["teamops.inbox_messages"] = TableAccess.ReadWrite,
         ["identity.inbox_messages"] = TableAccess.ReadWrite,
         ["platform.outbox_messages"] = TableAccess.ReadWrite,
         ["platform.inbox_messages"] = TableAccess.ReadWrite,
