@@ -8,7 +8,7 @@ namespace SportsPlatform.ArchitectureTests;
 // that modules reference Contracts only; this checks which (S07 slice review, before S08's Team Operations).
 public sealed partial class ModuleDependencyTests
 {
-    private const string Platform = "Platform";
+    private const string _platform = "Platform";
 
     [Fact]
     public void Modules_reference_only_the_Contracts_their_arrow_in_modules_md_names()
@@ -20,7 +20,7 @@ public sealed partial class ModuleDependencyTests
                 var module = ModuleOf(Path.GetFileNameWithoutExtension(project));
                 var allowed = arrows.TryGetValue(module, out var upstream) ? upstream : [];
                 return ContractsReferences(project)
-                    .Where(reference => reference != module && reference != Platform && !allowed.Contains(reference))
+                    .Where(reference => reference != module && reference != _platform && !allowed.Contains(reference))
                     .Select(reference => $"{Path.GetFileNameWithoutExtension(project)} -> {reference}.Contracts");
             })
             .ToList();
@@ -35,7 +35,7 @@ public sealed partial class ModuleDependencyTests
         var missing = ProjectFiles()
             .Select(project => ModuleOf(Path.GetFileNameWithoutExtension(project)))
             .Distinct()
-            .Where(module => module != Platform && !arrows.ContainsKey(module))
+            .Where(module => module != _platform && !arrows.ContainsKey(module))
             .ToList();
 
         missing.ShouldBeEmpty();
@@ -47,7 +47,7 @@ public sealed partial class ModuleDependencyTests
         var arrows = Arrows();
 
         arrows["TeamOperations"].ShouldBe(["Registry", "SportsConfiguration", "Tenancy"], ignoreOrder: true);
-        arrows["Tenancy"].ShouldBe([Platform, "SportsConfiguration"], ignoreOrder: true);
+        arrows["Tenancy"].ShouldBe([_platform, "SportsConfiguration"], ignoreOrder: true);
         arrows["Competitions"].ShouldContain("TeamOperations");
     }
 

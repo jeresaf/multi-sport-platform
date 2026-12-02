@@ -28,7 +28,7 @@ namespace SportsPlatform.IntegrationTests.TeamOperations;
 /// </summary>
 public sealed class CreatePlayerMembershipTests(PostgresFixture fixture) : DatabaseTest(fixture)
 {
-    private static readonly DateOnly Today = MembershipTenant.Today;
+    private static readonly DateOnly _today = MembershipTenant.Today;
 
     [Fact]
     public async Task A_membership_is_created_from_today_and_read_back_with_its_history()
@@ -82,7 +82,7 @@ public sealed class CreatePlayerMembershipTests(PostgresFixture fixture) : Datab
         var john = await SavePlayerAsync(App.Services, kmsa.TenantId, JohnSsekandi);
 
         using var future = await kmsa.Client.PostAsJsonAsync(
-            MembershipsPath(swifts.Id), new { personId = john.Id, startDate = Today.AddDays(1) }, Ct);
+            MembershipsPath(swifts.Id), new { personId = john.Id, startDate = _today.AddDays(1) }, Ct);
         var late = await AddPlayerAsync(kmsa.Client, swifts.Id, new { personId = john.Id, startDate = new DateOnly(2026, 2, 1) });
 
         Fields(await future.ShouldBeProblemAsync(HttpStatusCode.UnprocessableEntity, "PLAYER_MEMBERSHIP_START_IN_FUTURE"))
@@ -273,7 +273,11 @@ public sealed class CreatePlayerMembershipTests(PostgresFixture fixture) : Datab
 
         var past = await AddPlayerAsync(kmsa.Client, nomads.Id, new
         {
-            personId = ivan.Id, startDate = "2024-01-15", endDate = "2025-06-30", endReason = "RELEASED", position = "TB_BACK",
+            personId = ivan.Id,
+            startDate = "2024-01-15",
+            endDate = "2025-06-30",
+            endReason = "RELEASED",
+            position = "TB_BACK",
         });
         using var overlapping = await kmsa.Client.PostAsJsonAsync(
             MembershipsPath(breakers.Id), new { personId = ivan.Id, startDate = "2025-03-01", endDate = "2025-12-31", endReason = "RELEASED" }, Ct);
@@ -310,7 +314,7 @@ public sealed class CreatePlayerMembershipTests(PostgresFixture fixture) : Datab
                 new { personId = ivan.Id, startDate = "2025-01-01", endDate = "2024-12-31", endReason = "RELEASED" },
                 "PLAYER_MEMBERSHIP_DATES_INVALID"))
             .ShouldBe([("endDate", "PLAYER_MEMBERSHIP_DATES_INVALID")]);
-        await RefusedAsync(new { personId = ivan.Id, startDate = "2025-01-01", endDate = Today.AddDays(1), endReason = "RELEASED" },
+        await RefusedAsync(new { personId = ivan.Id, startDate = "2025-01-01", endDate = _today.AddDays(1), endReason = "RELEASED" },
             "PLAYER_MEMBERSHIP_DATES_INVALID");
         foreach (var shape in new object[]
         {
@@ -324,7 +328,11 @@ public sealed class CreatePlayerMembershipTests(PostgresFixture fixture) : Datab
 
         var past = await AddPlayerAsync(kmsa.Client, nomads.Id, new
         {
-            personId = ivan.Id, startDate = "2025-01-01", endDate = Today, endReason = "OTHER", endNote = "Left for studies abroad",
+            personId = ivan.Id,
+            startDate = "2025-01-01",
+            endDate = _today,
+            endReason = "OTHER",
+            endNote = "Left for studies abroad",
         });
         (past.GetProperty("endReason").GetString(), past.GetProperty("endNote").GetString()).ShouldBe(("OTHER", "Left for studies abroad"));
     }
@@ -342,7 +350,11 @@ public sealed class CreatePlayerMembershipTests(PostgresFixture fixture) : Datab
         var nine = await AddPlayerAsync(kmsa.Client, swifts.Id, new { personId = john.Id, shirtNumber = "9" });
         await AddPlayerAsync(kmsa.Client, swifts.Id, new
         {
-            personId = ivan.Id, startDate = "2024-01-01", endDate = "2024-12-31", endReason = "RELEASED", shirtNumber = "7",
+            personId = ivan.Id,
+            startDate = "2024-01-01",
+            endDate = "2024-12-31",
+            endReason = "RELEASED",
+            shirtNumber = "7",
         });
 
         using var taken = await kmsa.Client.PostAsJsonAsync(MembershipsPath(swifts.Id), new { personId = peter.Id, shirtNumber = "9" }, Ct);

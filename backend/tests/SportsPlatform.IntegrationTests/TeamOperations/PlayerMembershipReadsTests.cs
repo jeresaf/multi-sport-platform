@@ -39,7 +39,11 @@ public sealed class PlayerMembershipReadsTests(PostgresFixture fixture) : Databa
         await AddPlayerAsync(kmsa.Client, swifts.Id, new { personId = peter.Id, shirtNumber = "09" });
         await AddPlayerAsync(kmsa.Client, swifts.Id, new
         {
-            personId = ivan.Id, startDate = "2024-01-01", endDate = "2025-01-31", endReason = "RELEASED", shirtNumber = "1",
+            personId = ivan.Id,
+            startDate = "2024-01-01",
+            endDate = "2025-01-31",
+            endReason = "RELEASED",
+            shirtNumber = "1",
         });
 
         var open = (await kmsa.Client.ReadJsonAsync(MembershipsPath(swifts.Id), Ct)).GetProperty("items");
@@ -65,7 +69,10 @@ public sealed class PlayerMembershipReadsTests(PostgresFixture fixture) : Databa
         await AddPlayerAsync(kmsa.Client, swifts.Id, new { personId = john.Id, startDate = "2025-06-01" });
         await AddPlayerAsync(kmsa.Client, swifts.Id, new
         {
-            personId = ivan.Id, startDate = "2024-01-01", endDate = "2025-01-31", endReason = "RELEASED",
+            personId = ivan.Id,
+            startDate = "2024-01-01",
+            endDate = "2025-01-31",
+            endReason = "RELEASED",
         });
 
         async Task<List<string?>> NamesAsync(string query) =>

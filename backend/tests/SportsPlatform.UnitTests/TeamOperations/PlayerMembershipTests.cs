@@ -6,9 +6,9 @@ namespace SportsPlatform.UnitTests.TeamOperations;
 /// <summary>A player membership's rules (S08 D2, D4, D5, D7): its start, a past one, the end of an open one, overlaps and numbers.</summary>
 public sealed class PlayerMembershipTests
 {
-    private static readonly DateTimeOffset Now = new(2026, 10, 17, 9, 0, 0, TimeSpan.Zero);
-    private static readonly Guid Swifts = Guid.CreateVersion7();
-    private static readonly Guid John = Guid.CreateVersion7();
+    private static readonly DateTimeOffset _now = new(2026, 10, 17, 9, 0, 0, TimeSpan.Zero);
+    private static readonly Guid _swifts = Guid.CreateVersion7();
+    private static readonly Guid _john = Guid.CreateVersion7();
 
     [Fact]
     public void A_membership_starts_active_and_open_with_one_history_row()
@@ -24,17 +24,17 @@ public sealed class PlayerMembershipTests
     public void A_past_membership_is_recorded_ended_with_its_dates_and_reason()
     {
         var membership = PlayerMembership.RecordPast(
-            Swifts, John, "TESTBALL_FULL", new DateOnly(2024, 1, 15), new PlayerMembershipDetails(null, null, false),
+            _swifts, _john, "TESTBALL_FULL", new DateOnly(2024, 1, 15), new PlayerMembershipDetails(null, null, false),
             new MembershipEnding(new DateOnly(2025, 6, 30), MembershipEndReason.Released, null), MembershipSource.Manual,
-            SystemActor.Instance, Now);
+            SystemActor.Instance, _now);
 
         (membership.Status, membership.IsOpen, membership.EndDate, membership.EndReason)
             .ShouldBe((PlayerMembershipStatus.Ended, false, new DateOnly(2025, 6, 30), MembershipEndReason.Released));
         membership.StatusHistory.ShouldHaveSingleItem().ToStatus.ShouldBe(PlayerMembershipStatus.Ended);
         Should.Throw<ArgumentException>(() => PlayerMembership.RecordPast(
-            Swifts, John, "TESTBALL_FULL", new DateOnly(2024, 1, 15), new PlayerMembershipDetails(null, null, false),
+            _swifts, _john, "TESTBALL_FULL", new DateOnly(2024, 1, 15), new PlayerMembershipDetails(null, null, false),
             new MembershipEnding(new DateOnly(2024, 1, 14), MembershipEndReason.Released, null), MembershipSource.Manual,
-            SystemActor.Instance, Now));
+            SystemActor.Instance, _now));
     }
 
     [Fact]
@@ -42,11 +42,11 @@ public sealed class PlayerMembershipTests
     {
         var membership = Start(new DateOnly(2025, 1, 10));
 
-        membership.End(new MembershipEnding(new DateOnly(2025, 1, 9), MembershipEndReason.Released, null), SystemActor.Instance, Now)
+        membership.End(new MembershipEnding(new DateOnly(2025, 1, 9), MembershipEndReason.Released, null), SystemActor.Instance, _now)
             .Error!.Code.ShouldBe("PLAYER_MEMBERSHIP_DATES_INVALID");
-        membership.End(new MembershipEnding(new DateOnly(2026, 10, 16), MembershipEndReason.TransferredOut, null), SystemActor.Instance, Now)
+        membership.End(new MembershipEnding(new DateOnly(2026, 10, 16), MembershipEndReason.TransferredOut, null), SystemActor.Instance, _now)
             .IsSuccess.ShouldBeTrue();
-        membership.End(new MembershipEnding(new DateOnly(2026, 10, 16), MembershipEndReason.Released, null), SystemActor.Instance, Now)
+        membership.End(new MembershipEnding(new DateOnly(2026, 10, 16), MembershipEndReason.Released, null), SystemActor.Instance, _now)
             .Error!.Code.ShouldBe("PLAYER_MEMBERSHIP_STATUS_INVALID");
 
         (membership.Status, membership.EndDate, membership.EndReason)
@@ -61,8 +61,8 @@ public sealed class PlayerMembershipTests
         var membership = Start(new DateOnly(2025, 1, 10));
 
         Should.Throw<ArgumentException>(() =>
-            membership.End(new MembershipEnding(new DateOnly(2026, 1, 1), MembershipEndReason.Other, null), SystemActor.Instance, Now));
-        membership.End(new MembershipEnding(new DateOnly(2026, 1, 1), MembershipEndReason.Other, "Added by mistake"), SystemActor.Instance, Now)
+            membership.End(new MembershipEnding(new DateOnly(2026, 1, 1), MembershipEndReason.Other, null), SystemActor.Instance, _now));
+        membership.End(new MembershipEnding(new DateOnly(2026, 1, 1), MembershipEndReason.Other, "Added by mistake"), SystemActor.Instance, _now)
             .IsSuccess.ShouldBeTrue();
     }
 
@@ -75,9 +75,9 @@ public sealed class PlayerMembershipTests
     public void A_period_overlaps_a_past_membership_when_they_share_a_day(string start, string? end, bool overlaps)
     {
         var past = PlayerMembership.RecordPast(
-            Swifts, John, "TESTBALL_FULL", new DateOnly(2024, 1, 15), new PlayerMembershipDetails(null, null, false),
+            _swifts, _john, "TESTBALL_FULL", new DateOnly(2024, 1, 15), new PlayerMembershipDetails(null, null, false),
             new MembershipEnding(new DateOnly(2025, 6, 30), MembershipEndReason.Released, null), MembershipSource.Manual,
-            SystemActor.Instance, Now);
+            SystemActor.Instance, _now);
 
         past.Overlaps(DateOnly.Parse(start, System.Globalization.CultureInfo.InvariantCulture),
                 end is null ? null : DateOnly.Parse(end, System.Globalization.CultureInfo.InvariantCulture))
@@ -106,6 +106,6 @@ public sealed class PlayerMembershipTests
         ShirtNumbers.IsValid(number).ShouldBe(valid);
 
     private static PlayerMembership Start(DateOnly startDate) => PlayerMembership.Start(
-        Swifts, John, "TESTBALL_FULL", startDate, new PlayerMembershipDetails("TB_STRIKER", "9", false), MembershipSource.Manual,
-        SystemActor.Instance, Now);
+        _swifts, _john, "TESTBALL_FULL", startDate, new PlayerMembershipDetails("TB_STRIKER", "9", false), MembershipSource.Manual,
+        SystemActor.Instance, _now);
 }
