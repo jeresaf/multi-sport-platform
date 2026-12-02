@@ -5,15 +5,18 @@ at the start of every review.
 
 ## Now
 
-- **Current slice:** S07 — Organisations, teams and venues (docs/build/slices/S07-organisations-teams-venues.md,
-  written by the S06 slice review). S00–S06 are done; S07's tasks are done (its owner demo and slice review are next)
-- **Current task:** — (S07-T7b in review: #146; the last S07 task)
-- **Next:** the S07 slice review (reviewer), which writes the S08 spec
+- **Current slice:** S08 — Team operations (docs/build/slices/S08-team-operations.md, written by the S07 slice review).
+  S00–S07 are done
+- **Current task:** — (S08-T1 starts with `/next-task` once the owner has read the S08 spec and Q60–Q65)
+- **Next:** S08-T1 — Module and player memberships
 - **Blocked on:** —
 
 ## Next up
 
-1. S07 slice review (reviewer): S08's detailed spec
+1. S08-T1 — Module and player memberships (likely T1a the module, model, create, the team's reads and the move;
+   T1b lifecycle, update, shirt numbers and the team policies)
+2. S08-T2 — Staff assignments
+3. S08-T3 — The `TEAM` scope
 
 ## Log
 
@@ -157,6 +160,7 @@ at the start of every review.
 | 2026-11-27 | S07-T6c-2b | #144 | Admin web: Registry → Teams, the rest of D23. **Names & IDs** (`?tab=names`): the shared `NamesAndIdsTab` with the team's config (`team.alias.*`, `team.external_id.*`; nicknames and spellings only, a former name comes from Rename and is in History; 120 characters; closed with "… is disbanded: no new one can be added." for a disbanded or archived team, whose aliases can still be removed and identifiers ended). **Logo and badge**: two shared `RecordImageControl`s (`team-logo`, `team-badge`; `team.logo.*`, `team.badge.*`) in the header under the actions; the header shows the logo, Overview a **Badge** section ("None" without one). `acceptsNewChildren` and `closedNote` in `teams-data.ts` mirror `Team.EnsureAcceptsNewChildren`. Screenshots `team-badge-dialog`, `team-images`, `team-names`. T6 acceptance complete | Owner (plan 2026-11-27): both image controls in the header, not under Overview (see Deviations). No backend change, actions, errors, events, migrations or dependencies. `team.test.tsx`: the third tab and Overview's badge "None" updated on purpose. Size: about 200 production and 450 test lines. Pre-review (ready, no blocker or major): `closedNote` moved beside `acceptsNewChildren`, the badge `<img>`'s reason, the read-only note asserted; not changed: the header's repeated read-only notes (as the organisation's). Review (subagent, approve with nits): R1 comment lines wrapped at 120 (the page's, and two test headers) |
 | 2026-11-28 | S07-T7a | #145 | DEMO venues, organisations and teams. `registry.demo.venues` (30), `registry.demo.organisations` (31), `registry.demo.teams` (32) from `demo-venues.json`, `demo-organisations.json`, `demo-teams.json` (embedded beside `demo-people.json`; shared `DemoRegistryData`), every change through the Registry's commands as the system: KMSA 5 venues, 20 clubs with placeholder logos, 25 football teams (10 Senior Men, 6 women's, 8 under-17, Kireka's archived reserve team; Mutundwe Weavers FC renamed Mutundwe Meteors FC from 2026-01-01; 9 badges), ELSSC 1 venue, 4 schools, 8 under-16 teams. Found again by name (teams by variant, category and a current or former name); a run adds only what is missing; an unexpected duplicate warning stops it. `PlaceholderPng.Logo`. `DemoRegistrySeederTests` (8). Backend 4,316 tests pass | Owner (plan 2026-11-27): see Deviations (S07-T7). `AccountTestData.DeliverOutboxAsync` delivers until a round finds nothing (bounded at 50): with two fixed rounds the bigger DEMO seed's audit entries arrived after `DemoInvitationSeederTests` counted them; no assertion changed. No actions, errors, events, endpoints, migrations or dependencies. Size: about 630 production lines, 250 lines of JSON, 290 test lines. Pre-review: ready, no blocker or major; all five findings fixed (shared outbox drain, the fixed rename date documented, wording, the test's date from the clock). Review: approve with nits; fixed: `DeliverOutboxAsync` fails when the outbox is still busy after 50 rounds, `DemoPeopleSeederTests` uses it, the ELSSC test also compares names with KMSA's; kept: a club's logo and badge colours come from each file's order (placeholders); Q59 answered by the owner: the reserve team keeps the club's name at level `RESERVE`; the fixed rename date (2026-01-01) confirmed |
 | 2026-12-02 | S07-T7b | #146 | Slice demo e2e `admin-registry-demo` on two tenants of its own (Shoebill Sports Association, Sunbird Schools Sports Circle): a multi-sport club's teams, Add venue, the team warning and **Open**, a rename from 1 January with the former name's dates, a badge and home venue, the enabled sport only, the public team read checked against the exact `PublicTeamResponse` fields and its WebP badge, a disband with a reason under "Disbanded" and `MAX_TEAMS` usage 7 → 6, the second tenant seeing nothing, the audit trail; `support/registry.ts`. D24 docs: admin-app.md (T6c-2a, T6c-2b, the e2e), glossary.md (team category), api-conventions.md (`idOrSlug`, slugs), pilot-customer.md (test tenants), roadmap (S07 done). Slice acceptance ticked with its evidence; the two boxes that needed the e2e and the roadmap's S07 ticked once #146's E2E job was green. Tech debt: the team update lock test added (`UpdateTeamTests`); the rename-vs-alias item moved to Later (owner) | Usage before and after, not an override at the limit (owner, plan). No Docker in the container: the e2e and the new integration test first ran in CI, both green (build `-warnaserror`, format, e2e lint and typecheck passed here). No migration, action, error, event or dependency |
+| 2026-12-02 | S07 slice review | — | Docs only: S08 spec written by the slice review (D1–D24, T1–T6); S07 slice review note (acceptance confirmed with evidence); Q60–Q65 added with defaults, Q51 moved to Answered (owner, S07-T7 plan); tech debt regrouped (S08's triggers to the S08 spec's "Carried over from S07", the D11 item re-triggered, the dialog focus item into "From S07"); roadmap | All S07 acceptance items met on main (64253f5, #146); CI on #146's head ran 4,317 backend and 49 e2e tests (`admin-registry-demo` among them), all passing, and CI on the merge commit is green; nothing run locally (no .NET SDK or Docker in the reviewer's container); the owner's manual demo is not recorded. Drift recorded, no code changed: Registry's date columns against data-conventions.md, modules.md's untested dependency arrows, the under-17 girls noted for boys' teams in the demo data (Q60) |
 
 ## Deviations from spec (agreed)
 
@@ -686,24 +690,44 @@ at the start of every review.
 
 ## Tech debt / follow-ups
 
-- Every `ActionDialog` and `CommandDialog` opened from a plain button (not a Radix `DialogTrigger`) drops the focus on
-  the page after Cancel or Escape: Radix's modal content returns it only to its own trigger. Seen in a browser on the
-  organisation status dialogs (S07-T6b-1 re-review N1); people's and venues' dialogs open the same way. The parent
-  dialog gives it back to its button (`overview-tab.tsx`). Fix once in the two dialog components (remember the opener
-  on open, focus it on close unless the caller moved the focus) with the next task that touches them, and test it.
 Consolidated by the S00 slice review (2026-10-17); regrouped by owner (slice or trigger) at S01 acceptance
 (2026-10-18). The S00 carry-overs assigned to S01 are done. Regrouped by the S03 slice review (2026-10-20): the S03
 items are with S04's tasks or their own trigger. Regrouped by the S04 slice review (2026-10-30): Q27 is with
 S05-T5a (done in S05-T5a1, #87). Regrouped by the S05 slice review (2026-11-16): the items due in S06 are with S06's
 tasks; two stale triggers moved. Regrouped by the S06 slice review (2026-11-21): the item due in S07 is with S07-T1; the
-other S06 items keep their triggers under "From S06". Each item names where it gets done.
+other S06 items keep their triggers under "From S06". Regrouped by the S07 slice review (2026-12-02): the items due in
+S08 are with the S08 spec's "Carried over from S07" and listed below; the D11 item is re-triggered. Each item names
+where it gets done.
 
-**S07 — organisations, teams, venues** (carried over by the S06 slice review, 2026-11-21;
-docs/build/slices/S07-organisations-teams-venues.md, "Carried over from S06")
-- `RegistryDbContext` has one conflict error, `PERSON_CONCURRENCY_CONFLICT`: decide per-aggregate errors or a neutral
-  code before organisations, teams and venues save through it (#95 Q1). (S07-T1, S07 D2: one code per aggregate root)
-  **Done in S07-T1a (#117):** `RegistryConcurrencyConflicts` maps each root to its code (`PERSON_…`, `VENUE_…`; organisations
-  and teams join in T2 and T3) through `ModuleDbContext.ConcurrencyConflictErrorFor`.
+**S08 — team operations** (carried over by the S07 slice review, 2026-12-02;
+docs/build/slices/S08-team-operations.md, "Carried over from S07")
+- Members with no tenant-wide role read no capabilities (S03-T5a, owner; #52 R1): an action without a resource is
+  granted only tenant-wide, so `GET /api/admin/v1/me/capabilities` is 403 for a member whose only roles are below the
+  tenant: `TEAM_MANAGER` (team only), or `COMPETITION_MANAGER`, `RESULTS_OFFICER`, `DATA_ENTRY` or `SCORER` assigned
+  at one competition or contest, even with `scopeType`/`scopeId` for their own resource (the S03-T6b2 shell shows the
+  403's reason). Decide how such a member reads their capabilities when requests carry resource scopes. (S08-T3, D14 and Q61: the
+  `TEAM` scope in requests; moved from S06 by the S05 slice review: S06 adds no resource below the tenant. S08 also gives
+  `TEAM_MANAGER` `sport.read` and `tenant.sport.read` if the owner wants them (S05-T1b2, T5a2 deviations) and corrects the
+  `IdentityRoles` comment and authorization.md, which still say S06)
+- modules.md's dependency arrows aren't tested: `ModuleBoundaryTests` checks that modules reference only Contracts, not
+  which modules (so Registry could reference Team Operations' Contracts unnoticed). Add an allow-list from modules.md
+  (S07 slice review). (S08-T1a, before Team Operations lands)
+- Integration tests share one `TestApp.Clock` (`FakeTimeProvider`) for the whole run and nothing resets it (S07-T1b-1):
+  a test that advances it by days moves every later test's "now" (an official's licence expired, the demo seeder's
+  history reordered). Reset the clock in `DatabaseTest` before each test, or give date-sensitive tests their own
+  fixed time. (S08-T1a: S08's tests are date-heavy; S07 slice review)
+- Members' and invitations' `status` and `limit` are strings in OpenAPI (S03-T6c1, S07-T1b-2): declare them as their
+  enum and `DocumentsQueryInteger("limit", 1, 100, 25)`, the web client regenerated. (S08-T3, which changes both
+  endpoints; the audit, outbox and platform tenant lists keep their own items)
+- Every `ActionDialog` and `CommandDialog` opened from a plain button (not a Radix `DialogTrigger`) drops the focus on
+  the page after Cancel or Escape: Radix's modal content returns it only to its own trigger. Seen in a browser on the
+  organisation status dialogs (S07-T6b-1 re-review N1); people's and venues' dialogs open the same way. The parent
+  dialog gives it back to its button (`overview-tab.tsx`). Fix once in the two dialog components (remember the opener
+  on open, focus it on close unless the caller moved the focus) and test it. (S08-T5a, which adds dialogs of the same kind)
+- Date columns (S07 slice review): data-conventions.md says "pick `_date` and keep it" and `start_date`/`end_date` for
+  effective dating, but Registry's are `given_on` (guardian consents), `name_since` (teams), `valid_from`/`valid_to`
+  (identifiers, parent links, former names) and `licence_valid_until`. Record the as-built names in
+  data-conventions.md; no migration. (S08-T6's docs; S08 uses `start_date`/`end_date`)
 
 **From S07** (each names its trigger)
 - The public asset route (S07-T4a, pre-review #3 and #4; review of #132 R1, Q2) sends no `ETag`, so a client
@@ -719,13 +743,9 @@ docs/build/slices/S07-organisations-teams-venues.md, "Carried over from S06")
   identifiers. Fine at a tenant's few thousand identifiers; add `(tenant_id, entity_type, value)` when a tenant's
   identifiers reach the tens of thousands or a directory query is slow. (First slow directory query, or Data Exchange's
   bulk import of identifiers.)
-- Integration tests share one `TestApp.Clock` (`FakeTimeProvider`) for the whole run and nothing resets it (S07-T1b-1):
-  a test that advances it by days moves every later test's "now" (an official's licence expired, the demo seeder's
-  history reordered). Reset the clock in `DatabaseTest` before each test, or give date-sensitive tests their own
-  fixed time. (Next test-infrastructure change, or the first flaky date test.)
-- Members, invitations, audit entries and outbox messages still show `limit` as a string in OpenAPI (S07-T1b-2, owner:
-  only People's and venues' lists declare `DocumentsQueryInteger("limit", 1, 100, 25)`). Declare it on each, with
-  the web client regenerated. (Next task that touches one of those lists.)
+- Audit entries and outbox messages still show `limit` as a string in OpenAPI (S07-T1b-2, owner: only People's and
+  venues' lists declare `DocumentsQueryInteger("limit", 1, 100, 25)`). Declare it on each, with the web client
+  regenerated. (Next task that touches one of those lists; members and invitations are with S08-T3)
 - Venues' duplicate warning (S07-T1a, review of #117 R4): the same-city branch compares `similarity(...)` as a value,
   so neither the trigram index on `name_key` nor an index on `city_key` serves it, and it scans the tenant's venues
   (people's finder does the same). Fine at venue volumes; add `(tenant_id, city_key)` or switch to `%` with
@@ -793,8 +813,9 @@ docs/build/slices/S07-organisations-teams-venues.md, "Carried over from S06")
   stays open). (Later: with Q46's answer; re-triggered at S06 close, owner 2026-11-21)
 - D11 as built (S06-T1a, #95): a child bumps every loaded root it points at, not only its owner's; the lookup scans
   the tracked entries per changed child; a root loaded untracked gets no conflict (the rule in database.md is the
-  guard for now; owner, #95 Q4). Revisit with the first child of two aggregates (S08 memberships) or the first bulk
-  save in one context (imports). A change below a loaded append-only root throws, untested, and so would a row that
+  guard for now; owner, #95 Q4). Revisit with the first child of two aggregates in one context or the first bulk
+  save in one context (imports, S25's merges; re-triggered by the S07 slice review: S08's memberships are roots of
+  their own in `teamops`). A change below a loaded append-only root throws, untested, and so would a row that
   only references one: revisit with the first append-only aggregate root (timeline events, S12; #95 N3).
 - The audit entry of `person.read_private` is written after the response (a read saves nothing; events-and-jobs.md,
   "Audit as built"), so a failed write loses the entry of a disclosed date of birth. Accepted for now (owner, review
@@ -862,9 +883,9 @@ docs/build/slices/S07-organisations-teams-venues.md, "Carried over from S06")
   `renewalStartsOn` and drop the copy. (The next task that changes the platform subscription read)
 
 **Identity and access** (from S03; each names its trigger)
-- OpenAPI list queries (S03-T6c1): `status` and `limit` on `GET …/members`, `…/invitations` and the platform tenant
-  list are typed as strings, so the generated client can't send `limit` as a number (the admin app uses the default,
-  25). Document them as their enum and integer. (Any task touching those endpoints)
+- OpenAPI list queries (S03-T6c1): `status` and `limit` on the platform tenant list are typed as strings, so the
+  generated client can't send `limit` as a number (the admin app uses the default, 25). Document them as their enum
+  and integer. (Any task touching that endpoint; members and invitations are with S08-T3)
 - An invitation's version changes when its email is sent (S03-T6c1): an admin who lists invitations and acts on one
   right away sees a concurrency conflict (revoke is sent without `If-Match`, owner #58). The same send also makes
   suspending or removing a member with pending invitations answer `AUTH_CONCURRENCY_CONFLICT` for a moment (their
@@ -891,14 +912,6 @@ docs/build/slices/S07-organisations-teams-venues.md, "Carried over from S06")
   the two requests run one after the other (the second gets `AUTH_INVITATION_ALREADY_ACCEPTED`), so the unique-index
   catch and the `DuplicateEmail` branch of `AcceptInvitationHandler` aren't shown to run. A deterministic test would
   create the user or membership between the handler's reads and its save. (Later, with the last-owner lock test)
-- Members with no tenant-wide role read no capabilities (S03-T5a, owner; #52 R1): an action without a resource is
-  granted only tenant-wide, so `GET /api/admin/v1/me/capabilities` is 403 for a member whose only roles are below the
-  tenant: `TEAM_MANAGER` (team only), or `COMPETITION_MANAGER`, `RESULTS_OFFICER`, `DATA_ENTRY` or `SCORER` assigned
-  at one competition or contest, even with `scopeType`/`scopeId` for their own resource (the S03-T6b2 shell shows the
-  403's reason). Decide how such a member reads their capabilities when requests carry resource scopes. (S08, which builds the
-  `TEAM` scope chain; moved from S06 by the S05 slice review: S06 adds no resource below the tenant. S08 also gives
-  `TEAM_MANAGER` `sport.read` and `tenant.sport.read` if the owner wants them (S05-T1b2, T5a2 deviations) and corrects the
-  `IdentityRoles` comment and authorization.md, which still say S06)
 - An invitation a member sends at the same instant as their suspension or removal can commit after it and stay pending
   (S03-T5b, Q20; owner: accepted). Close it if it matters: refuse lookup and accept when the inviter is no longer an
   active member. (Later)

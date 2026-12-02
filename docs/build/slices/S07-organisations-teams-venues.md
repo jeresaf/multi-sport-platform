@@ -807,3 +807,22 @@ The rest of S06's tech debt has its own trigger in PROGRESS.md ("From S06").
   admin-app.md's T6c-2a, T6c-2b and the e2e, glossary.md's team category, api-conventions.md's `idOrSlug` and slugs,
   pilot-customer.md's two test tenants, and the roadmap. The container has no Docker, so the e2e ran first in CI. No
   backend change.
+
+**Slice review (2026-12-02).** All acceptance items are met on main (64253f5, #146): each item's evidence is named
+above and the tests exist. CI on #146's head (05e19ce) ran 4,317 backend tests, all passing, and 49 e2e tests with
+`admin-registry-demo`; CI on the merge commit is green (backend, web, e2e, contracts, infra). (The reviewer's
+container has no .NET SDK or Docker, so nothing was run locally.) The RLS exception list is unchanged (`outbox_messages`,
+`tenant_domains`); each new Registry table has its RLS policy in its migration and an isolation sample, and the four
+status histories are append-only. Registry references only Platform's, Tenancy's and Sports Configuration's
+Contracts; no `IgnoreQueryFilters`, no clock call outside `TimeProvider`, no row deleted (a logo's `DELETE` marks the asset `REMOVED`), and no sport word in
+generic code (`SportLiteralTests`, the ESLint rule; a sample of Registry and the admin app's teams, venues and
+organisations found none). No new dependency (a Next.js patch update only); no ADR changed. D1–D24 are built, with the
+agreed deviations in PROGRESS.md (S07-T1a … T7b). The owner's manual demo is not recorded. Drift found, none of it a
+code change: data-conventions.md asks for `_date` date columns and `start_date`/`end_date` for effective dating, but
+Registry's are `given_on`, `name_since`, `valid_from`, `valid_to` and `licence_valid_until` (S06 and S07 migrations; to
+S08-T6's docs); modules.md's dependency arrows aren't tested, only "Contracts only" (`ModuleBoundaryTests`; to
+S08-T1a); `demo-people.json` notes five under-17 girls for Ntinda Swifts' and Kisaasi Kestrels' under-17 teams, which
+S07 seeded as `MEN` (`demo-teams.json`; Q60); the first tech-debt item in PROGRESS.md sat outside any group (regrouped);
+Q51 was answered (S07-T7 plan) but still listed as open (moved). S08's spec is written
+(docs/build/slices/S08-team-operations.md, Q60–Q65); the items whose trigger is S08 are in its "Carried over from
+S07", the rest keep their triggers in PROGRESS.md.
