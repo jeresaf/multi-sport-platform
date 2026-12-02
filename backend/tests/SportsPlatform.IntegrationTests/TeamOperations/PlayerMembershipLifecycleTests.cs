@@ -37,7 +37,7 @@ public sealed class PlayerMembershipLifecycleTests(PostgresFixture fixture) : Da
         using var number = await kmsa.Client.PostAsJsonAsync(MembershipsPath(kestrels.Id), new { personId = john.Id, shirtNumber = "9" }, Ct);
         using var elsewhere = await kmsa.Client.PostAsJsonAsync(MembershipsPath(comets.Id), new { personId = peter.Id }, Ct);
         using var again = await kmsa.Client.PostAsJsonAsync(MembershipPath(kestrels.Id, id) + "/suspend", new { reason = "Again" }, Ct);
-        var reinstated = await ChangeAsync(kmsa.Client, kestrels.Id, id, "reinstate", null);
+        var reinstated = await ChangeAsync(kmsa.Client, kestrels.Id, id, "reinstate", new { reason = "Fee paid" });
 
         (suspended.GetProperty("status").GetString(), suspended.GetProperty("endDate").ValueKind).ShouldBe(("SUSPENDED", JsonValueKind.Null));
         await number.ShouldBeProblemAsync(HttpStatusCode.Conflict, "PLAYER_MEMBERSHIP_SHIRT_NUMBER_TAKEN");
@@ -46,26 +46,34 @@ public sealed class PlayerMembershipLifecycleTests(PostgresFixture fixture) : Da
         reinstated.GetProperty("status").GetString().ShouldBe("ACTIVE");
         reinstated.GetProperty("statusHistory").EnumerateArray()
             .Select(c => (c.GetProperty("fromStatus").GetString(), c.GetProperty("toStatus").GetString(), c.GetProperty("reason").GetString()))
-            .ShouldBe([("SUSPENDED", "ACTIVE", null), ("ACTIVE", "SUSPENDED", "Registration fee unpaid"), (null, "ACTIVE", null)]);
+            .ShouldBe([("SUSPENDED", "ACTIVE", "Fee paid"), ("ACTIVE", "SUSPENDED", "Registration fee unpaid"), (null, "ACTIVE", null)]);
 
         await AccountTestData.DeliverOutboxAsync(App.Services, Ct);
         var entries = (await AuditTestData.EntriesAsync(App.Services, Ct)).Where(e => e.EntityId == id && e.Outcome == AuditOutcome.Success).ToList();
         entries.Select(e => (e.ActionCode, e.Reason)).ShouldBe(
-            [("player_membership.create", null), ("player_membership.suspend", "Registration fee unpaid"), ("player_membership.reinstate", null)],
+            [("player_membership.create", null), ("player_membership.suspend", "Registration fee unpaid"), ("player_membership.reinstate", "Fee paid")],
             ignoreOrder: true);
     }
 
     [Fact]
-    public async Task A_suspension_needs_a_reason()
+    public async Task A_suspension_needs_a_reason_and_a_reinstatement_reason_when_sent_is_not_blank()
     {
         await using var kmsa = await MembershipTenant.CreateAsync(App, "kmsa", IdentityRoles.Registrar);
         var (team, id) = await MemberAsync(kmsa);
+        var tooLong = new string('x', 501);
 
         using var missing = await kmsa.Client.PostAsJsonAsync(MembershipPath(team, id) + "/suspend", new { }, Ct);
         using var blank = await kmsa.Client.PostAsJsonAsync(MembershipPath(team, id) + "/suspend", new { reason = "  " }, Ct);
+        using var longSuspend = await kmsa.Client.PostAsJsonAsync(MembershipPath(team, id) + "/suspend", new { reason = tooLong }, Ct);
+        await ChangeAsync(kmsa.Client, team, id, "suspend", new { reason = "Registration fee unpaid" });
+        using var blankReinstate = await kmsa.Client.PostAsJsonAsync(MembershipPath(team, id) + "/reinstate", new { reason = "  " }, Ct);
+        using var longReinstate = await kmsa.Client.PostAsJsonAsync(MembershipPath(team, id) + "/reinstate", new { reason = tooLong }, Ct);
 
         await missing.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "VALIDATION_REASON_REQUIRED");
         await blank.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "VALIDATION_REASON_REQUIRED");
+        await longSuspend.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "VALIDATION_REASON_REQUIRED");
+        await blankReinstate.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "VALIDATION_INVALID_REQUEST");
+        await longReinstate.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "VALIDATION_INVALID_REQUEST");
     }
 
     [Fact]
@@ -78,23 +86,26 @@ public sealed class PlayerMembershipLifecycleTests(PostgresFixture fixture) : Da
         var id = (await AddPlayerAsync(kmsa.Client, swifts.Id, new { personId = john.Id, startDate = "2025-01-10", shirtNumber = "9" }))
             .GetProperty("id").GetGuid();
 
-        var ended = await ChangeAsync(kmsa.Client, swifts.Id, id, "end", new { endReason = "OTHER", note = "Added by mistake" });
+        var ended = await ChangeAsync(kmsa.Client, swifts.Id, id, "end", new { endReason = "OTHER", note = "Club withdrew the registration" });
         var heir = await AddPlayerAsync(kmsa.Client, swifts.Id, new { personId = denis.Id, shirtNumber = "9" });
         using var again = await kmsa.Client.PostAsJsonAsync(MembershipPath(swifts.Id, id) + "/end", new { endReason = "RELEASED" }, Ct);
+        using var againLater = await kmsa.Client.PostAsJsonAsync(
+            MembershipPath(swifts.Id, id) + "/end", new { endReason = "RELEASED", endDate = "2026-10-18" }, Ct);
         using var reinstate = await kmsa.Client.PostAsJsonAsync(MembershipPath(swifts.Id, id) + "/reinstate", new { }, Ct);
 
         (ended.GetProperty("status").GetString(), ended.GetProperty("endDate").GetString(), ended.GetProperty("endReason").GetString(),
                 ended.GetProperty("endNote").GetString())
-            .ShouldBe(("ENDED", "2026-10-17", "OTHER", "Added by mistake"));
+            .ShouldBe(("ENDED", "2026-10-17", "OTHER", "Club withdrew the registration"));
         var row = ended.GetProperty("statusHistory")[0];
         (row.GetProperty("fromStatus").GetString(), row.GetProperty("toStatus").GetString()).ShouldBe(("ACTIVE", "ENDED"));
         heir.GetProperty("shirtNumber").GetString().ShouldBe("9");
         await again.ShouldBeProblemAsync(HttpStatusCode.Conflict, "PLAYER_MEMBERSHIP_STATUS_INVALID");
+        await againLater.ShouldBeProblemAsync(HttpStatusCode.Conflict, "PLAYER_MEMBERSHIP_STATUS_INVALID");
         await reinstate.ShouldBeProblemAsync(HttpStatusCode.Conflict, "PLAYER_MEMBERSHIP_STATUS_INVALID");
 
         await AccountTestData.DeliverOutboxAsync(App.Services, Ct);
         var entry = (await AuditTestData.EntriesAsync(App.Services, Ct)).Single(e => e.ActionCode == "player_membership.end" && e.Outcome == AuditOutcome.Success);
-        (entry.EntityType, entry.EntityId, entry.Reason).ShouldBe(("PlayerMembership", id, "Added by mistake"));
+        (entry.EntityType, entry.EntityId, entry.Reason).ShouldBe(("PlayerMembership", id, "Club withdrew the registration"));
         var metadata = JsonDocument.Parse(entry.Metadata!).RootElement;
         (metadata.GetProperty("endReason").GetString(), metadata.GetProperty("endDate").GetString()).ShouldBe(("OTHER", "2026-10-17"));
     }
@@ -113,7 +124,8 @@ public sealed class PlayerMembershipLifecycleTests(PostgresFixture fixture) : Da
 
         (await future.ShouldBeProblemAsync(HttpStatusCode.UnprocessableEntity, "PLAYER_MEMBERSHIP_DATES_INVALID"))
             .GetProperty("errors")[0].GetProperty("field").GetString().ShouldBe("endDate");
-        await early.ShouldBeProblemAsync(HttpStatusCode.UnprocessableEntity, "PLAYER_MEMBERSHIP_DATES_INVALID");
+        (await early.ShouldBeProblemAsync(HttpStatusCode.UnprocessableEntity, "PLAYER_MEMBERSHIP_DATES_INVALID"))
+            .GetProperty("errors")[0].GetProperty("field").GetString().ShouldBe("endDate");
         await noNote.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "VALIDATION_INVALID_REQUEST");
         await noReason.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "VALIDATION_INVALID_REQUEST");
         onStart.GetProperty("endDate").GetString().ShouldBe("2025-01-10");
@@ -193,7 +205,8 @@ public sealed class PlayerMembershipLifecycleTests(PostgresFixture fixture) : Da
         await using var kmsa = await MembershipTenant.CreateAsync(App, "kmsa", IdentityRoles.Registrar);
         var harriers = await SaveTeamAsync(App.Services, kmsa.TenantId, "Kansanga Harriers FC");
         var denis = await SavePlayerAsync(App.Services, kmsa.TenantId, DenisOpoka);
-        await AddPlayerAsync(kmsa.Client, harriers.Id, new { personId = denis.Id, startDate = "2025-01-10" });
+        var open = (await AddPlayerAsync(kmsa.Client, harriers.Id, new { personId = denis.Id, startDate = "2025-01-10" }))
+            .GetProperty("id").GetGuid();
 
         using var pastLoan = await kmsa.Client.PostAsJsonAsync(MembershipsPath(harriers.Id), new
         {
@@ -219,10 +232,69 @@ public sealed class PlayerMembershipLifecycleTests(PostgresFixture fixture) : Da
             endReason = "RELEASED",
         });
 
-        await pastLoan.ShouldBeProblemAsync(HttpStatusCode.Conflict, "PLAYER_MEMBERSHIP_EXISTS");
-        await pastTouching.ShouldBeProblemAsync(HttpStatusCode.Conflict, "PLAYER_MEMBERSHIP_EXISTS");
-        await currentLoan.ShouldBeProblemAsync(HttpStatusCode.Conflict, "PLAYER_MEMBERSHIP_EXISTS");
+        foreach (var refused in new[] { pastLoan, pastTouching, currentLoan })
+        {
+            var current = (await refused.ShouldBeProblemAsync(HttpStatusCode.Conflict, "PLAYER_MEMBERSHIP_EXISTS")).GetProperty("current");
+            (current.GetProperty("id").GetGuid(), current.GetProperty("team").GetProperty("id").GetGuid(), current.GetProperty("isLoan").GetBoolean())
+                .ShouldBe((open, harriers.Id, false));
+        }
+
         before.GetProperty("status").GetString().ShouldBe("ENDED");
+    }
+
+    // Review #149 Q1: a membership ended as ADDED_IN_ERROR stays in the history but counts in no rule and makes no one a
+    // member, so the corrected one covers the same days, in the same team or another.
+    [Fact]
+    public async Task A_membership_added_in_error_is_voided_and_the_corrected_one_covers_the_same_days()
+    {
+        await using var kmsa = await MembershipTenant.CreateAsync(App, "kmsa", IdentityRoles.Registrar);
+        var swifts = await SaveTeamAsync(App.Services, kmsa.TenantId, "Ntinda Swifts FC");
+        var harriers = await SaveTeamAsync(App.Services, kmsa.TenantId, "Kansanga Harriers FC");
+        var john = await SavePlayerAsync(App.Services, kmsa.TenantId, JohnSsekandi);
+        var denis = await SavePlayerAsync(App.Services, kmsa.TenantId, DenisOpoka);
+        var wrongFlag = (await AddPlayerAsync(kmsa.Client, swifts.Id, new { personId = john.Id, isLoan = true, shirtNumber = "9" }))
+            .GetProperty("id").GetGuid();
+        var wrongTeam = (await AddPlayerAsync(kmsa.Client, swifts.Id, new { personId = denis.Id })).GetProperty("id").GetGuid();
+
+        var voided = await ChangeAsync(kmsa.Client, swifts.Id, wrongFlag, "end", new { endReason = "ADDED_IN_ERROR" });
+        await ChangeAsync(kmsa.Client, swifts.Id, wrongTeam, "end", new { endReason = "ADDED_IN_ERROR", note = "Signed for Kansanga Harriers" });
+        var corrected = await AddPlayerAsync(kmsa.Client, swifts.Id, new { personId = john.Id, shirtNumber = "9" });
+        var denisAtHarriers = await AddPlayerAsync(kmsa.Client, harriers.Id, new { personId = denis.Id });
+
+        (voided.GetProperty("status").GetString(), voided.GetProperty("endReason").GetString()).ShouldBe(("ENDED", "ADDED_IN_ERROR"));
+        (corrected.GetProperty("startDate").GetString(), corrected.GetProperty("isLoan").GetBoolean()).ShouldBe(("2026-10-17", false));
+        denisAtHarriers.GetProperty("status").GetString().ShouldBe("ACTIVE");
+        var onToday = await kmsa.Client.ReadJsonAsync($"{MembershipsPath(swifts.Id)}?onDate=2026-10-17", Ct);
+        onToday.GetProperty("items").EnumerateArray().Select(m => m.GetProperty("id").GetGuid())
+            .ShouldBe([corrected.GetProperty("id").GetGuid()]);
+        var ended = await kmsa.Client.ReadJsonAsync($"{MembershipsPath(swifts.Id)}?status=ENDED", Ct);
+        ended.GetProperty("items").EnumerateArray().Select(m => m.GetProperty("id").GetGuid()).ShouldBe([wrongFlag, wrongTeam], ignoreOrder: true);
+    }
+
+    [Fact]
+    public async Task ADDED_IN_ERROR_ends_a_membership_on_its_own_never_a_past_one_or_a_move()
+    {
+        await using var kmsa = await MembershipTenant.CreateAsync(App, "kmsa", IdentityRoles.Registrar);
+        var swifts = await SaveTeamAsync(App.Services, kmsa.TenantId, "Ntinda Swifts FC");
+        var harriers = await SaveTeamAsync(App.Services, kmsa.TenantId, "Kansanga Harriers FC");
+        var john = await SavePlayerAsync(App.Services, kmsa.TenantId, JohnSsekandi);
+        var current = (await AddPlayerAsync(kmsa.Client, swifts.Id, new { personId = john.Id, startDate = "2025-01-10" })).GetProperty("id").GetGuid();
+
+        using var past = await kmsa.Client.PostAsJsonAsync(MembershipsPath(harriers.Id), new
+        {
+            personId = john.Id,
+            startDate = "2024-01-10",
+            endDate = "2024-06-30",
+            endReason = "ADDED_IN_ERROR",
+        }, Ct);
+        using var move = await kmsa.Client.PostAsJsonAsync(MembershipsPath(harriers.Id), new
+        {
+            personId = john.Id,
+            endCurrent = new { membershipId = current, endReason = "ADDED_IN_ERROR" },
+        }, Ct);
+
+        await past.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "VALIDATION_INVALID_REQUEST");
+        await move.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "VALIDATION_INVALID_REQUEST");
     }
 
     // Q67: a loan becomes permanent by ending it (LOAN_RETURNED) and adding a membership from the next day, here with the

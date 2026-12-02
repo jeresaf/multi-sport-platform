@@ -36,7 +36,7 @@ public sealed record EndCurrentMembershipRequest(Guid? MembershipId, MembershipE
 /// <summary>
 /// The request's shape: a person; an end date and an end reason together or neither; a note at most 500 characters,
 /// needed with <c>OTHER</c>; a position code at most 50 characters; a shirt number of one to three digits; no
-/// <c>endCurrent</c> on a past membership. The dates against today, the team, the person and the codes are the handler's.
+/// <c>endCurrent</c> on a past membership; never <c>ADDED_IN_ERROR</c> (that reason ends a membership on its own). The dates against today, the team, the person and the codes are the handler's.
 /// </summary>
 public sealed class CreatePlayerMembershipRequestValidator : AbstractValidator<CreatePlayerMembershipRequest>
 {
@@ -63,6 +63,9 @@ public sealed class CreatePlayerMembershipRequestValidator : AbstractValidator<C
             .When(request => request.EndReason is null)
             .WithMessage("'endNote' goes with 'endReason'.");
         NoteRules(RuleFor(request => request.EndNote), request => request.EndReason, "endNote");
+        RuleFor(request => request.EndReason)
+            .NotEqual(MembershipEndReason.AddedInError)
+            .WithMessage("'endReason' can't be ADDED_IN_ERROR on a past membership: that reason ends one added by mistake.");
         RuleFor(request => request.Position)
             .Cascade(CascadeMode.Stop)
             .Must(position => position is null || !string.IsNullOrWhiteSpace(position))
@@ -82,8 +85,11 @@ public sealed class CreatePlayerMembershipRequestValidator : AbstractValidator<C
                 .Must(id => id is not null && id != Guid.Empty)
                 .WithMessage("'endCurrent.membershipId' is required.");
             RuleFor(request => request.EndCurrent!.EndReason)
+                .Cascade(CascadeMode.Stop)
                 .NotNull()
-                .WithMessage("'endCurrent.endReason' is required.");
+                .WithMessage("'endCurrent.endReason' is required.")
+                .NotEqual(MembershipEndReason.AddedInError)
+                .WithMessage("'endCurrent.endReason' can't be ADDED_IN_ERROR: end a membership added by mistake on its own.");
             NoteRules(RuleFor(request => request.EndCurrent!.Note), request => request.EndCurrent!.EndReason, "endCurrent.note");
         });
     }

@@ -65,6 +65,12 @@ public sealed class ChangePlayerMembershipStatusHandler(
             teamId, membershipId, request.Version, ifMatch,
             async (membership, now) =>
             {
+                // The move is checked before the date: an ended membership is STATUS_INVALID whatever the date (review #149 R2).
+                if (!membership.IsOpen)
+                {
+                    return TeamOperationsErrors.PlayerMembershipStatusInvalid.ToProblem();
+                }
+
                 var today = await tenantToday.GetAsync(cancellationToken);
                 var endDate = request.EndDate ?? today;
                 if (endDate > today)

@@ -2091,13 +2091,13 @@ export interface paths {
         };
         /**
          * List a team's players
-         * @description The team's memberships, not paged: without a filter the open ones (ACTIVE and SUSPENDED); `status` keeps one status (ENDED for past players); `onDate` (YYYY-MM-DD) keeps the members on that day, whatever their status now. Each with the person (id, display name, status, age status), dates, status, end reason, position, shirt number, loan flag and `version`. Sorted by shirt number as a number (members without one last), then the person's display name.
+         * @description The team's memberships, not paged: without a filter the open ones (ACTIVE and SUSPENDED); `status` keeps one status (ENDED for past players); `onDate` (YYYY-MM-DD) keeps the members on that day, whatever their status now (a membership ended as ADDED_IN_ERROR made no one a member). Each with the person (id, display name, status, age status), dates, status, end reason, position, shirt number, loan flag and `version`. Sorted by shirt number as a number (members without one last), then the person's display name.
          */
         get: operations["ListPlayerMemberships"];
         put?: never;
         /**
          * Add a player to a team
-         * @description Adds the person to the team from `startDate` (the tenant's today when left out; a later day is PLAYER_MEMBERSHIP_START_IN_FUTURE). The team must be the tenant's (else PLAYER_MEMBERSHIP_TEAM_NOT_FOUND) and, for a current membership, not disbanded or archived (PLAYER_MEMBERSHIP_TEAM_UNAVAILABLE); the person ACTIVE (PLAYER_MEMBERSHIP_PERSON_UNAVAILABLE) with an ACTIVE athlete profile for the team's variant (PLAYER_MEMBERSHIP_ATHLETE_PROFILE_REQUIRED). `position` is a position code of the variant (PLAYER_MEMBERSHIP_POSITION_UNKNOWN); `shirtNumber` one to three digits, compared exactly, that no other open member of the team wears (PLAYER_MEMBERSHIP_SHIRT_NUMBER_TAKEN with `heldBy`). A membership of the person in this team whose dates overlap these, open or ended, loan or not, is PLAYER_MEMBERSHIP_EXISTS. A person holds one open membership per variant and, besides it, one open loan (`isLoan`): a membership with the same loan flag whose dates overlap is PLAYER_MEMBERSHIP_CONFLICT with `current`. Send `endCurrent` with that membership's id and an end reason to end it the day before `startDate` in the same step (a move; `startDate` must then be after its start, else PLAYER_MEMBERSHIP_DATES_INVALID); an `endCurrent` with nothing in the way is PLAYER_MEMBERSHIP_END_CURRENT_INVALID. A past membership also sends `endDate` (on or after `startDate`, not after today, else PLAYER_MEMBERSHIP_DATES_INVALID) and `endReason`: it is stored ENDED, needs only that the team and the person exist (whatever their status), and its dates count in the rule above; it takes no `endCurrent`, so a conflict on it is resolved by ending or correcting the other membership first. `endNote` and `endCurrent.note` are needed with OTHER and are kept permanently: don't include personal data. Answers the membership as GET …/{membershipId} does.
+         * @description Adds the person to the team from `startDate` (the tenant's today when left out; a later day is PLAYER_MEMBERSHIP_START_IN_FUTURE). The team must be the tenant's (else PLAYER_MEMBERSHIP_TEAM_NOT_FOUND) and, for a current membership, not disbanded or archived (PLAYER_MEMBERSHIP_TEAM_UNAVAILABLE); the person ACTIVE (PLAYER_MEMBERSHIP_PERSON_UNAVAILABLE) with an ACTIVE athlete profile for the team's variant (PLAYER_MEMBERSHIP_ATHLETE_PROFILE_REQUIRED). `position` is a position code of the variant (PLAYER_MEMBERSHIP_POSITION_UNKNOWN); `shirtNumber` one to three digits, compared exactly, that no other open member of the team wears (PLAYER_MEMBERSHIP_SHIRT_NUMBER_TAKEN with `heldBy`). A membership of the person in this team whose dates overlap these, open or ended, loan or not, is PLAYER_MEMBERSHIP_EXISTS with `current`; one ended as ADDED_IN_ERROR counts in no rule. A person holds one open membership per variant and, besides it, one open loan (`isLoan`): a membership with the same loan flag whose dates overlap is PLAYER_MEMBERSHIP_CONFLICT with `current`. Send `endCurrent` with that membership's id and an end reason to end it the day before `startDate` in the same step (a move; `startDate` must then be after its start, else PLAYER_MEMBERSHIP_DATES_INVALID); an `endCurrent` with nothing in the way is PLAYER_MEMBERSHIP_END_CURRENT_INVALID. A past membership also sends `endDate` (on or after `startDate`, not after today, else PLAYER_MEMBERSHIP_DATES_INVALID) and `endReason`: it is stored ENDED, needs only that the team and the person exist (whatever their status), and its dates count in the rule above; it takes no `endCurrent`, so a conflict on it is resolved by ending or correcting the other membership first. `endNote` and `endCurrent.note` are needed with OTHER and are kept permanently: don't include personal data. Answers the membership as GET …/{membershipId} does.
          */
         post: operations["CreatePlayerMembership"];
         delete?: never;
@@ -2177,7 +2177,7 @@ export interface paths {
         put?: never;
         /**
          * End a player membership
-         * @description ACTIVE or SUSPENDED → ENDED (final). `endReason` is RELEASED, TRANSFERRED_OUT, CONTRACT_EXPIRED, RETIRED, LOAN_RETURNED or OTHER; `endDate` is the last day as a member (the tenant's today when left out), on or after the start and not after today, else PLAYER_MEMBERSHIP_DATES_INVALID. Nothing is deleted: a membership added by mistake is ended with OTHER and a note. To make a loan permanent, end it with LOAN_RETURNED and add a new membership from the next day. `note` is needed with OTHER and is kept permanently in the history and the audit trail: don't include personal data. A membership of another team is PLAYER_MEMBERSHIP_NOT_FOUND here; any other move is PLAYER_MEMBERSHIP_STATUS_INVALID. Send `version` or `If-Match` from the last read to get 409 PLAYER_MEMBERSHIP_CONCURRENCY_CONFLICT if the membership changed since. Answers the membership as GET …/{membershipId} does.
+         * @description ACTIVE or SUSPENDED → ENDED (final). `endReason` is RELEASED, TRANSFERRED_OUT, CONTRACT_EXPIRED, RETIRED, LOAN_RETURNED, OTHER or ADDED_IN_ERROR; `endDate` is the last day as a member (the tenant's today when left out), on or after the start and not after today, else PLAYER_MEMBERSHIP_DATES_INVALID. Nothing is deleted: a membership added by mistake is ended with ADDED_IN_ERROR, which keeps it in the history but leaves it out of every membership rule and of the members on a day, so the corrected membership can cover the same days. To make a loan permanent, end it with LOAN_RETURNED and add a new membership from the next day. `note` is needed with OTHER and is kept permanently in the history and the audit trail: don't include personal data. A membership of another team is PLAYER_MEMBERSHIP_NOT_FOUND here; any other move is PLAYER_MEMBERSHIP_STATUS_INVALID. Send `version` or `If-Match` from the last read to get 409 PLAYER_MEMBERSHIP_CONCURRENCY_CONFLICT if the membership changed since. Answers the membership as GET …/{membershipId} does.
          */
         post: operations["EndPlayerMembership"];
         delete?: never;
@@ -4020,7 +4020,7 @@ export interface components {
             grantedAt: string;
         };
         /** @enum {unknown} */
-        MembershipEndReason: "RELEASED" | "TRANSFERRED_OUT" | "CONTRACT_EXPIRED" | "RETIRED" | "LOAN_RETURNED" | "OTHER" | null;
+        MembershipEndReason: "RELEASED" | "TRANSFERRED_OUT" | "CONTRACT_EXPIRED" | "RETIRED" | "LOAN_RETURNED" | "OTHER" | "ADDED_IN_ERROR" | null;
         /**
          * @description Where a membership came from: a user's request or a seeder (as Registry's sources).
          * @enum {unknown}
@@ -4491,7 +4491,8 @@ export interface components {
         };
         /**
          * @description The Problem Details of a membership create refused with `409`, for the OpenAPI document and the generated
-         *     client: `current` is present only with `PLAYER_MEMBERSHIP_CONFLICT`, `heldBy` only with
+         *     client: `current` is present only with `PLAYER_MEMBERSHIP_CONFLICT` and `PLAYER_MEMBERSHIP_EXISTS`,
+         *     `heldBy` only with
          *     `PLAYER_MEMBERSHIP_SHIRT_NUMBER_TAKEN`.
          */
         PlayerMembershipConflictProblem: {

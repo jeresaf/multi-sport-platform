@@ -259,8 +259,10 @@ deleted (AR-18).
 PENDING ──activate──► ACTIVE ◄──reinstate── SUSPENDED
                         │  └──suspend (reason)──►┘
                         └──end (end_reason)──► ENDED
-end_reason ∈ RELEASED | TRANSFERRED_OUT | CONTRACT_EXPIRED | RETIRED | LOAN_RETURNED | OTHER
+end_reason ∈ RELEASED | TRANSFERRED_OUT | CONTRACT_EXPIRED | RETIRED | LOAN_RETURNED | OTHER | ADDED_IN_ERROR
 ```
+ADDED_IN_ERROR (player memberships, Q68) voids the membership: it stays in the history but counts in no membership
+rule and makes no one a member.
 Concurrent ACTIVE memberships in different teams are allowed or forbidden by tenant/sport policy (default:
 one active membership per sport variant, plus loans).
 

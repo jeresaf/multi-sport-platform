@@ -295,7 +295,7 @@ namespace SportsPlatform.Modules.TeamOperations.Infrastructure.Migrations
 
                             t.HasCheckConstraint("ck_player_memberships_end_note", "end_reason <> 'OTHER' OR end_note IS NOT NULL");
 
-                            t.HasCheckConstraint("ck_player_memberships_end_reason", "end_reason IN ('RELEASED', 'TRANSFERRED_OUT', 'CONTRACT_EXPIRED', 'RETIRED', 'LOAN_RETURNED', 'OTHER')");
+                            t.HasCheckConstraint("ck_player_memberships_end_reason", "end_reason IN ('RELEASED', 'TRANSFERRED_OUT', 'CONTRACT_EXPIRED', 'RETIRED', 'LOAN_RETURNED', 'OTHER', 'ADDED_IN_ERROR')");
 
                             t.HasCheckConstraint("ck_player_memberships_ended", "(status = 'ENDED' AND end_date IS NOT NULL AND end_reason IS NOT NULL) OR (status <> 'ENDED' AND end_date IS NULL AND end_reason IS NULL AND end_note IS NULL)");
 

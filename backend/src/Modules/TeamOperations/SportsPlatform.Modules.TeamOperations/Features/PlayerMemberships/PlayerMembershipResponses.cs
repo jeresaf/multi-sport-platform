@@ -117,7 +117,8 @@ public sealed record ShirtNumberHolderResponse(
 
 /// <summary>
 /// The Problem Details of a membership create refused with <c>409</c>, for the OpenAPI document and the generated
-/// client: <c>current</c> is present only with <c>PLAYER_MEMBERSHIP_CONFLICT</c>, <c>heldBy</c> only with
+/// client: <c>current</c> is present only with <c>PLAYER_MEMBERSHIP_CONFLICT</c> and <c>PLAYER_MEMBERSHIP_EXISTS</c>,
+/// <c>heldBy</c> only with
 /// <c>PLAYER_MEMBERSHIP_SHIRT_NUMBER_TAKEN</c>.
 /// </summary>
 public sealed class PlayerMembershipConflictProblem : ProblemDetails

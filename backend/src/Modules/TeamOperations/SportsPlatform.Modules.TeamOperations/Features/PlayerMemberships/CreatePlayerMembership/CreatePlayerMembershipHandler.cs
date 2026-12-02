@@ -20,7 +20,8 @@ namespace SportsPlatform.Modules.TeamOperations.Features.PlayerMemberships.Creat
 /// tenant; for a current membership not disbanded or archived), the person (in the tenant; for a current membership <c>ACTIVE</c> with an
 /// <c>ACTIVE</c> athlete profile for the team's variant) and the position (a code of the variant's latest definition).
 /// In a transaction holding <c>teamops.memberships:&lt;tenantId&gt;</c>: a membership of the person in the same team
-/// whose dates overlap this one's, open or ended and whatever its loan flag, is <c>PLAYER_MEMBERSHIP_EXISTS</c> (Q66);
+/// whose dates overlap this one's, open or ended and whatever its loan flag, is <c>PLAYER_MEMBERSHIP_EXISTS</c> with
+/// <c>current</c> (Q66; review #149 Q2); a membership ended as added in error counts in neither rule (review #149 Q1);
 /// under <c>ONE_PER_VARIANT</c> a membership of the person in the variant with the same loan flag whose dates overlap this one's is <c>PLAYER_MEMBERSHIP_CONFLICT</c> with <c>current</c>, unless the
 /// request's <c>endCurrent</c> names it and it is open: then it ends the day before this one starts, in the same save
 /// and audit entry; a number another open member of the team wears is <c>PLAYER_MEMBERSHIP_SHIRT_NUMBER_TAKEN</c> with
@@ -37,7 +38,7 @@ public sealed class CreatePlayerMembershipHandler(
     AuditScope audit,
     TimeProvider timeProvider)
 {
-    // The membership in the way (D6) and the holder of a number (D7), in the Problem Details (PlayerMembershipConflictProblem).
+    // The membership in the way (D6, Q66) and the holder of a number (D7), in the Problem Details (PlayerMembershipConflictProblem).
     public const string CurrentExtension = "current";
     public const string HeldByExtension = "heldBy";
 
@@ -89,13 +90,19 @@ public sealed class CreatePlayerMembershipHandler(
 
         // Read after the lock: a new statement, so in READ COMMITTED it sees every membership committed before it.
         var policy = MembershipPolicy.Default;
+        // A void membership (ended as added in error) counts in no rule (review #149 Q1).
         var held = await context.Set<PlayerMembership>()
-            .Where(m => m.PersonId == personId && m.Variant == team.Variant)
+            .Where(m => m.PersonId == personId && m.Variant == team.Variant && m.EndReason != MembershipEndReason.AddedInError)
             .ToListAsync(cancellationToken);
         // Q66: two memberships of one person in one team never share a day, whatever the loan flag or the policy.
-        if (held.Any(m => m.TeamId == teamId && m.Overlaps(start, request.EndDate)))
+        if (held.Where(m => m.TeamId == teamId && m.Overlaps(start, request.EndDate))
+                .OrderBy(m => m.IsOpen ? 0 : 1).ThenByDescending(m => m.StartDate)
+                .FirstOrDefault() is { } sameTeam)
         {
-            return Refuse(TeamOperationsErrors.PlayerMembershipExists, "personId");
+            var exists = new FieldRefusal(TeamOperationsErrors.PlayerMembershipExists, "personId").ToProblem();
+            exists.ProblemDetails.Extensions[CurrentExtension] = new CurrentMembershipResponse(
+                sameTeam.Id, MembershipTeamResponse.From(team), sameTeam.StartDate, sameTeam.EndDate, sameTeam.IsLoan);
+            return (null, exists);
         }
 
         var ended = (PlayerMembership?)null;

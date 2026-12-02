@@ -96,6 +96,9 @@ public sealed class PlayerMembership : AggregateRoot, ITenantOwned
 
     public bool IsOpen => EndDate is null;
 
+    /// <summary>Ended as added in error (review #149 Q1): kept in the history, never a member, in no membership rule.</summary>
+    public bool IsVoid => EndReason == MembershipEndReason.AddedInError;
+
     /// <summary>Oldest first.</summary>
     public IReadOnlyList<PlayerMembershipStatusChange> StatusHistory => _statusHistory;
 
