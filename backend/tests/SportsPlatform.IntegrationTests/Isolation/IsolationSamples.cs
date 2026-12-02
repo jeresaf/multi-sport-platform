@@ -21,6 +21,7 @@ using SportsPlatform.Modules.Registry.Domain.People.Profiles;
 using SportsPlatform.Modules.Registry.Domain.Teams;
 using SportsPlatform.Modules.Registry.Domain.Venues;
 using SportsPlatform.Modules.TeamOperations.Domain.PlayerMemberships;
+using SportsPlatform.Modules.TeamOperations.Domain.StaffAssignments;
 using SportsPlatform.Modules.TeamOperations.Domain.TeamPolicies;
 using SportsPlatform.Modules.Tenancy.Contracts.Subscriptions;
 using SportsPlatform.Modules.Tenancy.Domain.Entitlements;
@@ -96,6 +97,8 @@ public static class IsolationSamples
         new MediaAssetSample(),
         new PlayerMembershipSample(),
         new PlayerMembershipStatusChangeSample(),
+        new StaffAssignmentSample(),
+        new StaffAssignmentStatusChangeSample(),
         new TeamPolicySample(),
     ];
 
@@ -775,6 +778,40 @@ public static class IsolationSamples
                 : null;
     }
 
+    /// <summary>Team Operations: a staff assignment; its team and person are Registry's IDs (no foreign key).</summary>
+    private sealed class StaffAssignmentSample : IIsolationSample
+    {
+        public Type EntityType => typeof(StaffAssignment);
+
+        public Entity Add(DbContext context)
+        {
+            var assignment = TeamOperationsSamples.NewAssignment();
+            context.Add(assignment);
+            return assignment;
+        }
+
+        public Entity? Referencing(IForeignKey foreignKey, Guid principalId) => null;
+    }
+
+    /// <summary>Team Operations: the history row a new assignment gets; it points at its assignment.</summary>
+    private sealed class StaffAssignmentStatusChangeSample : IIsolationSample
+    {
+        public Type EntityType => typeof(StaffAssignmentStatusChange);
+
+        public Entity Add(DbContext context)
+        {
+            var assignment = TeamOperationsSamples.NewAssignment();
+            context.Add(assignment);
+            return assignment.StatusHistory.Single();
+        }
+
+        public Entity? Referencing(IForeignKey foreignKey, Guid principalId) =>
+            foreignKey.PrincipalEntityType.ClrType == typeof(StaffAssignment)
+                ? new StaffAssignmentStatusChange(
+                    principalId, StaffAssignmentStatus.Active, StaffAssignmentStatus.Suspended, "Coaching licence lapsed", SystemActor.Instance, RegistrySamples.Now)
+                : null;
+    }
+
     /// <summary>Team Operations: the tenant's team rules (one row per tenant).</summary>
     private sealed class TeamPolicySample : IIsolationSample
     {
@@ -798,6 +835,16 @@ public static class IsolationSamples
             "TESTBALL_FULL",
             new DateOnly(2026, 1, 10),
             new PlayerMembershipDetails("TESTBALL_FORWARD", "9", IsLoan: false),
+            MembershipSource.Manual,
+            SystemActor.Instance,
+            RegistrySamples.Now);
+
+        public static StaffAssignment NewAssignment() => StaffAssignment.Start(
+            Guid.CreateVersion7(),
+            Guid.CreateVersion7(),
+            "TESTBALL_FULL",
+            "TESTBALL_COACH",
+            new DateOnly(2026, 1, 10),
             MembershipSource.Manual,
             SystemActor.Instance,
             RegistrySamples.Now);

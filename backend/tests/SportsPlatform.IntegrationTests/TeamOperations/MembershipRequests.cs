@@ -42,23 +42,27 @@ public static class MembershipRequests
     /// Holds <c>teamops.memberships:&lt;tenantId&gt;</c> until every request waits on it (S08 D22), then lets them run and
     /// answers their responses (the caller disposes them).
     /// </summary>
-    public static async Task<HttpResponseMessage[]> AllUnderTheLockAsync(
-        IServiceProvider services, Guid tenantId, params Func<Task<HttpResponseMessage>>[] requests)
+    public static Task<HttpResponseMessage[]> AllUnderTheLockAsync(
+        IServiceProvider services, Guid tenantId, params Func<Task<HttpResponseMessage>>[] requests) =>
+        AllUnderLockAsync(services, tenantId, $"teamops.memberships:{tenantId}", requests);
+
+    /// <summary>As <see cref="AllUnderTheLockAsync"/>, holding the advisory lock <paramref name="key"/> (S08 D22).</summary>
+    public static async Task<HttpResponseMessage[]> AllUnderLockAsync(
+        IServiceProvider services, Guid tenantId, string key, params Func<Task<HttpResponseMessage>>[] requests)
     {
         var ct = TestContext.Current.CancellationToken;
         await using var scope = services.CreateAsyncScope();
         scope.ServiceProvider.GetRequiredService<TenantContext>().Set(tenantId);
         var holding = scope.ServiceProvider.GetRequiredService<TeamOperationsDbContext>();
         await using var held = await holding.Database.BeginTransactionAsync(ct);
-        var key = $"teamops.memberships:{tenantId}";
         await holding.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtextextended({key}, 0))", ct);
 
         var running = requests.Select(request => request()).ToArray();
         var deadline = DateTimeOffset.UtcNow.AddSeconds(30);
         while (await WaitingOnAdvisoryLocksAsync(holding) < running.Length)
         {
-            running.ShouldAllBe(request => !request.IsCompleted, "A request finished without waiting for the memberships' lock.");
-            DateTimeOffset.UtcNow.ShouldBeLessThan(deadline, "The requests never all waited on the memberships' lock.");
+            running.ShouldAllBe(request => !request.IsCompleted, $"A request finished without waiting for {key}.");
+            DateTimeOffset.UtcNow.ShouldBeLessThan(deadline, $"The requests never all waited on {key}.");
             await Task.Delay(TimeSpan.FromMilliseconds(20), ct);
         }
 
