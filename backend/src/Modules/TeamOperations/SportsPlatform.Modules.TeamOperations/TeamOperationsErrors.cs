@@ -56,6 +56,14 @@ public static class TeamOperationsErrors
     public static readonly Error PlayerMembershipShirtNumberTaken = new(
         "PLAYER_MEMBERSHIP_SHIRT_NUMBER_TAKEN", "Another member of the team wears this number.", ErrorKind.Conflict);
 
+    public static readonly Error PlayerMembershipShirtNumberReviewRequired = new(
+        "PLAYER_MEMBERSHIP_SHIRT_NUMBER_REVIEW_REQUIRED",
+        "Another member of the team wears this number (see heldBy): the tenant's team rules allow it once you confirm with shirtNumberReviewed.",
+        ErrorKind.Unprocessable);
+
     public static readonly Error PlayerMembershipStatusInvalid = new(
         "PLAYER_MEMBERSHIP_STATUS_INVALID", "The membership's current status doesn't allow this change.", ErrorKind.Conflict);
+
+    public static readonly Error TeamPolicyConcurrencyConflict = new(
+        "TEAM_POLICY_CONCURRENCY_CONFLICT", "The team rules were changed by someone else. Reload and try again.", ErrorKind.Conflict);
 }

@@ -21,6 +21,7 @@ using SportsPlatform.Modules.Registry.Domain.People.Profiles;
 using SportsPlatform.Modules.Registry.Domain.Teams;
 using SportsPlatform.Modules.Registry.Domain.Venues;
 using SportsPlatform.Modules.TeamOperations.Domain.PlayerMemberships;
+using SportsPlatform.Modules.TeamOperations.Domain.TeamPolicies;
 using SportsPlatform.Modules.Tenancy.Contracts.Subscriptions;
 using SportsPlatform.Modules.Tenancy.Domain.Entitlements;
 using SportsPlatform.Modules.Tenancy.Domain.Settings;
@@ -95,6 +96,7 @@ public static class IsolationSamples
         new MediaAssetSample(),
         new PlayerMembershipSample(),
         new PlayerMembershipStatusChangeSample(),
+        new TeamPolicySample(),
     ];
 
     public static IIsolationSample For(Type entityType) =>
@@ -771,6 +773,21 @@ public static class IsolationSamples
                 ? new PlayerMembershipStatusChange(
                     principalId, PlayerMembershipStatus.Active, PlayerMembershipStatus.Suspended, "Registration fee unpaid", SystemActor.Instance, RegistrySamples.Now)
                 : null;
+    }
+
+    /// <summary>Team Operations: the tenant's team rules (one row per tenant).</summary>
+    private sealed class TeamPolicySample : IIsolationSample
+    {
+        public Type EntityType => typeof(TeamPolicy);
+
+        public Entity Add(DbContext context)
+        {
+            var policy = TeamPolicy.Create(MembershipConcurrency.Any, ShirtNumberClash.Warn);
+            context.Add(policy);
+            return policy;
+        }
+
+        public Entity? Referencing(IForeignKey foreignKey, Guid principalId) => null;
     }
 
     private static class TeamOperationsSamples

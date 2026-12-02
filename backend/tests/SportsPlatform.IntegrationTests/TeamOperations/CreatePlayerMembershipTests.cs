@@ -1,11 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
 using SportsPlatform.BuildingBlocks.Actors;
 using SportsPlatform.BuildingBlocks.Auditing;
-using SportsPlatform.BuildingBlocks.Tenancy;
 using SportsPlatform.IntegrationTests.Api;
 using SportsPlatform.IntegrationTests.Audit;
 using SportsPlatform.IntegrationTests.Identity;
@@ -14,7 +11,6 @@ using SportsPlatform.Modules.Identity.Domain.Roles;
 using SportsPlatform.Modules.Registry.Domain.People;
 using SportsPlatform.Modules.Registry.Domain.People.Profiles;
 using SportsPlatform.Modules.Registry.Domain.Teams;
-using SportsPlatform.Modules.TeamOperations.Infrastructure;
 using static SportsPlatform.IntegrationTests.Registry.PeopleRequests;
 using static SportsPlatform.IntegrationTests.Registry.RegistryTestData;
 using static SportsPlatform.IntegrationTests.Registry.TeamRequests;
@@ -537,33 +533,11 @@ public sealed class CreatePlayerMembershipTests(PostgresFixture fixture) : Datab
     private async Task BothUnderTheLockAsync(
         MembershipTenant tenant, (string Path, object Body) first, (string Path, object Body) second, string refusedCode)
     {
-        HttpResponseMessage[] responses;
-        await using (var scope = App.Services.CreateAsyncScope())
-        {
-            scope.ServiceProvider.GetRequiredService<TenantContext>().Set(tenant.TenantId);
-            var holding = scope.ServiceProvider.GetRequiredService<TeamOperationsDbContext>();
-            await using var held = await holding.Database.BeginTransactionAsync(Ct);
-            var key = $"teamops.memberships:{tenant.TenantId}";
-            await holding.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtextextended({key}, 0))", Ct);
-
-            var creates = new[]
-            {
-                tenant.Client.PostAsJsonAsync(first.Path, first.Body, Ct),
-                tenant.Client.PostAsJsonAsync(second.Path, second.Body, Ct),
-            };
-
-            var deadline = DateTimeOffset.UtcNow.AddSeconds(30);
-            while (await WaitingOnAdvisoryLocksAsync(holding) < 2)
-            {
-                creates.ShouldAllBe(create => !create.IsCompleted, "A create finished without waiting for the memberships' lock.");
-                DateTimeOffset.UtcNow.ShouldBeLessThan(deadline, "The two creates never both waited on the memberships' lock.");
-                await Task.Delay(TimeSpan.FromMilliseconds(20), Ct);
-            }
-
-            await held.CommitAsync(Ct);
-            responses = await Task.WhenAll(creates);
-        }
-
+        var responses = await AllUnderTheLockAsync(
+            App.Services,
+            tenant.TenantId,
+            () => tenant.Client.PostAsJsonAsync(first.Path, first.Body, Ct),
+            () => tenant.Client.PostAsJsonAsync(second.Path, second.Body, Ct));
         try
         {
             responses.Select(r => r.StatusCode).ShouldBe([HttpStatusCode.Created, HttpStatusCode.Conflict], ignoreOrder: true);
@@ -578,11 +552,6 @@ public sealed class CreatePlayerMembershipTests(PostgresFixture fixture) : Datab
             }
         }
     }
-
-    private static Task<int> WaitingOnAdvisoryLocksAsync(TeamOperationsDbContext context) =>
-        context.Database
-            .SqlQuery<int>($"SELECT count(*)::int AS \"Value\" FROM pg_locks WHERE locktype = 'advisory' AND NOT granted AND database = (SELECT oid FROM pg_database WHERE datname = current_database())")
-            .SingleAsync(TestContext.Current.CancellationToken);
 
     // D13: the registry's changers add players; the other roles don't.
     [Theory]

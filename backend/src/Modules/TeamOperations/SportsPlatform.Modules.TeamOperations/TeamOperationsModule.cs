@@ -9,13 +9,17 @@ using SportsPlatform.Modules.TeamOperations.Features.PlayerMemberships.ChangePla
 using SportsPlatform.Modules.TeamOperations.Features.PlayerMemberships.CreatePlayerMembership;
 using SportsPlatform.Modules.TeamOperations.Features.PlayerMemberships.GetPlayerMembership;
 using SportsPlatform.Modules.TeamOperations.Features.PlayerMemberships.ListPlayerMemberships;
+using SportsPlatform.Modules.TeamOperations.Features.PlayerMemberships.UpdatePlayerMembership;
+using SportsPlatform.Modules.TeamOperations.Features.TeamPolicies;
+using SportsPlatform.Modules.TeamOperations.Features.TeamPolicies.GetTeamPolicy;
+using SportsPlatform.Modules.TeamOperations.Features.TeamPolicies.UpdateTeamPolicy;
 using SportsPlatform.Modules.TeamOperations.Infrastructure;
 
 namespace SportsPlatform.Modules.TeamOperations;
 
 /// <summary>
 /// Team Operations: who plays and works for which team, over time (docs/architecture/modules.md; S08). Every table is
-/// tenant-owned. S08-T1a: player memberships (create, current or past, with the move; a team's list and one membership); S08-T1b: suspend, reinstate and end.
+/// tenant-owned. S08-T1a: player memberships (create, current or past, with the move; a team's list and one membership); S08-T1b: suspend, reinstate, end and update; the team rules (<c>team_policies</c>).
 /// </summary>
 public sealed class TeamOperationsModule : IModule
 {
@@ -30,7 +34,11 @@ public sealed class TeamOperationsModule : IModule
         services.AddModuleDbContext<TeamOperationsDbContext>(configuration, Schema);
 
         services.AddScoped<TenantToday>();
+        services.AddScoped<MembershipRules>();
         services.AddScoped<CreatePlayerMembershipHandler>();
+        services.AddScoped<UpdatePlayerMembershipHandler>();
+        services.AddScoped<GetTeamPolicyHandler>();
+        services.AddScoped<UpdateTeamPolicyHandler>();
         services.AddScoped<ChangePlayerMembershipStatusHandler>();
         services.AddScoped<GetPlayerMembershipHandler>();
         services.AddScoped<ListPlayerMembershipsHandler>();
@@ -39,6 +47,8 @@ public sealed class TeamOperationsModule : IModule
         services.AddSingleton<IValidator<SuspendPlayerMembershipRequest>, SuspendPlayerMembershipRequestValidator>();
         services.AddSingleton<IValidator<ReinstatePlayerMembershipRequest>, ReinstatePlayerMembershipRequestValidator>();
         services.AddSingleton<IValidator<EndPlayerMembershipRequest>, EndPlayerMembershipRequestValidator>();
+        services.AddSingleton<IValidator<UpdatePlayerMembershipRequest>, UpdatePlayerMembershipRequestValidator>();
+        services.AddSingleton<IValidator<UpdateTeamPolicyRequest>, UpdateTeamPolicyRequestValidator>();
     }
 
     public void MapEndpoints(ApiEndpointGroups groups)
@@ -49,6 +59,11 @@ public sealed class TeamOperationsModule : IModule
         CreatePlayerMembershipEndpoint.Map(memberships);
         ListPlayerMembershipsEndpoint.Map(memberships);
         GetPlayerMembershipEndpoint.Map(memberships);
+        UpdatePlayerMembershipEndpoint.Map(memberships);
         ChangePlayerMembershipStatusEndpoints.Map(memberships);
+
+        var policies = TeamPoliciesEndpoints.Group(groups.Admin);
+        GetTeamPolicyEndpoint.Map(policies);
+        UpdateTeamPolicyEndpoint.Map(policies);
     }
 }

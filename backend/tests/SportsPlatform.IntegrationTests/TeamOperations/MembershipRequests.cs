@@ -9,6 +9,7 @@ using SportsPlatform.BuildingBlocks.Tenancy;
 using SportsPlatform.IntegrationTests.Infrastructure;
 using SportsPlatform.IntegrationTests.Registry;
 using SportsPlatform.IntegrationTests.Tenancy;
+using SportsPlatform.Modules.Identity.Domain.Roles;
 using SportsPlatform.Modules.Registry.Domain.People;
 using SportsPlatform.Modules.Registry.Domain.People.Profiles;
 using SportsPlatform.Modules.TeamOperations.Domain.PlayerMemberships;
@@ -25,6 +26,50 @@ public static class MembershipRequests
     public static string MembershipsPath(Guid teamId) => $"/api/admin/v1/teams/{teamId}/player-memberships";
 
     public static string MembershipPath(Guid teamId, Guid membershipId) => $"{MembershipsPath(teamId)}/{membershipId}";
+
+    public const string TeamPolicyPath = "/api/admin/v1/team-policies";
+
+    /// <summary>Corrects a membership and answers it (200 expected).</summary>
+    public static async Task<JsonElement> UpdatePlayerAsync(HttpClient client, Guid teamId, Guid membershipId, object body)
+    {
+        using var response = await client.PutAsJsonAsync(MembershipPath(teamId, membershipId), body, TestContext.Current.CancellationToken);
+        response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        response.Headers.ETag.ShouldNotBeNull();
+        return await response.Content.ReadFromJsonAsync<JsonElement>(TestContext.Current.CancellationToken);
+    }
+
+    /// <summary>
+    /// Holds <c>teamops.memberships:&lt;tenantId&gt;</c> until every request waits on it (S08 D22), then lets them run and
+    /// answers their responses (the caller disposes them).
+    /// </summary>
+    public static async Task<HttpResponseMessage[]> AllUnderTheLockAsync(
+        IServiceProvider services, Guid tenantId, params Func<Task<HttpResponseMessage>>[] requests)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var scope = services.CreateAsyncScope();
+        scope.ServiceProvider.GetRequiredService<TenantContext>().Set(tenantId);
+        var holding = scope.ServiceProvider.GetRequiredService<TeamOperationsDbContext>();
+        await using var held = await holding.Database.BeginTransactionAsync(ct);
+        var key = $"teamops.memberships:{tenantId}";
+        await holding.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtextextended({key}, 0))", ct);
+
+        var running = requests.Select(request => request()).ToArray();
+        var deadline = DateTimeOffset.UtcNow.AddSeconds(30);
+        while (await WaitingOnAdvisoryLocksAsync(holding) < running.Length)
+        {
+            running.ShouldAllBe(request => !request.IsCompleted, "A request finished without waiting for the memberships' lock.");
+            DateTimeOffset.UtcNow.ShouldBeLessThan(deadline, "The requests never all waited on the memberships' lock.");
+            await Task.Delay(TimeSpan.FromMilliseconds(20), ct);
+        }
+
+        await held.CommitAsync(ct);
+        return await Task.WhenAll(running);
+    }
+
+    private static Task<int> WaitingOnAdvisoryLocksAsync(TeamOperationsDbContext context) =>
+        context.Database
+            .SqlQuery<int>($"SELECT count(*)::int AS \"Value\" FROM pg_locks WHERE locktype = 'advisory' AND NOT granted AND database = (SELECT oid FROM pg_database WHERE datname = current_database())")
+            .SingleAsync(TestContext.Current.CancellationToken);
 
     /// <summary>Adds a membership and answers it (201 expected).</summary>
     public static async Task<JsonElement> AddPlayerAsync(HttpClient client, Guid teamId, object body)
@@ -79,6 +124,8 @@ public sealed class MembershipTenant : IAsyncDisposable
         Client = client;
     }
 
+    private int _policyChanges;
+
     public WebApplicationFactory<Program> App { get; }
 
     public Guid TenantId { get; }
@@ -98,6 +145,18 @@ public sealed class MembershipTenant : IAsyncDisposable
         await TenantTestData.EnableSportAsync(testApp.Services, tenant, Testhoop, ct);
         var app = AppWithTestSports(testApp);
         return new(app, tenant, await ClientAsync(app, testApp.Services, tenant, role, slug));
+    }
+
+    /// <summary>Sets the tenant's team rules (S08 D11) through the API, as its admin.</summary>
+    public async Task UsePolicyAsync(IServiceProvider services, string membershipConcurrency, string shirtNumberClash)
+    {
+        // A new admin each time: a test may change the rules more than once.
+        using var admin = await MemberAsync(services, IdentityRoles.TenantAdmin, $"rules{++_policyChanges}");
+        using var current = await admin.GetAsync(MembershipRequests.TeamPolicyPath, TestContext.Current.CancellationToken);
+        var version = (await current.Content.ReadFromJsonAsync<JsonElement>(TestContext.Current.CancellationToken)).GetProperty("version").GetUInt32();
+        using var response = await admin.PutAsJsonAsync(
+            MembershipRequests.TeamPolicyPath, new { membershipConcurrency, shirtNumberClash, version }, TestContext.Current.CancellationToken);
+        response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
     }
 
     /// <summary>A client of another member of the tenant, holding <paramref name="role"/> tenant-wide.</summary>

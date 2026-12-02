@@ -159,6 +159,39 @@ public sealed class PlayerMembershipTests
     public void A_shirt_number_is_one_to_three_ascii_digits(string number, bool valid) =>
         ShirtNumbers.IsValid(number).ShouldBe(valid);
 
+    [Fact]
+    public void An_open_membership_is_corrected_whole_and_names_the_fields_that_changed()
+    {
+        var membership = Start(new DateOnly(2026, 2, 1));
+        membership.Suspend("Registration fee unpaid", SystemActor.Instance, _now).IsSuccess.ShouldBeTrue();
+
+        var first = membership.Correct(new DateOnly(2026, 1, 15), new PlayerMembershipDetails("TB_WING", "11", false));
+        var same = membership.Correct(new DateOnly(2026, 1, 15), new PlayerMembershipDetails("TB_WING", "11", false));
+        var cleared = membership.Correct(new DateOnly(2026, 1, 15), new PlayerMembershipDetails(null, null, false));
+
+        first.Value.ShouldBe(["startDate", "position", "shirtNumber"]);
+        same.Value.ShouldBeEmpty();
+        cleared.Value.ShouldBe(["position", "shirtNumber"]);
+        (membership.StartDate, membership.Position, membership.ShirtNumber, membership.Status)
+            .ShouldBe((new DateOnly(2026, 1, 15), null, null, PlayerMembershipStatus.Suspended));
+        membership.StatusHistory.Count.ShouldBe(2);
+        Should.Throw<ArgumentException>(() => membership.Correct(new DateOnly(2026, 1, 15), new PlayerMembershipDetails(null, null, true)));
+        Should.Throw<ArgumentException>(() => membership.Correct(new DateOnly(2026, 1, 15), new PlayerMembershipDetails(null, "1000", false)));
+    }
+
+    [Fact]
+    public void An_ended_membership_is_not_corrected()
+    {
+        var membership = Start(new DateOnly(2025, 1, 10));
+        membership.End(new MembershipEnding(new DateOnly(2026, 6, 30), MembershipEndReason.Released, null), SystemActor.Instance, _now)
+            .IsSuccess.ShouldBeTrue();
+
+        var corrected = membership.Correct(new DateOnly(2025, 2, 1), new PlayerMembershipDetails(null, "9", false));
+
+        corrected.Error!.Code.ShouldBe("PLAYER_MEMBERSHIP_STATUS_INVALID");
+        membership.StartDate.ShouldBe(new DateOnly(2025, 1, 10));
+    }
+
     private static PlayerMembership Start(DateOnly startDate) => PlayerMembership.Start(
         _swifts, _john, "TESTBALL_FULL", startDate, new PlayerMembershipDetails("TB_STRIKER", "9", false), MembershipSource.Manual,
         SystemActor.Instance, _now);

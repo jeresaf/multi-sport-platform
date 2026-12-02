@@ -8,7 +8,6 @@ using SportsPlatform.BuildingBlocks.Results;
 using SportsPlatform.BuildingBlocks.Tenancy;
 using SportsPlatform.Modules.Registry.Contracts.People;
 using SportsPlatform.Modules.Registry.Contracts.Teams;
-using SportsPlatform.Modules.SportsConfiguration.Contracts.Sports;
 using SportsPlatform.Modules.TeamOperations.Domain.PlayerMemberships;
 using SportsPlatform.Modules.TeamOperations.Infrastructure;
 using SportsPlatform.Modules.TeamOperations.Infrastructure.Configurations;
@@ -22,26 +21,23 @@ namespace SportsPlatform.Modules.TeamOperations.Features.PlayerMemberships.Creat
 /// In a transaction holding <c>teamops.memberships:&lt;tenantId&gt;</c>: a membership of the person in the same team
 /// whose dates overlap this one's, open or ended and whatever its loan flag, is <c>PLAYER_MEMBERSHIP_EXISTS</c> with
 /// <c>current</c> (Q66; review #149 Q2); a membership ended as added in error counts in neither rule (review #149 Q1);
-/// under <c>ONE_PER_VARIANT</c> a membership of the person in the variant with the same loan flag whose dates overlap this one's is <c>PLAYER_MEMBERSHIP_CONFLICT</c> with <c>current</c>, unless the
+/// under <c>ONE_PER_VARIANT</c> (the default; <c>ANY</c> skips it) a membership of the person in the variant with the same loan flag whose dates overlap this one's is <c>PLAYER_MEMBERSHIP_CONFLICT</c> with <c>current</c>, unless the
 /// request's <c>endCurrent</c> names it and it is open: then it ends the day before this one starts, in the same save
-/// and audit entry; a number another open member of the team wears is <c>PLAYER_MEMBERSHIP_SHIRT_NUMBER_TAKEN</c> with
-/// <c>heldBy</c>.
+/// and audit entry; a number another open member of the team wears is refused as the tenant's team rules say
+/// (<see cref="MembershipRules.ShirtNumberRefusalAsync"/>). The rules are the tenant's <c>team_policies</c> (D11), read
+/// under the lock.
 /// </summary>
 public sealed class CreatePlayerMembershipHandler(
     TeamOperationsDbContext context,
     ITeamDirectory teams,
     IPeopleDirectory people,
-    ISportDefinitions definitions,
+    MembershipRules rules,
     TenantToday tenantToday,
     ITenantContext tenantContext,
     ICurrentActor actor,
     AuditScope audit,
     TimeProvider timeProvider)
 {
-    // The membership in the way (D6, Q66) and the holder of a number (D7), in the Problem Details (PlayerMembershipConflictProblem).
-    public const string CurrentExtension = "current";
-    public const string HeldByExtension = "heldBy";
-
     public async Task<(Guid? MembershipId, ProblemHttpResult? Refusal)> HandleAsync(
         Guid teamId, CreatePlayerMembershipRequest request, CancellationToken cancellationToken)
     {
@@ -80,7 +76,7 @@ public sealed class CreatePlayerMembershipHandler(
             return (null, personRefusal.ToProblem());
         }
 
-        if (request.Position is { } position && !await IsPositionOfAsync(team.Variant, position, cancellationToken))
+        if (request.Position is { } position && !await rules.IsPositionOfAsync(team.Variant, position, cancellationToken))
         {
             return Refuse(TeamOperationsErrors.PlayerMembershipPositionUnknown, "position");
         }
@@ -89,20 +85,11 @@ public sealed class CreatePlayerMembershipHandler(
         await MembershipChanges.LockAsync(context, tenantId, cancellationToken);
 
         // Read after the lock: a new statement, so in READ COMMITTED it sees every membership committed before it.
-        var policy = MembershipPolicy.Default;
-        // A void membership (ended as added in error) counts in no rule (review #149 Q1).
-        var held = await context.Set<PlayerMembership>()
-            .Where(m => m.PersonId == personId && m.Variant == team.Variant && m.EndReason != MembershipEndReason.AddedInError)
-            .ToListAsync(cancellationToken);
-        // Q66: two memberships of one person in one team never share a day, whatever the loan flag or the policy.
-        if (held.Where(m => m.TeamId == teamId && m.Overlaps(start, request.EndDate))
-                .OrderBy(m => m.IsOpen ? 0 : 1).ThenByDescending(m => m.StartDate)
-                .FirstOrDefault() is { } sameTeam)
+        var policy = await rules.GetPolicyAsync(cancellationToken);
+        var held = await rules.HeldAsync(personId, team.Variant, except: null, cancellationToken);
+        if (MembershipRules.SameTeam(held, teamId, start, request.EndDate) is { } sameTeam)
         {
-            var exists = new FieldRefusal(TeamOperationsErrors.PlayerMembershipExists, "personId").ToProblem();
-            exists.ProblemDetails.Extensions[CurrentExtension] = new CurrentMembershipResponse(
-                sameTeam.Id, MembershipTeamResponse.From(team), sameTeam.StartDate, sameTeam.EndDate, sameTeam.IsLoan);
-            return (null, exists);
+            return (null, MembershipRules.Exists(sameTeam, team));
         }
 
         var ended = (PlayerMembership?)null;
@@ -122,7 +109,8 @@ public sealed class CreatePlayerMembershipHandler(
         }
 
         if (!request.IsPast() && request.ShirtNumber is { } number
-            && await ShirtNumberRefusalAsync(teamId, number, cancellationToken) is { } numberRefusal)
+            && await rules.ShirtNumberRefusalAsync(teamId, number, policy, request.ShirtNumberReviewed, cancellationToken)
+                is { } numberRefusal)
         {
             return (null, numberRefusal);
         }
@@ -198,12 +186,6 @@ public sealed class CreatePlayerMembershipHandler(
             : new(TeamOperationsErrors.PlayerMembershipAthleteProfileRequired, "personId");
     }
 
-    private async Task<bool> IsPositionOfAsync(string variant, string position, CancellationToken cancellationToken)
-    {
-        var definition = await definitions.GetAsync(variant, version: null, cancellationToken);
-        return definition is not null && definition.Positions.Any(p => string.Equals(p.Code, position, StringComparison.Ordinal));
-    }
-
     /// <summary>
     /// D6 under <c>ONE_PER_VARIANT</c>: the memberships with the request's loan flag whose dates overlap the new one's.
     /// None: no move (and an <c>endCurrent</c> is refused). An open one that <c>endCurrent</c> names is the one to end when
@@ -213,10 +195,7 @@ public sealed class CreatePlayerMembershipHandler(
     private async Task<(PlayerMembership? Ended, ProblemHttpResult? Refusal)> MoveAsync(
         CreatePlayerMembershipRequest request, DateOnly start, IReadOnlyList<PlayerMembership> held, CancellationToken cancellationToken)
     {
-        var clashes = held
-            .Where(m => m.IsLoan == request.IsLoan && m.Overlaps(start, request.EndDate))
-            .OrderBy(m => m.IsOpen ? 0 : 1).ThenByDescending(m => m.StartDate)
-            .ToList();
+        var clashes = MembershipRules.Clashes(held, request.IsLoan, start, request.EndDate);
         if (clashes.Count == 0)
         {
             return request.EndCurrent is null
@@ -242,27 +221,6 @@ public sealed class CreatePlayerMembershipHandler(
             current = others[0];
         }
 
-        var team = (await teams.GetSummariesAsync([current.TeamId], onDate: null, cancellationToken)).Single();
-        var problem = TeamOperationsErrors.PlayerMembershipConflict.ToProblem();
-        problem.ProblemDetails.Extensions[CurrentExtension] = new CurrentMembershipResponse(
-            current.Id, MembershipTeamResponse.From(team), current.StartDate, current.EndDate, current.IsLoan);
-        return (null, problem);
-    }
-
-    private async Task<ProblemHttpResult?> ShirtNumberRefusalAsync(Guid teamId, string number, CancellationToken cancellationToken)
-    {
-        var holder = await context.Set<PlayerMembership>().AsNoTracking()
-            .Where(m => m.TeamId == teamId && m.EndDate == null && m.ShirtNumber == number)
-            .Select(m => new { m.Id, m.PersonId })
-            .FirstOrDefaultAsync(cancellationToken);
-        if (holder is null)
-        {
-            return null;
-        }
-
-        var person = (await people.GetSummariesAsync([holder.PersonId], cancellationToken)).Single();
-        var problem = new FieldRefusal(TeamOperationsErrors.PlayerMembershipShirtNumberTaken, "shirtNumber").ToProblem();
-        problem.ProblemDetails.Extensions[HeldByExtension] = new ShirtNumberHolderResponse(holder.Id, person.DisplayName);
-        return problem;
+        return (null, await rules.ConflictAsync(current, cancellationToken));
     }
 }
