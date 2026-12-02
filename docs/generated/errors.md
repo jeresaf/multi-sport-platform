@@ -123,6 +123,17 @@ the message is the default title and may change.
 | `RULESET_UNKNOWN_TIEBREAKER` | 422 | A tiebreaker is not in the catalogue, doesn't apply to the sport, or is listed twice. | SportsConfiguration |
 | `SPORT_CONCURRENCY_CONFLICT` | 409 | The configuration was changed by someone else. Reload and try again. | SportsConfiguration |
 | `SPORT_DEFINITION_NOT_FOUND` | 404 | No published sport definition matches this variant, or this version of it. | SportsConfiguration |
+| `STAFF_ASSIGNMENT_CAPABILITY_REQUIRED` | 422 | The person needs an active staff profile with a capability for this role in the team's sport first. | Team Operations |
+| `STAFF_ASSIGNMENT_CONCURRENCY_CONFLICT` | 409 | The staff assignment was changed by someone else. Reload and try again. | Team Operations |
+| `STAFF_ASSIGNMENT_DATES_INVALID` | 422 | The dates are out of order: an assignment ends on or after its start and not after today. | Team Operations |
+| `STAFF_ASSIGNMENT_EXISTS` | 409 | The person holds, or held over these dates, this role in this team (see current): one person's assignments to one role in one team never share a day. | Team Operations |
+| `STAFF_ASSIGNMENT_NOT_FOUND` | 404 | The team has no such staff assignment. | Team Operations |
+| `STAFF_ASSIGNMENT_PERSON_UNAVAILABLE` | 422 | The person isn't in the registry, or isn't active: only an active person joins a team's staff. | Team Operations |
+| `STAFF_ASSIGNMENT_ROLE_UNKNOWN` | 422 | The role isn't a staff role of the team's sport. | Team Operations |
+| `STAFF_ASSIGNMENT_START_IN_FUTURE` | 422 | An assignment can't start after today (the tenant's date). | Team Operations |
+| `STAFF_ASSIGNMENT_STATUS_INVALID` | 409 | The assignment's current status doesn't allow this change. | Team Operations |
+| `STAFF_ASSIGNMENT_TEAM_NOT_FOUND` | 404 | The team was not found. | Team Operations |
+| `STAFF_ASSIGNMENT_TEAM_UNAVAILABLE` | 409 | The team is disbanded or archived: it takes no new staff. | Team Operations |
 | `TEAM_ALIAS_EXISTS` | 409 | The team is already known by this name: its name or short name or a current alias gives the same name key. | Registry |
 | `TEAM_ALIAS_FORMER_NAME` | 409 | A former name is the team's name history and can't be removed: only nicknames and spellings can. | Registry |
 | `TEAM_ALIAS_NOT_FOUND` | 404 | The team has no such alias. | Registry |

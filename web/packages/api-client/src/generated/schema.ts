@@ -2190,6 +2190,110 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/v1/teams/{teamId}/staff-assignments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List a team's staff
+         * @description The team's staff assignments, not paged: without a filter the open ones (ACTIVE and SUSPENDED); `status` keeps one status (ENDED for past staff); `onDate` (YYYY-MM-DD) keeps the assignments on that day, whatever their status now (one ended as ADDED_IN_ERROR was no one's assignment). Each with the person (id, display name, status, age status), role, dates, status, end reason and `version`. Sorted by role in the order the sport's definition lists its staff roles, then the person's display name.
+         */
+        get: operations["ListStaffAssignments"];
+        put?: never;
+        /**
+         * Add a person to a team's staff
+         * @description Assigns the person to the team in `role`, a staff role code of the team's variant (else STAFF_ASSIGNMENT_ROLE_UNKNOWN), from `startDate` (the tenant's today when left out; a later day is STAFF_ASSIGNMENT_START_IN_FUTURE). The team must be the tenant's (else STAFF_ASSIGNMENT_TEAM_NOT_FOUND) and, for a current assignment, not disbanded or archived (STAFF_ASSIGNMENT_TEAM_UNAVAILABLE); the person ACTIVE (STAFF_ASSIGNMENT_PERSON_UNAVAILABLE) with an ACTIVE staff profile holding a capability for the variant and role (STAFF_ASSIGNMENT_CAPABILITY_REQUIRED). One person may hold several roles in a team and work for several teams; an assignment of the person to the same role in this team whose dates overlap these, open or ended, is STAFF_ASSIGNMENT_EXISTS with `current` (one ended as ADDED_IN_ERROR counts in no rule). A past assignment also sends `endDate` (on or after `startDate`, not after today, else STAFF_ASSIGNMENT_DATES_INVALID) and `endReason` (not ADDED_IN_ERROR or LOAN_RETURNED): it is stored ENDED and needs only that the team and the person exist, whatever their status. `endNote` is needed with OTHER and kept permanently: don't include personal data. A staff role grants no access to the platform. Answers the assignment as GET …/{assignmentId} does.
+         */
+        post: operations["CreateStaffAssignment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/v1/teams/{teamId}/staff-assignments/{assignmentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a staff assignment
+         * @description A staff assignment of the team, whatever its status: the person (id, display name, status, age status), variant, role, dates, status, end reason and note, source, its status history (newest first) and `version` (also the `ETag`). An assignment of another team is STAFF_ASSIGNMENT_NOT_FOUND here.
+         */
+        get: operations["GetStaffAssignment"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/v1/teams/{teamId}/staff-assignments/{assignmentId}/suspend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Suspend a staff assignment
+         * @description ACTIVE → SUSPENDED, with a reason (body `{ "reason": … }`, required). The assignment keeps its days. The reason is kept permanently in the history and the audit trail: don't include personal data. An assignment of another team is STAFF_ASSIGNMENT_NOT_FOUND here; any other move is STAFF_ASSIGNMENT_STATUS_INVALID. Send `version` or `If-Match` from the last read to get 409 STAFF_ASSIGNMENT_CONCURRENCY_CONFLICT if the assignment changed since. Answers the assignment as GET …/{assignmentId} does.
+         */
+        post: operations["SuspendStaffAssignment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/v1/teams/{teamId}/staff-assignments/{assignmentId}/reinstate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reinstate a suspended staff assignment
+         * @description SUSPENDED → ACTIVE. The body is optional; its `reason`, when sent, is kept permanently in the history and the audit trail: don't include personal data. An assignment of another team is STAFF_ASSIGNMENT_NOT_FOUND here; any other move is STAFF_ASSIGNMENT_STATUS_INVALID. Send `version` or `If-Match` from the last read to get 409 STAFF_ASSIGNMENT_CONCURRENCY_CONFLICT if the assignment changed since. Answers the assignment as GET …/{assignmentId} does.
+         */
+        post: operations["ReinstateStaffAssignment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/v1/teams/{teamId}/staff-assignments/{assignmentId}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * End a staff assignment
+         * @description ACTIVE or SUSPENDED → ENDED (final). `endReason` is RELEASED, TRANSFERRED_OUT, CONTRACT_EXPIRED, RETIRED, OTHER or ADDED_IN_ERROR (a staff assignment has no loan: LOAN_RETURNED is refused); `endDate` is the last day in the role (the tenant's today when left out), on or after the start and not after today, else STAFF_ASSIGNMENT_DATES_INVALID. Nothing is deleted: an assignment added by mistake is ended with ADDED_IN_ERROR, which keeps it in the history but leaves it out of the same-role rule and of the staff on a day; an ENDED assignment takes ADDED_IN_ERROR too, keeping its last day (another `endDate` is STAFF_ASSIGNMENT_DATES_INVALID); any other end of an ENDED or void assignment is STAFF_ASSIGNMENT_STATUS_INVALID. `note` is needed with OTHER and is kept permanently in the history and the audit trail: don't include personal data. An assignment of another team is STAFF_ASSIGNMENT_NOT_FOUND here; any other move is STAFF_ASSIGNMENT_STATUS_INVALID. Send `version` or `If-Match` from the last read to get 409 STAFF_ASSIGNMENT_CONCURRENCY_CONFLICT if the assignment changed since. Answers the assignment as GET …/{assignmentId} does.
+         */
+        post: operations["EndStaffAssignment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/v1/team-policies": {
         parameters: {
             query?: never;
@@ -3486,6 +3590,22 @@ export interface components {
             shirtNumberReviewed: boolean;
         };
         /**
+         * @description A new staff assignment of the route's team (S08 D10): the person, the role (a `staff_roles` code of the team's
+         *     variant) and the first day (`startDate`, the tenant's today when left out). A past assignment also sends
+         *     `endDate` and `endReason` (and `endNote`, needed for `OTHER`).
+         */
+        CreateStaffAssignmentRequest: {
+            /** Format: uuid */
+            personId: null | string;
+            role: null | string;
+            /** Format: date */
+            startDate?: null | string;
+            /** Format: date */
+            endDate?: null | string;
+            endReason?: null | components["schemas"]["MembershipEndReason"];
+            endNote?: null | string;
+        };
+        /**
          * @description A new team (S07 D6, D7, D8): its variant (enabled for the tenant), name, category and fields, when its name began
          *     (`nameSince`, the tenant's today when left out), an optional slug (proposed from the name and category when none
          *     is sent, D9), and, after the duplicate warning, `duplicatesReviewed` with an optional reason (D13).
@@ -3580,6 +3700,20 @@ export interface components {
             isLoan: boolean;
         };
         /**
+         * @description The assignment in the way of a create (S08 D10; owner, S08-T2 plan): the person's assignment to the same role in the
+         *     same team whose dates overlap, open (`endDate` null) or ended. An open one is ended first, an ended one recorded
+         *     by mistake voided (`POST …/end` with `ADDED_IN_ERROR`).
+         */
+        CurrentStaffAssignmentResponse: {
+            /** Format: uuid */
+            id: string;
+            role: string;
+            /** Format: date */
+            startDate: string;
+            /** Format: date */
+            endDate: null | string;
+        };
+        /**
          * @description The body of `tenant.sport.disable` (audit `REQUIRED_WITH_REASON`). The reason is kept permanently on the
          *     enablement and in the audit trail and is not redacted: it must not contain personal data.
          */
@@ -3666,6 +3800,18 @@ export interface components {
          *     note, needed with `OTHER` and kept permanently: no personal data. `version` as for the other changes.
          */
         EndPlayerMembershipRequest: {
+            endReason: null | components["schemas"]["MembershipEndReason"];
+            /** Format: date */
+            endDate?: null | string;
+            note?: null | string;
+            /** Format: uint32 */
+            version?: null | number;
+        };
+        /**
+         * @description The body of `end` (S08 D10): the end reason, the last day in the role (the tenant's today when left out) and a
+         *     note, needed with `OTHER` and kept permanently: no personal data.
+         */
+        EndStaffAssignmentRequest: {
             endReason: null | components["schemas"]["MembershipEndReason"];
             /** Format: date */
             endDate?: null | string;
@@ -3963,6 +4109,9 @@ export interface components {
         };
         ListSportsResponse: {
             items: components["schemas"]["SportVariantResponse"][];
+        };
+        ListStaffAssignmentsResponse: {
+            items: components["schemas"]["StaffAssignmentSummaryResponse"][];
         };
         ListTeamsResponse: {
             items: components["schemas"]["TeamListItem"][];
@@ -4870,6 +5019,11 @@ export interface components {
             /** Format: uint32 */
             version?: null | number;
         };
+        ReinstateStaffAssignmentRequest: {
+            reason?: null | string;
+            /** Format: uint32 */
+            version?: null | number;
+        };
         /**
          * @description The removal of an organisation's alias (audit `REQUIRED_WITH_REASON`). The reason is kept permanently on the alias and
          *     in the audit trail and is not redacted: it must not contain personal data.
@@ -5357,6 +5511,88 @@ export interface components {
             /** Format: int32 */
             latestVersion: number;
         };
+        /**
+         * @description The Problem Details of a create refused with `409`, for the OpenAPI document and the generated client:
+         *     `current` is present only with `STAFF_ASSIGNMENT_EXISTS`.
+         */
+        StaffAssignmentConflictProblem: {
+            type?: null | string;
+            title?: null | string;
+            /** Format: int32 */
+            status?: null | number;
+            detail?: null | string;
+            instance?: null | string;
+            current?: null | components["schemas"]["CurrentStaffAssignmentResponse"];
+            /** @description Stable error code, `<AREA>_<CONDITION>` (contracts/errors.json). Clients branch on it. */
+            code: string;
+            /** @description The request's correlation ID (also the `X-Correlation-Id` response header). */
+            correlationId: string;
+            /** @description Validation failures, one per field: `field` (camelCase) and `code`. */
+            errors?: {
+                field: string;
+                code: string;
+            }[];
+        };
+        /**
+         * @description An assignment as the admin reads it (S08 D17): the list's fields, the team and variant, the end note and source
+         *     (`INTERNAL`), and the status history, newest first. `version` is also the `ETag`.
+         */
+        StaffAssignmentResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            teamId: string;
+            person: components["schemas"]["MemberPersonResponse"];
+            variant: string;
+            role: string;
+            /** Format: date */
+            startDate: string;
+            /** Format: date */
+            endDate: null | string;
+            status: components["schemas"]["StaffAssignmentStatus"];
+            endReason: null | components["schemas"]["MembershipEndReason"];
+            endNote: null | string;
+            source: components["schemas"]["MembershipSource"];
+            statusHistory: components["schemas"]["StaffAssignmentStatusChangeResponse"][];
+            /** Format: uint32 */
+            version: number;
+        };
+        /**
+         * @description A staff assignment's stored states (docs/domain/state-machines.md, Team Operations; S08 D10, as players' Q62).
+         * @enum {unknown}
+         */
+        StaffAssignmentStatus: "ACTIVE" | "SUSPENDED" | "ENDED";
+        /** @description One row of an assignment's status history (S08 D10, D18: internal). */
+        StaffAssignmentStatusChangeResponse: {
+            /** Format: uuid */
+            id: string;
+            fromStatus: null | components["schemas"]["StaffAssignmentStatus"];
+            toStatus: components["schemas"]["StaffAssignmentStatus"];
+            reason: null | string;
+            actorKind: components["schemas"]["ActorKind"];
+            /** Format: uuid */
+            actorId: string;
+            /** Format: date-time */
+            occurredAt: string;
+        };
+        /**
+         * @description An assignment in a team's list (S08 D17, D18): who, which role, from and to when and status are `PUBLIC`; the end
+         *     reason and the version are `INTERNAL`.
+         */
+        StaffAssignmentSummaryResponse: {
+            /** Format: uuid */
+            id: string;
+            person: components["schemas"]["MemberPersonResponse"];
+            role: string;
+            /** Format: date */
+            startDate: string;
+            /** Format: date */
+            endDate: null | string;
+            status: components["schemas"]["StaffAssignmentStatus"];
+            endReason: null | components["schemas"]["MembershipEndReason"];
+            /** Format: uint32 */
+            version: number;
+        };
         /** @description One staff capability as sent: a variant's code, a staff role code of its definition, a qualification. */
         StaffCapabilityRequest: {
             variant: null | string;
@@ -5485,6 +5721,16 @@ export interface components {
          *     data. `version`, when sent, must be the membership's current one (or `If-Match`).
          */
         SuspendPlayerMembershipRequest: {
+            reason: null | string;
+            /** Format: uint32 */
+            version?: null | number;
+        };
+        /**
+         * @description The body of `suspend` (audit `REQUIRED_WITH_REASON`) and the optional body of `reinstate`. The reason
+         *     is kept permanently in the status history and the audit trail: no personal data. `version`, when sent, must be
+         *     the assignment's current one (or `If-Match`).
+         */
+        SuspendStaffAssignmentRequest: {
             reason: null | string;
             /** Format: uint32 */
             version?: null | number;
@@ -14337,6 +14583,441 @@ export interface operations {
                 };
             };
             /** @description Problem Details; `code`: `PLAYER_MEMBERSHIP_DATES_INVALID` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ListStaffAssignments: {
+        parameters: {
+            query?: {
+                status?: "ACTIVE" | "SUSPENDED" | "ENDED";
+                onDate?: string;
+            };
+            header?: never;
+            path: {
+                teamId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListStaffAssignmentsResponse"];
+                };
+            };
+            /** @description Problem Details; `code`: `VALIDATION_INVALID_QUERY` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `STAFF_ASSIGNMENT_TEAM_NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    CreateStaffAssignment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateStaffAssignmentRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    /** @description The resource's `version`, quoted (a strong entity tag). Send it back as `If-Match`. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffAssignmentResponse"];
+                };
+            };
+            /** @description Problem Details; `code`: `VALIDATION_INVALID_REQUEST`, `VALIDATION_MALFORMED_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_CSRF_REQUIRED`, `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`, `TENANT_READ_ONLY` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `STAFF_ASSIGNMENT_TEAM_NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `STAFF_ASSIGNMENT_EXISTS`, `STAFF_ASSIGNMENT_TEAM_UNAVAILABLE` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["StaffAssignmentConflictProblem"];
+                };
+            };
+            /** @description Problem Details; `code`: `STAFF_ASSIGNMENT_CAPABILITY_REQUIRED`, `STAFF_ASSIGNMENT_DATES_INVALID`, `STAFF_ASSIGNMENT_PERSON_UNAVAILABLE`, `STAFF_ASSIGNMENT_ROLE_UNKNOWN`, `STAFF_ASSIGNMENT_START_IN_FUTURE` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetStaffAssignment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: string;
+                assignmentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    /** @description The resource's `version`, quoted (a strong entity tag). Send it back as `If-Match`. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffAssignmentResponse"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `STAFF_ASSIGNMENT_NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    SuspendStaffAssignment: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The `ETag` of the last read (or `*`). If the resource changed since, the change fails with 409 `*_CONCURRENCY_CONFLICT`; a body `version`, if also sent, must match too. */
+                "If-Match"?: string;
+            };
+            path: {
+                teamId: string;
+                assignmentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SuspendStaffAssignmentRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    /** @description The resource's `version`, quoted (a strong entity tag). Send it back as `If-Match`. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffAssignmentResponse"];
+                };
+            };
+            /** @description Problem Details; `code`: `VALIDATION_MALFORMED_REQUEST`, `VALIDATION_REASON_REQUIRED` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_CSRF_REQUIRED`, `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`, `TENANT_READ_ONLY` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `STAFF_ASSIGNMENT_NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `STAFF_ASSIGNMENT_CONCURRENCY_CONFLICT`, `STAFF_ASSIGNMENT_STATUS_INVALID` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ReinstateStaffAssignment: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The `ETag` of the last read (or `*`). If the resource changed since, the change fails with 409 `*_CONCURRENCY_CONFLICT`; a body `version`, if also sent, must match too. */
+                "If-Match"?: string;
+            };
+            path: {
+                teamId: string;
+                assignmentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": null | components["schemas"]["ReinstateStaffAssignmentRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    /** @description The resource's `version`, quoted (a strong entity tag). Send it back as `If-Match`. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffAssignmentResponse"];
+                };
+            };
+            /** @description Problem Details; `code`: `VALIDATION_INVALID_REQUEST`, `VALIDATION_MALFORMED_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_CSRF_REQUIRED`, `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`, `TENANT_READ_ONLY` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `STAFF_ASSIGNMENT_NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `STAFF_ASSIGNMENT_CONCURRENCY_CONFLICT`, `STAFF_ASSIGNMENT_STATUS_INVALID` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    EndStaffAssignment: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The `ETag` of the last read (or `*`). If the resource changed since, the change fails with 409 `*_CONCURRENCY_CONFLICT`; a body `version`, if also sent, must match too. */
+                "If-Match"?: string;
+            };
+            path: {
+                teamId: string;
+                assignmentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EndStaffAssignmentRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    /** @description The resource's `version`, quoted (a strong entity tag). Send it back as `If-Match`. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffAssignmentResponse"];
+                };
+            };
+            /** @description Problem Details; `code`: `VALIDATION_INVALID_REQUEST`, `VALIDATION_MALFORMED_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_CSRF_REQUIRED`, `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`, `TENANT_READ_ONLY` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `STAFF_ASSIGNMENT_NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `STAFF_ASSIGNMENT_CONCURRENCY_CONFLICT`, `STAFF_ASSIGNMENT_STATUS_INVALID` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `STAFF_ASSIGNMENT_DATES_INVALID` */
             422: {
                 headers: {
                     [name: string]: unknown;
