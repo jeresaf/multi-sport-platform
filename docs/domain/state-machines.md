@@ -276,6 +276,11 @@ Q70's void. A suspended member keeps the membership's days, its shirt number and
 one open membership per variant plus one open loan; dates compared, so past memberships count) or `ANY` (only one
 person's memberships in one team may not share a day, Q66, under either rule).
 
+As built (S08-T2, staff assignments): the same lifecycle, dates and past records, without loans or shirt numbers: the
+end reasons are a membership's except `LOAN_RETURNED` (owner, S08-T2 plan), and `ADDED_IN_ERROR` voids an assignment as
+it voids a membership (Q68, Q70). No concurrency policy: one person's assignments to one role in one team may not share
+a day (open or past); several roles and several teams are allowed.
+
 ### Transfer (Phase 7)
 
 ```text

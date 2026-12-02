@@ -298,7 +298,12 @@ membership ended as `ADDED_IN_ERROR` is void: kept, but in no rule and no one's 
 concurrency rule and the shirt numbers are checked under `teamops.memberships:<tenantId>` (create and update) with the
 tenant's team rules: `teamops.team_policies` (one row per tenant, its own root; the defaults `ONE_PER_VARIANT` and
 `REFUSE` at version 0 until the first `PUT /api/admin/v1/team-policies`); `ANY` keeps only the same-team rule, `WARN`
-lets a taken number through with `shirtNumberReviewed`.
+lets a taken number through with `shirtNumberReviewed`. `teamops.staff_assignments` (S08-T2; its own root, with
+`staff_assignment_status_changes`, append-only): `POST`/`GET /api/admin/v1/teams/{teamId}/staff-assignments`, `GET
+…/{assignmentId}` and `POST …/{assignmentId}/suspend`, `/reinstate` and `/end`; the role is a `staff_roles` code of the
+team's variant and a current assignment needs an active staff capability for it (`GetRoleProfilesAsync`). A person may
+hold several roles and teams; one person's assignments to one role in one team never share a day, open or past (owner,
+as Q66), checked under `teamops.staff:<tenantId>`. `ADDED_IN_ERROR` voids as for players; `LOAN_RETURNED` is refused.
 **Absorbs:** pack specs 15, 17, and the missing staff-assignment piece. Owner's managers: **Staff Manager,
 Transfer Manager** (Roster Manager's UI lives on the team page; its data is in Competitions).
 

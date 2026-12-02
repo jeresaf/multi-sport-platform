@@ -94,7 +94,8 @@ Modules call each other in-process through Contracts, never over HTTP.
   CONTEST_ LINEUP_ OFFICIAL_ TIMELINE_ RESULT_ STANDINGS_ STATS_ SEARCH_ REPORT_ IMPORT_ PROVIDER_
   NOTIFICATION_ BRAND_ SPONSOR_ MEDIA_ AUDIT_ INTEGRITY_ VALIDATION_`. `MEMBERSHIP_` is a member of a tenant (Identity);
   a player's membership of a team is `PLAYER_MEMBERSHIP_` (Team Operations; owner, S08-T1a). `TEAM_` is Registry's
-  teams, but a tenant's team rules are `TEAM_POLICY_` (Team Operations; S08 D12, owner, S08-T1b-2 plan).
+  teams, but a tenant's team rules are `TEAM_POLICY_` (Team Operations; S08 D12, owner, S08-T1b-2 plan). A team's staff
+  assignment is `STAFF_ASSIGNMENT_` (Team Operations; S08 D10).
 - Each module declares its error codes in code (`public static readonly Error` fields of a static `<Module>Errors`
   class); `export-catalogues` writes `docs/generated/errors.md` and `contracts/errors.json` (CI check).
 - HTTP mapping (`ErrorKind` → status): 400 malformed/validation · 401 unauthenticated (`AUTH_UNAUTHENTICATED`: not
