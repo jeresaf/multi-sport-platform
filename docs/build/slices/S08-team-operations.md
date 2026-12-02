@@ -275,15 +275,15 @@ Deliver:
   (lifecycle, update, shirt numbers, `team_policies` with `WARN` and `ANY`).
 
 Acceptance:
-- [ ] A person without an active athlete profile for the team's variant, an inactive person, a disbanded team and a
+- [x] A person without an active athlete profile for the team's variant, an inactive person, a disbanded team and a
       start date after today are refused with their codes (tests).
-- [ ] A second open membership in the variant is `PLAYER_MEMBERSHIP_CONFLICT` naming the current one; with
+- [x] A second open membership in the variant is `PLAYER_MEMBERSHIP_CONFLICT` naming the current one; with
       `endCurrent` the old one ends the day before and both keep their history; two requests for one person don't
       both pass (a test holding the lock); a loan alongside the parent membership is accepted, a second loan isn't;
       under `ANY` both pass (tests with two test variants).
-- [ ] A taken shirt number is refused under `REFUSE` and needs `shirtNumberReviewed` under `WARN` (tests).
-- [ ] A past membership is stored `ENDED` with its dates and reason and counts in the concurrency rule (test).
-- [ ] Every new table has RLS and an isolation sample; the exception list is unchanged.
+- [x] A taken shirt number is refused under `REFUSE` and needs `shirtNumberReviewed` under `WARN` (tests).
+- [x] A past membership is stored `ENDED` with its dates and reason and counts in the concurrency rule (test).
+- [x] Every new table has RLS and an isolation sample; the exception list is unchanged.
 
 ### T2 — Staff assignments (~1 PR, about 900 lines)
 Deliver:
@@ -410,3 +410,14 @@ The rest of S07's tech debt keeps its trigger in PROGRESS.md ("From S07").
   carries `current` as the conflict does. An `end` of an ended membership is `STATUS_INVALID` whatever the date, except Q70 (re-review): `ADDED_IN_ERROR`
   voids an ended one as it stands (its last day kept, an `ENDED → ENDED` history row), so a past membership recorded
   by mistake can be corrected.
+- **S08-T1b-2:** `PUT …/player-memberships/{membershipId}` (`player_membership.update`) replaces an open membership's
+  `startDate` (required), `position` and `shirtNumber` (left out: cleared) under the memberships lock; an ended one is
+  `STATUS_INVALID`, the loan flag never changes. A changed start is checked as on create (today, Q66, D6 under
+  `ONE_PER_VARIANT`; the membership itself left out; no `endCurrent`), a changed position and number as on create; what
+  didn't change isn't checked again, and the person, the athlete profile and the team's status aren't checked (owner,
+  plan). `teamops.team_policies` (its own root, one row per tenant, RLS): `GET`/`PUT /api/admin/v1/team-policies`
+  (`team_policy.read` for every role with `team.read`, `team_policy.update` for owner and admin; both `TENANT` only);
+  without a row the defaults at version 0, the first `PUT` creates it, two first `PUT`s meet the unique index
+  (`TEAM_POLICY_CONCURRENCY_CONFLICT`). Under `WARN` a taken number is `422
+  PLAYER_MEMBERSHIP_SHIRT_NUMBER_REVIEW_REQUIRED` with `heldBy` until `shirtNumberReviewed: true` (only with a number;
+  ignored under `REFUSE`). The rules live in `MembershipRules`, shared by create and update.
