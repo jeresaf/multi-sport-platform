@@ -75,9 +75,11 @@ public sealed class UpdatePlayerMembershipTests(PostgresFixture fixture) : Datab
 
         var corrected = await UpdatePlayerAsync(kmsa.Client, swifts.Id, suspended, new { startDate = "2026-10-01", shirtNumber = "4" });
         using var ended = await kmsa.Client.PutAsJsonAsync(MembershipPath(swifts.Id, past), new { startDate = "2024-02-01" }, Ct);
+        using var endedInFuture = await kmsa.Client.PutAsJsonAsync(MembershipPath(swifts.Id, past), new { startDate = "2026-10-18" }, Ct);
 
         (corrected.GetProperty("status").GetString(), corrected.GetProperty("shirtNumber").GetString()).ShouldBe(("SUSPENDED", "4"));
         await ended.ShouldBeProblemAsync(HttpStatusCode.Conflict, "PLAYER_MEMBERSHIP_STATUS_INVALID");
+        await endedInFuture.ShouldBeProblemAsync(HttpStatusCode.Conflict, "PLAYER_MEMBERSHIP_STATUS_INVALID");
     }
 
     [Fact]
@@ -235,11 +237,13 @@ public sealed class UpdatePlayerMembershipTests(PostgresFixture fixture) : Datab
         using var staleIfMatch = await kmsa.Client.SendAsync(request, Ct);
         using var elsewhere = await kmsa.Client.PutAsJsonAsync(MembershipPath(harriers.Id, id), new { startDate = "2026-10-17" }, Ct);
         using var unknown = await kmsa.Client.PutAsJsonAsync(MembershipPath(team, Guid.CreateVersion7()), new { startDate = "2026-10-17" }, Ct);
+        using var elsewhereInFuture = await kmsa.Client.PutAsJsonAsync(MembershipPath(harriers.Id, id), new { startDate = "2026-10-18" }, Ct);
 
         await stale.ShouldBeProblemAsync(HttpStatusCode.Conflict, "PLAYER_MEMBERSHIP_CONCURRENCY_CONFLICT");
         await staleIfMatch.ShouldBeProblemAsync(HttpStatusCode.Conflict, "PLAYER_MEMBERSHIP_CONCURRENCY_CONFLICT");
         await elsewhere.ShouldBeProblemAsync(HttpStatusCode.NotFound, "PLAYER_MEMBERSHIP_NOT_FOUND");
         await unknown.ShouldBeProblemAsync(HttpStatusCode.NotFound, "PLAYER_MEMBERSHIP_NOT_FOUND");
+        await elsewhereInFuture.ShouldBeProblemAsync(HttpStatusCode.NotFound, "PLAYER_MEMBERSHIP_NOT_FOUND");
         (await StoredMembershipsAsync(App.Services, kmsa.TenantId)).Single().ShirtNumber.ShouldBe("5");
     }
 

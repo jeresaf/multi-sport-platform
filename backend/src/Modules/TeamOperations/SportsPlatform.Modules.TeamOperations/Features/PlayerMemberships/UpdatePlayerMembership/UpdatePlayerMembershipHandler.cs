@@ -40,12 +40,6 @@ public sealed class UpdatePlayerMembershipHandler(
             ?? throw new InvalidOperationException("A membership is changed under the request's tenant.");
         audit.Describe(PlayerMembershipsEndpoints.EntityType, membershipId);
 
-        var start = request.StartDate!.Value;
-        if (start > await tenantToday.GetAsync(cancellationToken))
-        {
-            return new FieldRefusal(TeamOperationsErrors.PlayerMembershipStartInFuture, "startDate").ToProblem();
-        }
-
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
         await MembershipChanges.LockAsync(context, tenantId, cancellationToken);
 
@@ -64,6 +58,13 @@ public sealed class UpdatePlayerMembershipHandler(
         if (!membership.IsOpen)
         {
             return TeamOperationsErrors.PlayerMembershipStatusInvalid.ToProblem();
+        }
+
+        // After the membership's own checks (pre-review): another team's or an ended membership is 404 or 409 whatever the date.
+        var start = request.StartDate!.Value;
+        if (start > await tenantToday.GetAsync(cancellationToken))
+        {
+            return new FieldRefusal(TeamOperationsErrors.PlayerMembershipStartInFuture, "startDate").ToProblem();
         }
 
         if (request.Position is { } position && !string.Equals(position, membership.Position, StringComparison.Ordinal)
