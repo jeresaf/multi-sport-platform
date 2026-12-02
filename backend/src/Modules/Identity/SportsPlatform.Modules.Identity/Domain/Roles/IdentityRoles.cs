@@ -88,7 +88,8 @@ public static class IdentityRoles
     // Player memberships (S08 D13): read by every role holding the team read, changed by those who change teams. S08-T3
     // grants them to TEAM_MANAGER at its team (Q65).
     private const string _playerMembershipRead = "player_membership.read";
-    private static readonly string[] _playerMembershipChanges = ["player_membership.create"];
+    private static readonly string[] _playerMembershipChanges =
+        ["player_membership.create", "player_membership.suspend", "player_membership.reinstate", "player_membership.end"];
 
     // Venues (S07 D20): read by every role that reads people; changed by those who change people. The duplicate check
     // is its own unaudited action, granted with the create.

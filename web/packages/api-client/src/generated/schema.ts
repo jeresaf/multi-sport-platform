@@ -2097,7 +2097,7 @@ export interface paths {
         put?: never;
         /**
          * Add a player to a team
-         * @description Adds the person to the team from `startDate` (the tenant's today when left out; a later day is PLAYER_MEMBERSHIP_START_IN_FUTURE). The team must be the tenant's (else PLAYER_MEMBERSHIP_TEAM_NOT_FOUND) and, for a current membership, not disbanded or archived (PLAYER_MEMBERSHIP_TEAM_UNAVAILABLE); the person ACTIVE (PLAYER_MEMBERSHIP_PERSON_UNAVAILABLE) with an ACTIVE athlete profile for the team's variant (PLAYER_MEMBERSHIP_ATHLETE_PROFILE_REQUIRED). `position` is a position code of the variant (PLAYER_MEMBERSHIP_POSITION_UNKNOWN); `shirtNumber` one to three digits, compared exactly, that no other open member of the team wears (PLAYER_MEMBERSHIP_SHIRT_NUMBER_TAKEN with `heldBy`). An open membership of the person in this team is PLAYER_MEMBERSHIP_EXISTS. A person holds one open membership per variant and, besides it, one open loan (`isLoan`): a membership with the same loan flag whose dates overlap is PLAYER_MEMBERSHIP_CONFLICT with `current`. Send `endCurrent` with that membership's id and an end reason to end it the day before `startDate` in the same step (a move; `startDate` must then be after its start, else PLAYER_MEMBERSHIP_DATES_INVALID); an `endCurrent` with nothing in the way is PLAYER_MEMBERSHIP_END_CURRENT_INVALID. A past membership also sends `endDate` (on or after `startDate`, not after today, else PLAYER_MEMBERSHIP_DATES_INVALID) and `endReason`: it is stored ENDED, needs only that the team and the person exist (whatever their status), and its dates count in the rule above; it takes no `endCurrent`, so a conflict on it is resolved by ending or correcting the other membership first. `endNote` and `endCurrent.note` are needed with OTHER and are kept permanently: don't include personal data. Answers the membership as GET …/{membershipId} does.
+         * @description Adds the person to the team from `startDate` (the tenant's today when left out; a later day is PLAYER_MEMBERSHIP_START_IN_FUTURE). The team must be the tenant's (else PLAYER_MEMBERSHIP_TEAM_NOT_FOUND) and, for a current membership, not disbanded or archived (PLAYER_MEMBERSHIP_TEAM_UNAVAILABLE); the person ACTIVE (PLAYER_MEMBERSHIP_PERSON_UNAVAILABLE) with an ACTIVE athlete profile for the team's variant (PLAYER_MEMBERSHIP_ATHLETE_PROFILE_REQUIRED). `position` is a position code of the variant (PLAYER_MEMBERSHIP_POSITION_UNKNOWN); `shirtNumber` one to three digits, compared exactly, that no other open member of the team wears (PLAYER_MEMBERSHIP_SHIRT_NUMBER_TAKEN with `heldBy`). A membership of the person in this team whose dates overlap these, open or ended, loan or not, is PLAYER_MEMBERSHIP_EXISTS. A person holds one open membership per variant and, besides it, one open loan (`isLoan`): a membership with the same loan flag whose dates overlap is PLAYER_MEMBERSHIP_CONFLICT with `current`. Send `endCurrent` with that membership's id and an end reason to end it the day before `startDate` in the same step (a move; `startDate` must then be after its start, else PLAYER_MEMBERSHIP_DATES_INVALID); an `endCurrent` with nothing in the way is PLAYER_MEMBERSHIP_END_CURRENT_INVALID. A past membership also sends `endDate` (on or after `startDate`, not after today, else PLAYER_MEMBERSHIP_DATES_INVALID) and `endReason`: it is stored ENDED, needs only that the team and the person exist (whatever their status), and its dates count in the rule above; it takes no `endCurrent`, so a conflict on it is resolved by ending or correcting the other membership first. `endNote` and `endCurrent.note` are needed with OTHER and are kept permanently: don't include personal data. Answers the membership as GET …/{membershipId} does.
          */
         post: operations["CreatePlayerMembership"];
         delete?: never;
@@ -2120,6 +2120,66 @@ export interface paths {
         get: operations["GetPlayerMembership"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/v1/teams/{teamId}/player-memberships/{membershipId}/suspend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Suspend a player membership
+         * @description ACTIVE → SUSPENDED, with a reason (body `{ "reason": … }`, required). The player stays a member: the membership keeps its days, its shirt number and its place in the membership rules. The reason is kept permanently in the history and the audit trail: don't include personal data. A membership of another team is PLAYER_MEMBERSHIP_NOT_FOUND here; any other move is PLAYER_MEMBERSHIP_STATUS_INVALID. Send `version` or `If-Match` from the last read to get 409 PLAYER_MEMBERSHIP_CONCURRENCY_CONFLICT if the membership changed since. Answers the membership as GET …/{membershipId} does.
+         */
+        post: operations["SuspendPlayerMembership"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/v1/teams/{teamId}/player-memberships/{membershipId}/reinstate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reinstate a suspended player membership
+         * @description SUSPENDED → ACTIVE. The body is optional; its `reason`, when sent, is kept permanently in the history and the audit trail: don't include personal data. A membership of another team is PLAYER_MEMBERSHIP_NOT_FOUND here; any other move is PLAYER_MEMBERSHIP_STATUS_INVALID. Send `version` or `If-Match` from the last read to get 409 PLAYER_MEMBERSHIP_CONCURRENCY_CONFLICT if the membership changed since. Answers the membership as GET …/{membershipId} does.
+         */
+        post: operations["ReinstatePlayerMembership"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/v1/teams/{teamId}/player-memberships/{membershipId}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * End a player membership
+         * @description ACTIVE or SUSPENDED → ENDED (final). `endReason` is RELEASED, TRANSFERRED_OUT, CONTRACT_EXPIRED, RETIRED, LOAN_RETURNED or OTHER; `endDate` is the last day as a member (the tenant's today when left out), on or after the start and not after today, else PLAYER_MEMBERSHIP_DATES_INVALID. Nothing is deleted: a membership added by mistake is ended with OTHER and a note. To make a loan permanent, end it with LOAN_RETURNED and add a new membership from the next day. `note` is needed with OTHER and is kept permanently in the history and the audit trail: don't include personal data. A membership of another team is PLAYER_MEMBERSHIP_NOT_FOUND here; any other move is PLAYER_MEMBERSHIP_STATUS_INVALID. Send `version` or `If-Match` from the last read to get 409 PLAYER_MEMBERSHIP_CONCURRENCY_CONFLICT if the membership changed since. Answers the membership as GET …/{membershipId} does.
+         */
+        post: operations["EndPlayerMembership"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3569,6 +3629,18 @@ export interface components {
             version?: null | number;
         };
         /**
+         * @description The body of `end` (S08 D5): the end reason, the last day as a member (the tenant's today when left out) and a
+         *     note, needed with `OTHER` and kept permanently: no personal data. `version` as for the other changes.
+         */
+        EndPlayerMembershipRequest: {
+            endReason: null | components["schemas"]["MembershipEndReason"];
+            /** Format: date */
+            endDate?: null | string;
+            note?: null | string;
+            /** Format: uint32 */
+            version?: null | number;
+        };
+        /**
          * @description The end of a team's external identifier: `validTo` defaults to the tenant's today. The optional reason is kept in
          *     the audit trail and is not redacted: it must not contain personal data.
          */
@@ -4753,6 +4825,11 @@ export interface components {
             /** Format: date-time */
             expiresAt: string;
         };
+        ReinstatePlayerMembershipRequest: {
+            reason?: null | string;
+            /** Format: uint32 */
+            version?: null | number;
+        };
         /**
          * @description The removal of an organisation's alias (audit `REQUIRED_WITH_REASON`). The reason is kept permanently on the alias and
          *     in the audit trail and is not redacted: it must not contain personal data.
@@ -5357,6 +5434,16 @@ export interface components {
          * @enum {unknown}
          */
         SubscriptionStatus: "SCHEDULED" | "ACTIVE" | "EXPIRING" | "GRACE" | "EXPIRED" | "CANCELLED";
+        /**
+         * @description The body of `suspend` (audit `REQUIRED_WITH_REASON`) and the optional body of `reinstate`. The reason
+         *     is kept permanently in the status history and the audit trail and is not redacted: it must not contain personal
+         *     data. `version`, when sent, must be the membership's current one (or `If-Match`).
+         */
+        SuspendPlayerMembershipRequest: {
+            reason: null | string;
+            /** Format: uint32 */
+            version?: null | number;
+        };
         /** @description A current nickname or spelling of a team (S07 D10): `INTERNAL` (D16). */
         TeamAliasResponse: {
             /** Format: uuid */
@@ -13844,6 +13931,246 @@ export interface operations {
             };
             /** @description Problem Details; `code`: `PLAYER_MEMBERSHIP_NOT_FOUND` */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    SuspendPlayerMembership: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The `ETag` of the last read (or `*`). If the resource changed since, the change fails with 409 `*_CONCURRENCY_CONFLICT`; a body `version`, if also sent, must match too. */
+                "If-Match"?: string;
+            };
+            path: {
+                teamId: string;
+                membershipId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SuspendPlayerMembershipRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    /** @description The resource's `version`, quoted (a strong entity tag). Send it back as `If-Match`. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlayerMembershipResponse"];
+                };
+            };
+            /** @description Problem Details; `code`: `VALIDATION_MALFORMED_REQUEST`, `VALIDATION_REASON_REQUIRED` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_CSRF_REQUIRED`, `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`, `TENANT_READ_ONLY` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `PLAYER_MEMBERSHIP_NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `PLAYER_MEMBERSHIP_CONCURRENCY_CONFLICT`, `PLAYER_MEMBERSHIP_STATUS_INVALID` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ReinstatePlayerMembership: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The `ETag` of the last read (or `*`). If the resource changed since, the change fails with 409 `*_CONCURRENCY_CONFLICT`; a body `version`, if also sent, must match too. */
+                "If-Match"?: string;
+            };
+            path: {
+                teamId: string;
+                membershipId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": null | components["schemas"]["ReinstatePlayerMembershipRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    /** @description The resource's `version`, quoted (a strong entity tag). Send it back as `If-Match`. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlayerMembershipResponse"];
+                };
+            };
+            /** @description Problem Details; `code`: `VALIDATION_INVALID_REQUEST`, `VALIDATION_MALFORMED_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_CSRF_REQUIRED`, `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`, `TENANT_READ_ONLY` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `PLAYER_MEMBERSHIP_NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `PLAYER_MEMBERSHIP_CONCURRENCY_CONFLICT`, `PLAYER_MEMBERSHIP_STATUS_INVALID` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    EndPlayerMembership: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The `ETag` of the last read (or `*`). If the resource changed since, the change fails with 409 `*_CONCURRENCY_CONFLICT`; a body `version`, if also sent, must match too. */
+                "If-Match"?: string;
+            };
+            path: {
+                teamId: string;
+                membershipId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EndPlayerMembershipRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    /** @description The resource's `version`, quoted (a strong entity tag). Send it back as `If-Match`. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlayerMembershipResponse"];
+                };
+            };
+            /** @description Problem Details; `code`: `VALIDATION_INVALID_REQUEST`, `VALIDATION_MALFORMED_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_CSRF_REQUIRED`, `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`, `TENANT_READ_ONLY` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `PLAYER_MEMBERSHIP_NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `PLAYER_MEMBERSHIP_CONCURRENCY_CONFLICT`, `PLAYER_MEMBERSHIP_STATUS_INVALID` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `PLAYER_MEMBERSHIP_DATES_INVALID` */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -38,6 +38,43 @@ public sealed class PlayerMembershipTests
     }
 
     [Fact]
+    public void A_membership_is_suspended_with_a_reason_and_reinstated_each_once()
+    {
+        var membership = Start(new DateOnly(2025, 1, 10));
+
+        membership.Reinstate(null, SystemActor.Instance, _now).Error!.Code.ShouldBe("PLAYER_MEMBERSHIP_STATUS_INVALID");
+        membership.Suspend("Registration fee unpaid", SystemActor.Instance, _now).IsSuccess.ShouldBeTrue();
+        membership.Suspend("Again", SystemActor.Instance, _now).Error!.Code.ShouldBe("PLAYER_MEMBERSHIP_STATUS_INVALID");
+        (membership.Status, membership.IsOpen).ShouldBe((PlayerMembershipStatus.Suspended, true));
+        membership.Reinstate("Fee paid", SystemActor.Instance, _now).IsSuccess.ShouldBeTrue();
+
+        membership.Status.ShouldBe(PlayerMembershipStatus.Active);
+        membership.StatusHistory.Select(c => (c.FromStatus, c.ToStatus, c.Reason)).ShouldBe(
+        [
+            (null, PlayerMembershipStatus.Active, null),
+            (PlayerMembershipStatus.Active, PlayerMembershipStatus.Suspended, "Registration fee unpaid"),
+            (PlayerMembershipStatus.Suspended, PlayerMembershipStatus.Active, "Fee paid"),
+        ]);
+        Should.Throw<ArgumentException>(() => membership.Suspend(" ", SystemActor.Instance, _now));
+    }
+
+    [Fact]
+    public void A_suspended_membership_ends_and_an_ended_one_moves_no_more()
+    {
+        var membership = Start(new DateOnly(2025, 1, 10));
+        membership.Suspend("Registration fee unpaid", SystemActor.Instance, _now).IsSuccess.ShouldBeTrue();
+
+        membership.End(new MembershipEnding(new DateOnly(2026, 10, 16), MembershipEndReason.Released, null), SystemActor.Instance, _now)
+            .IsSuccess.ShouldBeTrue();
+
+        (membership.Status, membership.IsOpen).ShouldBe((PlayerMembershipStatus.Ended, false));
+        var last = membership.StatusHistory[^1];
+        (last.FromStatus, last.ToStatus).ShouldBe((PlayerMembershipStatus.Suspended, PlayerMembershipStatus.Ended));
+        membership.Suspend("Late", SystemActor.Instance, _now).Error!.Code.ShouldBe("PLAYER_MEMBERSHIP_STATUS_INVALID");
+        membership.Reinstate(null, SystemActor.Instance, _now).Error!.Code.ShouldBe("PLAYER_MEMBERSHIP_STATUS_INVALID");
+    }
+
+    [Fact]
     public void Ending_an_open_membership_closes_it_once_and_not_before_its_start()
     {
         var membership = Start(new DateOnly(2025, 1, 10));

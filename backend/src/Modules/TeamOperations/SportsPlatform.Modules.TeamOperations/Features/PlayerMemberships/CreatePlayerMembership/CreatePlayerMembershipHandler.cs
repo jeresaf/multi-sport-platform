@@ -19,9 +19,9 @@ namespace SportsPlatform.Modules.TeamOperations.Features.PlayerMemberships.Creat
 /// Adds a person to a team (S08 D2–D8, D22). Before the lock: the dates against the tenant's today, the team (in the
 /// tenant; for a current membership not disbanded or archived), the person (in the tenant; for a current membership <c>ACTIVE</c> with an
 /// <c>ACTIVE</c> athlete profile for the team's variant) and the position (a code of the variant's latest definition).
-/// In a transaction holding <c>teamops.memberships:&lt;tenantId&gt;</c>: an open membership in the same team is
-/// <c>PLAYER_MEMBERSHIP_EXISTS</c>; under <c>ONE_PER_VARIANT</c> a membership of the person in the variant with the
-/// same loan flag whose dates overlap this one's is <c>PLAYER_MEMBERSHIP_CONFLICT</c> with <c>current</c>, unless the
+/// In a transaction holding <c>teamops.memberships:&lt;tenantId&gt;</c>: a membership of the person in the same team
+/// whose dates overlap this one's, open or ended and whatever its loan flag, is <c>PLAYER_MEMBERSHIP_EXISTS</c> (Q66);
+/// under <c>ONE_PER_VARIANT</c> a membership of the person in the variant with the same loan flag whose dates overlap this one's is <c>PLAYER_MEMBERSHIP_CONFLICT</c> with <c>current</c>, unless the
 /// request's <c>endCurrent</c> names it and it is open: then it ends the day before this one starts, in the same save
 /// and audit entry; a number another open member of the team wears is <c>PLAYER_MEMBERSHIP_SHIRT_NUMBER_TAKEN</c> with
 /// <c>heldBy</c>.
@@ -92,7 +92,8 @@ public sealed class CreatePlayerMembershipHandler(
         var held = await context.Set<PlayerMembership>()
             .Where(m => m.PersonId == personId && m.Variant == team.Variant)
             .ToListAsync(cancellationToken);
-        if (!request.IsPast() && held.Any(m => m.TeamId == teamId && m.IsOpen))
+        // Q66: two memberships of one person in one team never share a day, whatever the loan flag or the policy.
+        if (held.Any(m => m.TeamId == teamId && m.Overlaps(start, request.EndDate)))
         {
             return Refuse(TeamOperationsErrors.PlayerMembershipExists, "personId");
         }

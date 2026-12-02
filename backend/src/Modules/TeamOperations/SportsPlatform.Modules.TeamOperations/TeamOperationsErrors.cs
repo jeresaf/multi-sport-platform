@@ -39,7 +39,9 @@ public static class TeamOperationsErrors
         "PLAYER_MEMBERSHIP_POSITION_UNKNOWN", "The position isn't one of the team's sport.", ErrorKind.Unprocessable);
 
     public static readonly Error PlayerMembershipExists = new(
-        "PLAYER_MEMBERSHIP_EXISTS", "The person is already a member of this team.", ErrorKind.Conflict);
+        "PLAYER_MEMBERSHIP_EXISTS",
+        "The person is, or was over these dates, a member of this team: one person's memberships in one team never share a day.",
+        ErrorKind.Conflict);
 
     public static readonly Error PlayerMembershipConflict = new(
         "PLAYER_MEMBERSHIP_CONFLICT",

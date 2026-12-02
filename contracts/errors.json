@@ -597,7 +597,7 @@
     {
       "code": "PLAYER_MEMBERSHIP_EXISTS",
       "status": 409,
-      "message": "The person is already a member of this team.",
+      "message": "The person is, or was over these dates, a member of this team: one person's memberships in one team never share a day.",
       "owner": "Team Operations"
     },
     {

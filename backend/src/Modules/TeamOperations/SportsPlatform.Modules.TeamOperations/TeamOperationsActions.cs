@@ -30,4 +30,32 @@ public static class TeamOperationsActions
         since: "S08",
         scopableBy: [AssignmentScope.Tenant, AssignmentScope.Team],
         grantedWith: ["player_membership.read", "team.read"]);
+
+    /// <summary>The changed membership is answered as <c>player_membership.read</c> does: the reads are granted with it.</summary>
+    public static readonly ActionDefinition PlayerMembershipSuspend = new(
+        "player_membership.suspend",
+        "Suspend a player's membership, with a reason: the player stays a member, keeps the shirt number and still counts in the membership rules.",
+        ActionScope.Tenant,
+        AuditRequirement.RequiredWithReason,
+        since: "S08",
+        scopableBy: [AssignmentScope.Tenant, AssignmentScope.Team],
+        grantedWith: ["player_membership.read", "team.read"]);
+
+    public static readonly ActionDefinition PlayerMembershipReinstate = new(
+        "player_membership.reinstate",
+        "Reinstate a suspended player's membership, with an optional reason.",
+        ActionScope.Tenant,
+        AuditRequirement.Required,
+        since: "S08",
+        scopableBy: [AssignmentScope.Tenant, AssignmentScope.Team],
+        grantedWith: ["player_membership.read", "team.read"]);
+
+    public static readonly ActionDefinition PlayerMembershipEnd = new(
+        "player_membership.end",
+        "End a player's membership on a day up to today, with an end reason and an optional note; it stays in the team's and the person's history.",
+        ActionScope.Tenant,
+        AuditRequirement.Required,
+        since: "S08",
+        scopableBy: [AssignmentScope.Tenant, AssignmentScope.Team],
+        grantedWith: ["player_membership.read", "team.read"]);
 }

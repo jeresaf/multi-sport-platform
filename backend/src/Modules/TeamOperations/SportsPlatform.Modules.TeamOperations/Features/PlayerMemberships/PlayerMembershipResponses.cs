@@ -133,3 +133,8 @@ public sealed class PlayerMembershipConflictProblem : ProblemDetails
 public sealed record MembershipMoveAuditMetadata(
     [property: PersonalData(PersonalDataClass.Internal)] Guid EndedMembershipId,
     [property: PersonalData(PersonalDataClass.Internal)] MembershipEndReason EndReason);
+
+/// <summary>The audit metadata of an end (S08 D5): the reason and the last day as a member; the note is the entry's reason.</summary>
+public sealed record MembershipEndAuditMetadata(
+    [property: PersonalData(PersonalDataClass.Internal)] MembershipEndReason EndReason,
+    [property: PersonalData(PersonalDataClass.Internal)] DateOnly EndDate);
