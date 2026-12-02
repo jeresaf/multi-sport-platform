@@ -7,14 +7,15 @@ at the start of every review.
 
 - **Current slice:** S08 — Team operations (docs/build/slices/S08-team-operations.md, written by the S07 slice review).
   S00–S07 are done
-- **Current task:** — (S08-T1 starts with `/next-task` once the owner has read the S08 spec and Q60–Q65)
-- **Next:** S08-T1 — Module and player memberships
+- **Current task:** S08-T1a — The Team Operations module and player memberships (create, current or past, with the
+  move; the team's reads; shirt numbers under `REFUSE`). Plan approved by the owner 2026-12-02
+- **Next:** S08-T1b — Membership lifecycle, update and team policies
 - **Blocked on:** —
 
 ## Next up
 
-1. S08-T1 — Module and player memberships (likely T1a the module, model, create, the team's reads and the move;
-   T1b lifecycle, update, shirt numbers and the team policies)
+1. S08-T1b — Suspend, reinstate, end and update a membership; `teamops.team_policies` with `WARN` and `ANY`;
+   state-machines.md as built
 2. S08-T2 — Staff assignments
 3. S08-T3 — The `TEAM` scope
 
@@ -709,13 +710,6 @@ docs/build/slices/S08-team-operations.md, "Carried over from S07")
   `TEAM` scope in requests; moved from S06 by the S05 slice review: S06 adds no resource below the tenant. S08 also gives
   `TEAM_MANAGER` `sport.read` and `tenant.sport.read` if the owner wants them (S05-T1b2, T5a2 deviations) and corrects the
   `IdentityRoles` comment and authorization.md, which still say S06)
-- modules.md's dependency arrows aren't tested: `ModuleBoundaryTests` checks that modules reference only Contracts, not
-  which modules (so Registry could reference Team Operations' Contracts unnoticed). Add an allow-list from modules.md
-  (S07 slice review). (S08-T1a, before Team Operations lands)
-- Integration tests share one `TestApp.Clock` (`FakeTimeProvider`) for the whole run and nothing resets it (S07-T1b-1):
-  a test that advances it by days moves every later test's "now" (an official's licence expired, the demo seeder's
-  history reordered). Reset the clock in `DatabaseTest` before each test, or give date-sensitive tests their own
-  fixed time. (S08-T1a: S08's tests are date-heavy; S07 slice review)
 - Members' and invitations' `status` and `limit` are strings in OpenAPI (S03-T6c1, S07-T1b-2): declare them as their
   enum and `DocumentsQueryInteger("limit", 1, 100, 25)`, the web client regenerated. (S08-T3, which changes both
   endpoints; the audit, outbox and platform tenant lists keep their own items)
