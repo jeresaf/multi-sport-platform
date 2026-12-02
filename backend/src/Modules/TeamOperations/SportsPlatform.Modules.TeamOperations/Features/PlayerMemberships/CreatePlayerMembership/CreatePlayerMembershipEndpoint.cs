@@ -16,8 +16,8 @@ internal static class CreatePlayerMembershipEndpoint
         .WithSummary("Add a player to a team")
         .WithDescription(
             "Adds the person to the team from `startDate` (the tenant's today when left out; a later day is " +
-            "PLAYER_MEMBERSHIP_START_IN_FUTURE). The team must be the tenant's (else PLAYER_MEMBERSHIP_TEAM_NOT_FOUND) and " +
-            "not disbanded or archived (PLAYER_MEMBERSHIP_TEAM_UNAVAILABLE); the person ACTIVE " +
+            "PLAYER_MEMBERSHIP_START_IN_FUTURE). The team must be the tenant's (else PLAYER_MEMBERSHIP_TEAM_NOT_FOUND) and, " +
+            "for a current membership, not disbanded or archived (PLAYER_MEMBERSHIP_TEAM_UNAVAILABLE); the person ACTIVE " +
             "(PLAYER_MEMBERSHIP_PERSON_UNAVAILABLE) with an ACTIVE athlete profile for the team's variant " +
             "(PLAYER_MEMBERSHIP_ATHLETE_PROFILE_REQUIRED). `position` is a position code of the variant " +
             "(PLAYER_MEMBERSHIP_POSITION_UNKNOWN); `shirtNumber` one to three digits, compared exactly, that no other open " +
@@ -29,7 +29,8 @@ internal static class CreatePlayerMembershipEndpoint
             "PLAYER_MEMBERSHIP_DATES_INVALID); an `endCurrent` with nothing in the way is " +
             "PLAYER_MEMBERSHIP_END_CURRENT_INVALID. A past membership also sends `endDate` (on or after `startDate`, not " +
             "after today, else PLAYER_MEMBERSHIP_DATES_INVALID) and `endReason`: it is stored ENDED, needs only that the " +
-            "person exists, and its dates count in the rule above. `endNote` and `endCurrent.note` are needed with OTHER " +
+            "team and the person exist (whatever their status), and its dates count in the rule above; it takes no " +
+            "`endCurrent`, so a conflict on it is resolved by ending or correcting the other membership first. `endNote` and `endCurrent.note` are needed with OTHER " +
             "and are kept permanently: don't include personal data. Answers the membership as GET …/{membershipId} does.")
         .RequireAction(TeamOperationsActions.PlayerMembershipCreate)
         .ValidateRequest<CreatePlayerMembershipRequest>(CommonErrors.InvalidRequest)

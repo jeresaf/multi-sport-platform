@@ -17,7 +17,7 @@ namespace SportsPlatform.Modules.TeamOperations.Features.PlayerMemberships.Creat
 
 /// <summary>
 /// Adds a person to a team (S08 D2–D8, D22). Before the lock: the dates against the tenant's today, the team (in the
-/// tenant, not disbanded or archived), the person (in the tenant; for a current membership <c>ACTIVE</c> with an
+/// tenant; for a current membership not disbanded or archived), the person (in the tenant; for a current membership <c>ACTIVE</c> with an
 /// <c>ACTIVE</c> athlete profile for the team's variant) and the position (a code of the variant's latest definition).
 /// In a transaction holding <c>teamops.memberships:&lt;tenantId&gt;</c>: an open membership in the same team is
 /// <c>PLAYER_MEMBERSHIP_EXISTS</c>; under <c>ONE_PER_VARIANT</c> a membership of the person in the variant with the
@@ -67,7 +67,8 @@ public sealed class CreatePlayerMembershipHandler(
             return Refuse(TeamOperationsErrors.PlayerMembershipTeamNotFound);
         }
 
-        if (team.Status is TeamStatus.Disbanded or TeamStatus.Archived)
+        // A past membership records history, so a team that has since disbanded or been archived takes one (owner, S08-T1a).
+        if (!request.IsPast && team.Status is TeamStatus.Disbanded or TeamStatus.Archived)
         {
             return Refuse(TeamOperationsErrors.PlayerMembershipTeamUnavailable);
         }
@@ -196,8 +197,9 @@ public sealed class CreatePlayerMembershipHandler(
 
     /// <summary>
     /// D6 under <c>ONE_PER_VARIANT</c>: the memberships with the request's loan flag whose dates overlap the new one's.
-    /// None: no move (and an <c>endCurrent</c> is refused). One open one that <c>endCurrent</c> names, starting before the
-    /// new start: it is the one to end. Anything else answers the conflict with the membership in the way.
+    /// None: no move (and an <c>endCurrent</c> is refused). An open one that <c>endCurrent</c> names is the one to end when
+    /// it started before the new start (else <c>PLAYER_MEMBERSHIP_DATES_INVALID</c>) and nothing else is in the way.
+    /// Otherwise the conflict names a membership in the way that the request didn't name (open ones first).
     /// </summary>
     private async Task<(PlayerMembership? Ended, ProblemHttpResult? Refusal)> MoveAsync(
         CreatePlayerMembershipRequest request, DateOnly start, IReadOnlyList<PlayerMembership> held, CancellationToken cancellationToken)
@@ -214,11 +216,21 @@ public sealed class CreatePlayerMembershipHandler(
         }
 
         var current = clashes[0];
-        if (request.EndCurrent is { } end && clashes.Count == 1 && current.IsOpen && current.Id == end.MembershipId)
+        if (request.EndCurrent is { } end && clashes.SingleOrDefault(m => m.IsOpen && m.Id == end.MembershipId) is { } named)
         {
-            return current.StartDate < start
-                ? (current, null)
-                : (null, new FieldRefusal(TeamOperationsErrors.PlayerMembershipDatesInvalid, "startDate").ToProblem());
+            if (named.StartDate >= start)
+            {
+                return (null, new FieldRefusal(TeamOperationsErrors.PlayerMembershipDatesInvalid, "startDate").ToProblem());
+            }
+
+            // Ending it frees its days from the new start on; another membership still in the way is the one to name.
+            var others = clashes.Where(m => m.Id != named.Id).ToList();
+            if (others.Count == 0)
+            {
+                return (named, null);
+            }
+
+            current = others[0];
         }
 
         var team = (await teams.GetSummariesAsync([current.TeamId], onDate: null, cancellationToken)).Single();

@@ -243,6 +243,48 @@ public sealed class CreatePlayerMembershipTests(PostgresFixture fixture) : Datab
         (await StoredMembershipsAsync(App.Services, kmsa.TenantId)).ShouldHaveSingleItem().IsOpen.ShouldBeTrue();
     }
 
+    // Pre-review #1: with a past membership also in the way, a start before the named one's is a date error, not the
+    // same conflict again; a start after both moves. (Naming another open clash needs ANY's data: T1b.)
+    [Fact]
+    public async Task A_move_with_two_memberships_in_the_way_answers_the_dates_not_the_same_conflict()
+    {
+        await using var kmsa = await MembershipTenant.CreateAsync(App, "kmsa", IdentityRoles.Registrar);
+        var breakers = await SaveTeamAsync(App.Services, kmsa.TenantId, "Bunga Breakers FC");
+        var comets = await SaveTeamAsync(App.Services, kmsa.TenantId, "Bukoto Comets FC");
+        var kestrels = await SaveTeamAsync(App.Services, kmsa.TenantId, "Kisaasi Kestrels FC");
+        var peter = await SavePlayerAsync(App.Services, kmsa.TenantId, new PersonBiodata("Peter", "Ochieng", MiddleName: "Okot"));
+        var pastId = (await AddPlayerAsync(kmsa.Client, breakers.Id, new
+        {
+            personId = peter.Id,
+            startDate = "2025-01-01",
+            endDate = "2026-10-01",
+            endReason = "RELEASED",
+        })).GetProperty("id").GetGuid();
+        var openId = (await AddPlayerAsync(kmsa.Client, comets.Id, new { personId = peter.Id, startDate = "2026-10-05" }))
+            .GetProperty("id").GetGuid();
+
+        async Task<JsonElement> RefusedAsync(string startDate, HttpStatusCode status, string code)
+        {
+            using var response = await kmsa.Client.PostAsJsonAsync(MembershipsPath(kestrels.Id), new
+            {
+                personId = peter.Id,
+                startDate,
+                endCurrent = new { membershipId = openId, endReason = "TRANSFERRED_OUT" },
+            }, Ct);
+            return await response.ShouldBeProblemAsync(status, code);
+        }
+
+        Fields(await RefusedAsync("2026-09-01", HttpStatusCode.UnprocessableEntity, "PLAYER_MEMBERSHIP_DATES_INVALID"))
+            .ShouldBe([("startDate", "PLAYER_MEMBERSHIP_DATES_INVALID")]);
+        using var overlapsOnlyTheOpenOne = await kmsa.Client.PostAsJsonAsync(MembershipsPath(kestrels.Id), new
+        {
+            personId = peter.Id,
+            startDate = "2026-10-10",
+            endCurrent = new { membershipId = openId, endReason = "TRANSFERRED_OUT" },
+        }, Ct);
+        overlapsOnlyTheOpenOne.StatusCode.ShouldBe(HttpStatusCode.Created);
+    }
+
     [Fact]
     public async Task A_loan_beside_the_parent_membership_is_accepted_and_a_second_loan_is_a_conflict()
     {
@@ -337,6 +379,35 @@ public sealed class CreatePlayerMembershipTests(PostgresFixture fixture) : Datab
         (past.GetProperty("endReason").GetString(), past.GetProperty("endNote").GetString()).ShouldBe(("OTHER", "Left for studies abroad"));
     }
 
+    // Owner (pre-review #2): history may name a team that has since disbanded or been archived; a current membership may not.
+    [Fact]
+    public async Task A_past_membership_may_name_a_disbanded_team()
+    {
+        await using var kmsa = await MembershipTenant.CreateAsync(App, "kmsa", IdentityRoles.Registrar);
+        var disbanded = await SaveTeamAsync(App.Services, kmsa.TenantId, "Bunga Breakers FC", status: TeamStatus.Disbanded);
+        var archived = await SaveTeamAsync(App.Services, kmsa.TenantId, "Seeta Sparrows FC", status: TeamStatus.Archived);
+        var ivan = await SavePlayerAsync(App.Services, kmsa.TenantId, IvanMukasa);
+
+        var past = await AddPlayerAsync(kmsa.Client, disbanded.Id, new
+        {
+            personId = ivan.Id,
+            startDate = "2024-01-01",
+            endDate = "2024-12-31",
+            endReason = "RELEASED",
+        });
+        await AddPlayerAsync(kmsa.Client, archived.Id, new
+        {
+            personId = ivan.Id,
+            startDate = "2023-01-01",
+            endDate = "2023-12-31",
+            endReason = "RELEASED",
+        });
+        using var current = await kmsa.Client.PostAsJsonAsync(MembershipsPath(disbanded.Id), new { personId = ivan.Id }, Ct);
+
+        past.GetProperty("status").GetString().ShouldBe("ENDED");
+        await current.ShouldBeProblemAsync(HttpStatusCode.Conflict, "PLAYER_MEMBERSHIP_TEAM_UNAVAILABLE");
+    }
+
     [Fact]
     public async Task A_shirt_number_another_open_member_wears_is_refused_naming_them()
     {
@@ -398,19 +469,46 @@ public sealed class CreatePlayerMembershipTests(PostgresFixture fixture) : Datab
         var harriers = await SaveTeamAsync(App.Services, kmsa.TenantId, "Kansanga Harriers FC");
         var john = await SavePlayerAsync(App.Services, kmsa.TenantId, JohnSsekandi);
 
+        await BothUnderTheLockAsync(
+            kmsa,
+            (MembershipsPath(swifts.Id), new { personId = john.Id }),
+            (MembershipsPath(harriers.Id), new { personId = john.Id }),
+            "PLAYER_MEMBERSHIP_CONFLICT");
+    }
+
+    // D7: shirt numbers are checked under the same lock.
+    [Fact]
+    public async Task Two_creates_for_one_number_at_once_queue_on_the_lock_and_only_one_passes()
+    {
+        await using var kmsa = await MembershipTenant.CreateAsync(App, "kmsa", IdentityRoles.Registrar);
+        var swifts = await SaveTeamAsync(App.Services, kmsa.TenantId, "Ntinda Swifts FC");
+        var john = await SavePlayerAsync(App.Services, kmsa.TenantId, JohnSsekandi);
+        var denis = await SavePlayerAsync(App.Services, kmsa.TenantId, DenisOpoka);
+
+        await BothUnderTheLockAsync(
+            kmsa,
+            (MembershipsPath(swifts.Id), new { personId = john.Id, shirtNumber = "9" }),
+            (MembershipsPath(swifts.Id), new { personId = denis.Id, shirtNumber = "9" }),
+            "PLAYER_MEMBERSHIP_SHIRT_NUMBER_TAKEN");
+    }
+
+    // Holds teamops.memberships:<tenant> until both requests wait on it, then lets them run: one 201, one 409 with refusedCode.
+    private async Task BothUnderTheLockAsync(
+        MembershipTenant tenant, (string Path, object Body) first, (string Path, object Body) second, string refusedCode)
+    {
         HttpResponseMessage[] responses;
         await using (var scope = App.Services.CreateAsyncScope())
         {
-            scope.ServiceProvider.GetRequiredService<TenantContext>().Set(kmsa.TenantId);
+            scope.ServiceProvider.GetRequiredService<TenantContext>().Set(tenant.TenantId);
             var holding = scope.ServiceProvider.GetRequiredService<TeamOperationsDbContext>();
             await using var held = await holding.Database.BeginTransactionAsync(Ct);
-            var key = $"teamops.memberships:{kmsa.TenantId}";
+            var key = $"teamops.memberships:{tenant.TenantId}";
             await holding.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtextextended({key}, 0))", Ct);
 
             var creates = new[]
             {
-                kmsa.Client.PostAsJsonAsync(MembershipsPath(swifts.Id), new { personId = john.Id }, Ct),
-                kmsa.Client.PostAsJsonAsync(MembershipsPath(harriers.Id), new { personId = john.Id }, Ct),
+                tenant.Client.PostAsJsonAsync(first.Path, first.Body, Ct),
+                tenant.Client.PostAsJsonAsync(second.Path, second.Body, Ct),
             };
 
             var deadline = DateTimeOffset.UtcNow.AddSeconds(30);
@@ -428,9 +526,8 @@ public sealed class CreatePlayerMembershipTests(PostgresFixture fixture) : Datab
         try
         {
             responses.Select(r => r.StatusCode).ShouldBe([HttpStatusCode.Created, HttpStatusCode.Conflict], ignoreOrder: true);
-            await responses.Single(r => r.StatusCode == HttpStatusCode.Conflict)
-                .ShouldBeProblemAsync(HttpStatusCode.Conflict, "PLAYER_MEMBERSHIP_CONFLICT");
-            (await StoredMembershipsAsync(App.Services, kmsa.TenantId)).ShouldHaveSingleItem();
+            await responses.Single(r => r.StatusCode == HttpStatusCode.Conflict).ShouldBeProblemAsync(HttpStatusCode.Conflict, refusedCode);
+            (await StoredMembershipsAsync(App.Services, tenant.TenantId)).ShouldHaveSingleItem();
         }
         finally
         {
