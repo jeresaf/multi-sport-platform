@@ -7,7 +7,7 @@
 > are Team Operations' own per-tenant settings (Q63). Requests learn to carry a `TEAM` scope from the route, and a
 > member whose only role is below the tenant can use the admin app (Q61). The team manager gets the team's read, its
 > images, its memberships and its staff, not the registrar's team edits (Q65). Task sizes are estimated and the likely
-> PR splits named. Q60–Q65 carry reviewer defaults until the owner answers.
+> PR splits named. The owner accepted Q60–Q65's defaults (2026-12-02, #147).
 
 **Goal:** the owner's team flow — open a team → add staff → add players — with full, dated history, and team managers
 limited to their own team, so S09 can build rosters from a team's memberships.
