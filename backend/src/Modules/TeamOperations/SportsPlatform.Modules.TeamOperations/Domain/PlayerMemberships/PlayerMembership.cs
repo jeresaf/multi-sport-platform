@@ -40,17 +40,7 @@ public sealed class PlayerMembership : AggregateRoot, ITenantOwned
         ArgumentException.ThrowIfNullOrWhiteSpace(variant);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(variant.Length, VariantMaxLength, nameof(variant));
         ArgumentNullException.ThrowIfNull(details);
-        if (details.Position is { } position)
-        {
-            ArgumentException.ThrowIfNullOrWhiteSpace(position);
-            ArgumentOutOfRangeException.ThrowIfGreaterThan(position.Length, PositionMaxLength, nameof(details));
-        }
-
-        if (details.ShirtNumber is not null && !ShirtNumbers.IsValid(details.ShirtNumber))
-        {
-            throw new ArgumentException("The shirt number is not valid.", nameof(details));
-        }
-
+        CheckDetails(details);
         TeamId = teamId;
         PersonId = personId;
         Variant = variant;
@@ -215,6 +205,47 @@ public sealed class PlayerMembership : AggregateRoot, ITenantOwned
     public Result Reinstate(string? reason, ICurrentActor actor, DateTimeOffset now) =>
         Move(PlayerMembershipStatus.Suspended, PlayerMembershipStatus.Active, reason, actor, now);
 
+    /// <summary>
+    /// Corrects an open membership's start date, position and shirt number (S08 D9), replacing all three; the names of
+    /// the fields that changed. An ended membership is <c>PLAYER_MEMBERSHIP_STATUS_INVALID</c>: its dates and details
+    /// stay as recorded. The use case has checked the date, the position, the number and the membership rules.
+    /// </summary>
+    public Result<IReadOnlyList<string>> Correct(DateOnly startDate, PlayerMembershipDetails details)
+    {
+        ArgumentNullException.ThrowIfNull(details);
+        if (!IsOpen)
+        {
+            return TeamOperationsErrors.PlayerMembershipStatusInvalid;
+        }
+
+        if (details.IsLoan != IsLoan)
+        {
+            throw new ArgumentException("A membership's loan flag never changes: end it and add another.", nameof(details));
+        }
+
+        CheckDetails(details);
+        var changed = new List<string>();
+        if (startDate != StartDate)
+        {
+            changed.Add("startDate");
+        }
+
+        if (!string.Equals(details.Position, Position, StringComparison.Ordinal))
+        {
+            changed.Add("position");
+        }
+
+        if (!string.Equals(details.ShirtNumber, ShirtNumber, StringComparison.Ordinal))
+        {
+            changed.Add("shirtNumber");
+        }
+
+        StartDate = startDate;
+        Position = details.Position;
+        ShirtNumber = details.ShirtNumber;
+        return Result.Success<IReadOnlyList<string>>(changed);
+    }
+
     /// <summary>Whether the membership covers any day from <paramref name="start"/> to <paramref name="end"/> (open-ended when null).</summary>
     public bool Overlaps(DateOnly start, DateOnly? end) =>
         (end is null || StartDate <= end) && (EndDate is null || EndDate >= start);
@@ -231,6 +262,20 @@ public sealed class PlayerMembership : AggregateRoot, ITenantOwned
         Status = to;
         _statusHistory.Add(new PlayerMembershipStatusChange(Id, from, to, reason, actor, now));
         return Result.Success();
+    }
+
+    private static void CheckDetails(PlayerMembershipDetails details)
+    {
+        if (details.Position is { } position)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(position);
+            ArgumentOutOfRangeException.ThrowIfGreaterThan(position.Length, PositionMaxLength, nameof(details));
+        }
+
+        if (details.ShirtNumber is not null && !ShirtNumbers.IsValid(details.ShirtNumber))
+        {
+            throw new ArgumentException("The shirt number is not valid.", nameof(details));
+        }
     }
 
     private void Close(MembershipEnding ending)

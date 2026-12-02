@@ -126,6 +126,7 @@ public static class TableAccessPolicies
         // Player memberships (S08-T1a, RLS): ended, never deleted; the status history is kept for ever.
         ["teamops.player_memberships"] = TableAccess.ReadWrite,
         ["teamops.player_membership_status_changes"] = TableAccess.AppendOnly,
+        ["teamops.team_policies"] = TableAccess.ReadWrite,
 
         ["identity.outbox_messages"] = TableAccess.ReadWrite,
         ["registry.outbox_messages"] = TableAccess.ReadWrite,

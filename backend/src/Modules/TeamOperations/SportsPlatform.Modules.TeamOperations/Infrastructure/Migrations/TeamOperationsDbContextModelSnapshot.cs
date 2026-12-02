@@ -384,6 +384,67 @@ namespace SportsPlatform.Modules.TeamOperations.Infrastructure.Migrations
                     b.HasAnnotation("SportsPlatform:AppendOnly", true);
                 });
 
+            modelBuilder.Entity("SportsPlatform.Modules.TeamOperations.Domain.TeamPolicies.TeamPolicy", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<string>("MembershipConcurrency")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("membership_concurrency")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<string>("ShirtNumberClash")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("shirt_number_clash")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_team_policies");
+
+                    b.HasIndex("TenantId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_team_policies_tenant_id");
+
+                    b.ToTable("team_policies", "teamops", t =>
+                        {
+                            t.HasCheckConstraint("ck_team_policies_membership_concurrency", "membership_concurrency IN ('ONE_PER_VARIANT', 'ANY')");
+
+                            t.HasCheckConstraint("ck_team_policies_shirt_number_clash", "shirt_number_clash IN ('REFUSE', 'WARN')");
+                        });
+                });
+
             modelBuilder.Entity("SportsPlatform.Modules.TeamOperations.Domain.PlayerMemberships.PlayerMembershipStatusChange", b =>
                 {
                     b.HasOne("SportsPlatform.Modules.TeamOperations.Domain.PlayerMemberships.PlayerMembership", null)

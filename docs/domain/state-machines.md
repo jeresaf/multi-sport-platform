@@ -267,6 +267,15 @@ kept; Q70).
 Concurrent ACTIVE memberships in different teams are allowed or forbidden by tenant/sport policy (default:
 one active membership per sport variant, plus loans).
 
+As built (S08-T1, player memberships): `PENDING` is not built (Q62): a membership starts `ACTIVE`, or `ENDED` when
+recorded as past (whole, with its dates and end reason). Suspend needs a reason, reinstate takes an optional one; end
+takes an end reason (`OTHER` needs a note) and a last day between the start and today. `ENDED` is final except for
+Q70's void. A suspended member keeps the membership's days, its shirt number and its place in the rules. An open
+(`ACTIVE` or `SUSPENDED`) membership's start, position and number can be corrected without a status change
+(`PUT …/{membershipId}`). The policy is the tenant's team rules (`teamops.team_policies`): `ONE_PER_VARIANT` (default:
+one open membership per variant plus one open loan; dates compared, so past memberships count) or `ANY` (only one
+person's memberships in one team may not share a day, Q66, under either rule).
+
 ### Transfer (Phase 7)
 
 ```text

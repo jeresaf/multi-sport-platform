@@ -112,16 +112,16 @@ public sealed record CurrentMembershipResponse(
     [property: PersonalData(PersonalDataClass.Public)] DateOnly? EndDate,
     [property: PersonalData(PersonalDataClass.Public)] bool IsLoan);
 
-/// <summary>The member who wears a number a create asked for (S08 D7).</summary>
+/// <summary>The member who wears a number a create or an update asked for (S08 D7).</summary>
 public sealed record ShirtNumberHolderResponse(
     [property: PersonalData(PersonalDataClass.Public)] Guid MembershipId,
     [property: PersonalData(PersonalDataClass.Public)] string DisplayName);
 
 /// <summary>
-/// The Problem Details of a membership create refused with <c>409</c>, for the OpenAPI document and the generated
-/// client: <c>current</c> is present only with <c>PLAYER_MEMBERSHIP_CONFLICT</c> and <c>PLAYER_MEMBERSHIP_EXISTS</c>,
-/// <c>heldBy</c> only with
-/// <c>PLAYER_MEMBERSHIP_SHIRT_NUMBER_TAKEN</c>.
+/// The Problem Details of a membership create or update refused with <c>409</c> or <c>422</c>, for the OpenAPI document
+/// and the generated client: <c>current</c> is present only with <c>PLAYER_MEMBERSHIP_CONFLICT</c> and
+/// <c>PLAYER_MEMBERSHIP_EXISTS</c>, <c>heldBy</c> only with <c>PLAYER_MEMBERSHIP_SHIRT_NUMBER_TAKEN</c> and
+/// <c>PLAYER_MEMBERSHIP_SHIRT_NUMBER_REVIEW_REQUIRED</c>.
 /// </summary>
 public sealed class PlayerMembershipConflictProblem : ProblemDetails
 {

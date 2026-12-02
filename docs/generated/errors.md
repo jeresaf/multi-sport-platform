@@ -109,6 +109,7 @@ the message is the default title and may change.
 | `PLAYER_MEMBERSHIP_NOT_FOUND` | 404 | The team has no such membership. | Team Operations |
 | `PLAYER_MEMBERSHIP_PERSON_UNAVAILABLE` | 422 | The person isn't in the registry, or isn't active: only an active person joins a team. | Team Operations |
 | `PLAYER_MEMBERSHIP_POSITION_UNKNOWN` | 422 | The position isn't one of the team's sport. | Team Operations |
+| `PLAYER_MEMBERSHIP_SHIRT_NUMBER_REVIEW_REQUIRED` | 422 | Another member of the team wears this number (see heldBy): the tenant's team rules allow it once you confirm with shirtNumberReviewed. | Team Operations |
 | `PLAYER_MEMBERSHIP_SHIRT_NUMBER_TAKEN` | 409 | Another member of the team wears this number. | Team Operations |
 | `PLAYER_MEMBERSHIP_START_IN_FUTURE` | 422 | A membership can't start after today (the tenant's date). | Team Operations |
 | `PLAYER_MEMBERSHIP_STATUS_INVALID` | 409 | The membership's current status doesn't allow this change. | Team Operations |
@@ -142,6 +143,7 @@ the message is the default title and may change.
 | `TEAM_NAME_UNCHANGED` | 422 | The team already has this name: a rename needs a new name. | Registry |
 | `TEAM_NOT_FOUND` | 404 | The team was not found. | Registry |
 | `TEAM_ORGANISATION_UNAVAILABLE` | 422 | The organisation must be an organisation of the tenant that isn't dissolved or archived. | Registry |
+| `TEAM_POLICY_CONCURRENCY_CONFLICT` | 409 | The team rules were changed by someone else. Reload and try again. | Team Operations |
 | `TEAM_RENAME_DATE_INVALID` | 422 | A rename takes effect after the current name's first day and not after today (the tenant's date). | Registry |
 | `TEAM_RENAME_REQUIRED` | 422 | An update keeps the team's name: rename the team (POST /teams/{teamId}/rename) instead, so the old name is kept with its dates. | Registry |
 | `TEAM_SLUG_TAKEN` | 422 | Another team of the tenant has this slug. | Registry |

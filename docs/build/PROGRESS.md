@@ -7,18 +7,14 @@ at the start of every review.
 
 - **Current slice:** S08 — Team operations (docs/build/slices/S08-team-operations.md, written by the S07 slice review).
   S00–S07 are done
-- **Current task:** — (S08-T1b-1 in review, #149)
-- **Next:** S08-T1b-2 — Update a membership; `team_policies` with `ANY` and `WARN`
+- **Current task:** — (S08-T1b-2 in review, #150)
+- **Next:** S08-T2 — Staff assignments
 - **Blocked on:** —
 
 ## Next up
 
-1. S08-T1b-2 — Update a membership (`PUT …/{membershipId}`, rechecked under the lock); `teamops.team_policies` with
-   `ANY` and `WARN` (`team_policy.read` for every role with `team.read`; the row created by the first PUT, version 0
-   before); state-machines.md as built (`ADDED_IN_ERROR` is in already); T1's acceptance boxes; T4's `ITeamMembers`
-   leaves out void memberships (Q68)
-2. S08-T2 — Staff assignments
-3. S08-T3 — The `TEAM` scope
+1. S08-T2 — Staff assignments
+2. S08-T3 — The `TEAM` scope
 
 ## Log
 
@@ -165,6 +161,7 @@ at the start of every review.
 | 2026-12-02 | S07 slice review | — | Docs only: S08 spec written by the slice review (D1–D24, T1–T6); S07 slice review note (acceptance confirmed with evidence); Q60–Q65 added with defaults, Q51 moved to Answered (owner, S07-T7 plan); tech debt regrouped (S08's triggers to the S08 spec's "Carried over from S07", the D11 item re-triggered, the dialog focus item into "From S07"); roadmap | All S07 acceptance items met on main (64253f5, #146); CI on #146's head ran 4,317 backend and 49 e2e tests (`admin-registry-demo` among them), all passing, and CI on the merge commit is green; nothing run locally (no .NET SDK or Docker in the reviewer's container); the owner's manual demo is not recorded. Drift recorded, no code changed: Registry's date columns against data-conventions.md, modules.md's untested dependency arrows, the under-17 girls noted for boys' teams in the demo data (Q60) |
 | 2026-12-02 | S08-T1a | #148 | Team Operations module (`teamops`; Contracts of Registry, Sports Configuration, Tenancy; its own `TenantToday`, Q64): `player_memberships` (own root, partial unique index on the open membership per team and person) and `player_membership_status_changes` (append-only), both RLS with isolation samples and table policies. `POST /api/admin/v1/teams/{teamId}/player-memberships` (current or past; D3 checks, position from the definition, shirt numbers under `REFUSE` with `heldBy`, `ONE_PER_VARIANT` with loans and overlapping past memberships, `PLAYER_MEMBERSHIP_CONFLICT` with `current`, the move with `endCurrent` in one save and one audit entry, all under `teamops.memberships:<tenantId>`), `GET …/player-memberships` (open by default, `status`, `onDate`; by shirt number then name) and `GET …/{membershipId}` (history, `ETag`). `player_membership.read` for every role with `team.read`, `.create` for owner, admin, registrar. `IPeopleDirectory.GetRoleProfilesAsync`. `ModuleDependencyTests` reads modules.md's arrows; `TestClock` resets before each database test (both S07 carry-overs). `Pii` moved to BuildingBlocks.Persistence | T1 split in T1a/T1b (owner, plan 2026-12-02); shirt numbers (`REFUSE`) brought into T1a. New code `PLAYER_MEMBERSHIP_END_CURRENT_INVALID` (422, `endCurrent` with nothing in the way); `PLAYER_` added as an error area in api-conventions.md (owner). A conflict may name an overlapping ended membership (`current.endDate`); a past membership may name a disbanded or archived team (owner). Pre-review (ready, no blocker or major): a correct `endCurrent` with a start before the named membership's is `DATES_INVALID`, not the same conflict again; a lock test for one shirt number. About 2,900 changed lines without the migration and generated files (plan ~1,100; ~1,250 are tests) |
 | 2026-12-02 | S08-T1b-1 | #149 | `POST /api/admin/v1/teams/{teamId}/player-memberships/{membershipId}/suspend` (reason required), `/reinstate` (optional reason) and `/end` (`endReason`, `endDate` defaulting to the tenant's today, between the start and today; `note` needed with `OTHER`; reason and date in the audit metadata, the note as its reason), each with `If-Match`/`version`, the history row and the membership answered as `GET` does; a membership of another team is 404. Actions `player_membership.suspend` (`REQUIRED_WITH_REASON`), `.reinstate`, `.end` (`REQUIRED`; `scopableBy` `TENANT`, `TEAM`) for owner, admin and registrar. Q66: a membership of the person in the same team whose days overlap, open or ended, loan or not, is `PLAYER_MEMBERSHIP_EXISTS` (also for past memberships). Q67 by test: end the loan with `LOAN_RETURNED`, then add the permanent membership | T1b split in two (owner, plan 2026-12-02). Review: `ADDED_IN_ERROR` voids a membership (Q68, migration `PlayerMembershipEndReasonAddedInError`); `EXISTS` names `current` (Q69); an ended membership can be voided too (Q70). No lock on suspend, reinstate or end: reinstate takes nothing a suspended member didn't hold (owner; D22 named it). No new error code |
+| 2026-12-02 | S08-T1b-2 | #150 | `PUT /api/admin/v1/teams/{teamId}/player-memberships/{membershipId}` (`player_membership.update`, audit `REQUIRED` with the changed fields, `If-Match`/`version`): an open membership's `startDate` (required), `position` and `shirtNumber` replaced whole under `teamops.memberships:<tenantId>`; an ended one `STATUS_INVALID`; a changed start checked against today, Q66 and D6 (the membership itself left out), a changed position and number as on create. `teamops.team_policies` (own root, one row per tenant, RLS, isolation sample, table policy; migration `TeamPolicies`): `GET`/`PUT /api/admin/v1/team-policies` (`team_policy.read` for every role with `team.read`, `team_policy.update` for owner and admin; defaults at version 0, the first `PUT` creates the row). Create and update read the rules under the lock: `ANY` keeps only the same-team rule; `WARN` answers a taken number `422 PLAYER_MEMBERSHIP_SHIRT_NUMBER_REVIEW_REQUIRED` with `heldBy` until `shirtNumberReviewed`. `MembershipRules` shared by create and update. T1's acceptance boxes ticked; state-machines.md and modules.md as built. Review #150 (approve with nits): Q71 (owner) the update's audit keeps the previous start, position and number; tests for an unchanged shared number and start under stricter rules (R1) and a deterministic first-change race on the unique index (R2); the action's description (R4); D22 as built in the spec note (R5) | Owner (plan 2026-12-02): one PR; pre-review (ready, one minor fixed: an update checks the future start after the membership's own checks, so another team's or an ended membership answers 404 or 409 whatever the date); on update, what didn't change isn't checked again, and the person, athlete profile and team status aren't checked. New codes `PLAYER_MEMBERSHIP_SHIRT_NUMBER_REVIEW_REQUIRED` (422), `TEAM_POLICY_CONCURRENCY_CONFLICT` (409); `TEAM_POLICY_` noted in api-conventions.md (an area inside Registry's `TEAM_`, D12). Both policy actions are tenant-scoped only. The lock helper moved to `MembershipRequests.AllUnderTheLockAsync`. No events (T4), no dependencies |
 
 ## Deviations from spec (agreed)
 
@@ -179,6 +176,9 @@ at the start of every review.
   membership, keeping its last day (`ENDED → ENDED` history row).
   `team_policy.read` goes to every role holding `team.read`; a tenant without a `team_policies` row reads the
   defaults at version 0 and the first PUT creates the row.
+  T1b-2 (owner, plan 2026-12-02): one PR; an update checks again only what changed (start, position, number) and
+  not the person, the athlete profile or the team's status; `TEAM_POLICY_*` codes live in Team Operations although
+  `TEAM_` is Registry's area (api-conventions.md notes it).
 
 - **S08-T1a (owner, plan 2026-12-02):** T1 is two PRs: T1a (the module, create current or past with the move, the
   team's reads, D15's `GetRoleProfilesAsync`, and shirt numbers under `REFUSE`, brought forward from T1b) and T1b

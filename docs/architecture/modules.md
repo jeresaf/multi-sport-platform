@@ -293,9 +293,12 @@ past; with `endCurrent`, a move ends the person's current membership the day bef
 `GET …/player-memberships` (open by default, `status`, `onDate`) and `GET …/{membershipId}` (with its history);
 `POST …/{membershipId}/suspend`, `/reinstate` and `/end` (S08-T1b-1; no lock: none takes a place or a number). One
 person's memberships in one team never share a day, whatever the loan flag (Q66; `EXISTS` names it in `current`, Q69). A
-membership ended as `ADDED_IN_ERROR` is void: kept, but in no rule and no one's membership on any day (Q68); an ended one recorded by mistake can be voided too (Q70). The concurrency rule and the shirt
-numbers are checked under `teamops.memberships:<tenantId>`, with the defaults (`ONE_PER_VARIANT`, `REFUSE`) until
-S08-T1b-2's team policies.
+membership ended as `ADDED_IN_ERROR` is void: kept, but in no rule and no one's membership on any day (Q68); an ended one recorded by mistake can be voided too (Q70). `PUT …/{membershipId}`
+(S08-T1b-2) corrects an open membership's start, position and number, checked again only where they change. The
+concurrency rule and the shirt numbers are checked under `teamops.memberships:<tenantId>` (create and update) with the
+tenant's team rules: `teamops.team_policies` (one row per tenant, its own root; the defaults `ONE_PER_VARIANT` and
+`REFUSE` at version 0 until the first `PUT /api/admin/v1/team-policies`); `ANY` keeps only the same-team rule, `WARN`
+lets a taken number through with `shirtNumberReviewed`.
 **Absorbs:** pack specs 15, 17, and the missing staff-assignment piece. Owner's managers: **Staff Manager,
 Transfer Manager** (Roster Manager's UI lives on the team page; its data is in Competitions).
 

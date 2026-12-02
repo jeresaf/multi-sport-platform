@@ -8,7 +8,8 @@ namespace SportsPlatform.Modules.TeamOperations.Features.PlayerMemberships.Creat
 /// A new membership of the route's team (S08 D2–D8): the person, the first day (<c>startDate</c>, the tenant's today
 /// when left out), and the optional position, shirt number and loan flag. A past membership also sends
 /// <c>endDate</c> and <c>endReason</c> (and <c>endNote</c>, needed for <c>OTHER</c>). After a conflict,
-/// <c>endCurrent</c> ends the membership it named the day before this one starts (a move, D6).
+/// <c>endCurrent</c> ends the membership it named the day before this one starts (a move, D6). Under the tenant's
+/// <c>WARN</c> rule, <c>shirtNumberReviewed</c> confirms a number another member wears (D7).
 /// </summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record CreatePlayerMembershipRequest(
@@ -20,7 +21,8 @@ public sealed record CreatePlayerMembershipRequest(
     string? Position = null,
     string? ShirtNumber = null,
     bool IsLoan = false,
-    EndCurrentMembershipRequest? EndCurrent = null)
+    EndCurrentMembershipRequest? EndCurrent = null,
+    bool ShirtNumberReviewed = false)
 {
     /// <summary>
     /// Whether the request records a past membership (it sends <c>endDate</c>). A method, not a property, so the body has
@@ -75,6 +77,9 @@ public sealed class CreatePlayerMembershipRequestValidator : AbstractValidator<C
         RuleFor(request => request.ShirtNumber)
             .Must(number => number is null || ShirtNumbers.IsValid(number))
             .WithMessage("'shirtNumber' must be one to three digits.");
+        RuleFor(request => request.ShirtNumberReviewed)
+            .Must((request, reviewed) => !reviewed || request.ShirtNumber is not null)
+            .WithMessage("'shirtNumberReviewed' goes with 'shirtNumber'.");
         RuleFor(request => request.EndCurrent)
             .Null()
             .When(request => request.IsPast())

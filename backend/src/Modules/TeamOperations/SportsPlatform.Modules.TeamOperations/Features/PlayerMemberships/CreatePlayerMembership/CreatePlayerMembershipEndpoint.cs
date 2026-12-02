@@ -20,11 +20,12 @@ internal static class CreatePlayerMembershipEndpoint
             "for a current membership, not disbanded or archived (PLAYER_MEMBERSHIP_TEAM_UNAVAILABLE); the person ACTIVE " +
             "(PLAYER_MEMBERSHIP_PERSON_UNAVAILABLE) with an ACTIVE athlete profile for the team's variant " +
             "(PLAYER_MEMBERSHIP_ATHLETE_PROFILE_REQUIRED). `position` is a position code of the variant " +
-            "(PLAYER_MEMBERSHIP_POSITION_UNKNOWN); `shirtNumber` one to three digits, compared exactly, that no other open " +
-            "member of the team wears (PLAYER_MEMBERSHIP_SHIRT_NUMBER_TAKEN with `heldBy`). A membership of the person in " +
+            "(PLAYER_MEMBERSHIP_POSITION_UNKNOWN); `shirtNumber` one to three digits, compared exactly: one another open " +
+            "member of the team wears is PLAYER_MEMBERSHIP_SHIRT_NUMBER_TAKEN or, when the tenant's team rules allow it, " +
+            "PLAYER_MEMBERSHIP_SHIRT_NUMBER_REVIEW_REQUIRED until `shirtNumberReviewed` is sent (both with `heldBy`). A membership of the person in " +
             "this team whose dates overlap these, open or ended, loan or not, is PLAYER_MEMBERSHIP_EXISTS with `current`; one " +
-            "ended as ADDED_IN_ERROR counts in no rule. A person holds one open membership per variant and, besides it, one " +
-            "open loan (`isLoan`): a membership with the same loan flag whose dates overlap is PLAYER_MEMBERSHIP_CONFLICT " +
+            "ended as ADDED_IN_ERROR counts in no rule. Unless the tenant's team rules allow several, a person holds one " +
+            "open membership per variant and, besides it, one open loan (`isLoan`): a membership with the same loan flag whose dates overlap is PLAYER_MEMBERSHIP_CONFLICT " +
             "with `current`. Send `endCurrent` with that membership's id and an end reason to end it the day before " +
             "`startDate` in the same step (a move; `startDate` must then be after its start, else " +
             "PLAYER_MEMBERSHIP_DATES_INVALID); an `endCurrent` with nothing in the way is " +
@@ -42,8 +43,10 @@ internal static class CreatePlayerMembershipEndpoint
             TeamOperationsErrors.PlayerMembershipPersonUnavailable, TeamOperationsErrors.PlayerMembershipAthleteProfileRequired,
             TeamOperationsErrors.PlayerMembershipPositionUnknown, TeamOperationsErrors.PlayerMembershipExists,
             TeamOperationsErrors.PlayerMembershipConflict, TeamOperationsErrors.PlayerMembershipEndCurrentInvalid,
-            TeamOperationsErrors.PlayerMembershipShirtNumberTaken, TeamOperationsErrors.PlayerMembershipConcurrencyConflict)
-        .ProducesProblem<PlayerMembershipConflictProblem>(StatusCodes.Status409Conflict);
+            TeamOperationsErrors.PlayerMembershipShirtNumberTaken, TeamOperationsErrors.PlayerMembershipShirtNumberReviewRequired,
+            TeamOperationsErrors.PlayerMembershipConcurrencyConflict)
+        .ProducesProblem<PlayerMembershipConflictProblem>(StatusCodes.Status409Conflict)
+        .ProducesProblem<PlayerMembershipConflictProblem>(StatusCodes.Status422UnprocessableEntity);
 
     private static async Task<Results<Created<PlayerMembershipResponse>, ProblemHttpResult>> HandleAsync(
         Guid teamId,

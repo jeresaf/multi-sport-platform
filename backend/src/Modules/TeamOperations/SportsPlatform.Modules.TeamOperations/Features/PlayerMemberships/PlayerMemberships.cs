@@ -23,8 +23,8 @@ internal static class PlayerMembershipsEndpoints
 }
 
 /// <summary>
-/// The tenant's membership rules (S08 D11). T1a has only the defaults; S08-T1b reads them from
-/// <c>teamops.team_policies</c>.
+/// The tenant's membership rules (S08 D11): its <c>teamops.team_policies</c> row, or <see cref="Default"/> without one
+/// (<see cref="MembershipRules.GetPolicyAsync"/>).
 /// </summary>
 public sealed record MembershipPolicy(MembershipConcurrency Concurrency, ShirtNumberClash ShirtNumberClash)
 {
@@ -35,9 +35,9 @@ public sealed record MembershipPolicy(MembershipConcurrency Concurrency, ShirtNu
 internal static class MembershipChanges
 {
     /// <summary>
-    /// Holds <c>teamops.memberships:&lt;tenantId&gt;</c> until the transaction ends: a membership's create (and, from
-    /// S08-T1b, update and reinstate) checks the concurrency rule and the shirt numbers and saves under it, so two
-    /// requests for one person or one number queue.
+    /// Holds <c>teamops.memberships:&lt;tenantId&gt;</c> until the transaction ends: a membership's create and update
+    /// check the concurrency rule and the shirt numbers and save under it, so two requests for one person or one number
+    /// queue (reinstate takes nothing a suspended member didn't hold: no lock, owner S08-T1b).
     /// </summary>
     public static async Task LockAsync(TeamOperationsDbContext context, Guid tenantId, CancellationToken cancellationToken)
     {

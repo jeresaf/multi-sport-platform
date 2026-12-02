@@ -1060,6 +1060,23 @@
       "since": "S08"
     },
     {
+      "code": "player_membership.update",
+      "module": "Team Operations",
+      "description": "Correct an open membership's start date, position and shirt number; a changed value is checked as on create, and the values before the correction are kept in the audit trail.",
+      "scope": "TENANT",
+      "scopableBy": [
+        "TENANT",
+        "TEAM"
+      ],
+      "audit": "REQUIRED",
+      "entitlement": null,
+      "idempotent": false,
+      "allowsAnonymous": false,
+      "availableWhenBlocked": false,
+      "availableWhenReadOnly": false,
+      "since": "S08"
+    },
+    {
       "code": "role.assign",
       "module": "Identity",
       "description": "Give a member a role, tenant-wide (other scopes later). Only an owner grants TENANT_OWNER.",
@@ -1464,6 +1481,38 @@
       "availableWhenBlocked": false,
       "availableWhenReadOnly": false,
       "since": "S07"
+    },
+    {
+      "code": "team_policy.read",
+      "module": "Team Operations",
+      "description": "View the tenant's team rules: whether a person may play for more than one team in a sport at a time, and whether a shirt number another member of the team wears is refused or allowed once confirmed.",
+      "scope": "TENANT",
+      "scopableBy": [
+        "TENANT"
+      ],
+      "audit": "NONE",
+      "entitlement": null,
+      "idempotent": false,
+      "allowsAnonymous": false,
+      "availableWhenBlocked": false,
+      "availableWhenReadOnly": true,
+      "since": "S08"
+    },
+    {
+      "code": "team_policy.update",
+      "module": "Team Operations",
+      "description": "Change the tenant's team rules; they apply to later changes only (memberships already recorded stay).",
+      "scope": "TENANT",
+      "scopableBy": [
+        "TENANT"
+      ],
+      "audit": "REQUIRED",
+      "entitlement": null,
+      "idempotent": false,
+      "allowsAnonymous": false,
+      "availableWhenBlocked": false,
+      "availableWhenReadOnly": false,
+      "since": "S08"
     },
     {
       "code": "tenant.access.read",
