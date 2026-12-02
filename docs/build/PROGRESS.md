@@ -6,16 +6,14 @@ at the start of every review.
 ## Now
 
 - **Current slice:** S07 — Organisations, teams and venues (docs/build/slices/S07-organisations-teams-venues.md,
-  written by the S06 slice review). S00–S06 are done
-- **Current task:** S07-T7b — Slice demo e2e (`admin-registry-demo`), D24 docs, slice acceptance and close (plan
-  approved 2026-11-29: test tenants Shoebill Sports Association and Sunbird Schools Sports Circle; the freed team shown
-  by `MAX_TEAMS` usage before and after)
-- **Next:** the S07 slice review
+  written by the S06 slice review). S00–S06 are done; S07's tasks are done
+- **Current task:** — (S07-T7b in review; the last S07 task)
+- **Next:** the S07 slice review (reviewer), which writes the S08 spec
 - **Blocked on:** —
 
 ## Next up
 
-1. S07-T7b — Slice demo e2e (`admin-registry-demo`), D24 docs, slice acceptance and close
+1. S07 slice review (reviewer): S08's detailed spec
 
 ## Log
 
@@ -158,6 +156,7 @@ at the start of every review.
 | 2026-11-26 | S07-T6c-2a | #143 | Admin web: Registry → Teams, Add team, Edit details and Rename (D6, D7, D8, D11, D13, D23). **Add team** (`team.create`, `team.duplicate_check`; from the directory, and from an organisation's Teams tab with it chosen, `?organisationId=`, while it can take a team): the sport from the enabled ones only (`GET /tenant/sports`, named from their definitions; the only one chosen; "No sport is enabled for your organisation yet…" and no form otherwise), name, short name, code (sent in capitals), age group, gender ("Boys"/"Girls" in U6–U17, both words until an age group is chosen), level, founded, "Name used since" (sent only when chosen), the organisation and home venue found by search (a dissolved organisation, a closed venue shown, not offered; a venue that doesn't list the sport noted), colours in order with swatches, motto; no slug. **Edit details** (`team.update`, `If-Match`, any status): the sport and the name shown (a link to Rename), the web address; no name sent. **Rename** (`team.rename`, own page): new name, short name and code from then on (prefilled; cleared → `null`), the day (after `nameSince`, not after today); not offered for a disbanded or archived team or on the name's first day; opens History. The live warning (`useDuplicateReview`, the panel with sport, category and organisation) follows Add's names, sport, category and organisation, Edit's short name, category or organisation, Rename's names, the team itself left out; the server's list on `TEAM_DUPLICATE_REVIEW_REQUIRED`. Field refusals in the form's words; the team limit in the alert. Shared `components/registry/record-search-field.tsx` (the organisation's primary venue moved onto it) and `colour-swatch.tsx`; "Organisation and home venue" heading. Add person's Q46 test holds `tenant.settings.read` and runs at 22:00 UTC | Owner (plan 2026-11-26): Rename on its own page, the shared search field, the Teams tab's Add team, one PR. Builder: Edit sends no name (the server keeps it) so a concurrent rename is `TEAM_CONCURRENCY_CONFLICT` with Reload, not `TEAM_RENAME_REQUIRED` (pre-review 1). No backend change, no actions, errors, events, migrations or dependencies. Size: about 2,050 production and 960 test lines (planned 900–1,100 and ~700: the form's fields and Rename). The Add person test failed 21:00–24:00 UTC (no settings read, so UTC): fixed in the test. Pre-review (not ready: 1 major): R1 above; the saved record's facts, not its refusal, when offered again in the search (#140 Q1 regression); the generated `VenueListItem`; no rename on the name's first day; nits (Edit shows the team as opened, `useVenueChoices` reused, `max` on Name used since, the "ground" heading). Review (subagent, approve with nits): R1 every field refusal tested (home venue, sport, colours); N1 the Teams tab's Add team disabled with the reason on a read-only tenant, as the directory's; N2 `acceptsNewChildren` reused; N3 the rename screenshot waits for the live check |
 | 2026-11-27 | S07-T6c-2b | #144 | Admin web: Registry → Teams, the rest of D23. **Names & IDs** (`?tab=names`): the shared `NamesAndIdsTab` with the team's config (`team.alias.*`, `team.external_id.*`; nicknames and spellings only, a former name comes from Rename and is in History; 120 characters; closed with "… is disbanded: no new one can be added." for a disbanded or archived team, whose aliases can still be removed and identifiers ended). **Logo and badge**: two shared `RecordImageControl`s (`team-logo`, `team-badge`; `team.logo.*`, `team.badge.*`) in the header under the actions; the header shows the logo, Overview a **Badge** section ("None" without one). `acceptsNewChildren` and `closedNote` in `teams-data.ts` mirror `Team.EnsureAcceptsNewChildren`. Screenshots `team-badge-dialog`, `team-images`, `team-names`. T6 acceptance complete | Owner (plan 2026-11-27): both image controls in the header, not under Overview (see Deviations). No backend change, actions, errors, events, migrations or dependencies. `team.test.tsx`: the third tab and Overview's badge "None" updated on purpose. Size: about 200 production and 450 test lines. Pre-review (ready, no blocker or major): `closedNote` moved beside `acceptsNewChildren`, the badge `<img>`'s reason, the read-only note asserted; not changed: the header's repeated read-only notes (as the organisation's). Review (subagent, approve with nits): R1 comment lines wrapped at 120 (the page's, and two test headers) |
 | 2026-11-28 | S07-T7a | #145 | DEMO venues, organisations and teams. `registry.demo.venues` (30), `registry.demo.organisations` (31), `registry.demo.teams` (32) from `demo-venues.json`, `demo-organisations.json`, `demo-teams.json` (embedded beside `demo-people.json`; shared `DemoRegistryData`), every change through the Registry's commands as the system: KMSA 5 venues, 20 clubs with placeholder logos, 25 football teams (10 Senior Men, 6 women's, 8 under-17, Kireka's archived reserve team; Mutundwe Weavers FC renamed Mutundwe Meteors FC from 2026-01-01; 9 badges), ELSSC 1 venue, 4 schools, 8 under-16 teams. Found again by name (teams by variant, category and a current or former name); a run adds only what is missing; an unexpected duplicate warning stops it. `PlaceholderPng.Logo`. `DemoRegistrySeederTests` (8). Backend 4,316 tests pass | Owner (plan 2026-11-27): see Deviations (S07-T7). `AccountTestData.DeliverOutboxAsync` delivers until a round finds nothing (bounded at 50): with two fixed rounds the bigger DEMO seed's audit entries arrived after `DemoInvitationSeederTests` counted them; no assertion changed. No actions, errors, events, endpoints, migrations or dependencies. Size: about 630 production lines, 250 lines of JSON, 290 test lines. Pre-review: ready, no blocker or major; all five findings fixed (shared outbox drain, the fixed rename date documented, wording, the test's date from the clock). Review: approve with nits; fixed: `DeliverOutboxAsync` fails when the outbox is still busy after 50 rounds, `DemoPeopleSeederTests` uses it, the ELSSC test also compares names with KMSA's; kept: a club's logo and badge colours come from each file's order (placeholders); Q59 answered by the owner: the reserve team keeps the club's name at level `RESERVE`; the fixed rename date (2026-01-01) confirmed |
+| 2026-12-02 | S07-T7b | — | Slice demo e2e `admin-registry-demo` on two tenants of its own (Shoebill Sports Association, Sunbird Schools Sports Circle): a multi-sport club's teams, Add venue, the team warning and **Open**, a rename from 1 January with the former name's dates, a badge and home venue, the enabled sport only, the public team read checked against the exact `PublicTeamResponse` fields and its WebP badge, a disband with a reason under "Disbanded" and `MAX_TEAMS` usage 7 → 6, the second tenant seeing nothing, the audit trail; `support/registry.ts`. D24 docs: admin-app.md (T6c-2a, T6c-2b, the e2e), glossary.md (team category), api-conventions.md (`idOrSlug`, slugs), pilot-customer.md (test tenants), roadmap (S07 done). Slice acceptance ticked with its evidence. Tech debt: the team update lock test added (`UpdateTeamTests`); the rename-vs-alias item moved to Later (owner) | Usage before and after, not an override at the limit (owner, plan). No Docker in the container: the e2e and the new integration test first run in CI (build `-warnaserror`, format, e2e lint and typecheck passed here). No migration, action, error, event or dependency |
 
 ## Deviations from spec (agreed)
 
@@ -760,14 +759,9 @@ docs/build/slices/S07-organisations-teams-venues.md, "Carried over from S06")
   change to the admin patterns or the similarity threshold must be made in both. Sharing one predicate needs combining
   EF expressions (an `OR` of the public and the internal parts), more code than the copy saves now. (Trigger: the
   first change to how a directory matches names.)
-- A team rename (S07-T3c, pre-review NIT) doesn't check the new name or short name against the team's current
-  nicknames and spellings, so a nickname can end up with the current name's key (which `team.alias.add` would refuse).
-  Harmless for search and the warning; decide with the screens whether the rename should remove or refuse it. (S07-T6,
-  the team screens.)
-- No test proves that a team update changing a compared field (short name, category, organisation) or the slug takes
-  the teams' lock (S07-T3b-1; review of #130 R1, which added the rename's lock test). Add one as
-  `Renames_to_one_new_name_queue_on_the_teams_lock_and_the_second_is_warned` does. (Next task that touches team updates,
-  or S07-T7.)
+- ~~No test proves that a team update changing a compared field (short name, category, organisation) or the slug takes
+  the teams' lock (S07-T3b-1; review of #130 R1, which added the rename's lock test). (S07-T7.)~~ Done in S07-T7b:
+  `UpdateTeamTests.Changes_to_a_compared_field_or_the_slug_queue_on_the_teams_lock`.
 - People's photo control (S06-T7c-2a) and the shared `components/registry/image-control.tsx` (S07-T6b-2b) do the same
   job for a person's photo and a record's logo or badge. Owner (T6b-2b plan, 2026-11-26): People stays as built for now
   (only the preview hook is shared). Move People onto `RecordImageControl` (its 5 MB limit, its words and the
@@ -981,6 +975,10 @@ docs/build/slices/S07-organisations-teams-venues.md, "Carried over from S06")
 - Country `PS` keeps the CLDR name (owner, 2026-10-18).
 
 **Later** (each item names its trigger)
+- A team rename (S07-T3c, pre-review NIT) doesn't check the new name or short name against the team's current
+  nicknames and spellings, so a nickname can end up with the current name's key (which `team.alias.add` would refuse).
+  Harmless for search and the warning. Moved to Later by the owner (S07-T7b, 2026-11-29): the screens shipped without
+  deciding. (S25 merges, or the next change to the rename.)
 - Moving `BuildingBlocks/Modules` to a `BuildingBlocks.Web` project is optional, not planned (reviewer guidance on #13).
 - **Branding/PRO (custom domains):** `GetSiteHandler` throws (500) if a tenant resolves through an `ACTIVE` domain but
   has no `ACTIVE` primary one. Impossible today (the platform subdomain is always primary and `ACTIVE`); once a
