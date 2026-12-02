@@ -14,7 +14,8 @@ at the start of every review.
 ## Next up
 
 1. S08-T1b — Suspend, reinstate, end and update a membership; `teamops.team_policies` with `WARN` and `ANY`;
-   state-machines.md as built
+   state-machines.md as built; no two memberships of one person in one team overlap, loans included (Q66); a loan made
+   permanent is end (`LOAN_RETURNED`) then add (Q67)
 2. S08-T2 — Staff assignments
 3. S08-T3 — The `TEAM` scope
 
