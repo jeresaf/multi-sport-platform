@@ -75,6 +75,23 @@ public sealed class PlayerMembershipTests
     }
 
     [Fact]
+    public void An_ended_membership_is_voided_once_keeping_its_dates_and_an_open_one_is_not()
+    {
+        var membership = Start(new DateOnly(2025, 1, 10));
+        membership.Void(null, SystemActor.Instance, _now).Error!.Code.ShouldBe("PLAYER_MEMBERSHIP_STATUS_INVALID");
+        membership.End(new MembershipEnding(new DateOnly(2025, 6, 30), MembershipEndReason.Other, "Wrong dates"), SystemActor.Instance, _now)
+            .IsSuccess.ShouldBeTrue();
+
+        membership.Void("Dates entered wrongly", SystemActor.Instance, _now).IsSuccess.ShouldBeTrue();
+
+        (membership.IsVoid, membership.EndReason, membership.EndDate, membership.EndNote)
+            .ShouldBe((true, MembershipEndReason.AddedInError, new DateOnly(2025, 6, 30), "Dates entered wrongly"));
+        var last = membership.StatusHistory[^1];
+        (last.FromStatus, last.ToStatus, last.Reason).ShouldBe((PlayerMembershipStatus.Ended, PlayerMembershipStatus.Ended, "Dates entered wrongly"));
+        membership.Void(null, SystemActor.Instance, _now).Error!.Code.ShouldBe("PLAYER_MEMBERSHIP_STATUS_INVALID");
+    }
+
+    [Fact]
     public void Ending_an_open_membership_closes_it_once_and_not_before_its_start()
     {
         var membership = Start(new DateOnly(2025, 1, 10));

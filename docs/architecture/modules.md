@@ -293,7 +293,7 @@ past; with `endCurrent`, a move ends the person's current membership the day bef
 `GET …/player-memberships` (open by default, `status`, `onDate`) and `GET …/{membershipId}` (with its history);
 `POST …/{membershipId}/suspend`, `/reinstate` and `/end` (S08-T1b-1; no lock: none takes a place or a number). One
 person's memberships in one team never share a day, whatever the loan flag (Q66; `EXISTS` names it in `current`, Q69). A
-membership ended as `ADDED_IN_ERROR` is void: kept, but in no rule and no one's membership on any day (Q68). The concurrency rule and the shirt
+membership ended as `ADDED_IN_ERROR` is void: kept, but in no rule and no one's membership on any day (Q68); an ended one recorded by mistake can be voided too (Q70). The concurrency rule and the shirt
 numbers are checked under `teamops.memberships:<tenantId>`, with the defaults (`ONE_PER_VARIANT`, `REFUSE`) until
 S08-T1b-2's team policies.
 **Absorbs:** pack specs 15, 17, and the missing staff-assignment piece. Owner's managers: **Staff Manager,

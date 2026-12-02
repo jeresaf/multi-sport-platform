@@ -162,7 +162,8 @@ public sealed class CreatePlayerMembershipHandler(
             SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: PlayerMembershipConfiguration.OpenIndex,
         })
         {
-            // Not reachable while every create holds the lock; kept so a missed lock can't answer 500 (D12).
+            // Not reachable while every create holds the lock; kept so a missed lock can't answer 500 (D12). Without
+            // `current`: the lock's own check above names it (review #149 R6).
             return Refuse(TeamOperationsErrors.PlayerMembershipExists, "personId");
         }
 

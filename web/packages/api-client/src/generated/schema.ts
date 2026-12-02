@@ -2177,7 +2177,7 @@ export interface paths {
         put?: never;
         /**
          * End a player membership
-         * @description ACTIVE or SUSPENDED → ENDED (final). `endReason` is RELEASED, TRANSFERRED_OUT, CONTRACT_EXPIRED, RETIRED, LOAN_RETURNED, OTHER or ADDED_IN_ERROR; `endDate` is the last day as a member (the tenant's today when left out), on or after the start and not after today, else PLAYER_MEMBERSHIP_DATES_INVALID. Nothing is deleted: a membership added by mistake is ended with ADDED_IN_ERROR, which keeps it in the history but leaves it out of every membership rule and of the members on a day, so the corrected membership can cover the same days. To make a loan permanent, end it with LOAN_RETURNED and add a new membership from the next day. `note` is needed with OTHER and is kept permanently in the history and the audit trail: don't include personal data. A membership of another team is PLAYER_MEMBERSHIP_NOT_FOUND here; any other move is PLAYER_MEMBERSHIP_STATUS_INVALID. Send `version` or `If-Match` from the last read to get 409 PLAYER_MEMBERSHIP_CONCURRENCY_CONFLICT if the membership changed since. Answers the membership as GET …/{membershipId} does.
+         * @description ACTIVE or SUSPENDED → ENDED (final). `endReason` is RELEASED, TRANSFERRED_OUT, CONTRACT_EXPIRED, RETIRED, LOAN_RETURNED, OTHER or ADDED_IN_ERROR; `endDate` is the last day as a member (the tenant's today when left out), on or after the start and not after today, else PLAYER_MEMBERSHIP_DATES_INVALID. Nothing is deleted: a membership added by mistake is ended with ADDED_IN_ERROR, which keeps it in the history but leaves it out of every membership rule and of the members on a day, so the corrected membership can cover the same days; an ENDED membership (a past one recorded by mistake) takes ADDED_IN_ERROR too, keeping its last day (another `endDate` is PLAYER_MEMBERSHIP_DATES_INVALID); any other end of an ENDED or void membership is PLAYER_MEMBERSHIP_STATUS_INVALID. To make a loan permanent, end it with LOAN_RETURNED and add a new membership from the next day. `note` is needed with OTHER and is kept permanently in the history and the audit trail: don't include personal data. A membership of another team is PLAYER_MEMBERSHIP_NOT_FOUND here; any other move is PLAYER_MEMBERSHIP_STATUS_INVALID. Send `version` or `If-Match` from the last read to get 409 PLAYER_MEMBERSHIP_CONCURRENCY_CONFLICT if the membership changed since. Answers the membership as GET …/{membershipId} does.
          */
         post: operations["EndPlayerMembership"];
         delete?: never;
@@ -3533,8 +3533,10 @@ export interface components {
             minorUnits: number;
         };
         /**
-         * @description The membership in the way of a create (S08 D6): its id (send it as `endCurrent.membershipId` to end it), team,
-         *     dates and loan flag. `endDate` is null for an open one; an ended one in the way can't be ended again.
+         * @description The membership in the way of a create (S08 D6, Q66): its id, team, dates and loan flag. `endDate` is null for an
+         *     open one. With `PLAYER_MEMBERSHIP_CONFLICT`, an open one is ended with this one by sending its id as
+         *     `endCurrent.membershipId`; with `PLAYER_MEMBERSHIP_EXISTS` (the same team) it is ended or voided on its own
+         *     first (`POST …/end`; Q67, Q68).
          */
         CurrentMembershipResponse: {
             /** Format: uuid */

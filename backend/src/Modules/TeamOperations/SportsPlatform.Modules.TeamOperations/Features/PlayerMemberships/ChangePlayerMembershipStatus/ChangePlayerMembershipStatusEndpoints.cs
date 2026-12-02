@@ -71,7 +71,9 @@ internal static class ChangePlayerMembershipStatusEndpoints
                 "LOAN_RETURNED, OTHER or ADDED_IN_ERROR; `endDate` is the last day as a member (the tenant's today when left " +
                 "out), on or after the start and not after today, else PLAYER_MEMBERSHIP_DATES_INVALID. Nothing is deleted: a " +
                 "membership added by mistake is ended with ADDED_IN_ERROR, which keeps it in the history but leaves it out of " +
-                "every membership rule and of the members on a day, so the corrected membership can cover the same days. To make a loan permanent, end it with " +
+                "every membership rule and of the members on a day, so the corrected membership can cover the same days; an ENDED " +
+                "membership (a past one recorded by mistake) takes ADDED_IN_ERROR too, keeping its last day (another `endDate` is " +
+                "PLAYER_MEMBERSHIP_DATES_INVALID); any other end of an ENDED or void membership is PLAYER_MEMBERSHIP_STATUS_INVALID. To make a loan permanent, end it with " +
                 "LOAN_RETURNED and add a new membership from the next day. `note` is needed with OTHER and " +
                 $"{_keptNote} {_common}")
             .RequireAction(TeamOperationsActions.PlayerMembershipEnd)

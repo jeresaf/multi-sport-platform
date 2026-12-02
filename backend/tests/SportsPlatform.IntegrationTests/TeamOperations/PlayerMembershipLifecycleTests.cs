@@ -293,8 +293,56 @@ public sealed class PlayerMembershipLifecycleTests(PostgresFixture fixture) : Da
             endCurrent = new { membershipId = current, endReason = "ADDED_IN_ERROR" },
         }, Ct);
 
-        await past.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "VALIDATION_INVALID_REQUEST");
-        await move.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "VALIDATION_INVALID_REQUEST");
+        (await past.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "VALIDATION_INVALID_REQUEST"))
+            .GetProperty("errors").EnumerateArray().Select(e => e.GetProperty("field").GetString()).ShouldBe(["endReason"]);
+        (await move.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "VALIDATION_INVALID_REQUEST"))
+            .GetProperty("errors").EnumerateArray().Select(e => e.GetProperty("field").GetString()).ShouldBe(["endCurrent.endReason"]);
+    }
+
+    // Review #149 R5 (owner): a past membership recorded by mistake is voided as it stands (its last day kept), and the
+    // corrected one, refused while it stood (EXISTS naming the ended membership, Q69), then covers the same days.
+    [Fact]
+    public async Task A_past_membership_recorded_by_mistake_is_voided_and_corrected()
+    {
+        await using var kmsa = await MembershipTenant.CreateAsync(App, "kmsa", IdentityRoles.Registrar);
+        var swifts = await SaveTeamAsync(App.Services, kmsa.TenantId, "Ntinda Swifts FC");
+        var ivan = await SavePlayerAsync(App.Services, kmsa.TenantId, IvanMukasa);
+        var wrong = (await AddPlayerAsync(kmsa.Client, swifts.Id, new
+        {
+            personId = ivan.Id,
+            startDate = "2024-01-01",
+            endDate = "2024-06-30",
+            endReason = "RELEASED",
+        })).GetProperty("id").GetGuid();
+        var corrected = new { personId = ivan.Id, startDate = "2024-01-15", endDate = "2024-07-31", endReason = "RELEASED" };
+
+        using var whileItStands = await kmsa.Client.PostAsJsonAsync(MembershipsPath(swifts.Id), corrected, Ct);
+        using var released = await kmsa.Client.PostAsJsonAsync(MembershipPath(swifts.Id, wrong) + "/end", new { endReason = "RELEASED" }, Ct);
+        using var otherDay = await kmsa.Client.PostAsJsonAsync(
+            MembershipPath(swifts.Id, wrong) + "/end", new { endReason = "ADDED_IN_ERROR", endDate = "2024-07-31" }, Ct);
+        var voided = await ChangeAsync(kmsa.Client, swifts.Id, wrong, "end", new { endReason = "ADDED_IN_ERROR", note = "Dates entered wrongly" });
+        using var again = await kmsa.Client.PostAsJsonAsync(MembershipPath(swifts.Id, wrong) + "/end", new { endReason = "ADDED_IN_ERROR" }, Ct);
+        var added = await AddPlayerAsync(kmsa.Client, swifts.Id, corrected);
+
+        var current = (await whileItStands.ShouldBeProblemAsync(HttpStatusCode.Conflict, "PLAYER_MEMBERSHIP_EXISTS")).GetProperty("current");
+        (current.GetProperty("id").GetGuid(), current.GetProperty("endDate").GetString()).ShouldBe((wrong, "2024-06-30"));
+        await released.ShouldBeProblemAsync(HttpStatusCode.Conflict, "PLAYER_MEMBERSHIP_STATUS_INVALID");
+        (await otherDay.ShouldBeProblemAsync(HttpStatusCode.UnprocessableEntity, "PLAYER_MEMBERSHIP_DATES_INVALID"))
+            .GetProperty("errors")[0].GetProperty("field").GetString().ShouldBe("endDate");
+        (voided.GetProperty("endReason").GetString(), voided.GetProperty("endDate").GetString(), voided.GetProperty("endNote").GetString())
+            .ShouldBe(("ADDED_IN_ERROR", "2024-06-30", "Dates entered wrongly"));
+        var row = voided.GetProperty("statusHistory")[0];
+        (row.GetProperty("fromStatus").GetString(), row.GetProperty("toStatus").GetString(), row.GetProperty("reason").GetString())
+            .ShouldBe(("ENDED", "ENDED", "Dates entered wrongly"));
+        await again.ShouldBeProblemAsync(HttpStatusCode.Conflict, "PLAYER_MEMBERSHIP_STATUS_INVALID");
+        (added.GetProperty("startDate").GetString(), added.GetProperty("endDate").GetString()).ShouldBe(("2024-01-15", "2024-07-31"));
+
+        await AccountTestData.DeliverOutboxAsync(App.Services, Ct);
+        var entry = (await AuditTestData.EntriesAsync(App.Services, Ct))
+            .Single(e => e.ActionCode == "player_membership.end" && e.Outcome == AuditOutcome.Success);
+        (entry.EntityId, entry.Reason).ShouldBe((wrong, "Dates entered wrongly"));
+        var metadata = JsonDocument.Parse(entry.Metadata!).RootElement;
+        (metadata.GetProperty("endReason").GetString(), metadata.GetProperty("endDate").GetString()).ShouldBe(("ADDED_IN_ERROR", "2024-06-30"));
     }
 
     // Q67: a loan becomes permanent by ending it (LOAN_RETURNED) and adding a membership from the next day, here with the

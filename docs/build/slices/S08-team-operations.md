@@ -407,4 +407,6 @@ The rest of S07's tech debt keeps its trigger in PROGRESS.md ("From S07").
   Review #149 (owner): Q68 adds the end reason `ADDED_IN_ERROR`, which voids a membership (kept in the history; in no
   membership rule; no one's membership on any day; T4's `ITeamMembers` leaves it out), replacing D5's "ended with
   `OTHER` and a note" for a mistake; a past membership and `endCurrent` can't take it. Q69: `PLAYER_MEMBERSHIP_EXISTS`
-  carries `current` as the conflict does. An `end` of an ended membership is `STATUS_INVALID` whatever the date.
+  carries `current` as the conflict does. An `end` of an ended membership is `STATUS_INVALID` whatever the date, except Q70 (re-review): `ADDED_IN_ERROR`
+  voids an ended one as it stands (its last day kept, an `ENDED → ENDED` history row), so a past membership recorded
+  by mistake can be corrected.

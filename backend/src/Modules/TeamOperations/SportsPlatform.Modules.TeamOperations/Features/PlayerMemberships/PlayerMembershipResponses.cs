@@ -100,8 +100,10 @@ public sealed record MembershipTeamResponse(
 }
 
 /// <summary>
-/// The membership in the way of a create (S08 D6): its id (send it as <c>endCurrent.membershipId</c> to end it), team,
-/// dates and loan flag. <c>endDate</c> is null for an open one; an ended one in the way can't be ended again.
+/// The membership in the way of a create (S08 D6, Q66): its id, team, dates and loan flag. <c>endDate</c> is null for an
+/// open one. With <c>PLAYER_MEMBERSHIP_CONFLICT</c>, an open one is ended with this one by sending its id as
+/// <c>endCurrent.membershipId</c>; with <c>PLAYER_MEMBERSHIP_EXISTS</c> (the same team) it is ended or voided on its own
+/// first (<c>POST …/end</c>; Q67, Q68).
 /// </summary>
 public sealed record CurrentMembershipResponse(
     [property: PersonalData(PersonalDataClass.Public)] Guid Id,

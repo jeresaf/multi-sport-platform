@@ -176,6 +176,32 @@ public sealed class PlayerMembership : AggregateRoot, ITenantOwned
     }
 
     /// <summary>
+    /// Voids an ended membership that was recorded by mistake (review #149 R5, owner): its dates stay, its end reason
+    /// becomes <c>ADDED_IN_ERROR</c>, a new note replaces the old one (which the history and audit keep), and an
+    /// <c>ENDED → ENDED</c> row records it. An open or already void membership is <c>PLAYER_MEMBERSHIP_STATUS_INVALID</c>
+    /// (an open one is ended with <see cref="End"/>).
+    /// </summary>
+    public Result Void(string? note, ICurrentActor actor, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(actor);
+        if (IsOpen || IsVoid)
+        {
+            return Result.Failure(TeamOperationsErrors.PlayerMembershipStatusInvalid);
+        }
+
+        if (note is not null)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(note);
+            ArgumentOutOfRangeException.ThrowIfGreaterThan(note.Length, EndNoteMaxLength, nameof(note));
+            EndNote = note;
+        }
+
+        EndReason = MembershipEndReason.AddedInError;
+        _statusHistory.Add(new PlayerMembershipStatusChange(Id, Status, Status, note, actor, now));
+        return Result.Success();
+    }
+
+    /// <summary>
     /// <c>ACTIVE → SUSPENDED</c> with a reason (S08 D5): the member keeps the membership's days, its place in the
     /// concurrency rule and the shirt number. Any other status is <c>PLAYER_MEMBERSHIP_STATUS_INVALID</c>.
     /// </summary>

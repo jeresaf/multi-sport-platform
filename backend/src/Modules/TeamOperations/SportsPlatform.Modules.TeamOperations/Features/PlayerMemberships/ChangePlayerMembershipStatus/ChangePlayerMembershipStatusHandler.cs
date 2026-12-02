@@ -50,7 +50,7 @@ public sealed class ChangePlayerMembershipStatusHandler(
     }
 
     /// <summary>
-    /// Ends the membership on <c>endDate</c> (the tenant's today when left out): a day after today, or before the
+    /// Ends the membership on <c>endDate</c>, or voids an ended one with <c>ADDED_IN_ERROR</c> (keeping its last day) (the tenant's today when left out): a day after today, or before the
     /// membership's start, is <c>PLAYER_MEMBERSHIP_DATES_INVALID</c> on <c>endDate</c>. The end reason and date are the
     /// audit entry's metadata, the note its reason.
     /// </summary>
@@ -65,10 +65,28 @@ public sealed class ChangePlayerMembershipStatusHandler(
             teamId, membershipId, request.Version, ifMatch,
             async (membership, now) =>
             {
-                // The move is checked before the date: an ended membership is STATUS_INVALID whatever the date (review #149 R2).
+                // The move is checked before the date: an ended membership is STATUS_INVALID whatever the date (review #149
+                // R2), unless the request voids it (R5): it keeps its last day, so another endDate is DATES_INVALID.
                 if (!membership.IsOpen)
                 {
-                    return TeamOperationsErrors.PlayerMembershipStatusInvalid.ToProblem();
+                    if (endReason != MembershipEndReason.AddedInError)
+                    {
+                        return TeamOperationsErrors.PlayerMembershipStatusInvalid.ToProblem();
+                    }
+
+                    if (request.EndDate is { } sent && sent != membership.EndDate)
+                    {
+                        return new FieldRefusal(TeamOperationsErrors.PlayerMembershipDatesInvalid, "endDate").ToProblem();
+                    }
+
+                    var voided = membership.Void(note, actor, now);
+                    if (voided.IsFailure)
+                    {
+                        return voided.Error.ToProblem();
+                    }
+
+                    audit.Describe(metadata: new MembershipEndAuditMetadata(endReason, membership.EndDate!.Value));
+                    return null;
                 }
 
                 var today = await tenantToday.GetAsync(cancellationToken);
