@@ -43,7 +43,7 @@ public static class TeamOperationsErrors
 
     public static readonly Error PlayerMembershipConflict = new(
         "PLAYER_MEMBERSHIP_CONFLICT",
-        "The person already plays for another team in this sport over these dates: end that membership first, or send endCurrent to end it and add this one.",
+        "The person has another membership in this sport over these dates (see current): an open one can be ended with this one by sending endCurrent; an ended one or a past membership's clash needs the other membership corrected first.",
         ErrorKind.Conflict);
 
     public static readonly Error PlayerMembershipEndCurrentInvalid = new(

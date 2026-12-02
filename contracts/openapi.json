@@ -18675,9 +18675,6 @@
                 "$ref": "#/components/schemas/EndCurrentMembershipRequest"
               }
             ]
-          },
-          "isPast": {
-            "type": "boolean"
           }
         },
         "additionalProperties": false,

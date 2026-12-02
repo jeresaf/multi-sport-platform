@@ -3393,7 +3393,6 @@ export interface components {
             /** @default false */
             isLoan: boolean;
             endCurrent?: null | components["schemas"]["EndCurrentMembershipRequest"];
-            isPast?: boolean;
         };
         /**
          * @description A new team (S07 D6, D7, D8): its variant (enabled for the tenant), name, category and fields, when its name began

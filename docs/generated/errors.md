@@ -102,7 +102,7 @@ the message is the default title and may change.
 | `PLATFORM_UNEXPECTED_ERROR` | 500 | An unexpected error occurred. Quote the correlation ID when reporting it. | BuildingBlocks |
 | `PLAYER_MEMBERSHIP_ATHLETE_PROFILE_REQUIRED` | 422 | The person needs an active athlete profile for the team's sport first. | Team Operations |
 | `PLAYER_MEMBERSHIP_CONCURRENCY_CONFLICT` | 409 | The membership was changed by someone else. Reload and try again. | Team Operations |
-| `PLAYER_MEMBERSHIP_CONFLICT` | 409 | The person already plays for another team in this sport over these dates: end that membership first, or send endCurrent to end it and add this one. | Team Operations |
+| `PLAYER_MEMBERSHIP_CONFLICT` | 409 | The person has another membership in this sport over these dates (see current): an open one can be ended with this one by sending endCurrent; an ended one or a past membership's clash needs the other membership corrected first. | Team Operations |
 | `PLAYER_MEMBERSHIP_DATES_INVALID` | 422 | The dates are out of order: a membership ends on or after its start and not after today, and a move starts after the current membership began. | Team Operations |
 | `PLAYER_MEMBERSHIP_END_CURRENT_INVALID` | 422 | endCurrent names no membership in the way of this one: send it only with the membership a conflict named. | Team Operations |
 | `PLAYER_MEMBERSHIP_EXISTS` | 409 | The person is already a member of this team. | Team Operations |
