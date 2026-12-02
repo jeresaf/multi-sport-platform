@@ -416,7 +416,7 @@ Deliver:
 Acceptance:
 - [x] `seed --category DEMO` twice gives KMSA its clubs, five venues and football teams, and ELSSC its schools, venue
       and teams, with no change on the second run (test). (T7a `DemoRegistrySeederTests`.)
-- [ ] The slice demo runs in CI.
+- [x] The slice demo runs in CI. (T7b e2e `admin-registry-demo` in the E2E job.)
 
 ## Carried over from S06 (slice review 2026-11-21)
 
@@ -433,15 +433,26 @@ The rest of S06's tech debt has its own trigger in PROGRESS.md ("From S06").
 
 - [x] An organisation can run teams in several sports and categories; renaming a team keeps the old name as a dated
       alias; a team can't be created for a sport the tenant hasn't enabled.
-- [ ] Lifecycles follow the machines in state-machines.md; an organisation's status never changes its teams'; nothing
-      is deleted.
-- [ ] Duplicate warnings for the three registries behave as D13 says; exact external identifiers are refused.
+- [x] Lifecycles follow the machines in state-machines.md; an organisation's status never changes its teams'; nothing
+      is deleted. (`VenueLifecycleTests`, `OrganisationLifecycleTests`, `TeamLifecycleTests` with
+      `An_organisations_move_leaves_its_teams_statuses_alone`; no Registry endpoint deletes; a removed alias and an
+      ended identifier stay as rows with who, when and why; the e2e disbands a team that stays listed.)
+- [x] Duplicate warnings for the three registries behave as D13 says; exact external identifiers are refused.
+      (`VenueDuplicateCheckTests`, `OrganisationDuplicateCheckTests`, `TeamDuplicateCheckTests`, the create and update
+      tests; `*_EXTERNAL_ID_EXISTS` in `VenueAliasesAndIdentifiersTests`, `OrganisationAliasesAndIdentifiersTests`,
+      `TeamExternalIdentifiersTests`; the e2e's warning and **Open**.)
 - [x] `MAX_TEAMS` is counted and enforced; logos and badges are stored through Platform media and count toward
       `STORAGE_GB`. (T3b-1 `TeamQuotaTests`; T4b `OrganisationLogoTests`, `TeamImageTests` at the storage limit.)
-- [ ] Every new tenant table is covered by the isolation harness; the RLS exception list is unchanged; every new
-      endpoint has allowed and denied authorization tests; public reads answer only `PUBLIC` fields.
-- [ ] No sport code in generic backend or web code; the DEMO seed and the slice demo run.
-- [ ] Docs updated (D24); the S06 carry-overs above are done or moved, and PROGRESS.md says where.
+- [x] Every new tenant table is covered by the isolation harness; the RLS exception list is unchanged; every new
+      endpoint has allowed and denied authorization tests; public reads answer only `PUBLIC` fields. (Venue,
+      organisation and team samples with their status changes, aliases and parent links in `IsolationSamples`;
+      `RlsCoverageTests` still lists `outbox_messages` and `tenant_domains` only; `AUTH_FORBIDDEN` cases in each
+      endpoint's test class, `RoleCatalogueTests`; `PublicOrganisationAndVenueReadTests`, `PublicTeamReadTests`, and the
+      e2e's exact field list.)
+- [x] No sport code in generic backend or web code; the DEMO seed and the slice demo run. (`SportLiteralTests`, the
+      web ESLint rule; `DemoRegistrySeederTests`; `admin-registry-demo`, which names no sport.)
+- [x] Docs updated (D24); the S06 carry-overs above are done or moved, and PROGRESS.md says where. (D2 in T1a, the
+      parent's version in T2c-1, `DocumentsQueryInteger` in T1b-2 with the other lists as tech debt "From S07".)
 
 ## Implementation notes
 
@@ -787,3 +798,11 @@ The rest of S06's tech debt has its own trigger in PROGRESS.md ("From S06").
   created under it and renamed from `nameSince`. `PlaceholderPng.Logo` draws a shield for logos and badges. Steps after
   create: the organisation's logo; the team's rename, badge, then archiving. `RegistryTestData` is unchanged (S07's
   tests use the API helpers; owner, plan).
+- **T7b (slice demo e2e, docs, slice close):** `admin-registry-demo` runs the Demo on two tenants of its own, Shoebill
+  Sports Association and Sunbird Schools Sports Circle (owner, plan 2026-11-29), with `support/registry.ts` for the
+  scene. The scene comes from the API; the screens do the rest. The freed team is shown by the platform administrator's
+  `MAX_TEAMS` usage before and after the disband, 7 then 6 (owner, plan). The public read is checked against the exact
+  fields of `PublicTeamResponse` and its badge path answers WebP. D24: most docs were updated task by task; T7b adds
+  admin-app.md's T6c-2a, T6c-2b and the e2e, glossary.md's team category, api-conventions.md's `idOrSlug` and slugs,
+  pilot-customer.md's two test tenants, and the roadmap. The container has no Docker, so the e2e ran first in CI. No
+  backend change.

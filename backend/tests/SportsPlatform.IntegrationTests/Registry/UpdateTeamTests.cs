@@ -330,6 +330,66 @@ public sealed class UpdateTeamTests(PostgresFixture fixture) : DatabaseTest(fixt
         }
     }
 
+    // D21 (tech debt from review #130 R1, owner 2026-11-29): an update that changes a compared field (the short name, the
+    // category, the organisation) or the slug holds the teams' lock while the warning runs and it saves, as a rename
+    // does (TeamNamesTests). The test holds the lock until all four wait; a change to no compared field takes none.
+    [Fact]
+    public async Task Changes_to_a_compared_field_or_the_slug_queue_on_the_teams_lock()
+    {
+        var (kmsa, registrar) = await TenantAsync("kmsa", IdentityRoles.Registrar);
+        var club = await SaveOrganisationAsync(App.Services, kmsa, "Kisaasi Kestrels SC");
+        var motto = await SaveTeamAsync(App.Services, kmsa, "Bunga Lakeside FC");
+        var shortName = await SaveTeamAsync(App.Services, kmsa, "Kisaasi Kestrels FC");
+        var category = await SaveTeamAsync(App.Services, kmsa, "Ntinda Swifts FC");
+        var organisation = await SaveTeamAsync(App.Services, kmsa, "Seeta Sparrows FC");
+        var slug = await SaveTeamAsync(App.Services, kmsa, "Mutundwe Meteors FC");
+
+        HttpResponseMessage[] responses;
+        await using (var holder = ScopeFor(App.Services, kmsa, out var holding))
+        {
+            await using var held = await holding.Database.BeginTransactionAsync(Ct);
+            var key = $"registry.teams:{kmsa}";
+            await holding.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtextextended({key}, 0))", Ct);
+
+            // A change to no compared field doesn't wait for the lock.
+            await UpdateTeamAsync(registrar, motto.Id, Body(new() { ["motto"] = "By the lake" }));
+
+            var updates = new[]
+            {
+                registrar.PutAsJsonAsync(TeamPath(shortName.Id), Body(new() { ["shortName"] = "Kestrels" }), Ct),
+                registrar.PutAsJsonAsync(TeamPath(category.Id), Body(new() { ["ageGroup"] = "U17" }), Ct),
+                registrar.PutAsJsonAsync(TeamPath(organisation.Id), Body(new() { ["organisationId"] = club.Id }), Ct),
+                registrar.PutAsJsonAsync(TeamPath(slug.Id), Body(new() { ["slug"] = "mutundwe-meteors-senior" }), Ct),
+            };
+
+            var deadline = DateTimeOffset.UtcNow.AddSeconds(30);
+            while (await WaitingOnAdvisoryLocksAsync(holding) < updates.Length)
+            {
+                updates.ShouldAllBe(update => !update.IsCompleted, "An update finished without waiting for the teams' lock.");
+                DateTimeOffset.UtcNow.ShouldBeLessThan(deadline, "The four updates never all waited on the teams' lock.");
+                await Task.Delay(TimeSpan.FromMilliseconds(20), Ct);
+            }
+
+            await held.CommitAsync(Ct);
+            responses = await Task.WhenAll(updates);
+        }
+
+        try
+        {
+            foreach (var response in responses)
+            {
+                response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
+            }
+        }
+        finally
+        {
+            foreach (var response in responses)
+            {
+                response.Dispose();
+            }
+        }
+    }
+
     [Fact]
     public async Task A_read_only_tenant_changes_no_team()
     {
