@@ -153,6 +153,39 @@ public sealed class PlayerMembershipLifecycleTests(PostgresFixture fixture) : Da
         (await kmsa.Client.ReadJsonAsync(MembershipPath(team, id), Ct)).GetProperty("status").GetString().ShouldBe("SUSPENDED");
     }
 
+    // AR-04: another tenant's membership is not found, under a team of the caller's own tenant.
+    [Fact]
+    public async Task Another_tenants_membership_is_not_found()
+    {
+        await using var kmsa = await MembershipTenant.CreateAsync(App, "kmsa", IdentityRoles.Registrar);
+        await using var elssc = await MembershipTenant.CreateAsync(App, "elssc", IdentityRoles.Registrar);
+        var (_, theirs) = await MemberAsync(elssc);
+        var ours = await SaveTeamAsync(App.Services, kmsa.TenantId, "Ntinda Swifts FC");
+
+        foreach (var (change, body) in new (string, object)[]
+                 {
+                     ("suspend", new { reason = "Registration fee unpaid" }), ("reinstate", new { }), ("end", new { endReason = "RELEASED" }),
+                 })
+        {
+            using var response = await kmsa.Client.PostAsJsonAsync($"{MembershipPath(ours.Id, theirs)}/{change}", body, Ct);
+            await response.ShouldBeProblemAsync(HttpStatusCode.NotFound, "PLAYER_MEMBERSHIP_NOT_FOUND");
+        }
+    }
+
+    [Fact]
+    public async Task Reinstate_takes_no_body()
+    {
+        await using var kmsa = await MembershipTenant.CreateAsync(App, "kmsa", IdentityRoles.Registrar);
+        var (team, id) = await MemberAsync(kmsa);
+        await ChangeAsync(kmsa.Client, team, id, "suspend", new { reason = "Registration fee unpaid" });
+
+        using var request = new HttpRequestMessage(HttpMethod.Post, MembershipPath(team, id) + "/reinstate");
+        using var response = await kmsa.Client.SendAsync(request, Ct);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
+        (await response.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("status").GetString().ShouldBe("ACTIVE");
+    }
+
     // Q66: one person's memberships in one team never share a day, whatever the loan flag; days that don't meet are fine.
     [Fact]
     public async Task Memberships_of_one_person_in_one_team_never_share_a_day()

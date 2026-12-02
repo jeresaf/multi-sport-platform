@@ -401,3 +401,6 @@ The rest of S07's tech debt keeps its trigger in PROGRESS.md ("From S07").
   nothing a suspended member didn't hold). A suspended member keeps the number and the place in the rule. Q66: the
   same-team rule compares dates for every membership, open or ended, loan or not (`PLAYER_MEMBERSHIP_EXISTS`); Q67 is
   end then add, tested.
+  An end date is bounded by the start and today only (D5), so it may fall before a later history row (suspended on the
+  10th, then ended with the 1st as the last day): the history records when each change was made, the end date the last
+  day as a member.

@@ -741,6 +741,13 @@ docs/build/slices/S08-team-operations.md, "Carried over from S07")
   (identifiers, parent links, former names) and `licence_valid_until`. Record the as-built names in
   data-conventions.md; no migration. (S08-T6's docs; S08 uses `start_date`/`end_date`)
 
+**From S08** (each names its trigger)
+- Q66's same-team rule (S08-T1b-1 pre-review): two memberships of one person in one team that share a day are kept
+  out only by `teamops.memberships:<tenantId>`; the partial unique index covers open rows only, so D12's "a clash past
+  the lock meets the unique index" holds for open memberships, not for overlapping ended ones. A database guard would
+  be an exclusion constraint (`btree_gist`: an extension, so an ADR question first). (Imports or S25's merges, the
+  first writers that could skip the handler)
+
 **From S07** (each names its trigger)
 - The public asset route (S07-T4a, pre-review #3 and #4; review of #132 R1, Q2) sends no `ETag`, so a client
   re-downloads an image after a day (it sends `Content-Length`: review of #132 Q1). The bytes never change for an
