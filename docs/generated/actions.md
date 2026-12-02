@@ -69,6 +69,8 @@ admin endpoint requires one of these; the code is stable and is what roles grant
 | `platform.outbox.read` | Platform | PLATFORM | — | REQUIRED | — | no | no | no | no | S01 | View outbox messages and their delivery status. |
 | `platform.outbox.redrive` | Platform | PLATFORM | — | REQUIRED_WITH_REASON | — | no | no | no | no | S01 | Re-deliver failed outbox messages. |
 | `platform.sport.read` | SportsConfiguration | PLATFORM | — | NONE | — | no | no | no | no | S05 | View the published sport definitions, formats and ruleset templates. |
+| `player_membership.create` | Team Operations | TENANT | TENANT, TEAM | REQUIRED | — | no | no | no | no | S08 | Add a player to a team, now or as a past membership; when the person already plays for another team in the sport, end that membership in the same step (a move). |
+| `player_membership.read` | Team Operations | TENANT | TENANT, TEAM | NONE | — | no | no | no | yes | S08 | View a team's players, past and present: each one's dates, position, shirt number, loan flag and status, with its status history and end reason. |
 | `role.assign` | Identity | TENANT | TENANT | REQUIRED | — | no | no | no | no | S03 | Give a member a role, tenant-wide (other scopes later). Only an owner grants TENANT_OWNER. |
 | `role.revoke` | Identity | TENANT | TENANT | REQUIRED | — | no | no | no | no | S03 | Revoke a member's role (the assignment is kept as history). Only an owner revokes TENANT_OWNER; never the last owner's. |
 | `ruleset.read` | SportsConfiguration | TENANT | TENANT | NONE | — | no | no | no | yes | S05 | View the published ruleset templates: their sport, formats, rules and the parameters a competition may change. |

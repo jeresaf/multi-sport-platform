@@ -3,6 +3,7 @@ using SportsPlatform.Modules.Identity;
 using SportsPlatform.Modules.Platform;
 using SportsPlatform.Modules.Registry;
 using SportsPlatform.Modules.SportsConfiguration;
+using SportsPlatform.Modules.TeamOperations;
 using SportsPlatform.Modules.Tenancy;
 
 namespace SportsPlatform.Host.Modules;
@@ -17,5 +18,6 @@ public static class ModuleRegistry
         new IdentityModule(),
         new SportsConfigurationModule(),
         new RegistryModule(),
+        new TeamOperationsModule(),
     ];
 }

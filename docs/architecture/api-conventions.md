@@ -90,9 +90,10 @@ Modules call each other in-process through Contracts, never over HTTP.
 - `code` format `<AREA>_<CONDITION>`, stable forever; message text may change. UI branches on `code`.
 - Area prefixes use readable names (the pack's three-letter table contradicted its own examples):
   `PLATFORM_ AUTH_ TENANT_ ENTITLEMENT_ SPORT_ FORMAT_ RULESET_ PERSON_ ORGANISATION_ TEAM_ VENUE_
-  MEMBERSHIP_ STAFF_ TRANSFER_ COMPETITION_ EDITION_ REGISTRATION_ ROSTER_ ELIGIBILITY_ STAGE_ FIXTURE_
+  MEMBERSHIP_ PLAYER_ STAFF_ TRANSFER_ COMPETITION_ EDITION_ REGISTRATION_ ROSTER_ ELIGIBILITY_ STAGE_ FIXTURE_
   CONTEST_ LINEUP_ OFFICIAL_ TIMELINE_ RESULT_ STANDINGS_ STATS_ SEARCH_ REPORT_ IMPORT_ PROVIDER_
-  NOTIFICATION_ BRAND_ SPONSOR_ MEDIA_ AUDIT_ INTEGRITY_ VALIDATION_`.
+  NOTIFICATION_ BRAND_ SPONSOR_ MEDIA_ AUDIT_ INTEGRITY_ VALIDATION_`. `MEMBERSHIP_` is a member of a tenant (Identity);
+  a player's membership of a team is `PLAYER_MEMBERSHIP_` (Team Operations; owner, S08-T1a).
 - Each module declares its error codes in code (`public static readonly Error` fields of a static `<Module>Errors`
   class); `export-catalogues` writes `docs/generated/errors.md` and `contracts/errors.json` (CI check).
 - HTTP mapping (`ErrorKind` → status): 400 malformed/validation · 401 unauthenticated (`AUTH_UNAUTHENTICATED`: not

@@ -7,14 +7,15 @@ at the start of every review.
 
 - **Current slice:** S08 — Team operations (docs/build/slices/S08-team-operations.md, written by the S07 slice review).
   S00–S07 are done
-- **Current task:** — (S08-T1 starts with `/next-task` once the owner has read the S08 spec and Q60–Q65)
-- **Next:** S08-T1 — Module and player memberships
+- **Current task:** — (S08-T1a in review, #148)
+- **Next:** S08-T1b — Membership lifecycle, update and team policies
 - **Blocked on:** —
 
 ## Next up
 
-1. S08-T1 — Module and player memberships (likely T1a the module, model, create, the team's reads and the move;
-   T1b lifecycle, update, shirt numbers and the team policies)
+1. S08-T1b — Suspend, reinstate, end and update a membership; `teamops.team_policies` with `WARN` and `ANY`;
+   state-machines.md as built; no two memberships of one person in one team overlap, loans included (Q66); a loan made
+   permanent is end (`LOAN_RETURNED`) then add (Q67)
 2. S08-T2 — Staff assignments
 3. S08-T3 — The `TEAM` scope
 
@@ -161,8 +162,18 @@ at the start of every review.
 | 2026-11-28 | S07-T7a | #145 | DEMO venues, organisations and teams. `registry.demo.venues` (30), `registry.demo.organisations` (31), `registry.demo.teams` (32) from `demo-venues.json`, `demo-organisations.json`, `demo-teams.json` (embedded beside `demo-people.json`; shared `DemoRegistryData`), every change through the Registry's commands as the system: KMSA 5 venues, 20 clubs with placeholder logos, 25 football teams (10 Senior Men, 6 women's, 8 under-17, Kireka's archived reserve team; Mutundwe Weavers FC renamed Mutundwe Meteors FC from 2026-01-01; 9 badges), ELSSC 1 venue, 4 schools, 8 under-16 teams. Found again by name (teams by variant, category and a current or former name); a run adds only what is missing; an unexpected duplicate warning stops it. `PlaceholderPng.Logo`. `DemoRegistrySeederTests` (8). Backend 4,316 tests pass | Owner (plan 2026-11-27): see Deviations (S07-T7). `AccountTestData.DeliverOutboxAsync` delivers until a round finds nothing (bounded at 50): with two fixed rounds the bigger DEMO seed's audit entries arrived after `DemoInvitationSeederTests` counted them; no assertion changed. No actions, errors, events, endpoints, migrations or dependencies. Size: about 630 production lines, 250 lines of JSON, 290 test lines. Pre-review: ready, no blocker or major; all five findings fixed (shared outbox drain, the fixed rename date documented, wording, the test's date from the clock). Review: approve with nits; fixed: `DeliverOutboxAsync` fails when the outbox is still busy after 50 rounds, `DemoPeopleSeederTests` uses it, the ELSSC test also compares names with KMSA's; kept: a club's logo and badge colours come from each file's order (placeholders); Q59 answered by the owner: the reserve team keeps the club's name at level `RESERVE`; the fixed rename date (2026-01-01) confirmed |
 | 2026-12-02 | S07-T7b | #146 | Slice demo e2e `admin-registry-demo` on two tenants of its own (Shoebill Sports Association, Sunbird Schools Sports Circle): a multi-sport club's teams, Add venue, the team warning and **Open**, a rename from 1 January with the former name's dates, a badge and home venue, the enabled sport only, the public team read checked against the exact `PublicTeamResponse` fields and its WebP badge, a disband with a reason under "Disbanded" and `MAX_TEAMS` usage 7 → 6, the second tenant seeing nothing, the audit trail; `support/registry.ts`. D24 docs: admin-app.md (T6c-2a, T6c-2b, the e2e), glossary.md (team category), api-conventions.md (`idOrSlug`, slugs), pilot-customer.md (test tenants), roadmap (S07 done). Slice acceptance ticked with its evidence; the two boxes that needed the e2e and the roadmap's S07 ticked once #146's E2E job was green. Tech debt: the team update lock test added (`UpdateTeamTests`); the rename-vs-alias item moved to Later (owner) | Usage before and after, not an override at the limit (owner, plan). No Docker in the container: the e2e and the new integration test first ran in CI, both green (build `-warnaserror`, format, e2e lint and typecheck passed here). No migration, action, error, event or dependency |
 | 2026-12-02 | S07 slice review | — | Docs only: S08 spec written by the slice review (D1–D24, T1–T6); S07 slice review note (acceptance confirmed with evidence); Q60–Q65 added with defaults, Q51 moved to Answered (owner, S07-T7 plan); tech debt regrouped (S08's triggers to the S08 spec's "Carried over from S07", the D11 item re-triggered, the dialog focus item into "From S07"); roadmap | All S07 acceptance items met on main (64253f5, #146); CI on #146's head ran 4,317 backend and 49 e2e tests (`admin-registry-demo` among them), all passing, and CI on the merge commit is green; nothing run locally (no .NET SDK or Docker in the reviewer's container); the owner's manual demo is not recorded. Drift recorded, no code changed: Registry's date columns against data-conventions.md, modules.md's untested dependency arrows, the under-17 girls noted for boys' teams in the demo data (Q60) |
+| 2026-12-02 | S08-T1a | #148 | Team Operations module (`teamops`; Contracts of Registry, Sports Configuration, Tenancy; its own `TenantToday`, Q64): `player_memberships` (own root, partial unique index on the open membership per team and person) and `player_membership_status_changes` (append-only), both RLS with isolation samples and table policies. `POST /api/admin/v1/teams/{teamId}/player-memberships` (current or past; D3 checks, position from the definition, shirt numbers under `REFUSE` with `heldBy`, `ONE_PER_VARIANT` with loans and overlapping past memberships, `PLAYER_MEMBERSHIP_CONFLICT` with `current`, the move with `endCurrent` in one save and one audit entry, all under `teamops.memberships:<tenantId>`), `GET …/player-memberships` (open by default, `status`, `onDate`; by shirt number then name) and `GET …/{membershipId}` (history, `ETag`). `player_membership.read` for every role with `team.read`, `.create` for owner, admin, registrar. `IPeopleDirectory.GetRoleProfilesAsync`. `ModuleDependencyTests` reads modules.md's arrows; `TestClock` resets before each database test (both S07 carry-overs). `Pii` moved to BuildingBlocks.Persistence | T1 split in T1a/T1b (owner, plan 2026-12-02); shirt numbers (`REFUSE`) brought into T1a. New code `PLAYER_MEMBERSHIP_END_CURRENT_INVALID` (422, `endCurrent` with nothing in the way); `PLAYER_` added as an error area in api-conventions.md (owner). A conflict may name an overlapping ended membership (`current.endDate`); a past membership may name a disbanded or archived team (owner). Pre-review (ready, no blocker or major): a correct `endCurrent` with a start before the named membership's is `DATES_INVALID`, not the same conflict again; a lock test for one shirt number. About 2,900 changed lines without the migration and generated files (plan ~1,100; ~1,250 are tests) |
 
 ## Deviations from spec (agreed)
+
+- **S08-T1a (owner, plan 2026-12-02):** T1 is two PRs: T1a (the module, create current or past with the move, the
+  team's reads, D15's `GetRoleProfilesAsync`, and shirt numbers under `REFUSE`, brought forward from T1b) and T1b
+  (lifecycle, update, `team_policies` with `WARN` and `ANY`). Error codes `PLAYER_MEMBERSHIP_*` need an area:
+  `PLAYER_` added to api-conventions.md's list (owner; `MEMBERSHIP_` is Identity's tenant members). An `endCurrent`
+  with nothing in the way is a new `422 PLAYER_MEMBERSHIP_END_CURRENT_INVALID`; one naming another membership than the
+  one in the way answers the conflict again (plan). The concurrency rule compares dates (D4): a conflict may name an
+  ended membership whose dates overlap, and `current` carries its `endDate`. A past membership needs only that the team
+  and the person exist, whatever their status (owner, pre-review #2): history can name a team since disbanded. One PR of about 2,900 changed lines without the migration and generated files.
 
 - **S07-T7 (owner, plan 2026-11-27):** two PRs (T7a the DEMO seeders, T7b the e2e, docs and slice close). Q51's
   default confirmed (football teams only; rugby and basketball clubs and venues seeded without teams). D22's
@@ -709,13 +720,6 @@ docs/build/slices/S08-team-operations.md, "Carried over from S07")
   `TEAM` scope in requests; moved from S06 by the S05 slice review: S06 adds no resource below the tenant. S08 also gives
   `TEAM_MANAGER` `sport.read` and `tenant.sport.read` if the owner wants them (S05-T1b2, T5a2 deviations) and corrects the
   `IdentityRoles` comment and authorization.md, which still say S06)
-- modules.md's dependency arrows aren't tested: `ModuleBoundaryTests` checks that modules reference only Contracts, not
-  which modules (so Registry could reference Team Operations' Contracts unnoticed). Add an allow-list from modules.md
-  (S07 slice review). (S08-T1a, before Team Operations lands)
-- Integration tests share one `TestApp.Clock` (`FakeTimeProvider`) for the whole run and nothing resets it (S07-T1b-1):
-  a test that advances it by days moves every later test's "now" (an official's licence expired, the demo seeder's
-  history reordered). Reset the clock in `DatabaseTest` before each test, or give date-sensitive tests their own
-  fixed time. (S08-T1a: S08's tests are date-heavy; S07 slice review)
 - Members' and invitations' `status` and `limit` are strings in OpenAPI (S03-T6c1, S07-T1b-2): declare them as their
   enum and `DocumentsQueryInteger("limit", 1, 100, 25)`, the web client regenerated. (S08-T3, which changes both
   endpoints; the audit, outbox and platform tenant lists keep their own items)

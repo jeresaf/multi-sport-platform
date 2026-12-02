@@ -565,6 +565,90 @@
       "owner": "BuildingBlocks"
     },
     {
+      "code": "PLAYER_MEMBERSHIP_ATHLETE_PROFILE_REQUIRED",
+      "status": 422,
+      "message": "The person needs an active athlete profile for the team's sport first.",
+      "owner": "Team Operations"
+    },
+    {
+      "code": "PLAYER_MEMBERSHIP_CONCURRENCY_CONFLICT",
+      "status": 409,
+      "message": "The membership was changed by someone else. Reload and try again.",
+      "owner": "Team Operations"
+    },
+    {
+      "code": "PLAYER_MEMBERSHIP_CONFLICT",
+      "status": 409,
+      "message": "The person has another membership in this sport over these dates (see current): an open one can be ended with this one by sending endCurrent; an ended one or a past membership's clash needs the other membership corrected first.",
+      "owner": "Team Operations"
+    },
+    {
+      "code": "PLAYER_MEMBERSHIP_DATES_INVALID",
+      "status": 422,
+      "message": "The dates are out of order: a membership ends on or after its start and not after today, and a move starts after the current membership began.",
+      "owner": "Team Operations"
+    },
+    {
+      "code": "PLAYER_MEMBERSHIP_END_CURRENT_INVALID",
+      "status": 422,
+      "message": "endCurrent names no membership in the way of this one: send it only with the membership a conflict named.",
+      "owner": "Team Operations"
+    },
+    {
+      "code": "PLAYER_MEMBERSHIP_EXISTS",
+      "status": 409,
+      "message": "The person is already a member of this team.",
+      "owner": "Team Operations"
+    },
+    {
+      "code": "PLAYER_MEMBERSHIP_NOT_FOUND",
+      "status": 404,
+      "message": "The team has no such membership.",
+      "owner": "Team Operations"
+    },
+    {
+      "code": "PLAYER_MEMBERSHIP_PERSON_UNAVAILABLE",
+      "status": 422,
+      "message": "The person isn't in the registry, or isn't active: only an active person joins a team.",
+      "owner": "Team Operations"
+    },
+    {
+      "code": "PLAYER_MEMBERSHIP_POSITION_UNKNOWN",
+      "status": 422,
+      "message": "The position isn't one of the team's sport.",
+      "owner": "Team Operations"
+    },
+    {
+      "code": "PLAYER_MEMBERSHIP_SHIRT_NUMBER_TAKEN",
+      "status": 409,
+      "message": "Another member of the team wears this number.",
+      "owner": "Team Operations"
+    },
+    {
+      "code": "PLAYER_MEMBERSHIP_START_IN_FUTURE",
+      "status": 422,
+      "message": "A membership can't start after today (the tenant's date).",
+      "owner": "Team Operations"
+    },
+    {
+      "code": "PLAYER_MEMBERSHIP_STATUS_INVALID",
+      "status": 409,
+      "message": "The membership's current status doesn't allow this change.",
+      "owner": "Team Operations"
+    },
+    {
+      "code": "PLAYER_MEMBERSHIP_TEAM_NOT_FOUND",
+      "status": 404,
+      "message": "The team was not found.",
+      "owner": "Team Operations"
+    },
+    {
+      "code": "PLAYER_MEMBERSHIP_TEAM_UNAVAILABLE",
+      "status": 409,
+      "message": "The team is disbanded or archived: it takes no new members.",
+      "owner": "Team Operations"
+    },
+    {
       "code": "RULESET_INCOMPATIBLE_FORMAT",
       "status": 422,
       "message": "The ruleset template doesn't work with this format, or this version of it.",

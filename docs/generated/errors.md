@@ -100,6 +100,20 @@ the message is the default title and may change.
 | `PLATFORM_OUTBOX_MESSAGE_NOT_FOUND` | 404 | No outbox message with this ID in this module. | Platform |
 | `PLATFORM_ROUTE_NOT_FOUND` | 404 | No endpoint matches this path. | BuildingBlocks |
 | `PLATFORM_UNEXPECTED_ERROR` | 500 | An unexpected error occurred. Quote the correlation ID when reporting it. | BuildingBlocks |
+| `PLAYER_MEMBERSHIP_ATHLETE_PROFILE_REQUIRED` | 422 | The person needs an active athlete profile for the team's sport first. | Team Operations |
+| `PLAYER_MEMBERSHIP_CONCURRENCY_CONFLICT` | 409 | The membership was changed by someone else. Reload and try again. | Team Operations |
+| `PLAYER_MEMBERSHIP_CONFLICT` | 409 | The person has another membership in this sport over these dates (see current): an open one can be ended with this one by sending endCurrent; an ended one or a past membership's clash needs the other membership corrected first. | Team Operations |
+| `PLAYER_MEMBERSHIP_DATES_INVALID` | 422 | The dates are out of order: a membership ends on or after its start and not after today, and a move starts after the current membership began. | Team Operations |
+| `PLAYER_MEMBERSHIP_END_CURRENT_INVALID` | 422 | endCurrent names no membership in the way of this one: send it only with the membership a conflict named. | Team Operations |
+| `PLAYER_MEMBERSHIP_EXISTS` | 409 | The person is already a member of this team. | Team Operations |
+| `PLAYER_MEMBERSHIP_NOT_FOUND` | 404 | The team has no such membership. | Team Operations |
+| `PLAYER_MEMBERSHIP_PERSON_UNAVAILABLE` | 422 | The person isn't in the registry, or isn't active: only an active person joins a team. | Team Operations |
+| `PLAYER_MEMBERSHIP_POSITION_UNKNOWN` | 422 | The position isn't one of the team's sport. | Team Operations |
+| `PLAYER_MEMBERSHIP_SHIRT_NUMBER_TAKEN` | 409 | Another member of the team wears this number. | Team Operations |
+| `PLAYER_MEMBERSHIP_START_IN_FUTURE` | 422 | A membership can't start after today (the tenant's date). | Team Operations |
+| `PLAYER_MEMBERSHIP_STATUS_INVALID` | 409 | The membership's current status doesn't allow this change. | Team Operations |
+| `PLAYER_MEMBERSHIP_TEAM_NOT_FOUND` | 404 | The team was not found. | Team Operations |
+| `PLAYER_MEMBERSHIP_TEAM_UNAVAILABLE` | 409 | The team is disbanded or archived: it takes no new members. | Team Operations |
 | `RULESET_INCOMPATIBLE_FORMAT` | 422 | The ruleset template doesn't work with this format, or this version of it. | SportsConfiguration |
 | `RULESET_PARAMETER_OUT_OF_RANGE` | 422 | A rule's value is of the wrong type, outside its bounds or not one the template allows, or it doesn't fit the other rules. | SportsConfiguration |
 | `RULESET_PARAMETER_UNKNOWN` | 422 | The ruleset template has no parameter a competition may change at this path. | SportsConfiguration |

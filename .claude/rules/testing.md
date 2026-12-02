@@ -58,7 +58,8 @@ paths:
 - Assert error `code`s, not message text.
 - **Database tests** derive from `DatabaseTest` (`SportsPlatform.IntegrationTests/Infrastructure`): one
   Testcontainers PostgreSQL per run (compose's image tag + `01-roles.sh`), migrated as `sp_migrator`; the app
-  (`TestApp`, environment `Testing`, `App.Clock` is a `FakeTimeProvider`) runs as `sp_app`. Each test starts
+  (`TestApp`, environment `Testing`, `App.Clock` is a `TestClock` over a `FakeTimeProvider`, back at 2026-10-17 09:00 UTC
+  before each test) runs as `sp_app`. Each test starts
   with a Respawn reset on a separate superuser connection that only the fixture holds — never hand the superuser
   to code under test (it bypasses RLS). The reset sets `session_replication_role = replica` on an unpooled
   connection so the append-only triggers don't block its TRUNCATE. Migrations history tables are not reset.

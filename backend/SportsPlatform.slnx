@@ -21,6 +21,10 @@
     <Project Path="src/Modules/SportsConfiguration/SportsPlatform.Modules.SportsConfiguration.Contracts/SportsPlatform.Modules.SportsConfiguration.Contracts.csproj" />
     <Project Path="src/Modules/SportsConfiguration/SportsPlatform.Modules.SportsConfiguration/SportsPlatform.Modules.SportsConfiguration.csproj" />
   </Folder>
+  <Folder Name="/src/Modules/TeamOperations/">
+    <Project Path="src/Modules/TeamOperations/SportsPlatform.Modules.TeamOperations.Contracts/SportsPlatform.Modules.TeamOperations.Contracts.csproj" />
+    <Project Path="src/Modules/TeamOperations/SportsPlatform.Modules.TeamOperations/SportsPlatform.Modules.TeamOperations.csproj" />
+  </Folder>
   <Folder Name="/src/Modules/Tenancy/">
     <Project Path="src/Modules/Tenancy/SportsPlatform.Modules.Tenancy.Contracts/SportsPlatform.Modules.Tenancy.Contracts.csproj" />
     <Project Path="src/Modules/Tenancy/SportsPlatform.Modules.Tenancy/SportsPlatform.Modules.Tenancy.csproj" />

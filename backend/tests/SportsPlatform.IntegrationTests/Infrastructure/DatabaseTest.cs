@@ -28,6 +28,7 @@ public abstract class DatabaseTest(PostgresFixture fixture) : IAsyncLifetime
         App.Seeds.Reset();
         App.Emails.Reset();
         App.PasswordHashes.Reset();
+        App.Clock.Reset();
         await Fixture.ResetAsync();
 
         // The host cache outlives the reset: a host cached by an earlier test would resolve to a deleted tenant.

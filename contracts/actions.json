@@ -975,6 +975,40 @@
       "since": "S05"
     },
     {
+      "code": "player_membership.create",
+      "module": "Team Operations",
+      "description": "Add a player to a team, now or as a past membership; when the person already plays for another team in the sport, end that membership in the same step (a move).",
+      "scope": "TENANT",
+      "scopableBy": [
+        "TENANT",
+        "TEAM"
+      ],
+      "audit": "REQUIRED",
+      "entitlement": null,
+      "idempotent": false,
+      "allowsAnonymous": false,
+      "availableWhenBlocked": false,
+      "availableWhenReadOnly": false,
+      "since": "S08"
+    },
+    {
+      "code": "player_membership.read",
+      "module": "Team Operations",
+      "description": "View a team's players, past and present: each one's dates, position, shirt number, loan flag and status, with its status history and end reason.",
+      "scope": "TENANT",
+      "scopableBy": [
+        "TENANT",
+        "TEAM"
+      ],
+      "audit": "NONE",
+      "entitlement": null,
+      "idempotent": false,
+      "allowsAnonymous": false,
+      "availableWhenBlocked": false,
+      "availableWhenReadOnly": true,
+      "since": "S08"
+    },
+    {
       "code": "role.assign",
       "module": "Identity",
       "description": "Give a member a role, tenant-wide (other scopes later). Only an owner grants TENANT_OWNER.",

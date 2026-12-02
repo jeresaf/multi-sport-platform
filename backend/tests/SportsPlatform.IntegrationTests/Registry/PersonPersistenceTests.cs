@@ -3,7 +3,6 @@ using Npgsql;
 using SportsPlatform.BuildingBlocks.Persistence;
 using SportsPlatform.IntegrationTests.Infrastructure;
 using SportsPlatform.Modules.Registry.Domain.People;
-using SportsPlatform.Modules.Registry.Infrastructure.Configurations;
 
 namespace SportsPlatform.IntegrationTests.Registry;
 

@@ -20,6 +20,7 @@ using SportsPlatform.Modules.Registry.Domain.People.Duplicates;
 using SportsPlatform.Modules.Registry.Domain.People.Profiles;
 using SportsPlatform.Modules.Registry.Domain.Teams;
 using SportsPlatform.Modules.Registry.Domain.Venues;
+using SportsPlatform.Modules.TeamOperations.Domain.PlayerMemberships;
 using SportsPlatform.Modules.Tenancy.Contracts.Subscriptions;
 using SportsPlatform.Modules.Tenancy.Domain.Entitlements;
 using SportsPlatform.Modules.Tenancy.Domain.Settings;
@@ -92,6 +93,8 @@ public static class IsolationSamples
         new TeamStatusChangeSample(),
         new TeamAliasSample(),
         new MediaAssetSample(),
+        new PlayerMembershipSample(),
+        new PlayerMembershipStatusChangeSample(),
     ];
 
     public static IIsolationSample For(Type entityType) =>
@@ -734,6 +737,53 @@ public static class IsolationSamples
             foreignKey.PrincipalEntityType.ClrType == typeof(Team)
                 ? TeamAlias.Other(principalId, "The Breakers", AliasKind.Nickname)
                 : null;
+    }
+
+    /// <summary>Team Operations: a player membership; its team and person are Registry's IDs (no foreign key).</summary>
+    private sealed class PlayerMembershipSample : IIsolationSample
+    {
+        public Type EntityType => typeof(PlayerMembership);
+
+        public Entity Add(DbContext context)
+        {
+            var membership = TeamOperationsSamples.NewMembership();
+            context.Add(membership);
+            return membership;
+        }
+
+        public Entity? Referencing(IForeignKey foreignKey, Guid principalId) => null;
+    }
+
+    /// <summary>Team Operations: the history row a new membership gets; it points at its membership.</summary>
+    private sealed class PlayerMembershipStatusChangeSample : IIsolationSample
+    {
+        public Type EntityType => typeof(PlayerMembershipStatusChange);
+
+        public Entity Add(DbContext context)
+        {
+            var membership = TeamOperationsSamples.NewMembership();
+            context.Add(membership);
+            return membership.StatusHistory.Single();
+        }
+
+        public Entity? Referencing(IForeignKey foreignKey, Guid principalId) =>
+            foreignKey.PrincipalEntityType.ClrType == typeof(PlayerMembership)
+                ? new PlayerMembershipStatusChange(
+                    principalId, PlayerMembershipStatus.Active, PlayerMembershipStatus.Suspended, "Registration fee unpaid", SystemActor.Instance, RegistrySamples.Now)
+                : null;
+    }
+
+    private static class TeamOperationsSamples
+    {
+        public static PlayerMembership NewMembership() => PlayerMembership.Start(
+            Guid.CreateVersion7(),
+            Guid.CreateVersion7(),
+            "TESTBALL_FULL",
+            new DateOnly(2026, 1, 10),
+            new PlayerMembershipDetails("TESTBALL_FORWARD", "9", IsLoan: false),
+            MembershipSource.Manual,
+            SystemActor.Instance,
+            RegistrySamples.Now);
     }
 
     private static class RegistrySamples

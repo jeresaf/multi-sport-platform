@@ -386,3 +386,13 @@ The rest of S07's tech debt keeps its trigger in PROGRESS.md ("From S07").
 ## Implementation notes
 
 (The builder adds notes here as tasks merge.)
+
+- **S08-T1a:** module `TeamOperations` (`teamops`), `player_memberships` and `player_membership_status_changes`;
+  create (current, past, the move with `endCurrent`), the team's list and one membership; shirt numbers under `REFUSE`
+  (brought forward from T1b). The policy is `MembershipPolicy.Default` until T1b reads `team_policies`. The
+  concurrency rule compares dates: memberships of the person in the variant with the same loan flag may not share a
+  day, so a past membership counts (D4) and a conflict can name an ended one. `endCurrent` with nothing in the way is
+  `PLAYER_MEMBERSHIP_END_CURRENT_INVALID`. A past membership needs only that the team and the person exist, whatever
+  their status (owner). A past membership takes no `endCurrent`: T5's form offers **End it and add here** only for a
+  current one. Error area `PLAYER_` added to api-conventions.md. T1's acceptance boxes are
+  ticked when T1b lands (`ANY`, `WARN`).
