@@ -13098,7 +13098,7 @@
           "Player memberships"
         ],
         "summary": "Add a player to a team",
-        "description": "Adds the person to the team from `startDate` (the tenant's today when left out; a later day is PLAYER_MEMBERSHIP_START_IN_FUTURE). The team must be the tenant's (else PLAYER_MEMBERSHIP_TEAM_NOT_FOUND) and, for a current membership, not disbanded or archived (PLAYER_MEMBERSHIP_TEAM_UNAVAILABLE); the person ACTIVE (PLAYER_MEMBERSHIP_PERSON_UNAVAILABLE) with an ACTIVE athlete profile for the team's variant (PLAYER_MEMBERSHIP_ATHLETE_PROFILE_REQUIRED). `position` is a position code of the variant (PLAYER_MEMBERSHIP_POSITION_UNKNOWN); `shirtNumber` one to three digits, compared exactly, that no other open member of the team wears (PLAYER_MEMBERSHIP_SHIRT_NUMBER_TAKEN with `heldBy`). A membership of the person in this team whose dates overlap these, open or ended, loan or not, is PLAYER_MEMBERSHIP_EXISTS with `current`; one ended as ADDED_IN_ERROR counts in no rule. A person holds one open membership per variant and, besides it, one open loan (`isLoan`): a membership with the same loan flag whose dates overlap is PLAYER_MEMBERSHIP_CONFLICT with `current`. Send `endCurrent` with that membership's id and an end reason to end it the day before `startDate` in the same step (a move; `startDate` must then be after its start, else PLAYER_MEMBERSHIP_DATES_INVALID); an `endCurrent` with nothing in the way is PLAYER_MEMBERSHIP_END_CURRENT_INVALID. A past membership also sends `endDate` (on or after `startDate`, not after today, else PLAYER_MEMBERSHIP_DATES_INVALID) and `endReason`: it is stored ENDED, needs only that the team and the person exist (whatever their status), and its dates count in the rule above; it takes no `endCurrent`, so a conflict on it is resolved by ending or correcting the other membership first. `endNote` and `endCurrent.note` are needed with OTHER and are kept permanently: don't include personal data. Answers the membership as GET …/{membershipId} does.",
+        "description": "Adds the person to the team from `startDate` (the tenant's today when left out; a later day is PLAYER_MEMBERSHIP_START_IN_FUTURE). The team must be the tenant's (else PLAYER_MEMBERSHIP_TEAM_NOT_FOUND) and, for a current membership, not disbanded or archived (PLAYER_MEMBERSHIP_TEAM_UNAVAILABLE); the person ACTIVE (PLAYER_MEMBERSHIP_PERSON_UNAVAILABLE) with an ACTIVE athlete profile for the team's variant (PLAYER_MEMBERSHIP_ATHLETE_PROFILE_REQUIRED). `position` is a position code of the variant (PLAYER_MEMBERSHIP_POSITION_UNKNOWN); `shirtNumber` one to three digits, compared exactly: one another open member of the team wears is PLAYER_MEMBERSHIP_SHIRT_NUMBER_TAKEN or, when the tenant's team rules allow it, PLAYER_MEMBERSHIP_SHIRT_NUMBER_REVIEW_REQUIRED until `shirtNumberReviewed` is sent (both with `heldBy`). A membership of the person in this team whose dates overlap these, open or ended, loan or not, is PLAYER_MEMBERSHIP_EXISTS with `current`; one ended as ADDED_IN_ERROR counts in no rule. Unless the tenant's team rules allow several, a person holds one open membership per variant and, besides it, one open loan (`isLoan`): a membership with the same loan flag whose dates overlap is PLAYER_MEMBERSHIP_CONFLICT with `current`. Send `endCurrent` with that membership's id and an end reason to end it the day before `startDate` in the same step (a move; `startDate` must then be after its start, else PLAYER_MEMBERSHIP_DATES_INVALID); an `endCurrent` with nothing in the way is PLAYER_MEMBERSHIP_END_CURRENT_INVALID. A past membership also sends `endDate` (on or after `startDate`, not after today, else PLAYER_MEMBERSHIP_DATES_INVALID) and `endReason`: it is stored ENDED, needs only that the team and the person exist (whatever their status), and its dates count in the rule above; it takes no `endCurrent`, so a conflict on it is resolved by ending or correcting the other membership first. `endNote` and `endCurrent.note` are needed with OTHER and are kept permanently: don't include personal data. Answers the membership as GET …/{membershipId} does.",
         "operationId": "CreatePlayerMembership",
         "parameters": [
           {
@@ -13154,24 +13154,6 @@
               "VALIDATION_MALFORMED_REQUEST"
             ]
           },
-          "422": {
-            "description": "Problem Details; `code`: `PLAYER_MEMBERSHIP_ATHLETE_PROFILE_REQUIRED`, `PLAYER_MEMBERSHIP_DATES_INVALID`, `PLAYER_MEMBERSHIP_END_CURRENT_INVALID`, `PLAYER_MEMBERSHIP_PERSON_UNAVAILABLE`, `PLAYER_MEMBERSHIP_POSITION_UNKNOWN`, `PLAYER_MEMBERSHIP_START_IN_FUTURE`",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            },
-            "x-error-codes": [
-              "PLAYER_MEMBERSHIP_ATHLETE_PROFILE_REQUIRED",
-              "PLAYER_MEMBERSHIP_DATES_INVALID",
-              "PLAYER_MEMBERSHIP_END_CURRENT_INVALID",
-              "PLAYER_MEMBERSHIP_PERSON_UNAVAILABLE",
-              "PLAYER_MEMBERSHIP_POSITION_UNKNOWN",
-              "PLAYER_MEMBERSHIP_START_IN_FUTURE"
-            ]
-          },
           "404": {
             "description": "Problem Details; `code`: `PLAYER_MEMBERSHIP_TEAM_NOT_FOUND`",
             "content": {
@@ -13200,6 +13182,25 @@
               "PLAYER_MEMBERSHIP_EXISTS",
               "PLAYER_MEMBERSHIP_SHIRT_NUMBER_TAKEN",
               "PLAYER_MEMBERSHIP_TEAM_UNAVAILABLE"
+            ]
+          },
+          "422": {
+            "description": "Problem Details; `code`: `PLAYER_MEMBERSHIP_ATHLETE_PROFILE_REQUIRED`, `PLAYER_MEMBERSHIP_DATES_INVALID`, `PLAYER_MEMBERSHIP_END_CURRENT_INVALID`, `PLAYER_MEMBERSHIP_PERSON_UNAVAILABLE`, `PLAYER_MEMBERSHIP_POSITION_UNKNOWN`, `PLAYER_MEMBERSHIP_SHIRT_NUMBER_REVIEW_REQUIRED`, `PLAYER_MEMBERSHIP_START_IN_FUTURE`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlayerMembershipConflictProblem"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLAYER_MEMBERSHIP_ATHLETE_PROFILE_REQUIRED",
+              "PLAYER_MEMBERSHIP_DATES_INVALID",
+              "PLAYER_MEMBERSHIP_END_CURRENT_INVALID",
+              "PLAYER_MEMBERSHIP_PERSON_UNAVAILABLE",
+              "PLAYER_MEMBERSHIP_POSITION_UNKNOWN",
+              "PLAYER_MEMBERSHIP_SHIRT_NUMBER_REVIEW_REQUIRED",
+              "PLAYER_MEMBERSHIP_START_IN_FUTURE"
             ]
           },
           "401": {
@@ -13428,6 +13429,162 @@
               "AUTH_TENANT_FORBIDDEN",
               "TENANT_BLOCKED",
               "TENANT_PROVISIONING"
+            ]
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Player memberships"
+        ],
+        "summary": "Correct a player membership",
+        "description": "Replaces an open (ACTIVE or SUSPENDED) membership's `startDate` (required), `position` and `shirtNumber` (left out: cleared); an ENDED membership is PLAYER_MEMBERSHIP_STATUS_INVALID, and the loan flag never changes (end the membership and add another). `startDate` is not after today (PLAYER_MEMBERSHIP_START_IN_FUTURE); a changed start is checked against the person's other memberships as on create: one in this team whose dates overlap is PLAYER_MEMBERSHIP_EXISTS with `current`, and, unless the tenant's team rules allow several, one in the variant with the same loan flag is PLAYER_MEMBERSHIP_CONFLICT with `current` (no `endCurrent` here). A changed `position` must be the variant's (PLAYER_MEMBERSHIP_POSITION_UNKNOWN). A changed `shirtNumber` that another open member wears is PLAYER_MEMBERSHIP_SHIRT_NUMBER_TAKEN, or, when the team rules allow it, PLAYER_MEMBERSHIP_SHIRT_NUMBER_REVIEW_REQUIRED until `shirtNumberReviewed` is sent (both with `heldBy`). What didn't change isn't checked again. A membership of another team is PLAYER_MEMBERSHIP_NOT_FOUND here. Send `version` or `If-Match` from the last read to get 409 PLAYER_MEMBERSHIP_CONCURRENCY_CONFLICT if the membership changed since. Answers the membership as GET …/{membershipId} does.",
+        "operationId": "UpdatePlayerMembership",
+        "parameters": [
+          {
+            "name": "teamId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "membershipId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "The `ETag` of the last read (or `*`). If the resource changed since, the change fails with 409 `*_CONCURRENCY_CONFLICT`; a body `version`, if also sent, must match too.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePlayerMembershipRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "The resource's `version`, quoted (a strong entity tag). Send it back as `If-Match`.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlayerMembershipResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem Details; `code`: `VALIDATION_INVALID_REQUEST`, `VALIDATION_MALFORMED_REQUEST`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "VALIDATION_INVALID_REQUEST",
+              "VALIDATION_MALFORMED_REQUEST"
+            ]
+          },
+          "404": {
+            "description": "Problem Details; `code`: `PLAYER_MEMBERSHIP_NOT_FOUND`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLAYER_MEMBERSHIP_NOT_FOUND"
+            ]
+          },
+          "409": {
+            "description": "Problem Details; `code`: `PLAYER_MEMBERSHIP_CONCURRENCY_CONFLICT`, `PLAYER_MEMBERSHIP_CONFLICT`, `PLAYER_MEMBERSHIP_EXISTS`, `PLAYER_MEMBERSHIP_SHIRT_NUMBER_TAKEN`, `PLAYER_MEMBERSHIP_STATUS_INVALID`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlayerMembershipConflictProblem"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLAYER_MEMBERSHIP_CONCURRENCY_CONFLICT",
+              "PLAYER_MEMBERSHIP_CONFLICT",
+              "PLAYER_MEMBERSHIP_EXISTS",
+              "PLAYER_MEMBERSHIP_SHIRT_NUMBER_TAKEN",
+              "PLAYER_MEMBERSHIP_STATUS_INVALID"
+            ]
+          },
+          "422": {
+            "description": "Problem Details; `code`: `PLAYER_MEMBERSHIP_POSITION_UNKNOWN`, `PLAYER_MEMBERSHIP_SHIRT_NUMBER_REVIEW_REQUIRED`, `PLAYER_MEMBERSHIP_START_IN_FUTURE`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlayerMembershipConflictProblem"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLAYER_MEMBERSHIP_POSITION_UNKNOWN",
+              "PLAYER_MEMBERSHIP_SHIRT_NUMBER_REVIEW_REQUIRED",
+              "PLAYER_MEMBERSHIP_START_IN_FUTURE"
+            ]
+          },
+          "401": {
+            "description": "Problem Details; `code`: `AUTH_UNAUTHENTICATED`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_UNAUTHENTICATED"
+            ]
+          },
+          "403": {
+            "description": "Problem Details; `code`: `AUTH_CSRF_REQUIRED`, `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`, `TENANT_READ_ONLY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_CSRF_REQUIRED",
+              "AUTH_FORBIDDEN",
+              "AUTH_TENANT_FORBIDDEN",
+              "TENANT_BLOCKED",
+              "TENANT_PROVISIONING",
+              "TENANT_READ_ONLY"
             ]
           }
         }
@@ -13836,6 +13993,171 @@
             },
             "x-error-codes": [
               "PLAYER_MEMBERSHIP_DATES_INVALID"
+            ]
+          },
+          "401": {
+            "description": "Problem Details; `code`: `AUTH_UNAUTHENTICATED`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_UNAUTHENTICATED"
+            ]
+          },
+          "403": {
+            "description": "Problem Details; `code`: `AUTH_CSRF_REQUIRED`, `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`, `TENANT_READ_ONLY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_CSRF_REQUIRED",
+              "AUTH_FORBIDDEN",
+              "AUTH_TENANT_FORBIDDEN",
+              "TENANT_BLOCKED",
+              "TENANT_PROVISIONING",
+              "TENANT_READ_ONLY"
+            ]
+          }
+        }
+      }
+    },
+    "/api/admin/v1/team-policies": {
+      "get": {
+        "tags": [
+          "Team policies"
+        ],
+        "summary": "Get the team rules",
+        "description": "The tenant's team rules. `membershipConcurrency`: ONE_PER_VARIANT (the default: a person has one open membership per variant and, besides it, one open loan) or ANY (only two memberships in one team are refused). `shirtNumberClash`: REFUSE (the default: a number another open member of the team wears is refused) or WARN (allowed once confirmed with `shirtNumberReviewed`). `version` (also the `ETag`) is 0 while the tenant has the defaults.",
+        "operationId": "GetTeamPolicy",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "The resource's `version`, quoted (a strong entity tag). Send it back as `If-Match`.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamPolicyResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem Details; `code`: `AUTH_UNAUTHENTICATED`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_UNAUTHENTICATED"
+            ]
+          },
+          "403": {
+            "description": "Problem Details; `code`: `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_FORBIDDEN",
+              "AUTH_TENANT_FORBIDDEN",
+              "TENANT_BLOCKED",
+              "TENANT_PROVISIONING"
+            ]
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Team policies"
+        ],
+        "summary": "Change the team rules",
+        "description": "Replaces the tenant's team rules: `membershipConcurrency` (ONE_PER_VARIANT or ANY) and `shirtNumberClash` (REFUSE or WARN), both required; see GET. They apply to later requests only: memberships recorded under the old rules stay. Send `version` or `If-Match` from the last read (0 for the defaults) to get 409 TEAM_POLICY_CONCURRENCY_CONFLICT if the rules changed since. Answers the rules as GET does.",
+        "operationId": "UpdateTeamPolicy",
+        "parameters": [
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "The `ETag` of the last read (or `*`). If the resource changed since, the change fails with 409 `*_CONCURRENCY_CONFLICT`; a body `version`, if also sent, must match too.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTeamPolicyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "The resource's `version`, quoted (a strong entity tag). Send it back as `If-Match`.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamPolicyResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem Details; `code`: `VALIDATION_INVALID_REQUEST`, `VALIDATION_MALFORMED_REQUEST`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "VALIDATION_INVALID_REQUEST",
+              "VALIDATION_MALFORMED_REQUEST"
+            ]
+          },
+          "409": {
+            "description": "Problem Details; `code`: `TEAM_POLICY_CONCURRENCY_CONFLICT`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "TEAM_POLICY_CONCURRENCY_CONFLICT"
             ]
           },
           "401": {
@@ -19114,10 +19436,14 @@
                 "$ref": "#/components/schemas/EndCurrentMembershipRequest"
               }
             ]
+          },
+          "shirtNumberReviewed": {
+            "type": "boolean",
+            "default": false
           }
         },
         "additionalProperties": false,
-        "description": "A new membership of the route's team (S08 D2–D8): the person, the first day (`startDate`, the tenant's today\nwhen left out), and the optional position, shirt number and loan flag. A past membership also sends\n`endDate` and `endReason` (and `endNote`, needed for `OTHER`). After a conflict,\n`endCurrent` ends the membership it named the day before this one starts (a move, D6)."
+        "description": "A new membership of the route's team (S08 D2–D8): the person, the first day (`startDate`, the tenant's today\nwhen left out), and the optional position, shirt number and loan flag. A past membership also sends\n`endDate` and `endReason` (and `endNote`, needed for `OTHER`). After a conflict,\n`endCurrent` ends the membership it named the day before this one starts (a move, D6). Under the tenant's\n`WARN` rule, `shirtNumberReviewed` confirms a number another member wears (D7)."
       },
       "CreateTeamRequest": {
         "required": [
@@ -21024,6 +21350,13 @@
         },
         "description": "An active role assignment: the role, where it applies (`scopeId` null tenant-wide) and when it was granted."
       },
+      "MembershipConcurrency": {
+        "enum": [
+          "ONE_PER_VARIANT",
+          "ANY"
+        ],
+        "description": "The tenant's rule on open memberships in one variant (S08 D6, D11): MembershipConcurrency.OnePerVariant (the default) allows\none open non-loan membership and one open loan; MembershipConcurrency.Any only forbids two open memberships in one team."
+      },
       "MembershipEndReason": {
         "enum": [
           "RELEASED",
@@ -22596,7 +22929,7 @@
             "description": "Validation failures, one per field: `field` (camelCase) and `code`."
           }
         },
-        "description": "The Problem Details of a membership create refused with `409`, for the OpenAPI document and the generated\nclient: `current` is present only with `PLAYER_MEMBERSHIP_CONFLICT` and `PLAYER_MEMBERSHIP_EXISTS`,\n`heldBy` only with\n`PLAYER_MEMBERSHIP_SHIRT_NUMBER_TAKEN`."
+        "description": "The Problem Details of a membership create or update refused with `409` or `422`, for the OpenAPI document\nand the generated client: `current` is present only with `PLAYER_MEMBERSHIP_CONFLICT` and\n`PLAYER_MEMBERSHIP_EXISTS`, `heldBy` only with `PLAYER_MEMBERSHIP_SHIRT_NUMBER_TAKEN` and\n`PLAYER_MEMBERSHIP_SHIRT_NUMBER_REVIEW_REQUIRED`."
       },
       "PlayerMembershipResponse": {
         "required": [
@@ -24564,6 +24897,13 @@
         "additionalProperties": false,
         "description": "The organisation's new parent, or null for none, and why (S07 D5; audit `REQUIRED_WITH_REASON`). The reason is\nkept permanently on the parent link and in the audit trail and is not redacted: it must not contain personal data.\n`version`, when sent, must be the organisation's current one (or `If-Match`)."
       },
+      "ShirtNumberClash": {
+        "enum": [
+          "REFUSE",
+          "WARN"
+        ],
+        "description": "The tenant's rule on a shirt number another open member of the team wears (S08 D7, D11)."
+      },
       "ShirtNumberHolderResponse": {
         "required": [
           "membershipId",
@@ -24579,7 +24919,7 @@
             "type": "string"
           }
         },
-        "description": "The member who wears a number a create asked for (S08 D7)."
+        "description": "The member who wears a number a create or an update asked for (S08 D7)."
       },
       "SiteResponse": {
         "required": [
@@ -26073,6 +26413,27 @@
         },
         "description": "The organisation a team belongs to (S07 D16: id, display name, slug), whatever its status now."
       },
+      "TeamPolicyResponse": {
+        "required": [
+          "membershipConcurrency",
+          "shirtNumberClash",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "membershipConcurrency": {
+            "$ref": "#/components/schemas/MembershipConcurrency"
+          },
+          "shirtNumberClash": {
+            "$ref": "#/components/schemas/ShirtNumberClash"
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
+          }
+        },
+        "description": "The tenant's team rules (S08 D11, D18: `INTERNAL`). `version` (also the `ETag`) is 0 while the tenant\nhas the defaults and no row: send it back with the first change."
+      },
       "TeamResponse": {
         "required": [
           "id",
@@ -27135,6 +27496,84 @@
         "additionalProperties": false,
         "description": "A person's whole biodata, replacing what is stored (S06 D8): a field left out is cleared. External identifiers and\naliases change through their own actions. `checkToken` and `overrideReason` are\nneeded only when the names, date of birth or nationalities change; `version`, when sent, must be the person's\ncurrent one."
       },
+      "UpdatePlayerMembershipRequest": {
+        "required": [
+          "startDate"
+        ],
+        "type": "object",
+        "properties": {
+          "startDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "position": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "shirtNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "shirtNumberReviewed": {
+            "type": "boolean",
+            "default": false
+          },
+          "version": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "uint32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "An open membership's correction (S08 D9), replaced whole: the first day (required), the position and the shirt\nnumber (left out: cleared). Under the tenant's `WARN` rule, `shirtNumberReviewed` confirms a number another\nmember wears (D7). The loan flag and an ended membership's dates don't change: end it and add another.\n`version`, when sent, must be the membership's current one (or `If-Match`)."
+      },
+      "UpdateTeamPolicyRequest": {
+        "required": [
+          "membershipConcurrency",
+          "shirtNumberClash"
+        ],
+        "type": "object",
+        "properties": {
+          "membershipConcurrency": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MembershipConcurrency"
+              }
+            ]
+          },
+          "shirtNumberClash": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ShirtNumberClash"
+              }
+            ]
+          },
+          "version": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "uint32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "The team rules, replaced whole (S08 D11). `version`, when sent, must be the rules' current one (0 for the\ndefaults), or `If-Match`."
+      },
       "UpdateTeamRequest": {
         "required": [
           "genderCategory",
@@ -28023,6 +28462,9 @@
     },
     {
       "name": "Player memberships"
+    },
+    {
+      "name": "Team policies"
     },
     {
       "name": "Diagnostics"

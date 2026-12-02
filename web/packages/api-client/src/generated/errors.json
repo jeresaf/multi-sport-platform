@@ -619,6 +619,12 @@
       "owner": "Team Operations"
     },
     {
+      "code": "PLAYER_MEMBERSHIP_SHIRT_NUMBER_REVIEW_REQUIRED",
+      "status": 422,
+      "message": "Another member of the team wears this number (see heldBy): the tenant's team rules allow it once you confirm with shirtNumberReviewed.",
+      "owner": "Team Operations"
+    },
+    {
       "code": "PLAYER_MEMBERSHIP_SHIRT_NUMBER_TAKEN",
       "status": 409,
       "message": "Another member of the team wears this number.",
@@ -815,6 +821,12 @@
       "status": 422,
       "message": "The organisation must be an organisation of the tenant that isn't dissolved or archived.",
       "owner": "Registry"
+    },
+    {
+      "code": "TEAM_POLICY_CONCURRENCY_CONFLICT",
+      "status": 409,
+      "message": "The team rules were changed by someone else. Reload and try again.",
+      "owner": "Team Operations"
     },
     {
       "code": "TEAM_RENAME_DATE_INVALID",
