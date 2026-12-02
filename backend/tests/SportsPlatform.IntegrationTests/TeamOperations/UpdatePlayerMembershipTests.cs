@@ -22,6 +22,8 @@ namespace SportsPlatform.IntegrationTests.TeamOperations;
 /// </summary>
 public sealed class UpdatePlayerMembershipTests(PostgresFixture fixture) : DatabaseTest(fixture)
 {
+    private static readonly string[] _previousValues = ["previousStartDate", "previousPosition", "previousShirtNumber"];
+
     [Fact]
     public async Task An_update_replaces_the_start_the_position_and_the_number_and_records_the_changed_fields()
     {
@@ -47,9 +49,16 @@ public sealed class UpdatePlayerMembershipTests(PostgresFixture fixture) : Datab
             .ToList();
         entries.Select(e => (e.EntityType, e.EntityId)).ShouldBe([("PlayerMembership", id), ("PlayerMembership", id)]);
 
-        // Both entries carry the test clock's time: compared without their order.
-        entries.Select(e => string.Join(",", JsonDocument.Parse(e.Metadata!).RootElement.GetProperty("fields").EnumerateArray().Select(f => f.GetString())))
-            .ShouldBe(["startDate,position,shirtNumber", "position,shirtNumber"], ignoreOrder: true);
+        // Both entries carry the test clock's time: compared without their order. The values before each correction are
+        // kept (review #150 Q1).
+        entries.Select(e => Described(JsonDocument.Parse(e.Metadata!).RootElement)).ShouldBe(
+            ["startDate,position,shirtNumber | 2026-02-01 TB_STRIKER 9", "position,shirtNumber | 2026-01-15 TB_WING 11"],
+            ignoreOrder: true);
+
+        static string Described(JsonElement metadata) =>
+            string.Join(",", metadata.GetProperty("fields").EnumerateArray().Select(f => f.GetString())) + " | " +
+            string.Join(" ", _previousValues
+                .Select(name => metadata.TryGetProperty(name, out var value) && value.ValueKind != JsonValueKind.Null ? value.GetString() : "-"));
     }
 
     [Fact]
@@ -186,6 +195,32 @@ public sealed class UpdatePlayerMembershipTests(PostgresFixture fixture) : Datab
         var problem = await taken.ShouldBeProblemAsync(HttpStatusCode.UnprocessableEntity, "PLAYER_MEMBERSHIP_SHIRT_NUMBER_REVIEW_REQUIRED");
         problem.GetProperty("heldBy").GetProperty("membershipId").GetGuid().ShouldBe(johnsId);
         reviewed.GetProperty("shirtNumber").GetString().ShouldBe("10");
+    }
+
+    // Owner (plan): only what changed is checked again (review #150 R1). A number shared under WARN and a start allowed under
+    // ANY stay through a correction of something else after the rules turn stricter.
+    [Fact]
+    public async Task Under_stricter_rules_an_unchanged_shared_number_and_an_unchanged_start_are_not_checked_again()
+    {
+        await using var kmsa = await MembershipTenant.CreateAsync(App, "kmsa", IdentityRoles.Registrar);
+        await kmsa.UsePolicyAsync(App.Services, "ANY", "WARN");
+        var swifts = await SaveTeamAsync(App.Services, kmsa.TenantId, "Ntinda Swifts FC");
+        var harriers = await SaveTeamAsync(App.Services, kmsa.TenantId, "Kansanga Harriers FC");
+        var john = await SavePlayerAsync(App.Services, kmsa.TenantId, JohnSsekandi);
+        var denis = await SavePlayerAsync(App.Services, kmsa.TenantId, DenisOpoka);
+        await AddPlayerAsync(kmsa.Client, swifts.Id, new { personId = john.Id, shirtNumber = "9", startDate = "2026-01-10" });
+        var sharing = (await AddPlayerAsync(kmsa.Client, swifts.Id, new { personId = denis.Id, shirtNumber = "9", shirtNumberReviewed = true }))
+            .GetProperty("id").GetGuid();
+        var second = (await AddPlayerAsync(kmsa.Client, harriers.Id, new { personId = john.Id, startDate = "2026-03-01" })).GetProperty("id").GetGuid();
+        await kmsa.UsePolicyAsync(App.Services, "ONE_PER_VARIANT", "REFUSE");
+
+        var position = await UpdatePlayerAsync(kmsa.Client, swifts.Id, sharing, new { startDate = "2026-10-17", shirtNumber = "9", position = "TB_BACK" });
+        var number = await UpdatePlayerAsync(kmsa.Client, harriers.Id, second, new { startDate = "2026-03-01", shirtNumber = "14" });
+        using var earlier = await kmsa.Client.PutAsJsonAsync(MembershipPath(harriers.Id, second), new { startDate = "2026-02-01", shirtNumber = "14" }, Ct);
+
+        (position.GetProperty("shirtNumber").GetString(), position.GetProperty("position").GetString()).ShouldBe(("9", "TB_BACK"));
+        (number.GetProperty("startDate").GetString(), number.GetProperty("shirtNumber").GetString()).ShouldBe(("2026-03-01", "14"));
+        await earlier.ShouldBeProblemAsync(HttpStatusCode.Conflict, "PLAYER_MEMBERSHIP_CONFLICT");
     }
 
     [Fact]

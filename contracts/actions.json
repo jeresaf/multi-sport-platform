@@ -1062,7 +1062,7 @@
     {
       "code": "player_membership.update",
       "module": "Team Operations",
-      "description": "Correct an open membership's start date, position and shirt number; the membership rules and the shirt numbers are checked again.",
+      "description": "Correct an open membership's start date, position and shirt number; a changed value is checked as on create, and the values before the correction are kept in the audit trail.",
       "scope": "TENANT",
       "scopableBy": [
         "TENANT",

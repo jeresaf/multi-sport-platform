@@ -86,13 +86,14 @@ public sealed class UpdatePlayerMembershipHandler(
             return numberRefusal;
         }
 
+        var previous = (membership.StartDate, membership.Position, membership.ShirtNumber);
         var corrected = membership.Correct(start, new PlayerMembershipDetails(request.Position, request.ShirtNumber, membership.IsLoan));
         if (corrected.IsFailure)
         {
             return corrected.Error.ToProblem();
         }
 
-        audit.Describe(metadata: new MembershipUpdateAuditMetadata(corrected.Value));
+        audit.Describe(metadata: new MembershipUpdateAuditMetadata(corrected.Value, previous.StartDate, previous.Position, previous.ShirtNumber));
         if (corrected.Value.Count == 0)
         {
             // Nothing to save; the Host still audits the request.
@@ -131,6 +132,13 @@ public sealed class UpdatePlayerMembershipHandler(
     }
 }
 
-/// <summary>The audit metadata of an update (S08 D9): the names of the fields that changed (the values are in the membership).</summary>
+/// <summary>
+/// The audit metadata of an update (S08 D9): the names of the fields that changed and the three values as they were
+/// before it (review #150 Q1, owner: a correction overwrites them, so the entry keeps them; AR-18). The new values are
+/// the membership's.
+/// </summary>
 public sealed record MembershipUpdateAuditMetadata(
-    [property: PersonalData(PersonalDataClass.Internal)] IReadOnlyList<string> Fields);
+    [property: PersonalData(PersonalDataClass.Internal)] IReadOnlyList<string> Fields,
+    [property: PersonalData(PersonalDataClass.Internal)] DateOnly PreviousStartDate,
+    [property: PersonalData(PersonalDataClass.Internal)] string? PreviousPosition,
+    [property: PersonalData(PersonalDataClass.Internal)] string? PreviousShirtNumber);

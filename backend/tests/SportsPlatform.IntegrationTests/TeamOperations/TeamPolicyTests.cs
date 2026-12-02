@@ -1,7 +1,10 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using SportsPlatform.BuildingBlocks.Auditing;
+using SportsPlatform.BuildingBlocks.Tenancy;
 using SportsPlatform.IntegrationTests.Api;
 using SportsPlatform.IntegrationTests.Audit;
 using SportsPlatform.IntegrationTests.Identity;
@@ -9,6 +12,9 @@ using SportsPlatform.IntegrationTests.Infrastructure;
 using SportsPlatform.IntegrationTests.Tenancy;
 using SportsPlatform.Modules.Identity.Domain.Roles;
 using SportsPlatform.Modules.Registry.Domain.People;
+using SportsPlatform.Modules.TeamOperations.Domain.PlayerMemberships;
+using SportsPlatform.Modules.TeamOperations.Domain.TeamPolicies;
+using SportsPlatform.Modules.TeamOperations.Infrastructure;
 using SportsPlatform.Modules.Tenancy.Contracts.Tenants;
 using static SportsPlatform.IntegrationTests.Identity.MembershipTestData;
 using static SportsPlatform.IntegrationTests.Registry.PeopleRequests;
@@ -88,31 +94,49 @@ public sealed class TeamPolicyTests(PostgresFixture fixture) : DatabaseTest(fixt
         await unknown.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "VALIDATION_MALFORMED_REQUEST");
     }
 
-    // Two first changes both read the defaults: the unique index refuses the second (D12: never a 500).
+    // Two first changes both read the defaults: the unique index refuses the second (D12: never a 500). Deterministic
+    // (review #150 R2): another first change is saved but not committed, so the request reads no row, then waits on the
+    // index until the other commits.
     [Fact]
-    public async Task Two_first_changes_at_once_save_one_and_refuse_the_other()
+    public async Task A_first_change_that_meets_another_first_change_on_the_index_is_a_conflict()
     {
         await using var kmsa = await MembershipTenant.CreateAsync(App, "kmsa", IdentityRoles.TenantAdmin);
-        using var owner = await kmsa.MemberAsync(App.Services, IdentityRoles.TenantOwner, "owner");
+        HttpResponseMessage response;
+        await using (var scope = App.Services.CreateAsyncScope())
+        {
+            scope.ServiceProvider.GetRequiredService<TenantContext>().Set(kmsa.TenantId);
+            var other = scope.ServiceProvider.GetRequiredService<TeamOperationsDbContext>();
+            await using var uncommitted = await other.Database.BeginTransactionAsync(Ct);
+            other.Add(TeamPolicy.Create(MembershipConcurrency.OnePerVariant, ShirtNumberClash.Warn));
+            await other.SaveChangesAsync(Ct);
 
-        var responses = await Task.WhenAll(
-            kmsa.Client.PutAsJsonAsync(TeamPolicyPath, new { membershipConcurrency = "ANY", shirtNumberClash = "REFUSE", version = 0 }, Ct),
-            owner.PutAsJsonAsync(TeamPolicyPath, new { membershipConcurrency = "ONE_PER_VARIANT", shirtNumberClash = "WARN", version = 0 }, Ct));
-        try
-        {
-            // Either both read the defaults (one saves, one conflicts) or the second read the first's row (a stale version).
-            responses.Select(r => r.StatusCode).ShouldBe([HttpStatusCode.OK, HttpStatusCode.Conflict], ignoreOrder: true);
-            await responses.Single(r => r.StatusCode == HttpStatusCode.Conflict)
-                .ShouldBeProblemAsync(HttpStatusCode.Conflict, "TEAM_POLICY_CONCURRENCY_CONFLICT");
-        }
-        finally
-        {
-            foreach (var response in responses)
+            var put = kmsa.Client.PutAsJsonAsync(TeamPolicyPath, new { membershipConcurrency = "ANY", shirtNumberClash = "REFUSE", version = 0 }, Ct);
+            var deadline = DateTimeOffset.UtcNow.AddSeconds(30);
+            while (await WaitingOnTransactionsAsync(other) < 1)
             {
-                response.Dispose();
+                put.IsCompleted.ShouldBeFalse("The change finished without meeting the other first change on the index.");
+                DateTimeOffset.UtcNow.ShouldBeLessThan(deadline, "The change never waited on the other first change.");
+                await Task.Delay(TimeSpan.FromMilliseconds(20), Ct);
             }
+
+            await uncommitted.CommitAsync(Ct);
+            response = await put;
         }
+
+        using (response)
+        {
+            await response.ShouldBeProblemAsync(HttpStatusCode.Conflict, "TEAM_POLICY_CONCURRENCY_CONFLICT");
+        }
+
+        using var read = await kmsa.Client.GetAsync(TeamPolicyPath, Ct);
+        var rules = Rules(await read.Content.ReadFromJsonAsync<JsonElement>(Ct));
+        (rules.Item1, rules.Item2).ShouldBe(("ONE_PER_VARIANT", "WARN"));
     }
+
+    private static Task<int> WaitingOnTransactionsAsync(TeamOperationsDbContext context) =>
+        context.Database
+            .SqlQuery<int>($"SELECT count(*)::int AS \"Value\" FROM pg_locks WHERE locktype = 'transactionid' AND NOT granted")
+            .SingleAsync(TestContext.Current.CancellationToken);
 
     // D11, D13: every role holding the team read reads the rules; the owner and the admin change them.
     [Theory]

@@ -34,7 +34,7 @@ public static class TeamOperationsActions
     /// <summary>The changed membership is answered as <c>player_membership.read</c> does: the reads are granted with it.</summary>
     public static readonly ActionDefinition PlayerMembershipUpdate = new(
         "player_membership.update",
-        "Correct an open membership's start date, position and shirt number; the membership rules and the shirt numbers are checked again.",
+        "Correct an open membership's start date, position and shirt number; a changed value is checked as on create, and the values before the correction are kept in the audit trail.",
         ActionScope.Tenant,
         AuditRequirement.Required,
         since: "S08",

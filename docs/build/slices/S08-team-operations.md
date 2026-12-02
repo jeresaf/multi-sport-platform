@@ -420,4 +420,7 @@ The rest of S07's tech debt keeps its trigger in PROGRESS.md ("From S07").
   without a row the defaults at version 0, the first `PUT` creates it, two first `PUT`s meet the unique index
   (`TEAM_POLICY_CONCURRENCY_CONFLICT`). Under `WARN` a taken number is `422
   PLAYER_MEMBERSHIP_SHIRT_NUMBER_REVIEW_REQUIRED` with `heldBy` until `shirtNumberReviewed: true` (only with a number;
-  ignored under `REFUSE`). The rules live in `MembershipRules`, shared by create and update.
+  ignored under `REFUSE`). The rules live in `MembershipRules`, shared by create and update. Review #150 (owner, Q1):
+  the update's audit entry keeps the start, position and number as they were before (`previous…`), as well as the
+  changed fields' names. D22 as built: create and update take the memberships lock; reinstate, suspend and end take
+  none (owner, S08-T1b-1).
