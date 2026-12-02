@@ -68,13 +68,13 @@ public sealed class CreatePlayerMembershipHandler(
         }
 
         // A past membership records history, so a team that has since disbanded or been archived takes one (owner, S08-T1a).
-        if (!request.IsPast && team.Status is TeamStatus.Disbanded or TeamStatus.Archived)
+        if (!request.IsPast() && team.Status is TeamStatus.Disbanded or TeamStatus.Archived)
         {
             return Refuse(TeamOperationsErrors.PlayerMembershipTeamUnavailable);
         }
 
         var personId = request.PersonId!.Value;
-        if (await PersonRefusalAsync(personId, team.Variant, request.IsPast, cancellationToken) is { } personRefusal)
+        if (await PersonRefusalAsync(personId, team.Variant, request.IsPast(), cancellationToken) is { } personRefusal)
         {
             return (null, personRefusal.ToProblem());
         }
@@ -92,7 +92,7 @@ public sealed class CreatePlayerMembershipHandler(
         var held = await context.Set<PlayerMembership>()
             .Where(m => m.PersonId == personId && m.Variant == team.Variant)
             .ToListAsync(cancellationToken);
-        if (!request.IsPast && held.Any(m => m.TeamId == teamId && m.IsOpen))
+        if (!request.IsPast() && held.Any(m => m.TeamId == teamId && m.IsOpen))
         {
             return Refuse(TeamOperationsErrors.PlayerMembershipExists, "personId");
         }
@@ -113,7 +113,7 @@ public sealed class CreatePlayerMembershipHandler(
             return Refuse(TeamOperationsErrors.PlayerMembershipEndCurrentInvalid, "endCurrent.membershipId");
         }
 
-        if (!request.IsPast && request.ShirtNumber is { } number
+        if (!request.IsPast() && request.ShirtNumber is { } number
             && await ShirtNumberRefusalAsync(teamId, number, cancellationToken) is { } numberRefusal)
         {
             return (null, numberRefusal);
@@ -133,7 +133,7 @@ public sealed class CreatePlayerMembershipHandler(
             audit.Describe(metadata: new MembershipMoveAuditMetadata(ended.Id, end.EndReason.Value));
         }
 
-        var membership = request.IsPast
+        var membership = request.IsPast()
             ? PlayerMembership.RecordPast(
                 teamId, personId, team.Variant, start, details,
                 new MembershipEnding(request.EndDate!.Value, request.EndReason!.Value, Note(request.EndNote)),

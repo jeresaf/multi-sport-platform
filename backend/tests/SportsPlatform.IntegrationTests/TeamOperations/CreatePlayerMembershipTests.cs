@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using SportsPlatform.BuildingBlocks.Actors;
 using SportsPlatform.BuildingBlocks.Auditing;
 using SportsPlatform.BuildingBlocks.Tenancy;
 using SportsPlatform.IntegrationTests.Api;
@@ -11,6 +12,7 @@ using SportsPlatform.IntegrationTests.Identity;
 using SportsPlatform.IntegrationTests.Infrastructure;
 using SportsPlatform.Modules.Identity.Domain.Roles;
 using SportsPlatform.Modules.Registry.Domain.People;
+using SportsPlatform.Modules.Registry.Domain.People.Profiles;
 using SportsPlatform.Modules.Registry.Domain.Teams;
 using SportsPlatform.Modules.TeamOperations.Infrastructure;
 using static SportsPlatform.IntegrationTests.Registry.PeopleRequests;
@@ -121,6 +123,45 @@ public sealed class CreatePlayerMembershipTests(PostgresFixture fixture) : Datab
 
         // A profile in another variant isn't one for this team's.
         await RefusedAsync(hoopers.Id, john.Id, HttpStatusCode.UnprocessableEntity, "PLAYER_MEMBERSHIP_ATHLETE_PROFILE_REQUIRED");
+        (await StoredMembershipsAsync(App.Services, kmsa.TenantId)).ShouldBeEmpty();
+    }
+
+    // Review #148 R2: only an ACTIVE athlete profile for the team's variant makes a player.
+    [Theory]
+    [InlineData(ProfileStatus.Inactive)]
+    [InlineData(ProfileStatus.Retired)]
+    public async Task An_athlete_profile_that_isnt_active_is_refused(ProfileStatus status)
+    {
+        await using var kmsa = await MembershipTenant.CreateAsync(App, "kmsa", IdentityRoles.Registrar);
+        var swifts = await SaveTeamAsync(App.Services, kmsa.TenantId, "Ntinda Swifts FC");
+        var john = NewPerson(JohnSsekandi);
+        john.AddAthleteProfile(TestballFull, new AthleteProfileDetails("TB_STRIKER", [], null, null), SystemActor.Instance, Now)
+            .IsSuccess.ShouldBeTrue();
+        john.ChangeAthleteProfileStatus(john.AthleteProfiles.Single().Id, status, "Injured for the season", SystemActor.Instance, Now)
+            .IsSuccess.ShouldBeTrue();
+        await using (var scope = ScopeFor(App.Services, kmsa.TenantId, out var context))
+        {
+            context.Add(john);
+            await context.SaveChangesAsync(Ct);
+        }
+
+        using var response = await kmsa.Client.PostAsJsonAsync(MembershipsPath(swifts.Id), new { personId = john.Id }, Ct);
+
+        Fields(await response.ShouldBeProblemAsync(HttpStatusCode.UnprocessableEntity, "PLAYER_MEMBERSHIP_ATHLETE_PROFILE_REQUIRED"))
+            .ShouldBe([("personId", "PLAYER_MEMBERSHIP_ATHLETE_PROFILE_REQUIRED")]);
+    }
+
+    // Review #148 R1: whether a membership is past follows from endDate; the body can't say it.
+    [Fact]
+    public async Task A_member_the_body_doesnt_define_is_refused()
+    {
+        await using var kmsa = await MembershipTenant.CreateAsync(App, "kmsa", IdentityRoles.Registrar);
+        var swifts = await SaveTeamAsync(App.Services, kmsa.TenantId, "Ntinda Swifts FC");
+        var john = await SavePlayerAsync(App.Services, kmsa.TenantId, JohnSsekandi);
+
+        using var response = await kmsa.Client.PostAsJsonAsync(MembershipsPath(swifts.Id), new { personId = john.Id, isPast = true }, Ct);
+
+        await response.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "VALIDATION_MALFORMED_REQUEST");
         (await StoredMembershipsAsync(App.Services, kmsa.TenantId)).ShouldBeEmpty();
     }
 

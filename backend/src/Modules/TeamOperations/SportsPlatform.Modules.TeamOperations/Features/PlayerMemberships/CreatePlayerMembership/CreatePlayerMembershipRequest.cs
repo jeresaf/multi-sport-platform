@@ -22,7 +22,11 @@ public sealed record CreatePlayerMembershipRequest(
     bool IsLoan = false,
     EndCurrentMembershipRequest? EndCurrent = null)
 {
-    public bool IsPast => EndDate is not null;
+    /// <summary>
+    /// Whether the request records a past membership (it sends <c>endDate</c>). A method, not a property, so the body has
+    /// no such member: <c>isPast</c> sent is refused as unknown (review #148 R1).
+    /// </summary>
+    public bool IsPast() => EndDate is not null;
 }
 
 /// <summary>The current membership to end with this one (S08 D6): the id a conflict answered, the reason and an optional note.</summary>
@@ -70,7 +74,7 @@ public sealed class CreatePlayerMembershipRequestValidator : AbstractValidator<C
             .WithMessage("'shirtNumber' must be one to three digits.");
         RuleFor(request => request.EndCurrent)
             .Null()
-            .When(request => request.IsPast)
+            .When(request => request.IsPast())
             .WithMessage("'endCurrent' can't go with a past membership.");
         When(request => request.EndCurrent is not null, () =>
         {
