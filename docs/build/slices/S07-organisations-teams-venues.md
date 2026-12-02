@@ -416,7 +416,7 @@ Deliver:
 Acceptance:
 - [x] `seed --category DEMO` twice gives KMSA its clubs, five venues and football teams, and ELSSC its schools, venue
       and teams, with no change on the second run (test). (T7a `DemoRegistrySeederTests`.)
-- [ ] The slice demo runs in CI. (T7b e2e `admin-registry-demo` in the E2E job; ticked once the PR's E2E job is green.)
+- [x] The slice demo runs in CI. (T7b e2e `admin-registry-demo`, green in #146's E2E job.)
 
 ## Carried over from S06 (slice review 2026-11-21)
 
@@ -449,8 +449,8 @@ The rest of S06's tech debt has its own trigger in PROGRESS.md ("From S06").
       `RlsCoverageTests` still lists `outbox_messages` and `tenant_domains` only; `AUTH_FORBIDDEN` cases in each
       endpoint's test class, `RoleCatalogueTests`; `PublicOrganisationAndVenueReadTests`, `PublicTeamReadTests`, and the
       e2e's exact field list.)
-- [ ] No sport code in generic backend or web code; the DEMO seed and the slice demo run. (`SportLiteralTests`, the
-      web ESLint rule; `DemoRegistrySeederTests`; `admin-registry-demo`, which names no sport; ticked once it is green in CI.)
+- [x] No sport code in generic backend or web code; the DEMO seed and the slice demo run. (`SportLiteralTests`, the
+      web ESLint rule; `DemoRegistrySeederTests`; `admin-registry-demo`, which names no sport, green in #146's E2E job.)
 - [x] Docs updated (D24); the S06 carry-overs above are done or moved, and PROGRESS.md says where. (D2 in T1a, the
       parent's version in T2c-1, `DocumentsQueryInteger` in T1b-2 with the other lists as tech debt "From S07".)
 
