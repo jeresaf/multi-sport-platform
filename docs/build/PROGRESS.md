@@ -7,14 +7,14 @@ at the start of every review.
 
 - **Current slice:** S08 — Team operations (docs/build/slices/S08-team-operations.md, written by the S07 slice review).
   S00–S07 are done
-- **Current task:** — (S08-T1b-2 in review, #150)
-- **Next:** S08-T2 — Staff assignments
+- **Current task:** S08-T2 — Staff assignments (plan approved 2026-12-02: the same role in one team never shares a day, open or past; `ADDED_IN_ERROR` voids as for players; `LOAN_RETURNED` refused for staff; one PR)
+- **Next:** S08-T3 — The `TEAM` scope
 - **Blocked on:** —
 
 ## Next up
 
-1. S08-T2 — Staff assignments
-2. S08-T3 — The `TEAM` scope
+1. S08-T3 — The `TEAM` scope
+2. S08-T4 — Contracts, events and history
 
 ## Log
 
