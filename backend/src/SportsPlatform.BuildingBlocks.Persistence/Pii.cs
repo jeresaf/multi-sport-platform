@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using SportsPlatform.BuildingBlocks.Privacy;
 
-namespace SportsPlatform.Modules.Registry.Infrastructure.Configurations;
+namespace SportsPlatform.BuildingBlocks.Persistence;
 
 /// <summary>
 /// The personal-data class of a column (ADR-0015; docs/architecture/data-conventions.md, Personal-data classification),
