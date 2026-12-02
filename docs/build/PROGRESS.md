@@ -6,7 +6,7 @@ at the start of every review.
 ## Now
 
 - **Current slice:** S07 — Organisations, teams and venues (docs/build/slices/S07-organisations-teams-venues.md,
-  written by the S06 slice review). S00–S07 are done (S07's slice review is next)
+  written by the S06 slice review). S00–S06 are done; S07's tasks are done (its owner demo and slice review are next)
 - **Current task:** — (S07-T7b in review: #146; the last S07 task)
 - **Next:** the S07 slice review (reviewer), which writes the S08 spec
 - **Blocked on:** —

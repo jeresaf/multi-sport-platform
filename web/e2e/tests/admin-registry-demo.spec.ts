@@ -18,11 +18,11 @@ import { readTeam, registry, teamsUsed } from "./support/registry";
 
 // The S07 slice demo (docs/build/slices/S07-organisations-teams-venues.md, "Demo") through the screens against the real
 // API, on tenants of this run's own (KMSA and ELSSC stay the manual demo, seeded by registry.demo.*): Shoebill's
-// registrar sees a club's teams in the sport (the multi-sport rule is shown by its tests), adds a venue, is warned that a new team looks like one already there and
-// opens it instead, renames a team from 1 January (the old name stays with its dates), adds its badge and home venue,
-// finds only the enabled sport offered, reads the team publicly, and disbands an under-17 team with a reason, which
-// frees a place under the plan's team limit. Sunbird's owner sees none of it. The audit trail keeps the reasons. The
-// sport is the first enabled one, so the test names no sport.
+// registrar sees a club's teams in the sport (the multi-sport rule is shown by its tests), adds a venue, is warned that
+// a new team looks like one already there and opens it instead, renames a team from 1 January (the old name stays with
+// its dates), adds its badge and home venue, finds only the enabled sport offered, reads the team publicly, and
+// disbands an under-17 team with a reason, which frees a place under the plan's team limit. Sunbird's owner sees none
+// of it. The audit trail keeps the reasons. The sport is the first enabled one, so the test names no sport.
 
 /** The fields of the public team read (`PublicTeamResponse`): nothing else may appear (ADR-0015). */
 const publicTeamFields = [
@@ -146,6 +146,7 @@ test("slice demo: a club's teams, a venue, a team's warning, a rename, a badge, 
   await page.getByRole("button", { name: "Choose Kisaasi Kestrels SC" }).click();
   const warning = page.getByRole("region", { name: "Is this a team you already have?" });
   await expect(warning.getByText("Likely the same").or(warning.getByText("Possibly the same"))).toBeVisible();
+  await expect(warning).toContainText("Senior Men");
   await warning.getByRole("link", { name: "Open Kisaasi Kestrels FC" }).click();
   await expect(page).toHaveURL(new RegExp(`/teams/${kestrels.id}`));
   await expect(page.getByRole("heading", { level: 1, name: "Kisaasi Kestrels FC" })).toBeVisible();

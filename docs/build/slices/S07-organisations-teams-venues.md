@@ -800,8 +800,9 @@ The rest of S06's tech debt has its own trigger in PROGRESS.md ("From S06").
   tests use the API helpers; owner, plan).
 - **T7b (slice demo e2e, docs, slice close):** `admin-registry-demo` runs the Demo on two tenants of its own, Shoebill
   Sports Association and Sunbird Schools Sports Circle (owner, plan 2026-11-29), with `support/registry.ts` for the
-  scene. The scene comes from the API; the screens do the rest. (Slug `shoebill-association`: `shoebill-sports` is the S05 sports demo's.) The freed team is shown by the platform administrator's
-  `MAX_TEAMS` usage before and after the disband, 7 then 6 (owner, plan). The public read is checked against the exact
+  scene. The scene comes from the API; the screens do the rest. (Slug `shoebill-association`: `shoebill-sports` is
+  the S05 sports demo's.) The freed team is shown by the platform administrator's `MAX_TEAMS` usage before and after
+  the disband, 7 then 6 (owner, plan). The public read is checked against the exact
   fields of `PublicTeamResponse` and its badge path answers WebP. D24: most docs were updated task by task; T7b adds
   admin-app.md's T6c-2a, T6c-2b and the e2e, glossary.md's team category, api-conventions.md's `idOrSlug` and slugs,
   pilot-customer.md's two test tenants, and the roadmap. The container has no Docker, so the e2e ran first in CI. No
