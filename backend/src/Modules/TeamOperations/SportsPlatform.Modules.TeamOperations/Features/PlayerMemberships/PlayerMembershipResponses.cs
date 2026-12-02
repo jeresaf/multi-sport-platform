@@ -100,8 +100,10 @@ public sealed record MembershipTeamResponse(
 }
 
 /// <summary>
-/// The membership in the way of a create (S08 D6): its id (send it as <c>endCurrent.membershipId</c> to end it), team,
-/// dates and loan flag. <c>endDate</c> is null for an open one; an ended one in the way can't be ended again.
+/// The membership in the way of a create (S08 D6, Q66): its id, team, dates and loan flag. <c>endDate</c> is null for an
+/// open one. With <c>PLAYER_MEMBERSHIP_CONFLICT</c>, an open one is ended with this one by sending its id as
+/// <c>endCurrent.membershipId</c>; with <c>PLAYER_MEMBERSHIP_EXISTS</c> (the same team) it is ended or voided on its own
+/// first (<c>POST …/end</c>; Q67, Q68).
 /// </summary>
 public sealed record CurrentMembershipResponse(
     [property: PersonalData(PersonalDataClass.Public)] Guid Id,
@@ -117,7 +119,8 @@ public sealed record ShirtNumberHolderResponse(
 
 /// <summary>
 /// The Problem Details of a membership create refused with <c>409</c>, for the OpenAPI document and the generated
-/// client: <c>current</c> is present only with <c>PLAYER_MEMBERSHIP_CONFLICT</c>, <c>heldBy</c> only with
+/// client: <c>current</c> is present only with <c>PLAYER_MEMBERSHIP_CONFLICT</c> and <c>PLAYER_MEMBERSHIP_EXISTS</c>,
+/// <c>heldBy</c> only with
 /// <c>PLAYER_MEMBERSHIP_SHIRT_NUMBER_TAKEN</c>.
 /// </summary>
 public sealed class PlayerMembershipConflictProblem : ProblemDetails
@@ -133,3 +136,8 @@ public sealed class PlayerMembershipConflictProblem : ProblemDetails
 public sealed record MembershipMoveAuditMetadata(
     [property: PersonalData(PersonalDataClass.Internal)] Guid EndedMembershipId,
     [property: PersonalData(PersonalDataClass.Internal)] MembershipEndReason EndReason);
+
+/// <summary>The audit metadata of an end (S08 D5): the reason and the last day as a member; the note is the entry's reason.</summary>
+public sealed record MembershipEndAuditMetadata(
+    [property: PersonalData(PersonalDataClass.Internal)] MembershipEndReason EndReason,
+    [property: PersonalData(PersonalDataClass.Internal)] DateOnly EndDate);

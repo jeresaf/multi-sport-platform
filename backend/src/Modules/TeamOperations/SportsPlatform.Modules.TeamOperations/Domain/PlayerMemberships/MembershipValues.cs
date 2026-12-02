@@ -11,7 +11,11 @@ public enum PlayerMembershipStatus
     Ended,
 }
 
-/// <summary>Why a membership ended (S08 D5); <see cref="Other"/> needs a note.</summary>
+/// <summary>
+/// Why a membership ended (S08 D5); <see cref="Other"/> needs a note. <see cref="AddedInError"/> voids the membership
+/// (owner, review #149 Q1): it stays in the history (AR-18) but counts in no membership rule and makes no one a member,
+/// so the corrected membership can cover the same days.
+/// </summary>
 public enum MembershipEndReason
 {
     Released,
@@ -20,6 +24,7 @@ public enum MembershipEndReason
     Retired,
     LoanReturned,
     Other,
+    AddedInError,
 }
 
 /// <summary>Where a membership came from: a user's request or a seeder (as Registry's sources).</summary>

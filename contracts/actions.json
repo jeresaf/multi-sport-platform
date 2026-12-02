@@ -992,6 +992,23 @@
       "since": "S08"
     },
     {
+      "code": "player_membership.end",
+      "module": "Team Operations",
+      "description": "End a player's membership on a day up to today, with an end reason and an optional note; it stays in the team's and the person's history.",
+      "scope": "TENANT",
+      "scopableBy": [
+        "TENANT",
+        "TEAM"
+      ],
+      "audit": "REQUIRED",
+      "entitlement": null,
+      "idempotent": false,
+      "allowsAnonymous": false,
+      "availableWhenBlocked": false,
+      "availableWhenReadOnly": false,
+      "since": "S08"
+    },
+    {
       "code": "player_membership.read",
       "module": "Team Operations",
       "description": "View a team's players, past and present: each one's dates, position, shirt number, loan flag and status, with its status history and end reason.",
@@ -1006,6 +1023,40 @@
       "allowsAnonymous": false,
       "availableWhenBlocked": false,
       "availableWhenReadOnly": true,
+      "since": "S08"
+    },
+    {
+      "code": "player_membership.reinstate",
+      "module": "Team Operations",
+      "description": "Reinstate a suspended player's membership, with an optional reason.",
+      "scope": "TENANT",
+      "scopableBy": [
+        "TENANT",
+        "TEAM"
+      ],
+      "audit": "REQUIRED",
+      "entitlement": null,
+      "idempotent": false,
+      "allowsAnonymous": false,
+      "availableWhenBlocked": false,
+      "availableWhenReadOnly": false,
+      "since": "S08"
+    },
+    {
+      "code": "player_membership.suspend",
+      "module": "Team Operations",
+      "description": "Suspend a player's membership, with a reason: the player stays a member, keeps the shirt number and still counts in the membership rules.",
+      "scope": "TENANT",
+      "scopableBy": [
+        "TENANT",
+        "TEAM"
+      ],
+      "audit": "REQUIRED_WITH_REASON",
+      "entitlement": null,
+      "idempotent": false,
+      "allowsAnonymous": false,
+      "availableWhenBlocked": false,
+      "availableWhenReadOnly": false,
       "since": "S08"
     },
     {

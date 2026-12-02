@@ -105,7 +105,7 @@ the message is the default title and may change.
 | `PLAYER_MEMBERSHIP_CONFLICT` | 409 | The person has another membership in this sport over these dates (see current): an open one can be ended with this one by sending endCurrent; an ended one or a past membership's clash needs the other membership corrected first. | Team Operations |
 | `PLAYER_MEMBERSHIP_DATES_INVALID` | 422 | The dates are out of order: a membership ends on or after its start and not after today, and a move starts after the current membership began. | Team Operations |
 | `PLAYER_MEMBERSHIP_END_CURRENT_INVALID` | 422 | endCurrent names no membership in the way of this one: send it only with the membership a conflict named. | Team Operations |
-| `PLAYER_MEMBERSHIP_EXISTS` | 409 | The person is already a member of this team. | Team Operations |
+| `PLAYER_MEMBERSHIP_EXISTS` | 409 | The person is, or was over these dates, a member of this team: one person's memberships in one team never share a day. | Team Operations |
 | `PLAYER_MEMBERSHIP_NOT_FOUND` | 404 | The team has no such membership. | Team Operations |
 | `PLAYER_MEMBERSHIP_PERSON_UNAVAILABLE` | 422 | The person isn't in the registry, or isn't active: only an active person joins a team. | Team Operations |
 | `PLAYER_MEMBERSHIP_POSITION_UNKNOWN` | 422 | The position isn't one of the team's sport. | Team Operations |

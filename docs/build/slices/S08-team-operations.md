@@ -396,3 +396,17 @@ The rest of S07's tech debt keeps its trigger in PROGRESS.md ("From S07").
   their status (owner). A past membership takes no `endCurrent`: T5's form offers **End it and add here** only for a
   current one. Error area `PLAYER_` added to api-conventions.md. T1's acceptance boxes are
   ticked when T1b lands (`ANY`, `WARN`).
+- **S08-T1b-1:** suspend (reason required), reinstate (optional reason) and end (reason, date, note) as
+  `POST …/player-memberships/{membershipId}/{suspend|reinstate|end}`; none takes the lock (owner: reinstate takes
+  nothing a suspended member didn't hold). A suspended member keeps the number and the place in the rule. Q66: the
+  same-team rule compares dates for every membership, open or ended, loan or not (`PLAYER_MEMBERSHIP_EXISTS`); Q67 is
+  end then add, tested.
+  An end date is bounded by the start and today only (D5), so it may fall before a later history row (suspended on the
+  10th, then ended with the 1st as the last day): the history records when each change was made, the end date the last
+  day as a member.
+  Review #149 (owner): Q68 adds the end reason `ADDED_IN_ERROR`, which voids a membership (kept in the history; in no
+  membership rule; no one's membership on any day; T4's `ITeamMembers` leaves it out), replacing D5's "ended with
+  `OTHER` and a note" for a mistake; a past membership and `endCurrent` can't take it. Q69: `PLAYER_MEMBERSHIP_EXISTS`
+  carries `current` as the conflict does. An `end` of an ended membership is `STATUS_INVALID` whatever the date, except Q70 (re-review): `ADDED_IN_ERROR`
+  voids an ended one as it stands (its last day kept, an `ENDED → ENDED` history row), so a past membership recorded
+  by mistake can be corrected.

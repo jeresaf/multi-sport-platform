@@ -50,7 +50,7 @@ public sealed class ListPlayerMembershipsRequestValidator : AbstractValidator<Li
 /// <summary>
 /// A team's memberships (S08 D17), not paged (a squad is a few dozen rows): without a filter the open ones
 /// (<c>ACTIVE</c> and <c>SUSPENDED</c>); <c>status</c> keeps one status; <c>onDate</c> keeps the members on that day,
-/// whatever their status now. Sorted by shirt number as a number (without one last), then the person's display name.
+/// whatever their status now, leaving out memberships ended as added in error. Sorted by shirt number as a number (without one last), then the person's display name.
 /// </summary>
 public sealed class ListPlayerMembershipsHandler(TeamOperationsDbContext context, ITeamDirectory teams, IPeopleDirectory people)
 {
@@ -75,7 +75,9 @@ public sealed class ListPlayerMembershipsHandler(TeamOperationsDbContext context
 
         if (request.OnDate is { } dateText && ListPlayerMembershipsRequest.TryParseDate(dateText, out var day))
         {
-            query = query.Where(m => m.StartDate <= day && (m.EndDate == null || m.EndDate >= day));
+            // A void membership (ended as added in error) made no one a member (review #149 Q1).
+            query = query.Where(m => m.StartDate <= day && (m.EndDate == null || m.EndDate >= day)
+                && m.EndReason != MembershipEndReason.AddedInError);
         }
 
         var rows = await query
@@ -115,7 +117,7 @@ internal static class ListPlayerMembershipsEndpoint
         .WithDescription(
             "The team's memberships, not paged: without a filter the open ones (ACTIVE and SUSPENDED); `status` keeps one " +
             "status (ENDED for past players); `onDate` (YYYY-MM-DD) keeps the members on that day, whatever their status " +
-            "now. Each with the person (id, display name, status, age status), dates, status, end reason, position, shirt " +
+            "now (a membership ended as ADDED_IN_ERROR made no one a member). Each with the person (id, display name, status, age status), dates, status, end reason, position, shirt " +
             "number, loan flag and `version`. Sorted by shirt number as a number (members without one last), then the " +
             "person's display name.")
         .RequireAction(TeamOperationsActions.PlayerMembershipRead)

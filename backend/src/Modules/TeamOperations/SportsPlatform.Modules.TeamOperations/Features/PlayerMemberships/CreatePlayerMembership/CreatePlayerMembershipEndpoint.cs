@@ -21,8 +21,9 @@ internal static class CreatePlayerMembershipEndpoint
             "(PLAYER_MEMBERSHIP_PERSON_UNAVAILABLE) with an ACTIVE athlete profile for the team's variant " +
             "(PLAYER_MEMBERSHIP_ATHLETE_PROFILE_REQUIRED). `position` is a position code of the variant " +
             "(PLAYER_MEMBERSHIP_POSITION_UNKNOWN); `shirtNumber` one to three digits, compared exactly, that no other open " +
-            "member of the team wears (PLAYER_MEMBERSHIP_SHIRT_NUMBER_TAKEN with `heldBy`). An open membership of the person " +
-            "in this team is PLAYER_MEMBERSHIP_EXISTS. A person holds one open membership per variant and, besides it, one " +
+            "member of the team wears (PLAYER_MEMBERSHIP_SHIRT_NUMBER_TAKEN with `heldBy`). A membership of the person in " +
+            "this team whose dates overlap these, open or ended, loan or not, is PLAYER_MEMBERSHIP_EXISTS with `current`; one " +
+            "ended as ADDED_IN_ERROR counts in no rule. A person holds one open membership per variant and, besides it, one " +
             "open loan (`isLoan`): a membership with the same loan flag whose dates overlap is PLAYER_MEMBERSHIP_CONFLICT " +
             "with `current`. Send `endCurrent` with that membership's id and an end reason to end it the day before " +
             "`startDate` in the same step (a move; `startDate` must then be after its start, else " +

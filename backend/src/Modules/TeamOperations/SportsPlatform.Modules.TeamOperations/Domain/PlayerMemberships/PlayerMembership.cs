@@ -96,6 +96,9 @@ public sealed class PlayerMembership : AggregateRoot, ITenantOwned
 
     public bool IsOpen => EndDate is null;
 
+    /// <summary>Ended as added in error (review #149 Q1): kept in the history, never a member, in no membership rule.</summary>
+    public bool IsVoid => EndReason == MembershipEndReason.AddedInError;
+
     /// <summary>Oldest first.</summary>
     public IReadOnlyList<PlayerMembershipStatusChange> StatusHistory => _statusHistory;
 
@@ -172,9 +175,63 @@ public sealed class PlayerMembership : AggregateRoot, ITenantOwned
         return Result.Success();
     }
 
+    /// <summary>
+    /// Voids an ended membership that was recorded by mistake (review #149 R5, owner): its dates stay, its end reason
+    /// becomes <c>ADDED_IN_ERROR</c>, a new note replaces the old one (which the history and audit keep), and an
+    /// <c>ENDED → ENDED</c> row records it. An open or already void membership is <c>PLAYER_MEMBERSHIP_STATUS_INVALID</c>
+    /// (an open one is ended with <see cref="End"/>).
+    /// </summary>
+    public Result Void(string? note, ICurrentActor actor, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(actor);
+        if (IsOpen || IsVoid)
+        {
+            return Result.Failure(TeamOperationsErrors.PlayerMembershipStatusInvalid);
+        }
+
+        if (note is not null)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(note);
+            ArgumentOutOfRangeException.ThrowIfGreaterThan(note.Length, EndNoteMaxLength, nameof(note));
+            EndNote = note;
+        }
+
+        EndReason = MembershipEndReason.AddedInError;
+        _statusHistory.Add(new PlayerMembershipStatusChange(Id, Status, Status, note, actor, now));
+        return Result.Success();
+    }
+
+    /// <summary>
+    /// <c>ACTIVE → SUSPENDED</c> with a reason (S08 D5): the member keeps the membership's days, its place in the
+    /// concurrency rule and the shirt number. Any other status is <c>PLAYER_MEMBERSHIP_STATUS_INVALID</c>.
+    /// </summary>
+    public Result Suspend(string reason, ICurrentActor actor, DateTimeOffset now)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(reason);
+        return Move(PlayerMembershipStatus.Active, PlayerMembershipStatus.Suspended, reason, actor, now);
+    }
+
+    /// <summary><c>SUSPENDED → ACTIVE</c> with an optional reason (S08 D5); any other status is <c>PLAYER_MEMBERSHIP_STATUS_INVALID</c>.</summary>
+    public Result Reinstate(string? reason, ICurrentActor actor, DateTimeOffset now) =>
+        Move(PlayerMembershipStatus.Suspended, PlayerMembershipStatus.Active, reason, actor, now);
+
     /// <summary>Whether the membership covers any day from <paramref name="start"/> to <paramref name="end"/> (open-ended when null).</summary>
     public bool Overlaps(DateOnly start, DateOnly? end) =>
         (end is null || StartDate <= end) && (EndDate is null || EndDate >= start);
+
+    private Result Move(
+        PlayerMembershipStatus from, PlayerMembershipStatus to, string? reason, ICurrentActor actor, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(actor);
+        if (Status != from)
+        {
+            return Result.Failure(TeamOperationsErrors.PlayerMembershipStatusInvalid);
+        }
+
+        Status = to;
+        _statusHistory.Add(new PlayerMembershipStatusChange(Id, from, to, reason, actor, now));
+        return Result.Success();
+    }
 
     private void Close(MembershipEnding ending)
     {
