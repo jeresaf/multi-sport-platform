@@ -116,6 +116,14 @@ public sealed class StaffAssignmentLifecycleTests(PostgresFixture fixture) : Dat
         var row = voided.GetProperty("statusHistory")[0];
         (row.GetProperty("fromStatus").GetString(), row.GetProperty("toStatus").GetString()).ShouldBe(("ENDED", "ENDED"));
         await twice.ShouldBeProblemAsync(HttpStatusCode.Conflict, "STAFF_ASSIGNMENT_STATUS_INVALID");
+
+        // The void's audit entry keeps the last day (review #151 R3).
+        await AccountTestData.DeliverOutboxAsync(App.Services, Ct);
+        var entry = (await AuditTestData.EntriesAsync(App.Services, Ct))
+            .Single(e => e.ActionCode == "staff_assignment.end" && e.Outcome == AuditOutcome.Success);
+        (entry.EntityId, entry.Reason).ShouldBe((id, "Wrong club"));
+        var metadata = JsonDocument.Parse(entry.Metadata!).RootElement;
+        (metadata.GetProperty("endReason").GetString(), metadata.GetProperty("endDate").GetString()).ShouldBe(("ADDED_IN_ERROR", "2025-06-30"));
     }
 
     [Fact]

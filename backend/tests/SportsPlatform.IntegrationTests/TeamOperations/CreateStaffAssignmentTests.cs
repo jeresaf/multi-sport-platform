@@ -133,6 +133,24 @@ public sealed class CreateStaffAssignmentTests(PostgresFixture fixture) : Databa
         late.GetProperty("startDate").GetString().ShouldBe("2026-02-01");
     }
 
+    // As players (pre-review #2): history may name a team that has since disbanded or been archived; a current assignment may not (review #151 R2).
+    [Fact]
+    public async Task A_past_assignment_may_name_a_disbanded_or_archived_team_but_a_current_one_may_not()
+    {
+        await using var kmsa = await MembershipTenant.CreateAsync(App, "kmsa", IdentityRoles.Registrar);
+        var disbanded = await SaveTeamAsync(App.Services, kmsa.TenantId, "Bunga Breakers FC", status: TeamStatus.Disbanded);
+        var archived = await SaveTeamAsync(App.Services, kmsa.TenantId, "Seeta Sparrows FC", status: TeamStatus.Archived);
+        var charles = await SaveStaffAsync(App.Services, kmsa.TenantId, CharlesMwesigwa, (TestballFull, "TB_COACH"));
+        var past = new { personId = charles.Id, role = "TB_COACH", startDate = "2023-01-01", endDate = "2023-12-31", endReason = "RELEASED" };
+
+        var inDisbanded = await AddStaffAsync(kmsa.Client, disbanded.Id, past);
+        var inArchived = await AddStaffAsync(kmsa.Client, archived.Id, past);
+        using var current = await kmsa.Client.PostAsJsonAsync(AssignmentsPath(archived.Id), new { personId = charles.Id, role = "TB_COACH" }, Ct);
+
+        (inDisbanded.GetProperty("status").GetString(), inArchived.GetProperty("status").GetString()).ShouldBe(("ENDED", "ENDED"));
+        await current.ShouldBeProblemAsync(HttpStatusCode.Conflict, "STAFF_ASSIGNMENT_TEAM_UNAVAILABLE");
+    }
+
     // Acceptance 2.
     [Fact]
     public async Task One_person_holds_two_roles_in_one_team_and_a_role_in_another_but_not_the_same_open_role_twice()
@@ -196,6 +214,18 @@ public sealed class CreateStaffAssignmentTests(PostgresFixture fixture) : Databa
         var current = (await overlapping.ShouldBeProblemAsync(HttpStatusCode.Conflict, "STAFF_ASSIGNMENT_EXISTS")).GetProperty("current");
         (current.GetProperty("id").GetGuid(), current.GetProperty("endDate").GetString()).ShouldBe((past.GetProperty("id").GetGuid(), "2025-06-30"));
         after.GetProperty("status").GetString().ShouldBe("ACTIVE");
+
+        // And the other way round: a past assignment inside the open one's days (review #151 R5).
+        using var inside = await kmsa.Client.PostAsJsonAsync(AssignmentsPath(swifts.Id), new
+        {
+            personId = charles.Id,
+            role = "TB_COACH",
+            startDate = "2026-01-01",
+            endDate = "2026-03-31",
+            endReason = "RELEASED",
+        }, Ct);
+        var open = (await inside.ShouldBeProblemAsync(HttpStatusCode.Conflict, "STAFF_ASSIGNMENT_EXISTS")).GetProperty("current");
+        (open.GetProperty("id").GetGuid(), open.GetProperty("endDate").ValueKind).ShouldBe((after.GetProperty("id").GetGuid(), JsonValueKind.Null));
     }
 
     [Fact]
@@ -209,6 +239,11 @@ public sealed class CreateStaffAssignmentTests(PostgresFixture fixture) : Databa
         using var ended = await kmsa.Client.PostAsJsonAsync(
             AssignmentPath(swifts.Id, wrong.GetProperty("id").GetGuid()) + "/end", new { endReason = "ADDED_IN_ERROR" }, Ct);
         ended.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var voided = await ended.Content.ReadFromJsonAsync<JsonElement>(Ct);
+        (voided.GetProperty("status").GetString(), voided.GetProperty("endDate").GetString(), voided.GetProperty("endReason").GetString())
+            .ShouldBe(("ENDED", "2026-10-17", "ADDED_IN_ERROR"));
+        var row = voided.GetProperty("statusHistory")[0];
+        (row.GetProperty("fromStatus").GetString(), row.GetProperty("toStatus").GetString()).ShouldBe(("ACTIVE", "ENDED"));
         var corrected = await AddStaffAsync(kmsa.Client, swifts.Id, new { personId = charles.Id, role = "TB_COACH", startDate = "2026-08-01" });
 
         corrected.GetProperty("startDate").GetString().ShouldBe("2026-08-01");
