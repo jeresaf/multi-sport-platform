@@ -433,4 +433,6 @@ The rest of S07's tech debt keeps its trigger in PROGRESS.md ("From S07").
   the open-only unique index is its backstop); `ADDED_IN_ERROR` voids an open or ended assignment as Q68 and Q70;
   `LOAN_RETURNED` is refused (validation, and a check constraint). The create holds `teamops.staff:<tenantId>`; suspend,
   reinstate and end take no lock. The list sorts by the definition's staff-role order, then the person's name. The end
-  reasons reuse `MembershipEndReason`; the end's audit metadata reuses `MembershipEndAuditMetadata`.
+  reasons reuse `MembershipEndReason`; the end's audit metadata reuses `MembershipEndAuditMetadata`. `STAFF_ASSIGNMENT_EXISTS`
+  names the field `role` (players' `EXISTS` names `personId`): the clash is per role, so T5b's Add staff form shows it on the
+  role it was asked for (review #151 R4).
