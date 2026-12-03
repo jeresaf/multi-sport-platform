@@ -10,6 +10,11 @@ using SportsPlatform.Modules.TeamOperations.Features.PlayerMemberships.CreatePla
 using SportsPlatform.Modules.TeamOperations.Features.PlayerMemberships.GetPlayerMembership;
 using SportsPlatform.Modules.TeamOperations.Features.PlayerMemberships.ListPlayerMemberships;
 using SportsPlatform.Modules.TeamOperations.Features.PlayerMemberships.UpdatePlayerMembership;
+using SportsPlatform.Modules.TeamOperations.Features.StaffAssignments;
+using SportsPlatform.Modules.TeamOperations.Features.StaffAssignments.ChangeStaffAssignmentStatus;
+using SportsPlatform.Modules.TeamOperations.Features.StaffAssignments.CreateStaffAssignment;
+using SportsPlatform.Modules.TeamOperations.Features.StaffAssignments.GetStaffAssignment;
+using SportsPlatform.Modules.TeamOperations.Features.StaffAssignments.ListStaffAssignments;
 using SportsPlatform.Modules.TeamOperations.Features.TeamPolicies;
 using SportsPlatform.Modules.TeamOperations.Features.TeamPolicies.GetTeamPolicy;
 using SportsPlatform.Modules.TeamOperations.Features.TeamPolicies.UpdateTeamPolicy;
@@ -19,7 +24,7 @@ namespace SportsPlatform.Modules.TeamOperations;
 
 /// <summary>
 /// Team Operations: who plays and works for which team, over time (docs/architecture/modules.md; S08). Every table is
-/// tenant-owned. S08-T1a: player memberships (create, current or past, with the move; a team's list and one membership); S08-T1b: suspend, reinstate, end and update; the team rules (<c>team_policies</c>).
+/// tenant-owned. S08-T1a: player memberships (create, current or past, with the move; a team's list and one membership); S08-T1b: suspend, reinstate, end and update; the team rules (<c>team_policies</c>); S08-T2: staff assignments.
 /// </summary>
 public sealed class TeamOperationsModule : IModule
 {
@@ -48,6 +53,15 @@ public sealed class TeamOperationsModule : IModule
         services.AddSingleton<IValidator<ReinstatePlayerMembershipRequest>, ReinstatePlayerMembershipRequestValidator>();
         services.AddSingleton<IValidator<EndPlayerMembershipRequest>, EndPlayerMembershipRequestValidator>();
         services.AddSingleton<IValidator<UpdatePlayerMembershipRequest>, UpdatePlayerMembershipRequestValidator>();
+        services.AddScoped<CreateStaffAssignmentHandler>();
+        services.AddScoped<ChangeStaffAssignmentStatusHandler>();
+        services.AddScoped<GetStaffAssignmentHandler>();
+        services.AddScoped<ListStaffAssignmentsHandler>();
+        services.AddSingleton<IValidator<CreateStaffAssignmentRequest>, CreateStaffAssignmentRequestValidator>();
+        services.AddSingleton<IValidator<ListStaffAssignmentsRequest>, ListStaffAssignmentsRequestValidator>();
+        services.AddSingleton<IValidator<SuspendStaffAssignmentRequest>, SuspendStaffAssignmentRequestValidator>();
+        services.AddSingleton<IValidator<ReinstateStaffAssignmentRequest>, ReinstateStaffAssignmentRequestValidator>();
+        services.AddSingleton<IValidator<EndStaffAssignmentRequest>, EndStaffAssignmentRequestValidator>();
         services.AddSingleton<IValidator<UpdateTeamPolicyRequest>, UpdateTeamPolicyRequestValidator>();
     }
 
@@ -61,6 +75,12 @@ public sealed class TeamOperationsModule : IModule
         GetPlayerMembershipEndpoint.Map(memberships);
         UpdatePlayerMembershipEndpoint.Map(memberships);
         ChangePlayerMembershipStatusEndpoints.Map(memberships);
+
+        var staff = StaffAssignmentsEndpoints.Group(groups.Admin);
+        CreateStaffAssignmentEndpoint.Map(staff);
+        ListStaffAssignmentsEndpoint.Map(staff);
+        GetStaffAssignmentEndpoint.Map(staff);
+        ChangeStaffAssignmentStatusEndpoints.Map(staff);
 
         var policies = TeamPoliciesEndpoints.Group(groups.Admin);
         GetTeamPolicyEndpoint.Map(policies);

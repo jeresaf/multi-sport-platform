@@ -1141,6 +1141,91 @@
       "since": "S05"
     },
     {
+      "code": "staff_assignment.create",
+      "module": "Team Operations",
+      "description": "Add a person to a team's staff in a role of the sport, now or as a past assignment; the person needs a staff capability for the role.",
+      "scope": "TENANT",
+      "scopableBy": [
+        "TENANT",
+        "TEAM"
+      ],
+      "audit": "REQUIRED",
+      "entitlement": null,
+      "idempotent": false,
+      "allowsAnonymous": false,
+      "availableWhenBlocked": false,
+      "availableWhenReadOnly": false,
+      "since": "S08"
+    },
+    {
+      "code": "staff_assignment.end",
+      "module": "Team Operations",
+      "description": "End a staff assignment on a day up to today, with an end reason and an optional note; it stays in the team's and the person's history.",
+      "scope": "TENANT",
+      "scopableBy": [
+        "TENANT",
+        "TEAM"
+      ],
+      "audit": "REQUIRED",
+      "entitlement": null,
+      "idempotent": false,
+      "allowsAnonymous": false,
+      "availableWhenBlocked": false,
+      "availableWhenReadOnly": false,
+      "since": "S08"
+    },
+    {
+      "code": "staff_assignment.read",
+      "module": "Team Operations",
+      "description": "View a team's staff, past and present: each assignment's role, dates and status, with its status history and end reason.",
+      "scope": "TENANT",
+      "scopableBy": [
+        "TENANT",
+        "TEAM"
+      ],
+      "audit": "NONE",
+      "entitlement": null,
+      "idempotent": false,
+      "allowsAnonymous": false,
+      "availableWhenBlocked": false,
+      "availableWhenReadOnly": true,
+      "since": "S08"
+    },
+    {
+      "code": "staff_assignment.reinstate",
+      "module": "Team Operations",
+      "description": "Reinstate a suspended staff assignment, with an optional reason.",
+      "scope": "TENANT",
+      "scopableBy": [
+        "TENANT",
+        "TEAM"
+      ],
+      "audit": "REQUIRED",
+      "entitlement": null,
+      "idempotent": false,
+      "allowsAnonymous": false,
+      "availableWhenBlocked": false,
+      "availableWhenReadOnly": false,
+      "since": "S08"
+    },
+    {
+      "code": "staff_assignment.suspend",
+      "module": "Team Operations",
+      "description": "Suspend a staff assignment, with a reason: the person keeps the role's days.",
+      "scope": "TENANT",
+      "scopableBy": [
+        "TENANT",
+        "TEAM"
+      ],
+      "audit": "REQUIRED_WITH_REASON",
+      "entitlement": null,
+      "idempotent": false,
+      "allowsAnonymous": false,
+      "availableWhenBlocked": false,
+      "availableWhenReadOnly": false,
+      "since": "S08"
+    },
+    {
       "code": "staff_profile.create",
       "module": "Registry",
       "description": "Record that a person works as staff (coach, physio…), with roles from the definitions of sport variants the tenant has enabled; one staff profile that isn't archived; not for an archived or deceased person.",

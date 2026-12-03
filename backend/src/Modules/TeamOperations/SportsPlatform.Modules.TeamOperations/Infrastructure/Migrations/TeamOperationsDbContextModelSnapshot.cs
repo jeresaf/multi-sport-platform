@@ -384,6 +384,208 @@ namespace SportsPlatform.Modules.TeamOperations.Infrastructure.Migrations
                     b.HasAnnotation("SportsPlatform:AppendOnly", true);
                 });
 
+            modelBuilder.Entity("SportsPlatform.Modules.TeamOperations.Domain.StaffAssignments.StaffAssignment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateOnly?>("EndDate")
+                        .HasColumnType("date")
+                        .HasColumnName("end_date")
+                        .HasAnnotation("pii", "PUBLIC");
+
+                    b.Property<string>("EndNote")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("end_note")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<string>("EndReason")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("end_reason")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<Guid>("PersonId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("person_id")
+                        .HasAnnotation("pii", "PUBLIC");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("role")
+                        .HasAnnotation("pii", "PUBLIC");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("source")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<DateOnly>("StartDate")
+                        .HasColumnType("date")
+                        .HasColumnName("start_date")
+                        .HasAnnotation("pii", "PUBLIC");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status")
+                        .HasAnnotation("pii", "PUBLIC");
+
+                    b.Property<Guid>("TeamId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("team_id")
+                        .HasAnnotation("pii", "PUBLIC");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.Property<string>("Variant")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("variant")
+                        .HasAnnotation("pii", "PUBLIC");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_staff_assignments");
+
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_staff_assignments_tenant_id_id");
+
+                    b.HasIndex("TenantId", "PersonId")
+                        .HasDatabaseName("ix_staff_assignments_tenant_id_person_id");
+
+                    b.HasIndex("TenantId", "TeamId")
+                        .HasDatabaseName("ix_staff_assignments_tenant_id_team_id");
+
+                    b.HasIndex("TenantId", "TeamId", "PersonId", "Role")
+                        .IsUnique()
+                        .HasDatabaseName("ux_staff_assignments_tenant_id_team_id_person_id_role_open")
+                        .HasFilter("end_date IS NULL");
+
+                    b.ToTable("staff_assignments", "teamops", t =>
+                        {
+                            t.HasCheckConstraint("ck_staff_assignments_dates", "end_date IS NULL OR end_date >= start_date");
+
+                            t.HasCheckConstraint("ck_staff_assignments_end_note", "end_reason <> 'OTHER' OR end_note IS NOT NULL");
+
+                            t.HasCheckConstraint("ck_staff_assignments_end_reason", "end_reason IN ('RELEASED', 'TRANSFERRED_OUT', 'CONTRACT_EXPIRED', 'RETIRED', 'OTHER', 'ADDED_IN_ERROR')");
+
+                            t.HasCheckConstraint("ck_staff_assignments_ended", "(status = 'ENDED' AND end_date IS NOT NULL AND end_reason IS NOT NULL) OR (status <> 'ENDED' AND end_date IS NULL AND end_reason IS NULL AND end_note IS NULL)");
+
+                            t.HasCheckConstraint("ck_staff_assignments_role", "role <> ''");
+
+                            t.HasCheckConstraint("ck_staff_assignments_source", "source IN ('MANUAL', 'SEED')");
+
+                            t.HasCheckConstraint("ck_staff_assignments_status", "status IN ('ACTIVE', 'SUSPENDED', 'ENDED')");
+
+                            t.HasCheckConstraint("ck_staff_assignments_variant", "variant <> ''");
+                        });
+                });
+
+            modelBuilder.Entity("SportsPlatform.Modules.TeamOperations.Domain.StaffAssignments.StaffAssignmentStatusChange", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("actor_id");
+
+                    b.Property<string>("ActorKind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("actor_kind");
+
+                    b.Property<Guid>("AssignmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("assignment_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<string>("FromStatus")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("from_status")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<DateTimeOffset>("OccurredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("occurred_at");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("reason")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<string>("ToStatus")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("to_status")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.HasKey("Id")
+                        .HasName("pk_staff_assignment_status_changes");
+
+                    b.HasIndex("TenantId", "AssignmentId", "OccurredAt")
+                        .HasDatabaseName("ix_staff_assignment_status_changes_tenant_id_assignment_id_occ");
+
+                    b.ToTable("staff_assignment_status_changes", "teamops", t =>
+                        {
+                            t.HasCheckConstraint("ck_staff_assignment_status_changes_actor_kind", "actor_kind IN ('USER', 'SYSTEM', 'ANONYMOUS')");
+
+                            t.HasCheckConstraint("ck_staff_assignment_status_changes_from_status", "from_status IN ('ACTIVE', 'SUSPENDED', 'ENDED')");
+
+                            t.HasCheckConstraint("ck_staff_assignment_status_changes_to_status", "to_status IN ('ACTIVE', 'SUSPENDED', 'ENDED')");
+                        });
+
+                    b.HasAnnotation("SportsPlatform:AppendOnly", true);
+                });
+
             modelBuilder.Entity("SportsPlatform.Modules.TeamOperations.Domain.TeamPolicies.TeamPolicy", b =>
                 {
                     b.Property<Guid>("Id")
@@ -456,7 +658,23 @@ namespace SportsPlatform.Modules.TeamOperations.Infrastructure.Migrations
                         .HasConstraintName("fk_player_membership_status_changes_player_memberships_tenant_");
                 });
 
+            modelBuilder.Entity("SportsPlatform.Modules.TeamOperations.Domain.StaffAssignments.StaffAssignmentStatusChange", b =>
+                {
+                    b.HasOne("SportsPlatform.Modules.TeamOperations.Domain.StaffAssignments.StaffAssignment", null)
+                        .WithMany("StatusHistory")
+                        .HasForeignKey("TenantId", "AssignmentId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_staff_assignment_status_changes_staff_assignments_tenant_id");
+                });
+
             modelBuilder.Entity("SportsPlatform.Modules.TeamOperations.Domain.PlayerMemberships.PlayerMembership", b =>
+                {
+                    b.Navigation("StatusHistory");
+                });
+
+            modelBuilder.Entity("SportsPlatform.Modules.TeamOperations.Domain.StaffAssignments.StaffAssignment", b =>
                 {
                     b.Navigation("StatusHistory");
                 });

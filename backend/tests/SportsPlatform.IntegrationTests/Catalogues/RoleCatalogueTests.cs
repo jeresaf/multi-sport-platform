@@ -88,7 +88,7 @@ public sealed class RoleCatalogueTests
         var json = RoleCatalogueExport.ToJson(_roles);
 
         markdown.ShouldContain("**Actions** is what a role grants today; **Description** is the role's purpose");
-        markdown.ShouldContain("| `VIEWER` | TENANT | TENANT | `format.read`, `membership.read`, `organisation.read`, `person.read`, `player_membership.read`, `ruleset.read`, `sport.read`, `team.read`, `team_policy.read`, `tenant.capabilities.read`, `tenant.settings.read`, `tenant.sport.read`, `tenant.subscription.read`, `venue.read` | Read-only admin. |\n");
+        markdown.ShouldContain("| `VIEWER` | TENANT | TENANT | `format.read`, `membership.read`, `organisation.read`, `person.read`, `player_membership.read`, `ruleset.read`, `sport.read`, `staff_assignment.read`, `team.read`, `team_policy.read`, `tenant.capabilities.read`, `tenant.settings.read`, `tenant.sport.read`, `tenant.subscription.read`, `venue.read` | Read-only admin. |\n");
         markdown.ShouldContain("| `SCORER` | TENANT | TENANT, COMPETITION, CONTEST | `format.read`, `ruleset.read`, `sport.read`, `tenant.capabilities.read`, `tenant.settings.read`, `tenant.sport.read` |");
         markdown.ShouldContain("| `TEAM_MANAGER` | TENANT | TEAM | — |");
         markdown.ShouldContain("| `PLATFORM_SUPPORT` | PLATFORM | — | `plan.read`, `platform.audit.read`, `platform.capabilities.read`, `platform.outbox.read`, `platform.sport.read`, `subscription.read`, `tenant.read` |");
@@ -111,7 +111,7 @@ public sealed class RoleCatalogueTests
             "person.consent_evidence.upload", "person.create", "person.deactivate", "person.duplicate_check", "person.external_id.add",
             "person.external_id.end", "person.mark_deceased", "person.photo.remove", "person.photo.set", "person.public_profile.disable",
             "person.public_profile.enable", "person.reactivate", "person.read", "person.read_private", "person.unarchive", "person.update", "player_membership.create", "player_membership.end", "player_membership.read", "player_membership.reinstate",
-            "player_membership.suspend", "player_membership.update", "role.assign", "role.revoke", "ruleset.read", "sport.read", "staff_profile.create", "staff_profile.status.change",
+            "player_membership.suspend", "player_membership.update", "role.assign", "role.revoke", "ruleset.read", "sport.read", "staff_assignment.create", "staff_assignment.end", "staff_assignment.read", "staff_assignment.reinstate", "staff_assignment.suspend", "staff_profile.create", "staff_profile.status.change",
             "staff_profile.update", "team.alias.add", "team.alias.remove", "team.badge.remove", "team.badge.set", "team.create", "team.duplicate_check", "team.external_id.add", "team.external_id.end", "team.logo.remove", "team.logo.set", "team.read", "team.rename", "team.status.change", "team.update", "team_policy.read", "team_policy.update", "tenant.access.read", "tenant.capabilities.read", "tenant.settings.read", "tenant.settings.update", "tenant.sport.disable", "tenant.sport.enable", "tenant.sport.read",
             "tenant.subscription.read", "venue.alias.add", "venue.alias.remove", "venue.create", "venue.duplicate_check", "venue.external_id.add",
             "venue.external_id.end", "venue.read", "venue.status.change", "venue.update",

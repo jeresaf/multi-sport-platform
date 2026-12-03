@@ -64,6 +64,47 @@ public static class TeamOperationsErrors
     public static readonly Error PlayerMembershipStatusInvalid = new(
         "PLAYER_MEMBERSHIP_STATUS_INVALID", "The membership's current status doesn't allow this change.", ErrorKind.Conflict);
 
+    public static readonly Error StaffAssignmentConcurrencyConflict = new(
+        "STAFF_ASSIGNMENT_CONCURRENCY_CONFLICT", "The staff assignment was changed by someone else. Reload and try again.", ErrorKind.Conflict);
+
+    public static readonly Error StaffAssignmentNotFound = new(
+        "STAFF_ASSIGNMENT_NOT_FOUND", "The team has no such staff assignment.", ErrorKind.NotFound);
+
+    public static readonly Error StaffAssignmentTeamNotFound = new(
+        "STAFF_ASSIGNMENT_TEAM_NOT_FOUND", "The team was not found.", ErrorKind.NotFound);
+
+    public static readonly Error StaffAssignmentTeamUnavailable = new(
+        "STAFF_ASSIGNMENT_TEAM_UNAVAILABLE", "The team is disbanded or archived: it takes no new staff.", ErrorKind.Conflict);
+
+    public static readonly Error StaffAssignmentPersonUnavailable = new(
+        "STAFF_ASSIGNMENT_PERSON_UNAVAILABLE",
+        "The person isn't in the registry, or isn't active: only an active person joins a team's staff.",
+        ErrorKind.Unprocessable);
+
+    public static readonly Error StaffAssignmentCapabilityRequired = new(
+        "STAFF_ASSIGNMENT_CAPABILITY_REQUIRED",
+        "The person needs an active staff profile with a capability for this role in the team's sport first.",
+        ErrorKind.Unprocessable);
+
+    public static readonly Error StaffAssignmentRoleUnknown = new(
+        "STAFF_ASSIGNMENT_ROLE_UNKNOWN", "The role isn't a staff role of the team's sport.", ErrorKind.Unprocessable);
+
+    public static readonly Error StaffAssignmentStartInFuture = new(
+        "STAFF_ASSIGNMENT_START_IN_FUTURE", "An assignment can't start after today (the tenant's date).", ErrorKind.Unprocessable);
+
+    public static readonly Error StaffAssignmentDatesInvalid = new(
+        "STAFF_ASSIGNMENT_DATES_INVALID",
+        "The dates are out of order: an assignment ends on or after its start and not after today.",
+        ErrorKind.Unprocessable);
+
+    public static readonly Error StaffAssignmentExists = new(
+        "STAFF_ASSIGNMENT_EXISTS",
+        "The person holds, or held over these dates, this role in this team (see current): one person's assignments to one role in one team never share a day.",
+        ErrorKind.Conflict);
+
+    public static readonly Error StaffAssignmentStatusInvalid = new(
+        "STAFF_ASSIGNMENT_STATUS_INVALID", "The assignment's current status doesn't allow this change.", ErrorKind.Conflict);
+
     public static readonly Error TeamPolicyConcurrencyConflict = new(
         "TEAM_POLICY_CONCURRENCY_CONFLICT", "The team rules were changed by someone else. Reload and try again.", ErrorKind.Conflict);
 }

@@ -291,8 +291,8 @@ Deliver:
   `GetRoleProfilesAsync`; isolation samples.
 
 Acceptance:
-- [ ] A role not in the variant's `staff_roles`, or a person without a staff capability for it, is refused (tests).
-- [ ] One person holds two roles in one team and a role in another team; the same open role twice is
+- [x] A role not in the variant's `staff_roles`, or a person without a staff capability for it, is refused (tests).
+- [x] One person holds two roles in one team and a role in another team; the same open role twice is
       `STAFF_ASSIGNMENT_EXISTS` (tests).
 
 ### T3 — The `TEAM` scope (~2 PRs, about 1,300 lines)
@@ -424,3 +424,15 @@ The rest of S07's tech debt keeps its trigger in PROGRESS.md ("From S07").
   the update's audit entry keeps the start, position and number as they were before (`previous…`), as well as the
   changed fields' names. D22 as built: create and update take the memberships lock; reinstate, suspend and end take
   none (owner, S08-T1b-1).
+- **S08-T2:** `teamops.staff_assignments` (its own root) and `staff_assignment_status_changes` (append-only);
+  `POST`/`GET …/teams/{teamId}/staff-assignments`, `GET …/{assignmentId}`, `POST …/{assignmentId}/{suspend|reinstate|end}`
+  (`staff_assignment.read`, `.create`, `.suspend`, `.reinstate`, `.end`; no update, as D13). The role is checked against
+  the variant's latest definition, the capability through `GetRoleProfilesAsync` (an active staff profile holding the
+  variant and role); a past assignment needs only the team and the person to exist, as players. Owner (plan): the
+  same-role rule compares dates for every assignment, open or ended, as Q66 (`STAFF_ASSIGNMENT_EXISTS` with `current`;
+  the open-only unique index is its backstop); `ADDED_IN_ERROR` voids an open or ended assignment as Q68 and Q70;
+  `LOAN_RETURNED` is refused (validation, and a check constraint). The create holds `teamops.staff:<tenantId>`; suspend,
+  reinstate and end take no lock. The list sorts by the definition's staff-role order, then the person's name. The end
+  reasons reuse `MembershipEndReason`; the end's audit metadata reuses `MembershipEndAuditMetadata`. `STAFF_ASSIGNMENT_EXISTS`
+  names the field `role` (players' `EXISTS` names `personId`): the clash is per role, so T5b's Add staff form shows it on the
+  role it was asked for (review #151 R4).

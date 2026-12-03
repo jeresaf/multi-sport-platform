@@ -703,6 +703,72 @@
       "owner": "SportsConfiguration"
     },
     {
+      "code": "STAFF_ASSIGNMENT_CAPABILITY_REQUIRED",
+      "status": 422,
+      "message": "The person needs an active staff profile with a capability for this role in the team's sport first.",
+      "owner": "Team Operations"
+    },
+    {
+      "code": "STAFF_ASSIGNMENT_CONCURRENCY_CONFLICT",
+      "status": 409,
+      "message": "The staff assignment was changed by someone else. Reload and try again.",
+      "owner": "Team Operations"
+    },
+    {
+      "code": "STAFF_ASSIGNMENT_DATES_INVALID",
+      "status": 422,
+      "message": "The dates are out of order: an assignment ends on or after its start and not after today.",
+      "owner": "Team Operations"
+    },
+    {
+      "code": "STAFF_ASSIGNMENT_EXISTS",
+      "status": 409,
+      "message": "The person holds, or held over these dates, this role in this team (see current): one person's assignments to one role in one team never share a day.",
+      "owner": "Team Operations"
+    },
+    {
+      "code": "STAFF_ASSIGNMENT_NOT_FOUND",
+      "status": 404,
+      "message": "The team has no such staff assignment.",
+      "owner": "Team Operations"
+    },
+    {
+      "code": "STAFF_ASSIGNMENT_PERSON_UNAVAILABLE",
+      "status": 422,
+      "message": "The person isn't in the registry, or isn't active: only an active person joins a team's staff.",
+      "owner": "Team Operations"
+    },
+    {
+      "code": "STAFF_ASSIGNMENT_ROLE_UNKNOWN",
+      "status": 422,
+      "message": "The role isn't a staff role of the team's sport.",
+      "owner": "Team Operations"
+    },
+    {
+      "code": "STAFF_ASSIGNMENT_START_IN_FUTURE",
+      "status": 422,
+      "message": "An assignment can't start after today (the tenant's date).",
+      "owner": "Team Operations"
+    },
+    {
+      "code": "STAFF_ASSIGNMENT_STATUS_INVALID",
+      "status": 409,
+      "message": "The assignment's current status doesn't allow this change.",
+      "owner": "Team Operations"
+    },
+    {
+      "code": "STAFF_ASSIGNMENT_TEAM_NOT_FOUND",
+      "status": 404,
+      "message": "The team was not found.",
+      "owner": "Team Operations"
+    },
+    {
+      "code": "STAFF_ASSIGNMENT_TEAM_UNAVAILABLE",
+      "status": 409,
+      "message": "The team is disbanded or archived: it takes no new staff.",
+      "owner": "Team Operations"
+    },
+    {
       "code": "TEAM_ALIAS_EXISTS",
       "status": 409,
       "message": "The team is already known by this name: its name or short name or a current alias gives the same name key.",
