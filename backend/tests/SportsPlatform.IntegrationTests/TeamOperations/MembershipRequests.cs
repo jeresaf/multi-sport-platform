@@ -167,6 +167,15 @@ public sealed class MembershipTenant : IAsyncDisposable
     public Task<HttpClient> MemberAsync(IServiceProvider services, string role, string domain) =>
         ClientAsync(App, services, TenantId, role, domain);
 
+    /// <summary>A client of another member of the tenant, holding <c>TEAM_MANAGER</c> at <paramref name="teamId"/> only (S08 D14).</summary>
+    public async Task<HttpClient> TeamManagerAsync(IServiceProvider services, Guid teamId, string email)
+    {
+        var member = await CreateMemberAsync(services, TenantId, email, TestContext.Current.CancellationToken, AtTeam(IdentityRoles.TeamManager, teamId));
+        var client = App.CreateClient().AsUser(member.UserId);
+        client.DefaultRequestHeaders.Add("X-Tenant-Id", TenantId.ToString());
+        return client;
+    }
+
     public async ValueTask DisposeAsync()
     {
         Client.Dispose();

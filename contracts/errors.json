@@ -133,6 +133,12 @@
       "owner": "Identity"
     },
     {
+      "code": "AUTH_SCOPE_NOT_FOUND",
+      "status": 422,
+      "message": "There is no such team, competition or contest in this tenant to assign the role at.",
+      "owner": "Identity"
+    },
+    {
       "code": "AUTH_TENANT_ARCHIVED",
       "status": 409,
       "message": "The tenant is archived: no one can be invited to it or join it until it is unarchived.",

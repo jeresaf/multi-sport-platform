@@ -14,15 +14,17 @@ internal static class AssignRoleEndpoint
         .WithName("AssignRole")
         .WithSummary("Give a member a role")
         .WithDescription(
-            "Assigns a tenant role (`roleCode`, e.g. REGISTRAR) to an active or suspended member, tenant-wide: `scopeType` " +
-            "is TENANT (the default) until competitions, teams and contests exist. Only an owner grants TENANT_OWNER. " +
+            "Assigns a tenant role (`roleCode`, e.g. REGISTRAR) to an active or suspended member, tenant-wide (`scopeType` " +
+            "TENANT, the default, without `scopeId`) or at a team (`scopeType` TEAM and the team's `scopeId`; TEAM_MANAGER " +
+            "only). A team that isn't in the tenant, or is archived, is AUTH_SCOPE_NOT_FOUND on `scopeId`; competitions and " +
+            "contests take no roles yet. A role held tenant-wide and at a team are two assignments. Only an owner grants TENANT_OWNER. " +
             $"Returns the member. {MemberEndpoints.VersionNote}")
         .RequireAction(IdentityActions.RoleAssign)
         .AcceptsIfMatch()
         .ReturnsETag()
         .ValidateRequest<AssignRoleRequest>(CommonErrors.InvalidRequest)
         .ProducesErrors(
-            IdentityErrors.MembershipNotFound, IdentityErrors.RoleNotAssignable, IdentityErrors.RoleAlreadyAssigned,
+            IdentityErrors.MembershipNotFound, IdentityErrors.RoleNotAssignable, IdentityErrors.ScopeNotFound, IdentityErrors.RoleAlreadyAssigned,
             IdentityErrors.MembershipTransitionInvalid, IdentityErrors.OwnerRequired, IdentityErrors.ConcurrencyConflict);
 
     private static async Task<Results<Created<MemberResponse>, ProblemHttpResult>> HandleAsync(
@@ -40,7 +42,13 @@ internal static class AssignRoleEndpoint
         var result = await handler.HandleAsync(membershipId, request, ifMatch, cancellationToken);
         if (result.IsFailure)
         {
-            return result.Error.ToProblem();
+            var problem = result.Error.ToProblem();
+            if (result.Error == IdentityErrors.ScopeNotFound)
+            {
+                problem.ProblemDetails.Extensions[ProblemFields.Errors] = new List<FieldError> { new("scopeId", result.Error.Code) };
+            }
+
+            return problem;
         }
 
         result.Value.SetETag(httpContext.Response);

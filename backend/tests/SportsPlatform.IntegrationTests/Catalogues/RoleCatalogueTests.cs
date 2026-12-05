@@ -46,7 +46,27 @@ public sealed class RoleCatalogueTests
             .ShouldBe(tenantRoles.Where(role => role.AssignableAt.Contains(AssignmentScope.Tenant)).Select(role => role.Code));
         tenantRoles.Where(role => role.Actions.Contains("tenant.settings.update")).Select(role => role.Code)
             .ShouldBe([IdentityRoles.TenantOwner, IdentityRoles.TenantAdmin]);
-        _roles.Find(IdentityRoles.TeamManager).ShouldNotBeNull().Actions.ShouldBeEmpty();
+
+        // S08 Q65: a team manager holds its team's read, images, memberships and staff, and no tenant-wide action.
+        _roles.Find(IdentityRoles.TeamManager).ShouldNotBeNull().Actions.Order(StringComparer.Ordinal).ShouldBe(
+        [
+            "player_membership.create",
+            "player_membership.end",
+            "player_membership.read",
+            "player_membership.reinstate",
+            "player_membership.suspend",
+            "player_membership.update",
+            "staff_assignment.create",
+            "staff_assignment.end",
+            "staff_assignment.read",
+            "staff_assignment.reinstate",
+            "staff_assignment.suspend",
+            "team.badge.remove",
+            "team.badge.set",
+            "team.logo.remove",
+            "team.logo.set",
+            "team.read",
+        ]);
     }
 
     [Fact]
@@ -90,7 +110,7 @@ public sealed class RoleCatalogueTests
         markdown.ShouldContain("**Actions** is what a role grants today; **Description** is the role's purpose");
         markdown.ShouldContain("| `VIEWER` | TENANT | TENANT | `format.read`, `membership.read`, `organisation.read`, `person.read`, `player_membership.read`, `ruleset.read`, `sport.read`, `staff_assignment.read`, `team.read`, `team_policy.read`, `tenant.capabilities.read`, `tenant.settings.read`, `tenant.sport.read`, `tenant.subscription.read`, `venue.read` | Read-only admin. |\n");
         markdown.ShouldContain("| `SCORER` | TENANT | TENANT, COMPETITION, CONTEST | `format.read`, `ruleset.read`, `sport.read`, `tenant.capabilities.read`, `tenant.settings.read`, `tenant.sport.read` |");
-        markdown.ShouldContain("| `TEAM_MANAGER` | TENANT | TEAM | — |");
+        markdown.ShouldContain("| `TEAM_MANAGER` | TENANT | TEAM | `player_membership.create`, `player_membership.end`, `player_membership.read`, `player_membership.reinstate`, `player_membership.suspend`, `player_membership.update`, `staff_assignment.create`, `staff_assignment.end`, `staff_assignment.read`, `staff_assignment.reinstate`, `staff_assignment.suspend`, `team.badge.remove`, `team.badge.set`, `team.logo.remove`, `team.logo.set`, `team.read` |");
         markdown.ShouldContain("| `PLATFORM_SUPPORT` | PLATFORM | — | `plan.read`, `platform.audit.read`, `platform.capabilities.read`, `platform.outbox.read`, `platform.sport.read`, `subscription.read`, `tenant.read` |");
         markdown.ShouldNotContain("\r");
         json.ShouldNotContain("\r");

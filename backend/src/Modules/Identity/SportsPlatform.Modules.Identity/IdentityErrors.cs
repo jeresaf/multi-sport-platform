@@ -58,6 +58,13 @@ public static class IdentityErrors
     public static readonly Error RoleNotAssignable = new(
         "AUTH_ROLE_NOT_ASSIGNABLE", "This role can't be assigned at this scope.", ErrorKind.Validation);
 
+    /// <summary>
+    /// The scope's resource can't take a role (S08 D14): no team with this ID in the tenant, or an archived one. A scope
+    /// type no module provides yet (competitions, contests) has none (owner, S08-T3a). Answered on <c>scopeId</c>.
+    /// </summary>
+    public static readonly Error ScopeNotFound = new(
+        "AUTH_SCOPE_NOT_FOUND", "There is no such team, competition or contest in this tenant to assign the role at.", ErrorKind.Unprocessable);
+
     public static readonly Error RoleAlreadyAssigned = new(
         "AUTH_ROLE_ALREADY_ASSIGNED", "The member already holds this role at this scope.", ErrorKind.Conflict);
 

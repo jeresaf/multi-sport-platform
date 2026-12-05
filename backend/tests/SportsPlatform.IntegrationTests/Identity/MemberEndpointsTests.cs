@@ -11,9 +11,12 @@ using SportsPlatform.IntegrationTests.Tenancy;
 using SportsPlatform.Modules.Identity.Domain.Memberships;
 using SportsPlatform.Modules.Identity.Domain.Roles;
 using SportsPlatform.Modules.Identity.Features.Members.ListMembers;
+using SportsPlatform.Modules.Registry.Domain.Teams;
 using SportsPlatform.Modules.Tenancy.Contracts.Tenants;
 using static SportsPlatform.IntegrationTests.Identity.MemberRequests;
 using static SportsPlatform.IntegrationTests.Identity.MembershipTestData;
+using static SportsPlatform.IntegrationTests.Registry.PeopleRequests;
+using static SportsPlatform.IntegrationTests.Registry.TeamRequests;
 
 namespace SportsPlatform.IntegrationTests.Identity;
 
@@ -218,7 +221,7 @@ public sealed class MemberEndpointsTests(PostgresFixture fixture) : DatabaseTest
     }
 
     [Fact]
-    public async Task Roles_are_assigned_tenant_wide_once_and_only_tenant_roles()
+    public async Task Roles_are_assigned_once_and_only_tenant_roles()
     {
         var (kmsa, grace) = await KmsaWithOwnerAsync();
         var brian = await CreateMemberAsync(App.Services, kmsa, "brian.ssemakula@kmsa.example", Ct);
@@ -241,8 +244,48 @@ public sealed class MemberEndpointsTests(PostgresFixture fixture) : DatabaseTest
         await again.ShouldBeProblemAsync(HttpStatusCode.Conflict, "AUTH_ROLE_ALREADY_ASSIGNED");
         await unknown.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "AUTH_ROLE_NOT_ASSIGNABLE");
         await platform.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "AUTH_ROLE_NOT_ASSIGNABLE");
-        await competition.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "AUTH_ROLE_NOT_ASSIGNABLE");
+        // No module provides competitions yet, so none can take a role (owner, S08-T3a).
+        await competition.ShouldBeProblemAsync(HttpStatusCode.UnprocessableEntity, "AUTH_SCOPE_NOT_FOUND");
         await empty.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "VALIDATION_INVALID_REQUEST");
+    }
+
+    // S08 D14: a team manager is assigned at a team of the tenant that isn't archived; a team role is held at a team only.
+    [Fact]
+    public async Task A_team_manager_is_assigned_at_a_team_of_the_tenant_that_isnt_archived()
+    {
+        var (kmsa, grace) = await KmsaWithOwnerAsync();
+        var elssc = await TenantTestData.SaveTenantAsync(App.Services, "elssc", TenantStatus.Active, Ct);
+        var kestrels = await SaveTeamAsync(App.Services, kmsa, "Kisaasi Kestrels FC");
+        var nomads = await SaveTeamAsync(App.Services, kmsa, "Nakawa Nomads FC", status: TeamStatus.Archived);
+        var stMarys = await SaveTeamAsync(App.Services, elssc, "St. Mary's Kitende");
+        var joan = await CreateMemberAsync(App.Services, kmsa, "joan.nansubuga@kmsa.example", Ct, TenantWide(IdentityRoles.Viewer));
+        using var client = App.ClientFor(grace.UserId, kmsa);
+
+        Task<HttpResponseMessage> AssignAsync(object body) => client.PostAsJsonAsync($"{MemberPath(joan.MembershipId)}/roles", body, Ct);
+        using var assigned = await AssignAsync(new { roleCode = IdentityRoles.TeamManager, scopeType = "TEAM", scopeId = kestrels.Id });
+        using var again = await AssignAsync(new { roleCode = IdentityRoles.TeamManager, scopeType = "TEAM", scopeId = kestrels.Id });
+        using var archived = await AssignAsync(new { roleCode = IdentityRoles.TeamManager, scopeType = "TEAM", scopeId = nomads.Id });
+        using var otherTenant = await AssignAsync(new { roleCode = IdentityRoles.TeamManager, scopeType = "TEAM", scopeId = stMarys.Id });
+        using var unknown = await AssignAsync(new { roleCode = IdentityRoles.TeamManager, scopeType = "TEAM", scopeId = Guid.CreateVersion7() });
+        using var tenantWide = await AssignAsync(new { roleCode = IdentityRoles.TeamManager });
+        using var registrarAtTeam = await AssignAsync(new { roleCode = IdentityRoles.Registrar, scopeType = "TEAM", scopeId = kestrels.Id });
+        using var noTeam = await AssignAsync(new { roleCode = IdentityRoles.TeamManager, scopeType = "TEAM" });
+
+        assigned.StatusCode.ShouldBe(HttpStatusCode.Created);
+        (await assigned.ReadMemberAsync(Ct)).Roles.Select(r => (r.RoleCode, r.ScopeType, r.ScopeId)).ShouldBe(
+            [(IdentityRoles.Viewer, AssignmentScope.Tenant, null), (IdentityRoles.TeamManager, AssignmentScope.Team, kestrels.Id)],
+            ignoreOrder: true);
+        await again.ShouldBeProblemAsync(HttpStatusCode.Conflict, "AUTH_ROLE_ALREADY_ASSIGNED");
+        foreach (var refused in new[] { archived, otherTenant, unknown })
+        {
+            Fields(await refused.ShouldBeProblemAsync(HttpStatusCode.UnprocessableEntity, "AUTH_SCOPE_NOT_FOUND"))
+                .ShouldBe([("scopeId", "AUTH_SCOPE_NOT_FOUND")]);
+        }
+
+        await tenantWide.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "AUTH_ROLE_NOT_ASSIGNABLE");
+        await registrarAtTeam.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "AUTH_ROLE_NOT_ASSIGNABLE");
+        Fields(await noTeam.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "VALIDATION_INVALID_REQUEST"))
+            .ShouldBe([("scopeId", "VALIDATION_INVALID_REQUEST")]);
     }
 
     [Fact]

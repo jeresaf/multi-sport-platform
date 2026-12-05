@@ -1381,7 +1381,8 @@
       "description": "Remove a team's badge, whatever its status.",
       "scope": "TENANT",
       "scopableBy": [
-        "TENANT"
+        "TENANT",
+        "TEAM"
       ],
       "audit": "REQUIRED",
       "entitlement": null,
@@ -1397,7 +1398,8 @@
       "description": "Upload a team's badge (JPEG, PNG or WebP up to 2 MB, at least 64 px), shown on the public site, replacing the one it had; not for a disbanded or archived team.",
       "scope": "TENANT",
       "scopableBy": [
-        "TENANT"
+        "TENANT",
+        "TEAM"
       ],
       "audit": "REQUIRED",
       "entitlement": "STORAGE_GB",
@@ -1477,7 +1479,8 @@
       "description": "Remove a team's logo, whatever its status.",
       "scope": "TENANT",
       "scopableBy": [
-        "TENANT"
+        "TENANT",
+        "TEAM"
       ],
       "audit": "REQUIRED",
       "entitlement": null,
@@ -1493,7 +1496,8 @@
       "description": "Upload a team's logo (JPEG, PNG or WebP up to 2 MB, at least 64 px), shown on the public site, replacing the one it had; not for a disbanded or archived team.",
       "scope": "TENANT",
       "scopableBy": [
-        "TENANT"
+        "TENANT",
+        "TEAM"
       ],
       "audit": "REQUIRED",
       "entitlement": "STORAGE_GB",
@@ -1509,7 +1513,8 @@
       "description": "View the teams directory and a team's record: sport, category, organisation, names, code, colours, home venue and status.",
       "scope": "TENANT",
       "scopableBy": [
-        "TENANT"
+        "TENANT",
+        "TEAM"
       ],
       "audit": "NONE",
       "entitlement": null,

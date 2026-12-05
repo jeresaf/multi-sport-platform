@@ -539,7 +539,7 @@ export interface paths {
         put?: never;
         /**
          * Give a member a role
-         * @description Assigns a tenant role (`roleCode`, e.g. REGISTRAR) to an active or suspended member, tenant-wide: `scopeType` is TENANT (the default) until competitions, teams and contests exist. Only an owner grants TENANT_OWNER. Returns the member. Send `version` or `If-Match` from the last read to get 409 AUTH_CONCURRENCY_CONFLICT if the member changed since.
+         * @description Assigns a tenant role (`roleCode`, e.g. REGISTRAR) to an active or suspended member, tenant-wide (`scopeType` TENANT, the default, without `scopeId`) or at a team (`scopeType` TEAM and the team's `scopeId`; TEAM_MANAGER only). A team that isn't in the tenant, or is archived, is AUTH_SCOPE_NOT_FOUND on `scopeId`; competitions and contests take no roles yet. A role held tenant-wide and at a team are two assignments. Only an owner grants TENANT_OWNER. Returns the member. Send `version` or `If-Match` from the last read to get 409 AUTH_CONCURRENCY_CONFLICT if the member changed since.
          */
         post: operations["AssignRole"];
         delete?: never;
@@ -3165,8 +3165,8 @@ export interface components {
             graceDays?: null | number;
         };
         /**
-         * @description A role to give a member: its code and scope (`TENANT` when not sent; the only scope S03 accepts, so
-         *     `scopeId` stays empty). `version`, when sent, must be the membership's current one.
+         * @description A role to give a member: its code and scope (`TENANT` when not sent, without `scopeId`; `TEAM` with the
+         *     team's ID, S08 D14). `version`, when sent, must be the membership's current one.
          */
         AssignRoleRequest: {
             roleCode: null | string;
@@ -7847,6 +7847,15 @@ export interface operations {
             };
             /** @description Problem Details; `code`: `AUTH_CONCURRENCY_CONFLICT`, `AUTH_MEMBERSHIP_TRANSITION_INVALID`, `AUTH_ROLE_ALREADY_ASSIGNED` */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_SCOPE_NOT_FOUND` */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -2,25 +2,34 @@ using SportsPlatform.BuildingBlocks.Actions;
 using SportsPlatform.BuildingBlocks.Actors;
 using SportsPlatform.BuildingBlocks.Api;
 using SportsPlatform.BuildingBlocks.Results;
+using SportsPlatform.Modules.Identity.Domain.Memberships;
 using SportsPlatform.Modules.Identity.Domain.Roles;
 
 namespace SportsPlatform.Modules.Identity.Features.Members.AssignRole;
 
 /// <summary>
-/// Gives a member a tenant role. S03 assigns tenant-wide only (owner, S03-T4b): no module can yet confirm that a
-/// competition, team or contest exists, so any other scope, like an unknown role or a platform role, is
-/// <c>AUTH_ROLE_NOT_ASSIGNABLE</c>. Only an owner grants <c>TENANT_OWNER</c>. Takes effect on the member's next request.
+/// Gives a member a tenant role, tenant-wide or at one resource (S08 D14). An unknown role, a platform role or a scope
+/// the role can't be held at is <c>AUTH_ROLE_NOT_ASSIGNABLE</c>; a resource its module doesn't know in the tenant (an
+/// unknown, another tenant's or an archived team; any competition or contest until their modules provide them) is
+/// <c>AUTH_SCOPE_NOT_FOUND</c>. Only an owner grants <c>TENANT_OWNER</c>. Takes effect on the member's next request.
 /// </summary>
-public sealed class AssignRoleHandler(MemberChanges changes, RoleCatalogue roles, ICurrentActor actor, TimeProvider timeProvider)
+public sealed class AssignRoleHandler(
+    MemberChanges changes, RoleCatalogue roles, ScopeChains scopeChains, ICurrentActor actor, TimeProvider timeProvider)
 {
     public async Task<Result<MemberResponse>> HandleAsync(
         Guid membershipId, AssignRoleRequest request, IfMatch ifMatch, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
         var scopeType = request.ScopeType ?? AssignmentScope.Tenant;
-        if (roles.Find(request.RoleCode!) is not { } role || scopeType != AssignmentScope.Tenant)
+        if (roles.Find(request.RoleCode!) is not { } role || !RoleAssignment.IsAssignable(role, scopeType, request.ScopeId))
         {
             return IdentityErrors.RoleNotAssignable;
+        }
+
+        if (scopeType != AssignmentScope.Tenant
+            && !await scopeChains.ExistsAsync(new ScopeRef(scopeType, request.ScopeId!.Value), cancellationToken))
+        {
+            return IdentityErrors.ScopeNotFound;
         }
 
         return await changes.ApplyAsync(

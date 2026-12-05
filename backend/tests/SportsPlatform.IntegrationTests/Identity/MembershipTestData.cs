@@ -33,6 +33,9 @@ internal static class MembershipTestData
     /// <summary>A role held tenant-wide.</summary>
     public static (string Role, AssignmentScope Scope, Guid? ScopeId) TenantWide(string role) => (role, AssignmentScope.Tenant, null);
 
+    /// <summary>A role held at one team (S08 D14), e.g. <c>TEAM_MANAGER</c>.</summary>
+    public static (string Role, AssignmentScope Scope, Guid? ScopeId) AtTeam(string role, Guid teamId) => (role, AssignmentScope.Team, teamId);
+
     /// <summary>A mailbox named after a role, e.g. <c>tenant.owner@kmsa.example</c>, for table-driven tests over roles.</summary>
     public static string MailboxOf(string role, string domain) => $"{role.ToLowerInvariant().Replace('_', '.')}@{domain}";
 
