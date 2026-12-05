@@ -17,7 +17,8 @@ namespace SportsPlatform.Host.Authorization;
 /// S03 D11; for an <c>ACTIVE</c> one, its current subscription period decides <c>READ_ONLY</c>, S04 D8), then step 2,
 /// the entitlement a tenant action names (S04 D10), then the evaluator (step 3). Refusals come in that order:
 /// <c>TENANT_*</c>, <c>ENTITLEMENT_REQUIRED</c>, <c>AUTH_FORBIDDEN</c>. Runs after tenant resolution and before the
-/// endpoint, so request bodies are not read for a caller who is not allowed.
+/// endpoint, so request bodies are not read for a caller who is not allowed. An endpoint scoped by a route value
+/// (<c>.ScopedBy</c>, S08 D14) sends that resource as the request's scope.
 /// </summary>
 internal sealed class ActionAuthorizationMiddleware(RequestDelegate next)
 {
@@ -73,7 +74,21 @@ internal sealed class ActionAuthorizationMiddleware(RequestDelegate next)
             return;
         }
 
-        var request = new AuthorizationRequest(action, actor, services.GetRequiredService<ITenantContext>().TenantId);
+        // The resource the endpoint works on (S08 D14). Scoped routes constrain the value to a UUID, so one that isn't
+        // never gets here; if it did, it fails closed as the route not found.
+        ScopeRef? scope = null;
+        if (endpoint.Metadata.GetMetadata<RequiresScopeMetadata>() is { } scoped)
+        {
+            if (!Guid.TryParse(context.GetRouteValue(scoped.RouteValueName)?.ToString(), out var resourceId))
+            {
+                await CommonErrors.RouteNotFound.ToProblem().ExecuteAsync(context);
+                return;
+            }
+
+            scope = new ScopeRef(scoped.Type, resourceId);
+        }
+
+        var request = new AuthorizationRequest(action, actor, services.GetRequiredService<ITenantContext>().TenantId, scope);
         var result = await services.GetRequiredService<IAuthorizationEvaluator>().AuthorizeAsync(request, context.RequestAborted);
         if (result.IsFailure)
         {

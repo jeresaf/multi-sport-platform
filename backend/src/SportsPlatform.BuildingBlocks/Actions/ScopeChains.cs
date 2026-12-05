@@ -21,6 +21,17 @@ public sealed class ScopeChains(IEnumerable<IScopeChainProvider> providers)
         return chain;
     }
 
+    /// <summary>
+    /// Whether a role can be assigned at the resource: its type's provider knows it in the request's tenant. A type no
+    /// module provides has no resource a role can be assigned at yet (owner, S08-T3a).
+    /// </summary>
+    public async Task<bool> ExistsAsync(ScopeRef resource, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(resource);
+        return _providers.SingleOrDefault(provider => provider.ResourceType == resource.Type) is { } provider
+            && await provider.ExistsAsync(resource.Id, cancellationToken);
+    }
+
     /// <summary>One violation per resource type that has more than one provider.</summary>
     public static IReadOnlyList<string> Validate(IEnumerable<IScopeChainProvider> providers)
     {

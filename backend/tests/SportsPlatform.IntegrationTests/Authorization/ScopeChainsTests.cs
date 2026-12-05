@@ -38,13 +38,23 @@ public sealed class ScopeChainsTests
     }
 
     [Fact]
+    public async Task A_resource_exists_when_its_types_provider_knows_it_and_a_type_without_a_provider_has_none()
+    {
+        var chains = new ScopeChains([new FakeScopeChain(AssignmentScope.Contest, _metroFootballLeagueOpener, _competition)]);
+
+        (await chains.ExistsAsync(_contest, TestContext.Current.CancellationToken)).ShouldBeTrue();
+        (await chains.ExistsAsync(new ScopeRef(AssignmentScope.Contest, _ntindaSwifts), TestContext.Current.CancellationToken)).ShouldBeFalse();
+        (await chains.ExistsAsync(_competition, TestContext.Current.CancellationToken)).ShouldBeFalse();
+    }
+
+    [Fact]
     public void Two_providers_for_one_resource_type_stop_the_Host_at_startup()
     {
         using var app = new HostOnlyApp().WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
         {
             services.AddScoped<IScopeChainProvider>(_ => new FakeScopeChain(AssignmentScope.Contest, _metroFootballLeagueOpener, _competition));
             services.AddScoped<IScopeChainProvider>(_ => new FakeScopeChain(AssignmentScope.Contest, _metroFootballLeagueOpener));
-            services.AddScoped<IScopeChainProvider>(_ => new FakeScopeChain(AssignmentScope.Team, _ntindaSwifts));
+            services.AddScoped<IScopeChainProvider>(_ => new FakeScopeChain(AssignmentScope.Competition, _metroFootballLeague));
         }));
 
         var exception = Should.Throw<InvalidOperationException>(() => app.Services);
