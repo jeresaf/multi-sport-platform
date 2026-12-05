@@ -2,12 +2,17 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
+using SportsPlatform.BuildingBlocks.Actions;
+using SportsPlatform.BuildingBlocks.Api;
 using SportsPlatform.Modules.TeamOperations.Domain.PlayerMemberships;
 using SportsPlatform.Modules.TeamOperations.Infrastructure;
 
 namespace SportsPlatform.Modules.TeamOperations.Features.PlayerMemberships;
 
-/// <summary><c>/api/admin/v1/teams/{teamId}/player-memberships</c> (S08 D17): a team's players, under the request's tenant.</summary>
+/// <summary>
+/// <c>/api/admin/v1/teams/{teamId}/player-memberships</c> (S08 D17): a team's players, under the request's tenant; scoped by
+/// the team, so its team manager holds the actions there (D14).
+/// </summary>
 internal static class PlayerMembershipsEndpoints
 {
     public const string Tag = "Player memberships";
@@ -16,7 +21,8 @@ internal static class PlayerMembershipsEndpoints
     public const string EntityType = "PlayerMembership";
 
     public static RouteGroupBuilder Group(IEndpointRouteBuilder admin) =>
-        admin.MapGroup("/teams/{teamId:guid}/player-memberships").WithTags(Tag);
+        admin.MapGroup("/teams/{teamId:guid}/player-memberships").WithTags(Tag)
+            .ScopedBy(AssignmentScope.Team, "teamId");
 
     public static string PathOf(Guid teamId, Guid membershipId) =>
         $"/api/admin/v1/teams/{teamId}/player-memberships/{membershipId}";

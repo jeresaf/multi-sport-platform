@@ -60,6 +60,7 @@ internal static class TeamImageEndpoints
                 $"The team's other image doesn't change. A disbanded or archived team takes no new {name} (TEAM_DISBANDED, " +
                 "TEAM_ARCHIVED). " + _versionNote)
             .RequireAction(set)
+            .ScopedBy(AssignmentScope.Team, "teamId")
             .DisableAntiforgery()
             .WithMetadata(new StoresMediaMetadata(image == TeamImage.Logo ? MediaPurpose.TeamLogo : MediaPurpose.TeamBadge))
             .AcceptsIfMatch()
@@ -83,6 +84,7 @@ internal static class TeamImageEndpoints
             .WithDescription(
                 $"Removes the team's {name}, whatever its status; a team without one is {notFound.Code}. " + _versionNote)
             .RequireAction(remove)
+            .ScopedBy(AssignmentScope.Team, "teamId")
             .AcceptsIfMatch()
             .ReturnsETag()
             .ProducesErrors(RegistryErrors.TeamNotFound, RegistryErrors.TeamConcurrencyConflict, notFound);

@@ -389,13 +389,17 @@ public static class RegistryActions
         "Remove an organisation's logo, whatever its status.",
         AuditRequirement.Required);
 
+    /// <summary>
+    /// Scopable by <c>TEAM</c> (S08 D14, Q65): a team manager reads their team's record and status history; the directory
+    /// (<c>GET /teams</c>) names no team, so it stays tenant-wide.
+    /// </summary>
     public static readonly ActionDefinition TeamRead = new(
         "team.read",
         "View the teams directory and a team's record: sport, category, organisation, names, code, colours, home venue and status.",
         ActionScope.Tenant,
         AuditRequirement.None,
         since: "S07",
-        scopableBy: [AssignmentScope.Tenant],
+        scopableBy: [AssignmentScope.Tenant, AssignmentScope.Team],
         availableWhenReadOnly: true);
 
     /// <summary>
@@ -495,20 +499,18 @@ public static class RegistryActions
         "team.logo.set",
         "Upload a team's logo (JPEG, PNG or WebP up to 2 MB, at least 64 px), shown on the public site, replacing the one it had; not for a disbanded or archived team.");
 
-    public static readonly ActionDefinition TeamLogoRemove = TeamChild(
+    public static readonly ActionDefinition TeamLogoRemove = TeamImageRemove(
         "team.logo.remove",
-        "Remove a team's logo, whatever its status.",
-        AuditRequirement.Required);
+        "Remove a team's logo, whatever its status.");
 
     /// <summary>The badge as the logo (S07 D15): a separate image, set and removed on its own.</summary>
     public static readonly ActionDefinition TeamBadgeSet = TeamImageSet(
         "team.badge.set",
         "Upload a team's badge (JPEG, PNG or WebP up to 2 MB, at least 64 px), shown on the public site, replacing the one it had; not for a disbanded or archived team.");
 
-    public static readonly ActionDefinition TeamBadgeRemove = TeamChild(
+    public static readonly ActionDefinition TeamBadgeRemove = TeamImageRemove(
         "team.badge.remove",
-        "Remove a team's badge, whatever its status.",
-        AuditRequirement.Required);
+        "Remove a team's badge, whatever its status.");
 
     // A team's alias and identifier actions (S07 D10) answer the team as team.read does, so they are only granted with
     // that read.
@@ -521,15 +523,26 @@ public static class RegistryActions
         scopableBy: [AssignmentScope.Tenant],
         grantedWith: ["team.read"]);
 
-    // A team's image uploads (S07 D15) name STORAGE_GB and answer the team as team.read does.
+    // A team's image uploads (S07 D15) name STORAGE_GB and answer the team as team.read does. A team manager sets and
+    // removes their team's images (S08 D14, Q65).
     private static ActionDefinition TeamImageSet(string code, string description) => new(
         code,
         description,
         ActionScope.Tenant,
         AuditRequirement.Required,
         since: "S07",
-        scopableBy: [AssignmentScope.Tenant],
+        scopableBy: [AssignmentScope.Tenant, AssignmentScope.Team],
         entitlement: "STORAGE_GB",
+        grantedWith: ["team.read"]);
+
+    // A team's image removals (S07 D15) answer the team as team.read does; scopable by TEAM as the uploads.
+    private static ActionDefinition TeamImageRemove(string code, string description) => new(
+        code,
+        description,
+        ActionScope.Tenant,
+        AuditRequirement.Required,
+        since: "S07",
+        scopableBy: [AssignmentScope.Tenant, AssignmentScope.Team],
         grantedWith: ["team.read"]);
 
     // The lifecycle, alias, identifier, profile, photo, consent and public-profile actions answer the person as person.read does, so they are only

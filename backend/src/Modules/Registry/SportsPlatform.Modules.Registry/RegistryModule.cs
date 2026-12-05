@@ -1,6 +1,7 @@
 using FluentValidation;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using SportsPlatform.BuildingBlocks.Actions;
 using SportsPlatform.BuildingBlocks.Modules;
 using SportsPlatform.BuildingBlocks.Persistence;
 using SportsPlatform.BuildingBlocks.Persistence.Seeding;
@@ -167,6 +168,7 @@ public sealed class RegistryModule : IModule
         services.AddScoped<AddTeamExternalIdentifierHandler>();
         services.AddScoped<EndTeamExternalIdentifierHandler>();
         services.AddScoped<ITeamDirectory, TeamDirectory>();
+        services.AddScoped<IScopeChainProvider, TeamScopeChain>();
         services.AddQuotaUsage<TeamCount>(TeamCount.Code);
         services.AddScoped<VenueDetailsRules>();
         services.AddScoped<VenueDuplicateFinder>();

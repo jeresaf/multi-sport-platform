@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Routing;
+using SportsPlatform.BuildingBlocks.Actions;
 using SportsPlatform.BuildingBlocks.Api;
 
 namespace SportsPlatform.Modules.Registry.Features.Teams.GetTeam;
@@ -18,6 +19,7 @@ internal static class GetTeamEndpoint
             "founded year, organisation (id, display name, slug) and home venue (id, name, slug), each whatever its status " +
             "now, status and `version` (also the `ETag`).")
         .RequireAction(RegistryActions.TeamRead)
+        .ScopedBy(AssignmentScope.Team, "teamId")
         .ReturnsETag()
         .ProducesErrors(RegistryErrors.TeamNotFound);
 

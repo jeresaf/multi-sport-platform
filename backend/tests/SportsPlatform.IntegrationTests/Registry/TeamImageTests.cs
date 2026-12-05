@@ -200,27 +200,34 @@ public sealed class TeamImageTests(PostgresFixture fixture) : RegistryImageTest(
         }
     }
 
-    // D20: a team manager gets none of the team's actions in S07, not even for their own team (review #133 R2).
+    // S08 Q65 (replacing S07 D20, review #133 R2): a team manager sets and removes their own team's images, through the
+    // TEAM scope, and none of another team's.
     [Fact]
-    public async Task A_team_manager_changes_no_image_of_their_team()
+    public async Task A_team_manager_changes_their_own_teams_images_only()
     {
         var (kmsa, registrar) = await TenantAsync("kmsa", IdentityRoles.Registrar);
         var team = await SaveTeamAsync(App.Services, kmsa, "Bunga Lakeside FC");
-        await OkAsync(await registrar.PutAsync(ImagePath(team.Id, "logo"), Form(TestImages.Png(64, 64)), Ct));
-        var before = await ImageAssetIdsAsync(kmsa, team.Id);
+        var other = await SaveTeamAsync(App.Services, kmsa, "Ntinda Swifts FC");
+        await OkAsync(await registrar.PutAsync(ImagePath(other.Id, "logo"), Form(TestImages.Png(64, 64)), Ct));
+        var otherBefore = await ImageAssetIdsAsync(kmsa, other.Id);
         var manager = await CreateMemberAsync(
             App.Services, kmsa, MailboxOf(IdentityRoles.TeamManager, "kmsa.example"), Ct, (IdentityRoles.TeamManager, AssignmentScope.Team, team.Id));
         using var client = App.ClientFor(manager.UserId, kmsa);
 
         foreach (var image in new[] { "logo", "badge" })
         {
-            using var set = await client.PutAsync(ImagePath(team.Id, image), Form(TestImages.Png(64, 64)), Ct);
-            await set.ShouldBeProblemAsync(HttpStatusCode.Forbidden, "AUTH_FORBIDDEN");
-            using var remove = await client.DeleteAsync(ImagePath(team.Id, image), Ct);
-            await remove.ShouldBeProblemAsync(HttpStatusCode.Forbidden, "AUTH_FORBIDDEN");
+            await OkAsync(await client.PutAsync(ImagePath(team.Id, image), Form(TestImages.Png(64, 64)), Ct));
+            using var otherSet = await client.PutAsync(ImagePath(other.Id, image), Form(TestImages.Png(64, 64)), Ct);
+            await otherSet.ShouldBeProblemAsync(HttpStatusCode.Forbidden, "AUTH_FORBIDDEN");
+            using var otherRemove = await client.DeleteAsync(ImagePath(other.Id, image), Ct);
+            await otherRemove.ShouldBeProblemAsync(HttpStatusCode.Forbidden, "AUTH_FORBIDDEN");
         }
 
-        (await ImageAssetIdsAsync(kmsa, team.Id)).ShouldBe(before);
+        var set = await ImageAssetIdsAsync(kmsa, team.Id);
+        (set.Logo, set.Badge).ShouldSatisfyAllConditions(i => i.Logo.ShouldNotBeNull(), i => i.Badge.ShouldNotBeNull());
+        await OkAsync(await client.DeleteAsync(ImagePath(team.Id, "logo"), Ct));
+        (await ImageAssetIdsAsync(kmsa, team.Id)).ShouldBe((null, set.Badge));
+        (await ImageAssetIdsAsync(kmsa, other.Id)).ShouldBe(otherBefore);
     }
 
     [Fact]
