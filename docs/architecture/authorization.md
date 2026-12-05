@@ -75,8 +75,18 @@ tenant actions.
 such that: the role includes the action; the assignment's scope type is in the action's `scopable_by` (so a
 competition-scoped `COMPETITION_MANAGER` gets no `TENANT`-only action, #45 N1); and the scope is the tenant
 (`TENANT`, no scope ID) or appears in the scope chain of the request's resource (`AuthorizationRequest.Scope`): the
-resource itself plus what its module's `IScopeChainProvider` returns above it (no module provides one before S06;
+resource itself plus what its module's `IScopeChainProvider` returns above it (Registry provides `TEAM` from S08-T3a;
 `ScopeChains` holds them, one per resource type, checked when the Host starts).
+
+**The scope in requests (S08-T3a, D14).** An endpoint that works on one resource names where its ID comes from:
+`.RequireAction(action).ScopedBy(AssignmentScope.Team, "teamId")` (endpoint metadata, also on a route group). The
+middleware reads that route value as a UUID and sends it as `AuthorizationRequest.Scope` (scoped routes constrain it to
+a UUID; one that isn't fails closed as `404 PLATFORM_ROUTE_NOT_FOUND`). The Host refuses to start when a scope's action
+isn't `scopableBy` it, when the route lacks the value, or when an admin route with `{teamId}` has an action scopable by
+`TEAM` without `.ScopedBy` (so a team's endpoint can't leave its team manager out by mistake). Scoped by `TEAM`:
+`GET /api/admin/v1/teams/{teamId}`, `…/status-changes`, the logo and badge endpoints, and everything under
+`…/teams/{teamId}/player-memberships` and `…/staff-assignments`. The directory (`GET /teams`) names no team, so it stays
+tenant-wide. A team has nothing above it yet: its chain is the team.
 Memberships and roles are read on every request under the request's tenant (RLS), so a removed or suspended
 membership, or a revoked last role, is refused on the next request. A request whose tenant isn't the scope's tenant
 is refused (fail closed). Only users hold roles; the system and anonymous actors get no tenant action.
@@ -90,8 +100,14 @@ Two rules that the handlers check after authorization:
   membership holding an unrevoked tenant-wide `TENANT_OWNER` is `409 AUTH_LAST_OWNER`. Suspended owners don't count.
   The change holds a per-tenant transaction lock (`pg_advisory_xact_lock`) while it counts the other owners and saves,
   so two owners removing each other at once can't both succeed.
-In S03 roles are assigned tenant-wide only; other scopes are `400 AUTH_ROLE_NOT_ASSIGNABLE` until the modules that own
-competitions, teams and contests can confirm the resource exists (owner, S03-T4b).
+Assigning (S08-T3a, D14): `POST …/members/{id}/roles` takes `scopeType` (`TENANT` by default, without `scopeId`) and,
+below the tenant, `scopeId` (required: `400 VALIDATION_INVALID_REQUEST`). A role that can't be held at that scope type
+(only `TEAM_MANAGER` is held at `TEAM`; `TEAM_MANAGER` isn't held tenant-wide), an unknown role or a platform role is
+`400 AUTH_ROLE_NOT_ASSIGNABLE`. Identity then asks the scope type's provider (`IScopeChainProvider.ExistsAsync`): a
+team that isn't in the tenant or is `ARCHIVED` is `422 AUTH_SCOPE_NOT_FOUND` on `scopeId`, and so is every competition
+and contest until their modules provide them (owner, S08-T3a). A role held tenant-wide and at a team are two
+assignments. A team manager keeps the assignment if the team is archived later; Registry refuses changes to an archived
+team, and the memberships' own rules apply.
 
 **Invitations (S03-T4c, D12).** `/api/admin/v1/invitations` invites a person by email with tenant-wide roles
 (`membership.invite`), lists and reads invitations (`membership.read`) and revokes them (`invitation.revoke`); owner
@@ -147,7 +163,9 @@ A **role** = set of action codes. A **role assignment** = (membership, role, sco
 
 Owning modules implement `IScopeChainProvider` in their Contracts: given a resource (e.g. contest ID) they return
 its chain (`contest → edition → competition → tenant`, and the participating team IDs). The evaluator grants an
-action if any assignment's scope appears in the chain and the role includes the action.
+action if any assignment's scope appears in the chain and the role includes the action. As built: the interface is in
+BuildingBlocks (`GetAncestorsAsync`, and `ExistsAsync` for assigning, S08-T3a); Registry's `TeamScopeChain` is the first
+provider (no ancestors; a team exists when it is in the tenant and not archived).
 
 ### System roles (defined in code; tenant-custom roles later)
 
@@ -216,13 +234,25 @@ reason when the warning found teams; names `MAX_TEAMS`, checked under `registry.
 team.duplicate_check, team.read`) for `TENANT_OWNER`, `TENANT_ADMIN` and `REGISTRAR`, not available while read-only.
 `team.update` (audit `REQUIRED`, `grantedWith: team.duplicate_check, team.read`) and `team.status.change`
 (`REQUIRED_WITH_REASON`, names `MAX_TEAMS` for reform and unarchive, `grantedWith: team.read`; S07-T3b-1) for the same
-three roles; the status history and the directory (S07-T3b-2) are read with `team.read`. `TEAM_MANAGER` gets its own team through the `TEAM` scope in
-S08. `team.rename` (audit `REQUIRED`, `grantedWith: team.duplicate_check, team.read`), `team.alias.add` (`REQUIRED`)
+three roles; the status history and the directory (S07-T3b-2) are read with `team.read`. `team.read` is scopable by `TEAM` (S08-T3a), so `TEAM_MANAGER` reads its own team (the record and its
+status history), not the directory. `team.rename` (audit `REQUIRED`, `grantedWith: team.duplicate_check, team.read`), `team.alias.add` (`REQUIRED`)
 and `team.alias.remove` (`REQUIRED_WITH_REASON`; both `grantedWith: team.read`; S07-T3c) for the same three roles. The
 identifier actions join with S07-T3d. Images (S07-T4b, D15): `organisation.logo.set`, `team.logo.set` and
 `team.badge.set` (audit `REQUIRED`, name `STORAGE_GB`, checked as photos are) and `organisation.logo.remove`,
 `team.logo.remove`, `team.badge.remove` (audit `REQUIRED`, any status), granted with the area's read, for the same
-three roles.
+three roles. The four team image actions are scopable by `TEAM` (S08-T3a).
+
+Team operations (S08 D11, D13): `player_membership.read` and `staff_assignment.read` (audit `NONE`, available while
+read-only) for every role holding `team.read`; `player_membership.create`, `.update`, `.reinstate`, `.end` and
+`staff_assignment.create`, `.reinstate`, `.end` (audit `REQUIRED`), and both `.suspend`s (`REQUIRED_WITH_REASON`), for
+`TENANT_OWNER`, `TENANT_ADMIN` and `REGISTRAR`. All of them are scopable by `TENANT` and `TEAM`. `team_policy.read`
+(every role holding `team.read`) and `team_policy.update` (owner and admin) are `TENANT` only.
+
+The team manager (S08-T3a, Q65): `TEAM_MANAGER`, held at a team only, grants there `team.read`, the team's logo and badge
+(`team.logo.set|remove`, `team.badge.set|remove`) and every player-membership and staff-assignment action. Not
+`team.update`, the rename, status, aliases or identifiers, not the team rules (`team_policy.read`, owner, S08-T3a), and
+no people or profiles: those are the registrar's. Another team's endpoints, and every endpoint without a team scope
+(`GET /teams`, `GET /people`, …), are `403 AUTH_FORBIDDEN` for a member whose only role is at a team.
 
 | Role | Typical scope | Includes (summary) |
 |---|---|---|
@@ -232,7 +262,7 @@ three roles.
 | `COMPETITION_MANAGER` | TENANT / COMPETITION | competitions, editions, registrations, rosters approval, stages, fixtures, officials, contest admin, standings recalculation |
 | `RESULTS_OFFICER` | TENANT / COMPETITION | result approve/reject/reopen/correct, progression overrides (with reason) |
 | `SCORER` | TENANT / COMPETITION / CONTEST | contest check-in/start/periods/clock, timeline record/correct (during and shortly after the contest), result submit |
-| `TEAM_MANAGER` | TEAM | team profile, memberships, staff assignments, roster draft/submit, lineup draft/submit, registration create/submit |
+| `TEAM_MANAGER` | TEAM | team profile (read, logo, badge), memberships, staff assignments (S08); roster draft/submit, lineup draft/submit, registration create/submit (S09+) |
 | `DATA_ENTRY` | TENANT / COMPETITION | historical results entry, import dry runs (execution needs COMPETITION_MANAGER or TENANT_ADMIN) |
 | `VIEWER` | TENANT | read-only admin |
 
