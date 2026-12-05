@@ -7,13 +7,13 @@ at the start of every review.
 
 - **Current slice:** S08 — Team operations (docs/build/slices/S08-team-operations.md, written by the S07 slice review).
   S00–S07 are done
-- **Current task:** — (S08-T2 in review, #151)
-- **Next:** S08-T3 — The `TEAM` scope
+- **Current task:** S08-T3a — The `TEAM` scope in requests, assigning at `TEAM`, the team manager's actions
+- **Next:** S08-T3b — Scoped invitations, `me` with assignments, the context reads
 - **Blocked on:** —
 
 ## Next up
 
-1. S08-T3 — The `TEAM` scope
+1. S08-T3b — Scoped invitations, `me`, the context reads
 2. S08-T4 — Contracts, events and history
 
 ## Log
