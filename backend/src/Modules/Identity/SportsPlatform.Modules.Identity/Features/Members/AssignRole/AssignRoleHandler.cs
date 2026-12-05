@@ -26,11 +26,10 @@ public sealed class AssignRoleHandler(
             return IdentityErrors.RoleNotAssignable;
         }
 
-        if (scopeType != AssignmentScope.Tenant
-            && !await scopeChains.ExistsAsync(new ScopeRef(scopeType, request.ScopeId!.Value), cancellationToken))
-        {
-            return IdentityErrors.ScopeNotFound;
-        }
+        // Asked before the membership is loaded (the change runs inside it), and answered only from the change: an unknown
+        // member, a stale version and a removed membership are refused first, as for any other assignment.
+        var scopeFound = scopeType == AssignmentScope.Tenant
+            || await scopeChains.ExistsAsync(new ScopeRef(scopeType, request.ScopeId!.Value), cancellationToken);
 
         return await changes.ApplyAsync(
             membershipId,
@@ -38,7 +37,9 @@ public sealed class AssignRoleHandler(
             request.Version,
             ifMatch,
             _ => role.Code == IdentityRoles.TenantOwner ? OwnerImpact.ChangesOwner : OwnerImpact.None,
-            membership => membership.AssignRole(role, scopeType, request.ScopeId, actor, timeProvider.GetUtcNow()),
+            membership => membership.Status == MembershipStatus.Removed || scopeFound
+                ? (Result)membership.AssignRole(role, scopeType, request.ScopeId, actor, timeProvider.GetUtcNow())
+                : Result.Failure(IdentityErrors.ScopeNotFound),
             cancellationToken);
     }
 }

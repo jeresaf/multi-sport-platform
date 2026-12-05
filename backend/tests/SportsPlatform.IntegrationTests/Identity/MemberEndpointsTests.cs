@@ -270,6 +270,13 @@ public sealed class MemberEndpointsTests(PostgresFixture fixture) : DatabaseTest
         using var tenantWide = await AssignAsync(new { roleCode = IdentityRoles.TeamManager });
         using var registrarAtTeam = await AssignAsync(new { roleCode = IdentityRoles.Registrar, scopeType = "TEAM", scopeId = kestrels.Id });
         using var noTeam = await AssignAsync(new { roleCode = IdentityRoles.TeamManager, scopeType = "TEAM" });
+        using var emptyTeam = await AssignAsync(new { roleCode = IdentityRoles.TeamManager, scopeType = "TEAM", scopeId = Guid.Empty });
+        using var tenantWithId = await AssignAsync(new { roleCode = IdentityRoles.Viewer, scopeType = "TENANT", scopeId = kestrels.Id });
+
+        // An unknown member is refused first, whatever the team (the membership is loaded before the team is answered).
+        using var unknownMember = await client.PostAsJsonAsync(
+            $"{MemberPath(Guid.CreateVersion7())}/roles",
+            new { roleCode = IdentityRoles.TeamManager, scopeType = "TEAM", scopeId = Guid.CreateVersion7() }, Ct);
 
         assigned.StatusCode.ShouldBe(HttpStatusCode.Created);
         (await assigned.ReadMemberAsync(Ct)).Roles.Select(r => (r.RoleCode, r.ScopeType, r.ScopeId)).ShouldBe(
@@ -284,8 +291,14 @@ public sealed class MemberEndpointsTests(PostgresFixture fixture) : DatabaseTest
 
         await tenantWide.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "AUTH_ROLE_NOT_ASSIGNABLE");
         await registrarAtTeam.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "AUTH_ROLE_NOT_ASSIGNABLE");
-        Fields(await noTeam.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "VALIDATION_INVALID_REQUEST"))
-            .ShouldBe([("scopeId", "VALIDATION_INVALID_REQUEST")]);
+        foreach (var missing in new[] { noTeam, emptyTeam })
+        {
+            Fields(await missing.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "VALIDATION_INVALID_REQUEST"))
+                .ShouldBe([("scopeId", "VALIDATION_INVALID_REQUEST")]);
+        }
+
+        await tenantWithId.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "AUTH_ROLE_NOT_ASSIGNABLE");
+        await unknownMember.ShouldBeProblemAsync(HttpStatusCode.NotFound, "AUTH_MEMBERSHIP_NOT_FOUND");
     }
 
     [Fact]

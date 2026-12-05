@@ -21,5 +21,7 @@ public sealed class TeamScopeChain(IServiceProvider services) : IScopeChainProvi
         Task.FromResult<IReadOnlyList<ScopeRef>>([]);
 
     public Task<bool> ExistsAsync(Guid resourceId, CancellationToken cancellationToken) =>
-        services.GetRequiredService<RegistryDbContext>().Set<Team>().AsNoTracking().AnyAsync(t => t.Id == resourceId && t.Status != TeamStatus.Archived, cancellationToken);
+        services.GetRequiredService<RegistryDbContext>().Set<Team>()
+            .AsNoTracking()
+            .AnyAsync(t => t.Id == resourceId && t.Status != TeamStatus.Archived, cancellationToken);
 }
