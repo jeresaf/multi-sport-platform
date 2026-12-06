@@ -122,7 +122,7 @@ public sealed class DemoInvitationSeeder : ISeeder
             throw new InvalidOperationException($"Demo invitation data for {invitee.Name} is invalid: {validation}");
         }
 
-        Succeed(await services.GetRequiredService<InviteHandler>().InviteMemberAsync(request, cancellationToken), invitee.Name);
+        Succeed((await services.GetRequiredService<InviteHandler>().InviteMemberAsync(request, cancellationToken)).Result, invitee.Name);
         return true;
     }
 

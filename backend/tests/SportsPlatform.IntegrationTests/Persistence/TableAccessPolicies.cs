@@ -80,6 +80,7 @@ public static class TableAccessPolicies
 
         // Invitations (S03-T4c, RLS): pending ones are revoked or accepted, and their token hash replaced.
         ["identity.invitations"] = TableAccess.ReadWrite,
+        ["identity.invitation_roles"] = TableAccess.AppendOnly,
 
         // People (S06-T1a, RLS): removed aliases and ended identifiers are kept; the status history is kept for ever.
         ["registry.persons"] = TableAccess.ReadWrite,

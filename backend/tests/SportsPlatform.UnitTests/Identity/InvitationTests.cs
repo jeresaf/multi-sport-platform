@@ -1,3 +1,4 @@
+using SportsPlatform.BuildingBlocks.Actions;
 using SportsPlatform.BuildingBlocks.Actors;
 using SportsPlatform.Modules.Identity;
 using SportsPlatform.Modules.Identity.Domain.Invitations;
@@ -18,7 +19,9 @@ public sealed class InvitationTests
     private static RoleDefinition Role(string code) => IdentityRoles.All.Single(role => role.Code == code);
 
     private static Invitation Pending(params string[] roles) =>
-        Invitation.Create(_email, _normalized, [.. (roles.Length == 0 ? [IdentityRoles.Registrar] : roles).Select(Role)], _owner, _now).Value;
+        Invitation.Create(
+            _email, _normalized, [.. (roles.Length == 0 ? [IdentityRoles.Registrar] : roles).Select(code => InvitedRole.TenantWide(Role(code)))],
+            _owner, _now).Value;
 
     [Fact]
     public void A_new_invitation_is_pending_for_seven_days_without_a_token()
@@ -41,8 +44,49 @@ public sealed class InvitationTests
     [Theory]
     [InlineData(IdentityRoles.TeamManager)] // assigned per team only
     [InlineData("PLATFORM_ADMIN")]
-    public void Roles_must_be_held_tenant_wide(string role) =>
-        Invitation.Create(_email, _normalized, [Role(role)], _owner, _now).Error.ShouldBe(IdentityErrors.RoleNotAssignable);
+    public void A_role_sent_tenant_wide_must_be_held_tenant_wide(string role) =>
+        Invitation.Create(_email, _normalized, [InvitedRole.TenantWide(Role(role))], _owner, _now).Error.ShouldBe(IdentityErrors.RoleNotAssignable);
+
+    // S08 D14: a role below the tenant names its resource and must be assignable there.
+    [Fact]
+    public void A_role_at_a_team_must_be_held_there_and_name_the_team()
+    {
+        var team = new Guid("0192a1b2-0000-7000-8000-00000000e001");
+
+        Invitation.Create(_email, _normalized, [new InvitedRole(Role(IdentityRoles.Registrar), AssignmentScope.Team, team)], _owner, _now)
+            .Error.ShouldBe(IdentityErrors.RoleNotAssignable);
+        Invitation.Create(_email, _normalized, [new InvitedRole(Role(IdentityRoles.TeamManager), AssignmentScope.Team, null)], _owner, _now)
+            .Error.ShouldBe(IdentityErrors.RoleNotAssignable);
+        Invitation.Create(_email, _normalized, [new InvitedRole(Role(IdentityRoles.TeamManager), AssignmentScope.Tenant, team)], _owner, _now)
+            .Error.ShouldBe(IdentityErrors.RoleNotAssignable);
+    }
+
+    // Q61: an invitation may carry a team role alone; the same role at the same scope counts once, at two teams twice.
+    [Fact]
+    public void Roles_keep_their_scopes_and_order_and_a_role_at_one_scope_counts_once()
+    {
+        var kestrels = new Guid("0192a1b2-0000-7000-8000-00000000e001");
+        var comets = new Guid("0192a1b2-0000-7000-8000-00000000e002");
+        var manager = Role(IdentityRoles.TeamManager);
+
+        var invitation = Invitation.Create(
+            _email,
+            _normalized,
+            [
+                new InvitedRole(manager, AssignmentScope.Team, kestrels),
+                new InvitedRole(manager, AssignmentScope.Team, comets),
+                new InvitedRole(manager, AssignmentScope.Team, kestrels),
+            ],
+            _owner,
+            _now).Value;
+
+        invitation.Roles.Select(r => (r.Ordinal, r.RoleCode, r.ScopeType, r.ScopeId)).ShouldBe([
+            (0, IdentityRoles.TeamManager, AssignmentScope.Team, (Guid?)kestrels),
+            (1, IdentityRoles.TeamManager, AssignmentScope.Team, (Guid?)comets),
+        ]);
+        invitation.Roles.ShouldAllBe(r => r.InvitationId == invitation.Id);
+        invitation.RoleCodes.ShouldBe([IdentityRoles.TeamManager]);
+    }
 
     [Fact]
     public void An_invitation_names_at_least_one_role() =>

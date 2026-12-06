@@ -1,7 +1,6 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
-using SportsPlatform.BuildingBlocks.Actions;
 using SportsPlatform.BuildingBlocks.Actors;
 using SportsPlatform.BuildingBlocks.Auditing;
 using SportsPlatform.BuildingBlocks.Results;
@@ -18,14 +17,15 @@ using SportsPlatform.Modules.Tenancy.Contracts.Tenants;
 namespace SportsPlatform.Modules.Identity.Features.Invitations.AcceptInvitation;
 
 /// <summary>The audit metadata of an acceptance: who joined, as which membership, with which roles. Never the email.</summary>
-public sealed record InvitationAcceptedAuditMetadata(Guid UserId, Guid MembershipId, IReadOnlyList<string> RoleCodes, bool AccountCreated);
+public sealed record InvitationAcceptedAuditMetadata(
+    Guid UserId, Guid MembershipId, IReadOnlyList<string> RoleCodes, IReadOnlyList<InvitationRoleResponse> Roles, bool AccountCreated);
 
 /// <summary>An accepted invitation's membership, or why it failed (a refused password names its rules).</summary>
 public sealed record AcceptInvitationOutcome(AcceptInvitationResponse? Accepted, PasswordFailure? Failure);
 
 /// <summary>
-/// <c>invitation.accept</c> (S03 D12, T4c2): the invitee joins the invitation's tenant with its roles, tenant-wide,
-/// granted by the inviter. If no user has the invited email, one is created with the password given and the email
+/// <c>invitation.accept</c> (S03 D12, T4c2): the invitee joins the invitation's tenant with its roles, each at its scope
+/// as invited (S08 D14; a team archived since the invitation included, owner), granted by the inviter. If no user has the invited email, one is created with the password given and the email
 /// confirmed (holding the token proves it); if one does, the caller must be signed in as that user. Every role code is
 /// checked against the catalogue again, and a current member is refused. One save: the user, the membership and its
 /// roles, the accepted invitation and the audit entry; a link used twice at once conflicts on the invitation's version
@@ -71,15 +71,15 @@ public sealed class AcceptInvitationHandler(
         }
 
         // Roles are defined in code (D9): one the invitation names may have gone since it was made.
-        var definitions = new List<RoleDefinition>();
-        foreach (var code in invitation.RoleCodes)
+        var definitions = new List<InvitedRole>();
+        foreach (var invited in invitation.Roles)
         {
-            if (roles.Find(code) is not { } role)
+            if (roles.Find(invited.RoleCode) is not { } role)
             {
                 return Fail(IdentityErrors.RoleNotAssignable);
             }
 
-            definitions.Add(role);
+            definitions.Add(new InvitedRole(role, invited.ScopeType, invited.ScopeId));
         }
 
         var user = await context.Set<User>().SingleOrDefaultAsync(u => u.NormalizedEmail == invitation.NormalizedEmail, cancellationToken);
@@ -109,9 +109,9 @@ public sealed class AcceptInvitationHandler(
 
         var membership = TenantMembership.Join(user.Id, invitation.InvitedBy, now);
         var inviter = new Inviter(invitation.InvitedBy);
-        foreach (var role in definitions)
+        foreach (var invited in definitions)
         {
-            var assigned = membership.AssignRole(role, AssignmentScope.Tenant, scopeId: null, inviter, now);
+            var assigned = membership.AssignRole(invited.Role, invited.ScopeType, invited.ScopeId, inviter, now);
             if (assigned.IsFailure)
             {
                 return Fail(assigned.Error);
@@ -125,7 +125,8 @@ public sealed class AcceptInvitationHandler(
         }
 
         context.Add(membership);
-        audit.Describe(metadata: new InvitationAcceptedAuditMetadata(user.Id, membership.Id, invitation.RoleCodes, accountCreated));
+        audit.Describe(metadata: new InvitationAcceptedAuditMetadata(
+            user.Id, membership.Id, invitation.RoleCodes, InvitationRoleResponse.From(invitation), accountCreated));
 
         try
         {
