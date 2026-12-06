@@ -39,11 +39,27 @@ public sealed class QueryValuesDocumentationTests(HostOnlyApp factory) : IClassF
         parameter["schema"]!["enum"]!.AsArray().Select(value => value!.GetValue<string>()).ShouldBe(values);
     }
 
+    // S08-T3b (S03-T6c1, S07-T1b-2 carry-over): the members' and invitations' status list their values.
+    [Theory]
+    [InlineData("/api/admin/v1/members", new[] { "ACTIVE", "SUSPENDED", "REMOVED" })]
+    [InlineData("/api/admin/v1/invitations", new[] { "PENDING", "EXPIRED", "ACCEPTED", "REVOKED" })]
+    public async Task The_members_and_invitations_status_list_their_values(string path, string[] values)
+    {
+        var document = JsonNode.Parse(await ApiDocumentation.ExportAsync(factory.Services, TestContext.Current.CancellationToken))!;
+
+        var parameters = document["paths"]![path]!["get"]!["parameters"]!.AsArray();
+        var parameter = parameters.Single(parameter => parameter!["name"]!.GetValue<string>() == "status")!;
+
+        parameter["schema"]!["enum"]!.AsArray().Select(value => value!.GetValue<string>()).ShouldBe(values, ignoreOrder: true);
+    }
+
     // S07-T1b-2: a list's limit is an integer with its bounds and default, so the client types it.
     [Theory]
     [InlineData("/api/admin/v1/people")]
     [InlineData("/api/admin/v1/venues")]
     [InlineData("/api/admin/v1/organisations")]
+    [InlineData("/api/admin/v1/members")] // S08-T3b (S03-T6c1 carry-over)
+    [InlineData("/api/admin/v1/invitations")]
     public async Task A_lists_limit_is_an_integer_from_1_to_100_defaulting_to_25(string path)
     {
         var document = JsonNode.Parse(await ApiDocumentation.ExportAsync(factory.Services, TestContext.Current.CancellationToken))!;
