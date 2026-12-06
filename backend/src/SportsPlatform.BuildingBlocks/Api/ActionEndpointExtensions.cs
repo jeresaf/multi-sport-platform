@@ -17,6 +17,19 @@ public static class ActionEndpointExtensions
         return builder.WithMetadata(new RequiresActionMetadata(action));
     }
 
+    /// <summary>
+    /// The endpoint works on the <paramref name="scope"/> resource whose ID is the route value
+    /// <paramref name="routeValueName"/>, e.g. <c>.ScopedBy(AssignmentScope.Team, "teamId")</c> (S08 D14): an assignment
+    /// at that resource can grant the required action. On a route group it applies to every endpoint in it.
+    /// </summary>
+    public static TBuilder ScopedBy<TBuilder>(this TBuilder builder, AssignmentScope scope, string routeValueName)
+        where TBuilder : IEndpointConventionBuilder
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        ArgumentException.ThrowIfNullOrWhiteSpace(routeValueName);
+        return builder.WithMetadata(new RequiresScopeMetadata(scope, routeValueName));
+    }
+
     /// <summary>Public reads and infrastructure endpoints; not allowed under <c>/api/admin</c> or <c>/api/platform</c>.</summary>
     public static TBuilder AllowPublic<TBuilder>(this TBuilder builder)
         where TBuilder : IEndpointConventionBuilder

@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using SportsPlatform.BuildingBlocks.Actions;
 using SportsPlatform.BuildingBlocks.Actors;
 using SportsPlatform.BuildingBlocks.Api;
 using SportsPlatform.BuildingBlocks.Auditing;
@@ -23,7 +24,8 @@ namespace SportsPlatform.Modules.TeamOperations.Features.PlayerMemberships.Creat
 /// <c>current</c> (Q66; review #149 Q2); a membership ended as added in error counts in neither rule (review #149 Q1);
 /// under <c>ONE_PER_VARIANT</c> (the default; <c>ANY</c> skips it) a membership of the person in the variant with the same loan flag whose dates overlap this one's is <c>PLAYER_MEMBERSHIP_CONFLICT</c> with <c>current</c>, unless the
 /// request's <c>endCurrent</c> names it and it is open: then it ends the day before this one starts, in the same save
-/// and audit entry; a number another open member of the team wears is refused as the tenant's team rules say
+/// and audit entry, when the caller may also end it (<c>player_membership.end</c> at its team, else
+/// <c>AUTH_FORBIDDEN</c>; review #152 R1); a number another open member of the team wears is refused as the tenant's team rules say
 /// (<see cref="MembershipRules.ShirtNumberRefusalAsync"/>). The rules are the tenant's <c>team_policies</c> (D11), read
 /// under the lock.
 /// </summary>
@@ -35,6 +37,7 @@ public sealed class CreatePlayerMembershipHandler(
     TenantToday tenantToday,
     ITenantContext tenantContext,
     ICurrentActor actor,
+    IAuthorizationEvaluator authorization,
     AuditScope audit,
     TimeProvider timeProvider)
 {
@@ -99,6 +102,18 @@ public sealed class CreatePlayerMembershipHandler(
             if (refusal is not null)
             {
                 return (null, refusal);
+            }
+
+            // The route authorized this team only. Ending the membership in the other team is a change there too, so it
+            // needs player_membership.end at that team: a team manager of both teams moves a player between them; of
+            // this one only, they ask the registrar (owner, review #152 R1).
+            if (move is not null && move.TeamId != teamId
+                && (await authorization.AuthorizeAsync(
+                    new AuthorizationRequest(
+                        TeamOperationsActions.PlayerMembershipEnd, actor, tenantId, new ScopeRef(AssignmentScope.Team, move.TeamId)),
+                    cancellationToken)).IsFailure)
+            {
+                return Refuse(AuthorizationErrors.Forbidden);
             }
 
             ended = move;

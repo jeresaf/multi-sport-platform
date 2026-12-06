@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using SportsPlatform.BuildingBlocks.Actions;
 using SportsPlatform.BuildingBlocks.Api;
 using SportsPlatform.BuildingBlocks.Entitlements;
 using SportsPlatform.BuildingBlocks.Modules;
@@ -21,6 +22,7 @@ public sealed class EndpointActionRulesTests
         new(AuthorizationTestActions.FixtureRead, "Fixtures"),
         new(AuthorizationTestActions.FixtureCreate, "Fixtures"),
         new(AuthorizationTestActions.AccountPreferencesUpdate, "Accounts"),
+        new(AuthorizationTestActions.RosterRead, "Rosters"),
     ];
 
     // S01-T4 acceptance: an endpoint without an action fails the startup check.
@@ -185,6 +187,41 @@ public sealed class EndpointActionRulesTests
             "POST /api/account/v1/fixtures is under /api/account, so it requires an account action.",
             "PUT /api/admin/v1/preferences requires an account action, which is only allowed under /api/account.",
         ], ignoreOrder: true);
+    }
+
+    // S08 D14: a scope needs an action scopable by it and the route value it names.
+    [Fact]
+    public async Task Team_scoped_endpoint_needs_an_action_a_team_can_grant_and_its_route_value()
+    {
+        await using var app = WebApplication.CreateSlimBuilder().Build();
+        app.MapGet("/api/admin/v1/teams/{teamId:guid}/rosters", (Guid teamId) => Results.Ok(teamId))
+            .RequireAction(AuthorizationTestActions.RosterRead).ScopedBy(AssignmentScope.Team, "teamId");
+        app.MapGet("/api/admin/v1/teams/{teamId:guid}/fixtures", (Guid teamId) => Results.Ok(teamId))
+            .RequireAction(AuthorizationTestActions.FixtureRead).ScopedBy(AssignmentScope.Team, "teamId");
+        app.MapGet("/api/admin/v1/rosters/{id:guid}", (Guid id) => Results.Ok(id))
+            .RequireAction(AuthorizationTestActions.RosterRead).ScopedBy(AssignmentScope.Team, "teamId");
+
+        Validate(app).ShouldBe(
+        [
+            "GET /api/admin/v1/teams/{teamId:guid}/fixtures is scoped by TEAM, so it needs one action scopable by it.",
+            "GET /api/admin/v1/rosters/{id:guid} is scoped by TEAM from '{teamId}', which its route doesn't have.",
+        ]);
+    }
+
+    // S08 D14, the reverse: an admin route naming a team, whose action a team can grant, declares the scope.
+    [Fact]
+    public async Task Admin_route_naming_a_team_with_an_action_a_team_can_grant_must_be_scoped_by_it()
+    {
+        await using var app = WebApplication.CreateSlimBuilder().Build();
+        app.MapGet("/api/admin/v1/teams/{teamId:guid}/rosters", (Guid teamId) => Results.Ok(teamId))
+            .RequireAction(AuthorizationTestActions.RosterRead);
+        app.MapGet("/api/admin/v1/teams/{teamId:guid}/fixtures", (Guid teamId) => Results.Ok(teamId))
+            .RequireAction(AuthorizationTestActions.FixtureRead);
+        app.MapGet("/api/admin/v1/rosters", () => Results.Ok()).RequireAction(AuthorizationTestActions.RosterRead);
+
+        Validate(app).ShouldHaveSingleItem().ShouldBe(
+            "GET /api/admin/v1/teams/{teamId:guid}/rosters names a team in its route and its action is scopable by TEAM, so it " +
+            "must declare .ScopedBy(AssignmentScope.Team, \"teamId\").");
     }
 
     private static IReadOnlyList<string> Validate(WebApplication app) => EndpointActionRules.Validate(Endpoints(app), _catalogue);

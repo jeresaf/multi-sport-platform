@@ -2,6 +2,8 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
+using SportsPlatform.BuildingBlocks.Actions;
+using SportsPlatform.BuildingBlocks.Api;
 using SportsPlatform.Modules.TeamOperations.Infrastructure;
 
 namespace SportsPlatform.Modules.TeamOperations.Features.StaffAssignments;
@@ -15,7 +17,8 @@ internal static class StaffAssignmentsEndpoints
     public const string EntityType = "StaffAssignment";
 
     public static RouteGroupBuilder Group(IEndpointRouteBuilder admin) =>
-        admin.MapGroup("/teams/{teamId:guid}/staff-assignments").WithTags(Tag);
+        admin.MapGroup("/teams/{teamId:guid}/staff-assignments").WithTags(Tag)
+            .ScopedBy(AssignmentScope.Team, "teamId");
 
     public static string PathOf(Guid teamId, Guid assignmentId) =>
         $"/api/admin/v1/teams/{teamId}/staff-assignments/{assignmentId}";

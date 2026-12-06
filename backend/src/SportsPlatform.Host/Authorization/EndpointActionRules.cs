@@ -9,7 +9,9 @@ namespace SportsPlatform.Host.Authorization;
 /// platform endpoints are never public; a required action is in the catalogue; an endpoint that runs under the route's
 /// tenant has a platform action and that route parameter, and a platform route with <c>{tenantId}</c> runs under it; an
 /// endpoint that requires a public tenant is public and under <c>/api/public</c>; account endpoints (<c>/api/account</c>)
-/// require an account action, and account actions are used there only (S03 D1). The Host checks this when it is built.
+/// require an account action, and account actions are used there only (S03 D1); a scoped endpoint's action is scopable by
+/// its scope and its route has the value, and an admin route with <c>{teamId}</c> whose action a team can grant is scoped
+/// by it (S08 D14). The Host checks this when it is built.
 /// </summary>
 public static class EndpointActionRules
 {
@@ -18,6 +20,9 @@ public static class EndpointActionRules
     private const string _accountFamily = "account";
 
     private static readonly string[] _protectedFamilies = ["admin", "platform", _accountFamily];
+
+    // The route value that names each scope's resource in admin routes (S08 D14).
+    private static readonly (AssignmentScope Type, string RouteValue)[] _scopeRouteValues = [(AssignmentScope.Team, "teamId")];
 
     public static IReadOnlyList<string> Validate(IEnumerable<Endpoint> endpoints, IReadOnlyList<ActionCatalogueEntry> catalogue)
     {
@@ -82,6 +87,8 @@ public static class EndpointActionRules
                 violations.Add($"{name} names a tenant in its route, so it must declare .RunsUnderRouteTenant().");
             }
 
+            violations.AddRange(ScopeViolations(endpoint, name, required));
+
             violations.AddRange(required
                 .Where(r => !catalogued.Contains(r.Action))
                 .Select(r => $"{name} requires '{r.Action.Code}', which is not declared in a module's *Actions class."));
@@ -89,6 +96,46 @@ public static class EndpointActionRules
 
         return violations;
     }
+
+    /// <summary>
+    /// S08 D14: a scope (<c>.ScopedBy</c>) needs one action that is scopable by it and the route value it names; and the
+    /// reverse, an admin route naming a scope's resource (<c>{teamId}</c>) whose action is scopable by that scope declares
+    /// it, so a team-scoped assignment is never left out by mistake.
+    /// </summary>
+    private static IEnumerable<string> ScopeViolations(Endpoint endpoint, string name, IReadOnlyList<RequiresActionMetadata> required)
+    {
+        var pattern = (endpoint as RouteEndpoint)?.RoutePattern;
+        if (endpoint.Metadata.GetMetadata<RequiresScopeMetadata>() is { } scoped)
+        {
+            if (required.Count != 1 || !required[0].Action.ScopableBy.Contains(scoped.Type))
+            {
+                yield return $"{name} is scoped by {ToConstant(scoped.Type)}, so it needs one action scopable by it.";
+            }
+
+            if (pattern?.GetParameter(scoped.RouteValueName) is null)
+            {
+                yield return $"{name} is scoped by {ToConstant(scoped.Type)} from '{{{scoped.RouteValueName}}}', which its route doesn't have.";
+            }
+
+            yield break;
+        }
+
+        if (Family(endpoint) is not "admin" || required.Count != 1)
+        {
+            yield break;
+        }
+
+        foreach (var (type, routeValue) in _scopeRouteValues)
+        {
+            if (required[0].Action.ScopableBy.Contains(type) && pattern?.GetParameter(routeValue) is not null)
+            {
+                yield return $"{name} names a {ToConstant(type).ToLowerInvariant()} in its route and its action is scopable by " +
+                    $"{ToConstant(type)}, so it must declare .ScopedBy(AssignmentScope.{type}, \"{routeValue}\").";
+            }
+        }
+    }
+
+    private static string ToConstant(AssignmentScope type) => type.ToString().ToUpperInvariant();
 
     /// <summary>Throws when any endpoint breaks the rules, listing every violation.</summary>
     public static void EnsureEndpointsDeclareActions(this IEndpointRouteBuilder endpoints, IReadOnlyList<ActionCatalogueEntry> catalogue)

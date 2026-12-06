@@ -85,8 +85,8 @@ public static class IdentityRoles
         ["team.duplicate_check", "team.create", "team.update", "team.status.change", "team.rename", "team.alias.add", "team.alias.remove",
          "team.external_id.add", "team.external_id.end", "team.logo.set", "team.logo.remove", "team.badge.set", "team.badge.remove"];
 
-    // Player memberships (S08 D13): read by every role holding the team read, changed by those who change teams. S08-T3
-    // grants them to TEAM_MANAGER at its team (Q65).
+    // Player memberships (S08 D13): read by every role holding the team read, changed by those who change teams, and
+    // granted to TEAM_MANAGER at its team (Q65).
     private const string _playerMembershipRead = "player_membership.read";
     private static readonly string[] _playerMembershipChanges =
         ["player_membership.create", "player_membership.update", "player_membership.suspend", "player_membership.reinstate", "player_membership.end"];
@@ -106,6 +106,14 @@ public static class IdentityRoles
     [
         "venue.duplicate_check", "venue.create", "venue.update", "venue.status.change", "venue.alias.add", "venue.alias.remove",
         "venue.external_id.add", "venue.external_id.end",
+    ];
+
+    // What a team manager does at their team (S08 D13, Q65): read it, set and remove its logo and badge, and every
+    // player-membership and staff-assignment action on it; not the team's other edits, nor people and profiles.
+    private static readonly string[] _teamManagement =
+    [
+        _teamRead, "team.logo.set", "team.logo.remove", "team.badge.set", "team.badge.remove", _playerMembershipRead,
+        .. _playerMembershipChanges, _staffAssignmentRead, .. _staffAssignmentChanges,
     ];
 
     private static readonly string[] _tenantAdministration =
@@ -175,10 +183,11 @@ public static class IdentityRoles
             _tenantContext, [AssignmentScope.Tenant, AssignmentScope.Competition, AssignmentScope.Contest]),
 
         // Assigned at a team only: tenant-wide actions such as the settings and the capabilities are not its to grant
-        // (owner, S03-T3, T5); it reads its capabilities once requests carry resource scopes (S06).
+        // (owner, S03-T3, T5). It holds its team's actions (S08 D13, Q65); the context reads every member gets come with
+        // S08-T3b (Q61).
         new(TeamManager, RoleScope.Tenant,
-            "Team profile, memberships, staff, roster and lineup drafts and submission, registration create and submit.",
-            [], [AssignmentScope.Team]),
+            "Their team's record, logo and badge, player memberships and staff assignments; later roster and lineup drafts and submission, registration create and submit.",
+            _teamManagement, [AssignmentScope.Team]),
         new(DataEntry, RoleScope.Tenant,
             "Historical results entry and import dry runs (running an import needs COMPETITION_MANAGER or TENANT_ADMIN).",
             [.. _tenantContext, _personRead, _organisationRead, _teamRead, _playerMembershipRead, _staffAssignmentRead, _teamPolicyRead, _venueRead], [AssignmentScope.Tenant, AssignmentScope.Competition]),

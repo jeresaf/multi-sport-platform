@@ -334,9 +334,10 @@ public sealed class TeamLifecycleTests(PostgresFixture fixture) : DatabaseTest(f
         history.StatusCode.ShouldBe(HttpStatusCode.OK);
     }
 
-    // D20, review #128 R3: a team manager, even of this very team, changes and moves no team in S07 (S08's TEAM scope).
+    // D20, review #128 R3, and S08 Q65: a team manager, even of this very team, changes and moves no team (the
+    // registrar's); through the TEAM scope they read its status history.
     [Fact]
-    public async Task A_team_manager_of_the_team_changes_moves_and_reads_nothing()
+    public async Task A_team_manager_of_the_team_reads_its_history_but_changes_and_moves_nothing()
     {
         var (kmsa, _) = await TenantAsync("kmsa", IdentityRoles.Registrar);
         var team = await SaveTeamAsync(App.Services, kmsa, "Ntinda Swifts FC");
@@ -350,7 +351,7 @@ public sealed class TeamLifecycleTests(PostgresFixture fixture) : DatabaseTest(f
 
         await update.ShouldBeProblemAsync(HttpStatusCode.Forbidden, "AUTH_FORBIDDEN");
         await move.ShouldBeProblemAsync(HttpStatusCode.Forbidden, "AUTH_FORBIDDEN");
-        await history.ShouldBeProblemAsync(HttpStatusCode.Forbidden, "AUTH_FORBIDDEN");
+        history.StatusCode.ShouldBe(HttpStatusCode.OK);
     }
 
     // T3 acceptance 4: a variant disabled since keeps its teams, which still change status.

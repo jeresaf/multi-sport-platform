@@ -18,4 +18,10 @@ public interface IScopeChainProvider
     /// resource that is unknown there.
     /// </summary>
     Task<IReadOnlyList<ScopeRef>> GetAncestorsAsync(Guid resourceId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Whether a role can be assigned at the resource (S08 D14): it is in the request's tenant and its module still lets
+    /// work be done on it (a team that isn't archived). Identity asks before assigning or inviting at this scope.
+    /// </summary>
+    Task<bool> ExistsAsync(Guid resourceId, CancellationToken cancellationToken);
 }

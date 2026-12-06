@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
+using SportsPlatform.BuildingBlocks.Actions;
 using SportsPlatform.BuildingBlocks.Actors;
 using SportsPlatform.BuildingBlocks.Api;
 using SportsPlatform.BuildingBlocks.Privacy;
@@ -55,6 +56,7 @@ internal static class ListTeamStatusChangesEndpoint
         .WithSummary("List a team's status history")
         .WithDescription("Every status the team has had, newest first, with who changed it, when and why.")
         .RequireAction(RegistryActions.TeamRead)
+        .ScopedBy(AssignmentScope.Team, "teamId")
         .ProducesErrors(RegistryErrors.TeamNotFound);
 
     private static async Task<Results<Ok<ListTeamStatusChangesResponse>, ProblemHttpResult>> HandleAsync(

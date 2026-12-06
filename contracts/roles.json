@@ -421,11 +421,28 @@
     {
       "code": "TEAM_MANAGER",
       "scope": "TENANT",
-      "description": "Team profile, memberships, staff, roster and lineup drafts and submission, registration create and submit.",
+      "description": "Their team's record, logo and badge, player memberships and staff assignments; later roster and lineup drafts and submission, registration create and submit.",
       "assignableAt": [
         "TEAM"
       ],
-      "actions": []
+      "actions": [
+        "player_membership.create",
+        "player_membership.end",
+        "player_membership.read",
+        "player_membership.reinstate",
+        "player_membership.suspend",
+        "player_membership.update",
+        "staff_assignment.create",
+        "staff_assignment.end",
+        "staff_assignment.read",
+        "staff_assignment.reinstate",
+        "staff_assignment.suspend",
+        "team.badge.remove",
+        "team.badge.set",
+        "team.logo.remove",
+        "team.logo.set",
+        "team.read"
+      ]
     },
     {
       "code": "DATA_ENTRY",

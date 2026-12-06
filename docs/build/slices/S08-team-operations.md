@@ -436,3 +436,18 @@ The rest of S07's tech debt keeps its trigger in PROGRESS.md ("From S07").
   reasons reuse `MembershipEndReason`; the end's audit metadata reuses `MembershipEndAuditMetadata`. `STAFF_ASSIGNMENT_EXISTS`
   names the field `role` (players' `EXISTS` names `personId`): the clash is per role, so T5b's Add staff form shows it on the
   role it was asked for (review #151 R4).
+- **S08-T3a:** `.ScopedBy(AssignmentScope.Team, "teamId")` (`RequiresScopeMetadata`) on Registry's `GET /teams/{teamId}`,
+  `…/status-changes` and the four image endpoints (the route value is `teamId`, not D14's `"id"`) and on Team
+  Operations' two route groups; the middleware sends the route's team as `AuthorizationRequest.Scope`. Startup rules:
+  a scope's action is scopable by it, the route has the value, and an admin route with `{teamId}` whose action a team
+  can grant declares the scope. `IScopeChainProvider.ExistsAsync` and `ScopeChains.ExistsAsync`; Registry's
+  `TeamScopeChain` (no ancestors; exists = in the tenant and not archived; it resolves its context when asked, as the
+  startup check makes every provider without a database). `team.read` and the team image actions are scopable by
+  `TEAM`; `TEAM_MANAGER` grants Q65's actions (not `team_policy.read`, owner). Assigning at `TEAM`: `422
+  AUTH_SCOPE_NOT_FOUND` on `scopeId` for an unknown, another tenant's or an archived team, and for every competition and
+  contest until their modules provide them (owner, plan); `scopeId` required below the tenant. `AuthorizationMatrixTests`
+  gains the team pass (D23): every team-scoped endpoint passes for its team's manager and is `403` for another team's,
+  and every other admin and platform endpoint is `403` for a team-only member. Invitations, `me` and the context reads
+  are T3b. Review #152 R1 (owner): a move ends the player's membership in another team, so the create also asks the
+  evaluator for `player_membership.end` at that team (`403 AUTH_FORBIDDEN` otherwise): a team manager moves a player
+  only from a team they also manage.
