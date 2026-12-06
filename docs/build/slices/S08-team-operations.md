@@ -448,4 +448,6 @@ The rest of S07's tech debt keeps its trigger in PROGRESS.md ("From S07").
   contest until their modules provide them (owner, plan); `scopeId` required below the tenant. `AuthorizationMatrixTests`
   gains the team pass (D23): every team-scoped endpoint passes for its team's manager and is `403` for another team's,
   and every other admin and platform endpoint is `403` for a team-only member. Invitations, `me` and the context reads
-  are T3b.
+  are T3b. Review #152 R1 (owner): a move ends the player's membership in another team, so the create also asks the
+  evaluator for `player_membership.end` at that team (`403 AUTH_FORBIDDEN` otherwise): a team manager moves a player
+  only from a team they also manage.

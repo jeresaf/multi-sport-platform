@@ -251,7 +251,10 @@ read-only) for every role holding `team.read`; `player_membership.create`, `.upd
 The team manager (S08-T3a, Q65): `TEAM_MANAGER`, held at a team only, grants there `team.read`, the team's logo and badge
 (`team.logo.set|remove`, `team.badge.set|remove`) and every player-membership and staff-assignment action. Not
 `team.update`, the rename, status, aliases or identifiers, not the team rules (`team_policy.read`, owner, S08-T3a), and
-no people or profiles: those are the registrar's. Another team's endpoints, and every endpoint without a team scope
+no people or profiles: those are the registrar's. A move (`endCurrent` on a new membership) ends the player's
+membership in their other team, so it also needs `player_membership.end` at that team, which the handler asks the
+evaluator for: a manager of both teams moves a player between them, a manager of the new team only gets `403
+AUTH_FORBIDDEN` and asks the registrar (owner, review #152 R1). Another team's endpoints, and every endpoint without a team scope
 (`GET /teams`, `GET /people`, …), are `403 AUTH_FORBIDDEN` for a member whose only role is at a team.
 
 | Role | Typical scope | Includes (summary) |
