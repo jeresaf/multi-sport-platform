@@ -61,7 +61,8 @@ public sealed class InviteHandler(
     TimeProvider timeProvider)
 {
     /// <summary>
-    /// <c>membership.invite</c>: unknown roles and roles not held at their scope are <c>AUTH_ROLE_NOT_ASSIGNABLE</c>; a
+    /// <c>membership.invite</c>: unknown roles and roles not held at their scope are <c>AUTH_ROLE_NOT_ASSIGNABLE</c>, naming the
+    /// role (<c>roles[i].code</c> or <c>roleCodes[i]</c>); a
     /// scope its module doesn't know in the tenant (an unknown, another tenant's or an archived team; any competition or
     /// contest until their modules provide them) is <c>AUTH_SCOPE_NOT_FOUND</c>, naming the role's <c>scopeId</c> (S08 D14);
     /// only an owner (or the system actor, for seeds) invites with <c>TENANT_OWNER</c>, or replaces a pending invitation
@@ -76,12 +77,18 @@ public sealed class InviteHandler(
             ? scoped.Select(role => (role!.Code!, role.ScopeType ?? AssignmentScope.Tenant, role.ScopeId))
             : request.RoleCodes!.Select(code => (code, AssignmentScope.Tenant, (Guid?)null));
         var invited = new List<InvitedRole>();
+        var index = 0;
         foreach (var (code, scopeType, scopeId) in asked)
         {
             if (roles.Find(code) is not { } role || !RoleAssignment.IsAssignable(role, scopeType, scopeId))
             {
-                return new InviteMemberOutcome(IdentityErrors.RoleNotAssignable);
+                // Names the refused role, so a form with several shows it on the right one (#153 review, owner).
+                return new InviteMemberOutcome(
+                    IdentityErrors.RoleNotAssignable,
+                    request.Roles is null ? $"roleCodes[{index}]" : $"roles[{index}].code");
             }
+
+            index++;
 
             invited.Add(new InvitedRole(role, scopeType, scopeId));
         }
@@ -94,7 +101,7 @@ public sealed class InviteHandler(
 
         // Checked when invited, and not again when accepted: accepting grants each role as invited, at a team archived
         // since as well, as an assignment stays when its team is archived later (owner, S08-T3b plan).
-        for (var index = 0; index < invited.Count; index++)
+        for (index = 0; index < invited.Count; index++)
         {
             if (invited[index] is { ScopeId: { } scopeId } below
                 && !await scopeChains.ExistsAsync(new ScopeRef(below.ScopeType, scopeId), cancellationToken))

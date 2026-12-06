@@ -117,7 +117,8 @@ public sealed class ScopedInvitationTests(PostgresFixture fixture) : DatabaseTes
                 {
                     new { code = IdentityRoles.Viewer },
                     new { code = IdentityRoles.TeamManager, scopeType = "TEAM", scopeId = kestrels.Id },
-                    new { code = IdentityRoles.TeamManager, scopeType, scopeId },
+                    // A role held at a competition: no module provides competitions yet, so none is found (D14).
+                    new { code = scopeType == "TEAM" ? IdentityRoles.TeamManager : IdentityRoles.CompetitionManager, scopeType, scopeId },
                 },
             },
             Ct);
@@ -128,13 +129,8 @@ public sealed class ScopedInvitationTests(PostgresFixture fixture) : DatabaseTes
                  })
         {
             using var refused = await InviteAtAsync(scopeType, scopeId);
-            var problem = scopeType == "COMPETITION"
-                ? await refused.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "AUTH_ROLE_NOT_ASSIGNABLE") // a team role
-                : await refused.ShouldBeProblemAsync(HttpStatusCode.UnprocessableEntity, "AUTH_SCOPE_NOT_FOUND");
-            if (scopeType == "TEAM")
-            {
-                Fields(problem).ShouldBe([("roles[2].scopeId", "AUTH_SCOPE_NOT_FOUND")]);
-            }
+            Fields(await refused.ShouldBeProblemAsync(HttpStatusCode.UnprocessableEntity, "AUTH_SCOPE_NOT_FOUND"))
+                .ShouldBe([("roles[2].scopeId", "AUTH_SCOPE_NOT_FOUND")], $"{scopeType} {scopeId}");
         }
 
         (await CountAsync("SELECT count(*) FROM identity.invitations")).ShouldBe(0);
@@ -152,7 +148,15 @@ public sealed class ScopedInvitationTests(PostgresFixture fixture) : DatabaseTes
         using var managerTenantWide = await InviteAsync(new { email = _joanEmail, roleCodes = new[] { IdentityRoles.TeamManager } });
         using var managerNoScope = await InviteAsync(new { email = _joanEmail, roles = new[] { new { code = IdentityRoles.TeamManager } } });
         using var registrarAtTeam = await InviteAsync(
-            new { email = _joanEmail, roles = new[] { new { code = IdentityRoles.Registrar, scopeType = "TEAM", scopeId = kestrels.Id } } });
+            new
+            {
+                email = _joanEmail,
+                roles = new object[]
+                {
+                    new { code = IdentityRoles.Viewer },
+                    new { code = IdentityRoles.Registrar, scopeType = "TEAM", scopeId = kestrels.Id },
+                },
+            });
         using var both = await InviteAsync(
             new { email = _joanEmail, roleCodes = new[] { IdentityRoles.Viewer }, roles = new[] { new { code = IdentityRoles.Viewer } } });
         using var neither = await InviteAsync(new { email = _joanEmail });
@@ -164,9 +168,13 @@ public sealed class ScopedInvitationTests(PostgresFixture fixture) : DatabaseTes
         using var noScopeWithTeam = await InviteAsync(new { email = _joanEmail, roles = new[] { new { code = IdentityRoles.Viewer, scopeId = kestrels.Id } } });
         using var unknownMember = await InviteAsync(new { email = _joanEmail, roles = new[] { new { code = IdentityRoles.Viewer, scope = "TENANT" } } });
 
-        await managerTenantWide.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "AUTH_ROLE_NOT_ASSIGNABLE");
-        await managerNoScope.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "AUTH_ROLE_NOT_ASSIGNABLE");
-        await registrarAtTeam.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "AUTH_ROLE_NOT_ASSIGNABLE");
+        // The refused role is named, in either form (#153 review, owner).
+        Fields(await managerTenantWide.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "AUTH_ROLE_NOT_ASSIGNABLE"))
+            .ShouldBe([("roleCodes[0]", "AUTH_ROLE_NOT_ASSIGNABLE")]);
+        Fields(await managerNoScope.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "AUTH_ROLE_NOT_ASSIGNABLE"))
+            .ShouldBe([("roles[0].code", "AUTH_ROLE_NOT_ASSIGNABLE")]);
+        Fields(await registrarAtTeam.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "AUTH_ROLE_NOT_ASSIGNABLE"))
+            .ShouldBe([("roles[1].code", "AUTH_ROLE_NOT_ASSIGNABLE")]);
         Fields(await both.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "VALIDATION_INVALID_REQUEST"))
             .ShouldBe([("roleCodes", "VALIDATION_INVALID_REQUEST")]);
         Fields(await neither.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "VALIDATION_INVALID_REQUEST"))

@@ -129,7 +129,8 @@ older one. Suspending or removing a member revokes the pending, unexpired invita
 S03-T5b; docs/domain/state-machines.md).
 Scoped invitations (S08-T3b, D14, Q61): the body takes either `roleCodes` (each tenant-wide, as before) or `roles: [{
 code, scopeType, scopeId }]` (`scopeType` `TENANT` by default), exactly one of the two. Each role is checked as when
-assigning: one that can't be held at its scope is `400 AUTH_ROLE_NOT_ASSIGNABLE`, and a team that isn't in the tenant
+assigning: one that can't be held at its scope is `400 AUTH_ROLE_NOT_ASSIGNABLE` on `roles[i].code` (or `roleCodes[i]`;
+#153 review, owner), and a team that isn't in the tenant
 or is `ARCHIVED` is `422 AUTH_SCOPE_NOT_FOUND` on that role's `roles[i].scopeId`. An invitation may carry a team role
 alone, and it takes a staff user's seat as any other. Each role is stored with its scope (`identity.invitation_roles`,
 append-only); the responses, the invitee's lookup and the audit metadata keep `roleCodes` and add `roles`. Accepting

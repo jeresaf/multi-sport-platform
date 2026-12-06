@@ -46,6 +46,10 @@ public sealed class InvitationRolesMigrationTests(PostgresFixture fixture) : Dat
                 "SELECT id, array_to_string(role_codes, ',') FROM identity.invitations",
                 r => (r.GetGuid(0), r.GetString(1)))).ShouldBe(
                 [(brian.InvitationId, "VIEWER,REGISTRAR"), (esther.InvitationId, "RESULTS_OFFICER")], ignoreOrder: true);
+            (await QueryAsync(
+                DatabaseRoles.Migrator,
+                "SELECT column_default IS NULL FROM information_schema.columns WHERE table_schema = 'identity' AND table_name = 'invitations' AND column_name = 'role_codes'",
+                r => r.GetBoolean(0))).ShouldBe([true]);
         }
         finally
         {

@@ -17,7 +17,8 @@ internal static class InviteMemberEndpoint
         .WithDescription(
             "Invites `email` to join the tenant named by `X-Tenant-Id` with either `roleCodes` (tenant roles, tenant-wide) or " +
             "`roles` (each `code` with its `scopeType`: TENANT, the default, without `scopeId`, or TEAM with the team's `scopeId`, " +
-            "TEAM_MANAGER only); an invitation may carry a team role alone. A team that isn't in the tenant, or is archived, is " +
+            "TEAM_MANAGER only); an invitation may carry a team role alone. A role that can't be held at its scope is " +
+            "AUTH_ROLE_NOT_ASSIGNABLE on `roles[i].code` (or `roleCodes[i]`). A team that isn't in the tenant, or is archived, is " +
             "AUTH_SCOPE_NOT_FOUND on that role's `scopeId`; competitions and contests take no roles yet. Accepting grants each " +
             "role as invited. Only an " +
             "owner invites with TENANT_OWNER or replaces a pending invitation that has it. A person who is already a member (active or suspended) can't be invited. " +

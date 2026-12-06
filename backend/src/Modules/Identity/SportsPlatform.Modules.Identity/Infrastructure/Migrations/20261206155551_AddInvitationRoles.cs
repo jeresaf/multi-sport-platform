@@ -112,6 +112,9 @@ namespace SportsPlatform.Modules.Identity.Infrastructure.Migrations
                     GROUP BY r.role_code ORDER BY min(r.ordinal));
                 """);
 
+            // The default only filled the column for the update; AddInvitations created it without one.
+            migrationBuilder.Sql("ALTER TABLE identity.invitations ALTER COLUMN role_codes DROP DEFAULT;");
+
             migrationBuilder.AddCheckConstraint(
                 name: "ck_invitations_role_codes",
                 schema: "identity",
