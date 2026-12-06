@@ -30,7 +30,7 @@ public sealed class TeamManagerTests(PostgresFixture fixture) : DatabaseTest(fix
         var florence = await SaveStaffAsync(App.Services, kmsa.TenantId, FlorenceAkurut, (TestballFull, "TB_PHYSIO"));
         var charles = await SaveStaffAsync(App.Services, kmsa.TenantId, CharlesMwesigwa, (TestballFull, "TB_COACH"));
         var swiftsCoach = (await AddStaffAsync(kmsa.Client, swifts.Id, new { personId = charles.Id, role = "TB_COACH" })).GetProperty("id").GetGuid();
-        using var joan = await kmsa.TeamManagerAsync(App.Services, kestrels.Id, "joan.nansubuga@kmsa.example");
+        using var joan = await kmsa.TeamManagerAsync(App.Services, "joan.nansubuga@kmsa.example", kestrels.Id);
 
         var player = (await AddPlayerAsync(joan, kestrels.Id, new { personId = peter.Id, shirtNumber = "15" })).GetProperty("id").GetGuid();
         using var suspended = await joan.PostAsJsonAsync(MembershipPath(kestrels.Id, player) + "/suspend", new { reason = "Registration fee unpaid" }, Ct);
@@ -61,5 +61,35 @@ public sealed class TeamManagerTests(PostgresFixture fixture) : DatabaseTest(fix
         }
 
         (await StoredAssignmentsAsync(App.Services, kmsa.TenantId)).Single(a => a.Id == swiftsCoach).EndDate.ShouldBeNull();
+    }
+
+    // Review #152 R1 (owner): a move ends the player's membership in their other team, so it needs player_membership.end
+    // there too. A manager of the new team only is refused and the other team keeps the player; a manager of both moves them.
+    [Fact]
+    public async Task A_team_manager_moves_a_player_only_from_a_team_they_also_manage()
+    {
+        await using var kmsa = await MembershipTenant.CreateAsync(App, "kmsa", IdentityRoles.Registrar);
+        var kestrels = await SaveTeamAsync(App.Services, kmsa.TenantId, "Kisaasi Kestrels FC");
+        var comets = await SaveTeamAsync(App.Services, kmsa.TenantId, "Bukoto Comets FC");
+        var peter = await SavePlayerAsync(App.Services, kmsa.TenantId, _peterOchieng);
+        var atComets = (await AddPlayerAsync(kmsa.Client, comets.Id, new { personId = peter.Id, startDate = "2026-01-10" }))
+            .GetProperty("id").GetGuid();
+        using var joan = await kmsa.TeamManagerAsync(App.Services, "joan.nansubuga@kmsa.example", kestrels.Id);
+        using var esther = await kmsa.TeamManagerAsync(App.Services, "esther.nabirye@kmsa.example", kestrels.Id, comets.Id);
+        var move = new { personId = peter.Id, endCurrent = new { membershipId = atComets, endReason = "TRANSFERRED_OUT" } };
+
+        using var conflict = await joan.PostAsJsonAsync(MembershipsPath(kestrels.Id), new { personId = peter.Id }, Ct);
+        using var refused = await joan.PostAsJsonAsync(MembershipsPath(kestrels.Id), move, Ct);
+
+        await conflict.ShouldBeProblemAsync(HttpStatusCode.Conflict, "PLAYER_MEMBERSHIP_CONFLICT");
+        await refused.ShouldBeProblemAsync(HttpStatusCode.Forbidden, "AUTH_FORBIDDEN");
+        var stored = await StoredMembershipsAsync(App.Services, kmsa.TenantId);
+        stored.ShouldHaveSingleItem().ShouldSatisfyAllConditions(m => m.Id.ShouldBe(atComets), m => m.EndDate.ShouldBeNull());
+
+        var moved = await AddPlayerAsync(esther, kestrels.Id, move);
+
+        moved.GetProperty("status").GetString().ShouldBe("ACTIVE");
+        (await StoredMembershipsAsync(App.Services, kmsa.TenantId)).Single(m => m.Id == atComets).EndDate
+            .ShouldBe(MembershipTenant.Today.AddDays(-1));
     }
 }

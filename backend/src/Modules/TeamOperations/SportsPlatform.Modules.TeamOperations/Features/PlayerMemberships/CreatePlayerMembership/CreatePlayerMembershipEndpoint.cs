@@ -28,7 +28,8 @@ internal static class CreatePlayerMembershipEndpoint
             "open membership per variant and, besides it, one open loan (`isLoan`): a membership with the same loan flag whose dates overlap is PLAYER_MEMBERSHIP_CONFLICT " +
             "with `current`. Send `endCurrent` with that membership's id and an end reason to end it the day before " +
             "`startDate` in the same step (a move; `startDate` must then be after its start, else " +
-            "PLAYER_MEMBERSHIP_DATES_INVALID); an `endCurrent` with nothing in the way is " +
+            "PLAYER_MEMBERSHIP_DATES_INVALID; ending it needs player_membership.end at its team too, else AUTH_FORBIDDEN, " +
+            "so a team manager moves a player only from a team they also manage); an `endCurrent` with nothing in the way is " +
             "PLAYER_MEMBERSHIP_END_CURRENT_INVALID. A past membership also sends `endDate` (on or after `startDate`, not " +
             "after today, else PLAYER_MEMBERSHIP_DATES_INVALID) and `endReason`: it is stored ENDED, needs only that the " +
             "team and the person exist (whatever their status), and its dates count in the rule above; it takes no " +

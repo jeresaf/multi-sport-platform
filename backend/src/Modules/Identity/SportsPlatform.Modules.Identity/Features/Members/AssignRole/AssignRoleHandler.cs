@@ -27,7 +27,10 @@ public sealed class AssignRoleHandler(
         }
 
         // Asked before the membership is loaded (the change runs inside it), and answered only from the change: an unknown
-        // member, a stale version and a removed membership are refused first, as for any other assignment.
+        // member, a stale version and a removed membership are refused first, as for any other assignment. A team archived
+        // between this read and the save keeps the assignment, as one archived later does (D14; review #152 R2). A role
+        // already held at a team archived since is AUTH_SCOPE_NOT_FOUND, not ALREADY_ASSIGNED: the team takes no role now
+        // (review #152 R3).
         var scopeFound = scopeType == AssignmentScope.Tenant
             || await scopeChains.ExistsAsync(new ScopeRef(scopeType, request.ScopeId!.Value), cancellationToken);
 
