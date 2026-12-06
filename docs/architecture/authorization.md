@@ -24,6 +24,7 @@ Each action is declared once in code (e.g. a static registry class per module wi
 | `entitlement` | Optional entitlement code that must be enabled (or quota checked) |
 | `idempotent` | Whether an `Idempotency-Key` is required |
 | `allows_anonymous` | Account actions only: a caller who is not signed in may perform it (sign-in, password reset, invitations) |
+| `granted_to_every_member` | Tenant reads only (available while read-only): any role at any scope allows it (S08-T3b, Q61) |
 | `since` | Slice/version introduced |
 
 The catalogue is exported to `docs/generated/actions.md` and `contracts/actions.json` by the CLI; a CI test
@@ -65,6 +66,15 @@ CSRF header. Public endpoints are anonymous and need neither.
 **Account actions (S03 D1, D2).** Under `/api/account/v1` only, never public: the caller's own account (sign-in and
 sign-out, `me`, passwords, invitation acceptance). The evaluator (`IdentityAuthorizationEvaluator`, D10) allows them
 to every signed-in user; those marked `allowsAnonymous` also to anonymous callers. They have no tenant and no step 1.
+
+**The context every member reads (S08-T3b, D14, Q61).** `tenant.capabilities.read`, `tenant.settings.read`,
+`sport.read` and `tenant.sport.read` are marked `grantedToEveryMember`: an active member holding any tenant role, at any
+scope, may perform them, so a member whose only roles are at teams gets the shell, the settings, the sport's words and
+their capabilities. The evaluator and the capabilities decide it with the same rule (`HeldRoles.Allows`); a member
+without any role, a suspended one and a platform role get none of it. Only a tenant read available while read-only may
+carry the flag (a rule in `ActionDefinition`). Every other tenant-wide read (`GET /people`, the members) stays `403`.
+`GET /api/account/v1/me` lists, for each tenant, `assignments: [{ roleCode, scopeType, scopeId }]` beside the role
+codes, so the admin app finds a team manager's teams.
 
 **Platform actions (S03-T3).** The evaluator allows a platform action when the user holds an unrevoked platform role
 (`identity.platform_role_assignments`) that includes it, read per request (no claims cache). Platform roles grant no
@@ -109,7 +119,7 @@ and contest until their modules provide them (owner, S08-T3a). A role held tenan
 assignments. A team manager keeps the assignment if the team is archived later; Registry refuses changes to an archived
 team, and the memberships' own rules apply.
 
-**Invitations (S03-T4c, D12).** `/api/admin/v1/invitations` invites a person by email with tenant-wide roles
+**Invitations (S03-T4c, D12).** `/api/admin/v1/invitations` invites a person by email with roles
 (`membership.invite`), lists and reads invitations (`membership.read`) and revokes them (`invitation.revoke`); owner
 and admin invite and revoke, `VIEWER` reads. Only an owner (or the system actor) invites with `TENANT_OWNER`, or
 revokes or replaces a pending invitation that carries it, the platform's included (`AUTH_OWNER_REQUIRED`). The platform console invites a tenant's owner with `tenant.owner.invite` (`PLATFORM_ADMIN`,
@@ -117,6 +127,14 @@ revokes or replaces a pending invitation that carries it, the platform's include
 member (active or suspended) is `409 AUTH_ALREADY_MEMBER`; a new invitation to an email with a pending one revokes the
 older one. Suspending or removing a member revokes the pending, unexpired invitations they sent, in the same save (Q20,
 S03-T5b; docs/domain/state-machines.md).
+Scoped invitations (S08-T3b, D14, Q61): the body takes either `roleCodes` (each tenant-wide, as before) or `roles: [{
+code, scopeType, scopeId }]` (`scopeType` `TENANT` by default), exactly one of the two. Each role is checked as when
+assigning: one that can't be held at its scope is `400 AUTH_ROLE_NOT_ASSIGNABLE`, and a team that isn't in the tenant
+or is `ARCHIVED` is `422 AUTH_SCOPE_NOT_FOUND` on that role's `roles[i].scopeId`. An invitation may carry a team role
+alone, and it takes a staff user's seat as any other. Each role is stored with its scope (`identity.invitation_roles`,
+append-only); the responses, the invitee's lookup and the audit metadata keep `roleCodes` and add `roles`. Accepting
+grants each role as invited, at a team archived since the invitation as well, as an assignment stays when its team is
+archived later (owner, S08-T3b).
 
 **Authorization matrix (S03-T5b).** `AuthorizationMatrixTests` reads the app's endpoints and, for every admin and
 platform endpoint with an action, checks that a user holding every other role of the action's scope gets
@@ -191,7 +209,7 @@ available while read-only; audit `NONE`) for `TENANT_OWNER`, `TENANT_ADMIN`, `RE
 `RESULTS_OFFICER`, `DATA_ENTRY` and `VIEWER`. It answers `INTERNAL` and `PUBLIC` fields: the birth year, `isMinor` (true unless the person is known to be an adult) and
 `ageStatus`, never the date of birth. `person.read_private` (`GET …/people/{id}/private`; available while read-only;
 audit `REQUIRED`, one entry per read naming the person by ID, no metadata) for `TENANT_OWNER`, `TENANT_ADMIN` and
-`REGISTRAR`. `SCORER` and `TEAM_MANAGER` hold neither in S06. `person.duplicate_check` (`POST
+`REGISTRAR`. `SCORER` and `TEAM_MANAGER` hold neither (a team manager reads their team's players through the team, Q65). `person.duplicate_check` (`POST
 …/people/duplicate-check`, S06-T2a; audit `NONE`; not available while read-only) for `TENANT_OWNER`, `TENANT_ADMIN` and
 `REGISTRAR`: it is its own action because the check saves nothing, and every request of an audited action gets an
 audit entry (`person.create` is audited). Its evidence can confirm a date of birth the caller guessed, so it declares
@@ -381,15 +399,14 @@ tests compare this table with the code and the seeded rows with the code. Platfo
 
 - The admin app fetches `GET /api/admin/v1/me/capabilities` (actions allowed for the current user/tenant,
   optionally per scope) and hides or disables controls accordingly, showing why (e.g. "Requires PRO plan").
-- As built (S03-T5): `GET /api/admin/v1/me/capabilities` (`tenant.capabilities.read`, every role assignable
-  tenant-wide) answers `{ actions, scope }`: the tenant actions the caller's roles grant tenant-wide, plus, with
+- As built (S03-T5): `GET /api/admin/v1/me/capabilities` (`tenant.capabilities.read`, granted to every member, S08-T3b)
+  answers `{ actions, scope }`: the tenant actions the caller's roles grant tenant-wide, plus, with
   `scopeType` (`COMPETITION`, `TEAM`, `CONTEST`) and `scopeId`, those granted on that resource or the scopes above it.
   `GET /api/platform/v1/me/capabilities` (`platform.capabilities.read`, both platform roles) lists the platform
   actions. Both decide with the evaluator's own rule, so the list is exactly what the evaluator allows (step 3); the
   tenant endpoint answers only when step 1 lets it through (otherwise its 403 says why: `TENANT_BLOCKED`,
-  `TENANT_PROVISIONING`). A member with no tenant-wide role can't read them until requests carry resource
-  scopes (S06): `TEAM_MANAGER` (team only), or any role assigned only at a competition or contest, gets `403`, even
-  for its own resource (#52 R1).
+  `TENANT_PROVISIONING`). A member with no tenant-wide role reads them too (S08-T3b, Q61; closes #52 R1): tenant-wide,
+  the actions granted to every member; with their team as `scopeType=TEAM&scopeId=`, their role's actions there as well.
 - As built (S04-T3b2, D14): the tenant list is `{ actions, unavailable, access, scope }`. It answers under
   `READ_ONLY` (it is a read). `actions` is what all three steps allow now. `unavailable` is what the caller's roles grant
   but the tenant can't use now, each `{ action, code, entitlement, plans }` with the refusal a request would get first:

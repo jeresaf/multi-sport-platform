@@ -305,10 +305,10 @@ Deliver:
   `me`, the context reads, the team manager's actions).
 
 Acceptance:
-- [ ] A team manager of one team reads and changes that team's memberships and staff and gets `403 AUTH_FORBIDDEN` on
+- [x] A team manager of one team reads and changes that team's memberships and staff and gets `403 AUTH_FORBIDDEN` on
       another team's (authorization tests for every scoped endpoint).
-- [ ] Assigning or inviting at an unknown, another tenant's or an archived team is `AUTH_SCOPE_NOT_FOUND` (tests).
-- [ ] A team-only member reads `me`, the settings, the sports and the capabilities for their team; a tenant-wide read
+- [x] Assigning or inviting at an unknown, another tenant's or an archived team is `AUTH_SCOPE_NOT_FOUND` (tests).
+- [x] A team-only member reads `me`, the settings, the sports and the capabilities for their team; a tenant-wide read
       such as `GET /people` stays `403` (tests).
 
 ### T4 — Contracts, events and history (~1 PR, about 800 lines)
@@ -451,3 +451,14 @@ The rest of S07's tech debt keeps its trigger in PROGRESS.md ("From S07").
   are T3b. Review #152 R1 (owner): a move ends the player's membership in another team, so the create also asks the
   evaluator for `player_membership.end` at that team (`403 AUTH_FORBIDDEN` otherwise): a team manager moves a player
   only from a team they also manage.
+- **S08-T3b:** invitations take `roles: [{ code, scopeType, scopeId }]` beside `roleCodes` (exactly one of the two); each
+  role is checked as when assigning (`AUTH_ROLE_NOT_ASSIGNABLE`; `422 AUTH_SCOPE_NOT_FOUND` on `roles[i].scopeId` for an
+  unknown, another tenant's or an archived team); a team role may come alone and takes a seat. Stored per role in
+  `identity.invitation_roles` (tenant-owned, RLS, append-only, with its place in the invitation); the migration copies
+  each invitation's `role_codes` as tenant-wide roles and drops the column (tested down and up). Responses, the lookup
+  and the audit metadata keep `roleCodes` and add `roles`. Accepting grants each role as invited, at a team archived
+  since as well (owner, plan). `ActionDefinition.grantedToEveryMember` (tenant reads available while read-only only) on
+  `tenant.capabilities.read`, `tenant.settings.read`, `sport.read` and `tenant.sport.read`, honoured by
+  `HeldRoles.Allows` (any tenant role at any scope), so the evaluator and the capabilities agree; the actions catalogue
+  gains the column. `me` lists each tenant's `assignments` (`roleCode`, `scopeType`, `scopeId`). Members' and
+  invitations' `status` and `limit` documented in OpenAPI (S07 carry-over). One PR (owner, plan).
