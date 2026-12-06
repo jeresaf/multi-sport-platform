@@ -46,7 +46,8 @@ public sealed class ActionDefinition
         bool allowsAnonymous = false,
         bool availableWhenBlocked = false,
         bool availableWhenReadOnly = false,
-        IReadOnlyList<string>? grantedWith = null)
+        IReadOnlyList<string>? grantedWith = null,
+        bool grantedToEveryMember = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(description);
         ArgumentException.ThrowIfNullOrWhiteSpace(since);
@@ -87,6 +88,13 @@ public sealed class ActionDefinition
             throw new ArgumentException($"Only tenant actions can be available when read-only ('{code}' is {scope}).", nameof(availableWhenReadOnly));
         }
 
+        // Only a tenant read the shell and labels need (S08 D14, Q61): a write is never granted by membership alone.
+        if (grantedToEveryMember && (scope != ActionScope.Tenant || !availableWhenReadOnly))
+        {
+            throw new ArgumentException(
+                $"Only tenant reads (available when read-only) can be granted to every member ('{code}').", nameof(grantedToEveryMember));
+        }
+
         Description = description;
         Scope = scope;
         Audit = audit;
@@ -96,6 +104,7 @@ public sealed class ActionDefinition
         AllowsAnonymous = allowsAnonymous;
         AvailableWhenBlocked = availableWhenBlocked;
         AvailableWhenReadOnly = availableWhenReadOnly;
+        GrantedToEveryMember = grantedToEveryMember;
         GrantedWith = [.. (grantedWith ?? []).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
     }
 
@@ -141,6 +150,13 @@ public sealed class ActionDefinition
     /// can disclose what only another action may read (S06 Q42).
     /// </summary>
     public IReadOnlyList<string> GrantedWith { get; }
+
+    /// <summary>
+    /// Whether every active member of the tenant holding any role, at any scope, may perform this tenant read (S08 D14,
+    /// Q61): the context a member whose roles are all below the tenant needs (settings, sports, capabilities). Honoured
+    /// by the evaluator and the capabilities alike.
+    /// </summary>
+    public bool GrantedToEveryMember { get; }
 
     /// <summary>The slice that introduced the action, e.g. <c>S01</c>.</summary>
     public string Since { get; }

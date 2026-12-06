@@ -68,7 +68,8 @@ public static class TenancyActions
         AuditRequirement.Required,
         since: "S02",
         scopableBy: [AssignmentScope.Tenant],
-        availableWhenReadOnly: true);
+        availableWhenReadOnly: true,
+        grantedToEveryMember: true);
 
     public static readonly ActionDefinition TenantSettingsUpdate = new(
         "tenant.settings.update",
@@ -161,7 +162,8 @@ public static class TenancyActions
         AuditRequirement.None,
         since: "S05",
         scopableBy: [AssignmentScope.Tenant],
-        availableWhenReadOnly: true);
+        availableWhenReadOnly: true,
+        grantedToEveryMember: true);
 
     public static readonly ActionDefinition TenantSportEnable = new(
         "tenant.sport.enable",

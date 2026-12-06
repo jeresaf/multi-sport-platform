@@ -73,9 +73,9 @@ public sealed class AuthorizationMatrixTests(PostgresFixture fixture) : Database
 
     /// <summary>
     /// S08 D23: every endpoint scoped by a team passes authorization for a <c>TEAM_MANAGER</c> of the route's team and is
-    /// <c>403 AUTH_FORBIDDEN</c> for one of another team; every other admin and platform endpoint is
-    /// <c>403 AUTH_FORBIDDEN</c> for a member whose only role is at a team (a tenant-wide read such as <c>GET /people</c>
-    /// among them).
+    /// <c>403 AUTH_FORBIDDEN</c> for one of another team; an endpoint whose action is granted to every member (the context
+    /// reads, S08 D14, Q61) passes for a member whose only role is at a team, and every other admin and platform endpoint
+    /// is <c>403 AUTH_FORBIDDEN</c> for them (a tenant-wide read such as <c>GET /people</c> among them).
     /// </summary>
     [Fact]
     public async Task A_team_manager_is_authorized_only_on_their_own_teams_scoped_endpoints()
@@ -92,6 +92,8 @@ public sealed class AuthorizationMatrixTests(PostgresFixture fixture) : Database
         scoped.ShouldNotBeEmpty();
         scoped.ShouldContain(endpoint => endpoint.Path == "/api/admin/v1/teams/{teamId}/player-memberships" && endpoint.Method == "POST");
         endpoints.ShouldContain(endpoint => endpoint.Path == "/api/admin/v1/people" && endpoint.Method == "GET" && endpoint.TeamScope == null);
+        endpoints.Where(endpoint => endpoint.Action.GrantedToEveryMember).Select(endpoint => endpoint.Action.Code.Value).Distinct()
+            .ShouldBe(["tenant.capabilities.read", "sport.read", "tenant.settings.read", "tenant.sport.read"], ignoreOrder: true);
 
         var failures = new List<string>();
         foreach (var endpoint in endpoints)
@@ -100,6 +102,17 @@ public sealed class AuthorizationMatrixTests(PostgresFixture fixture) : Database
             if (endpoint.Unfilled is { } parameter)
             {
                 failures.Add($"{name}: no test value for route parameter '{parameter}' (add one to {nameof(Fill)}).");
+                continue;
+            }
+
+            if (endpoint.Action.GrantedToEveryMember)
+            {
+                var (readStatus, readCode, readDecision) = await SendAsync(manager, endpoint, Fill(endpoint, kmsa));
+                if (readDecision != true || readStatus is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
+                {
+                    failures.Add($"{name}: a team-only member answered {(int)readStatus} {readCode} (evaluator: {Describe(readDecision)}).");
+                }
+
                 continue;
             }
 
@@ -246,8 +259,15 @@ public sealed class AuthorizationMatrixTests(PostgresFixture fixture) : Database
             return role is null ? null : await ClientAsync(action.Scope, [role.Code], cancellationToken);
         }
 
+        /// <summary>
+        /// A user holding every candidate role that doesn't grant the action; for an action granted to every member (S08 D14),
+        /// a member holding no role, since any role grants it.
+        /// </summary>
         public Task<HttpClient> LackingAsync(ActionDefinition action, CancellationToken cancellationToken) =>
-            ClientAsync(action.Scope, [.. Candidates(action).Where(role => !role.Grants(action)).Select(role => role.Code)], cancellationToken);
+            ClientAsync(
+                action.Scope,
+                action.GrantedToEveryMember ? [] : [.. Candidates(action).Where(role => !role.Grants(action)).Select(role => role.Code)],
+                cancellationToken);
 
         /// <summary>The roles that could hold the action: tenant roles assignable tenant-wide, or the platform roles.</summary>
         private static IEnumerable<RoleDefinition> Candidates(ActionDefinition action) => action.Scope == ActionScope.Platform

@@ -13,7 +13,8 @@ public static class SportsConfigurationActions
         AuditRequirement.None,
         since: "S05",
         scopableBy: [AssignmentScope.Tenant],
-        availableWhenReadOnly: true);
+        availableWhenReadOnly: true,
+        grantedToEveryMember: true);
 
     public static readonly ActionDefinition FormatRead = new(
         "format.read",
