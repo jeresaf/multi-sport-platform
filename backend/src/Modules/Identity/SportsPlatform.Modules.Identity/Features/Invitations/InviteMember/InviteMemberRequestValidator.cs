@@ -6,7 +6,7 @@ namespace SportsPlatform.Modules.Identity.Features.Invitations.InviteMember;
 
 /// <summary>
 /// Shape only: exactly one of <c>roleCodes</c> and <c>roles</c>, each naming at least one role, and a scope below the tenant
-/// names its resource. Whether the roles exist and fit their scopes is the handler's (<c>AUTH_ROLE_NOT_ASSIGNABLE</c>), and
+/// names its resource (a tenant-wide one names none). Whether the roles exist and fit their scopes is the handler's (<c>AUTH_ROLE_NOT_ASSIGNABLE</c>), and
 /// whether the resources do (<c>AUTH_SCOPE_NOT_FOUND</c>).
 /// </summary>
 public sealed class InviteMemberRequestValidator : AbstractValidator<InviteMemberRequest>
@@ -56,6 +56,10 @@ public sealed class InviteMemberRequestValidator : AbstractValidator<InviteMembe
                     .Must(id => id is { } value && value != Guid.Empty)
                     .When(r => r!.ScopeType is { } type && type != AssignmentScope.Tenant)
                     .WithMessage("'scopeId' must name the team, competition or contest the role is held at.");
+                role.RuleFor(r => r!.ScopeId)
+                    .Null()
+                    .When(r => r!.ScopeType is null or AssignmentScope.Tenant)
+                    .WithMessage("'scopeId' must be left out for a tenant-wide role.");
             })
             .When(request => request.Roles is { Count: <= MaxRoles } && request.RoleCodes is null);
     }

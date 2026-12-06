@@ -159,6 +159,9 @@ public sealed class ScopedInvitationTests(PostgresFixture fixture) : DatabaseTes
         using var noRoles = await InviteAsync(new { email = _joanEmail, roles = Array.Empty<object>() });
         using var noTeam = await InviteAsync(new { email = _joanEmail, roles = new[] { new { code = IdentityRoles.TeamManager, scopeType = "TEAM" } } });
         using var noCode = await InviteAsync(new { email = _joanEmail, roles = new[] { new { scopeType = "TENANT" } } });
+        using var tenantWithTeam = await InviteAsync(
+            new { email = _joanEmail, roles = new[] { new { code = IdentityRoles.Viewer, scopeType = "TENANT", scopeId = kestrels.Id } } });
+        using var noScopeWithTeam = await InviteAsync(new { email = _joanEmail, roles = new[] { new { code = IdentityRoles.Viewer, scopeId = kestrels.Id } } });
         using var unknownMember = await InviteAsync(new { email = _joanEmail, roles = new[] { new { code = IdentityRoles.Viewer, scope = "TENANT" } } });
 
         await managerTenantWide.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "AUTH_ROLE_NOT_ASSIGNABLE");
@@ -174,6 +177,10 @@ public sealed class ScopedInvitationTests(PostgresFixture fixture) : DatabaseTes
             .ShouldBe([("roles[0].scopeId", "VALIDATION_INVALID_REQUEST")]);
         Fields(await noCode.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "VALIDATION_INVALID_REQUEST"))
             .ShouldBe([("roles[0].code", "VALIDATION_INVALID_REQUEST")]);
+        Fields(await tenantWithTeam.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "VALIDATION_INVALID_REQUEST"))
+            .ShouldBe([("roles[0].scopeId", "VALIDATION_INVALID_REQUEST")]);
+        Fields(await noScopeWithTeam.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "VALIDATION_INVALID_REQUEST"))
+            .ShouldBe([("roles[0].scopeId", "VALIDATION_INVALID_REQUEST")]);
         await unknownMember.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "VALIDATION_MALFORMED_REQUEST");
         (await CountAsync("SELECT count(*) FROM identity.invitations")).ShouldBe(0);
     }

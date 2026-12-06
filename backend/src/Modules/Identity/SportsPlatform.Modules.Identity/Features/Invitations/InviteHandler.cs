@@ -86,6 +86,12 @@ public sealed class InviteHandler(
             invited.Add(new InvitedRole(role, scopeType, scopeId));
         }
 
+        if (invited.Any(role => role.Role.Code == IdentityRoles.TenantOwner)
+            && !await MemberChanges.IsOwnerOrSystemAsync(context, actor, cancellationToken))
+        {
+            return new InviteMemberOutcome(IdentityErrors.OwnerRequired);
+        }
+
         // Checked when invited, and not again when accepted: accepting grants each role as invited, at a team archived
         // since as well, as an assignment stays when its team is archived later (owner, S08-T3b plan).
         for (var index = 0; index < invited.Count; index++)
@@ -95,12 +101,6 @@ public sealed class InviteHandler(
             {
                 return new InviteMemberOutcome(IdentityErrors.ScopeNotFound, $"roles[{index}].scopeId");
             }
-        }
-
-        if (invited.Any(role => role.Role.Code == IdentityRoles.TenantOwner)
-            && !await MemberChanges.IsOwnerOrSystemAsync(context, actor, cancellationToken))
-        {
-            return new InviteMemberOutcome(IdentityErrors.OwnerRequired);
         }
 
         return new InviteMemberOutcome(

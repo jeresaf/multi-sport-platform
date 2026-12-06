@@ -100,7 +100,8 @@ namespace SportsPlatform.Modules.Identity.Infrastructure.Migrations
                 nullable: false,
                 defaultValue: new string[0]);
 
-            // Back to the codes, in their order (a role's scope is lost: S03's invitations were tenant-wide only). The roles'
+            // Back to the codes, in their order (a role's scope is lost: S03's invitations were tenant-wide only, so a pending
+            // invitation with a team role then carries it tenant-wide, and accepting it answers AUTH_ROLE_NOT_ASSIGNABLE). The roles'
             // table is dropped below, so its FORCE is lifted for good; the helper lifts the invitations' for the update.
             migrationBuilder.Sql("ALTER TABLE identity.invitation_roles NO FORCE ROW LEVEL SECURITY;");
             migrationBuilder.UpdateTenantRowsAsOwner("identity", "invitations", """
