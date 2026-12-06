@@ -7,6 +7,7 @@ const tenant = (slug: string, status: MeTenant["status"]): MeTenant => ({
   displayName: slug.toUpperCase(),
   status,
   roles: ["TENANT_OWNER"],
+  assignments: [{ roleCode: "TENANT_OWNER", scopeType: "TENANT", scopeId: null }],
 });
 
 const me = (tenants: MeTenant[], platformRoles: string[] = []): Me => ({

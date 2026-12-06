@@ -45,7 +45,13 @@ public sealed class GetMeHandler(
             user.Email!,
             platformRoles,
             [.. memberships
-                .Join(tenants, m => m.TenantId, t => t.Id, (m, t) => new MeTenantResponse(t.Id, t.Slug, t.DisplayName, t.Status, m.Roles))
+                .Join(tenants, m => m.TenantId, t => t.Id, (m, t) => new MeTenantResponse(
+                    t.Id,
+                    t.Slug,
+                    t.DisplayName,
+                    t.Status,
+                    m.Roles,
+                    [.. m.Assignments.Select(a => new MeAssignmentResponse(a.RoleCode, a.ScopeType, a.ScopeId))]))
                 .OrderBy(t => t.DisplayName, StringComparer.OrdinalIgnoreCase)
                 .ThenBy(t => t.TenantId)]));
     }
