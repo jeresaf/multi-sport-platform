@@ -245,7 +245,12 @@ public sealed class InvitationAcceptanceTests(PostgresFixture fixture) : Databas
         var (kmsa, _, token) = await KmsaInvitesBrianAsync(IdentityRoles.Registrar);
         await ExecuteAsync(
             DatabaseRoles.Migrator,
-            $"SELECT set_config('app.tenant_id', '{kmsa}', false); UPDATE identity.invitations SET role_codes = ARRAY['RETIRED_ROLE']");
+            $"""
+            SELECT set_config('app.tenant_id', '{kmsa}', false);
+            ALTER TABLE identity.invitation_roles DISABLE TRIGGER append_only_rows;
+            UPDATE identity.invitation_roles SET role_code = 'RETIRED_ROLE';
+            ALTER TABLE identity.invitation_roles ENABLE TRIGGER append_only_rows;
+            """);
         using var anonymous = App.CreateClient();
 
         using var response = await anonymous.AcceptInvitationAsync(token, TestPasswords.New(), Ct);

@@ -52,6 +52,23 @@ public sealed class ActionDefinitionTests
             "contest.start", "Start a contest.", ActionScope.Tenant, AuditRequirement.Required, "S11", scopes));
     }
 
+    // S08 D14, Q61: only tenant reads the shell needs are granted by membership alone.
+    [Fact]
+    public void Only_a_tenant_read_can_be_granted_to_every_member()
+    {
+        new ActionDefinition(
+            "tenant.settings.read", "View the settings.", ActionScope.Tenant, AuditRequirement.Required, "S02", [AssignmentScope.Tenant],
+            availableWhenReadOnly: true, grantedToEveryMember: true).GrantedToEveryMember.ShouldBeTrue();
+        new ActionDefinition("contest.start", "Start a contest.", ActionScope.Tenant, AuditRequirement.Required, "S11", [AssignmentScope.Tenant])
+            .GrantedToEveryMember.ShouldBeFalse();
+
+        Should.Throw<ArgumentException>(() => new ActionDefinition(
+            "contest.start", "Start a contest.", ActionScope.Tenant, AuditRequirement.Required, "S11", [AssignmentScope.Tenant],
+            grantedToEveryMember: true));
+        Should.Throw<ArgumentException>(() => new ActionDefinition(
+            "platform.outbox.read", "View the outbox.", ActionScope.Platform, AuditRequirement.Required, "S01", grantedToEveryMember: true));
+    }
+
     [Theory]
     [InlineData("Contest.Start", "Start a contest.", "S11", null)]
     [InlineData("contest.start", " ", "S11", null)]

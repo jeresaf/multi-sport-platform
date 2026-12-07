@@ -583,7 +583,7 @@ export interface paths {
         put?: never;
         /**
          * Invite a person to the tenant
-         * @description Invites `email` to join the tenant named by `X-Tenant-Id` with `roleCodes` (tenant roles, tenant-wide). Only an owner invites with TENANT_OWNER or replaces a pending invitation that has it. A person who is already a member (active or suspended) can't be invited. Every member who isn't removed and every pending invitation takes one of the plan's staff users (MAX_STAFF_USERS); an invitation past the limit is ENTITLEMENT_QUOTA_EXCEEDED, and one that replaces a pending invitation to the same email adds no one. The invitation lasts 7 days; the email with its link goes out shortly after (one link at a time: a resent email's link replaces the earlier one). A pending invitation to the same email is revoked and replaced.
+         * @description Invites `email` to join the tenant named by `X-Tenant-Id` with either `roleCodes` (tenant roles, tenant-wide) or `roles` (each `code` with its `scopeType`: TENANT, the default, without `scopeId`, or TEAM with the team's `scopeId`, TEAM_MANAGER only); an invitation may carry a team role alone. A role that can't be held at its scope is AUTH_ROLE_NOT_ASSIGNABLE on `roles[i].code` (or `roleCodes[i]`). A team that isn't in the tenant, or is archived, is AUTH_SCOPE_NOT_FOUND on that role's `scopeId`; competitions and contests take no roles yet. Accepting grants each role as invited. Only an owner invites with TENANT_OWNER or replaces a pending invitation that has it. A person who is already a member (active or suspended) can't be invited. Every member who isn't removed and every pending invitation takes one of the plan's staff users (MAX_STAFF_USERS); an invitation past the limit is ENTITLEMENT_QUOTA_EXCEEDED, and one that replaces a pending invitation to the same email adds no one. The invitation lasts 7 days; the email with its link goes out shortly after (one link at a time: a resent email's link replaces the earlier one). A pending invitation to the same email is revoked and replaced.
          */
         post: operations["InviteMember"];
         delete?: never;
@@ -3993,15 +3993,17 @@ export interface components {
         /** Format: binary */
         IFormFile: string;
         /**
-         * @description An invitation as the admin API shows it. `status` is `EXPIRED` for a pending one past `expiresAt`. The
-         *     email is shown to every holder of `membership.read`, like a member's (owner, S03-T4b), and never logged or
-         *     audited. `version` (also the `ETag`) changes whenever the invitation does, a resent email included.
+         * @description An invitation as the admin API shows it. `roleCodes` are its roles' codes, each once; `roles` the roles with
+         *     their scopes (S08 D14). `status` is `EXPIRED` for a pending one past `expiresAt`. The email is shown to
+         *     every holder of `membership.read`, like a member's (owner, S03-T4b), and never logged or audited. `version`
+         *     (also the `ETag`) changes whenever the invitation does, a resent email included.
          */
         InvitationResponse: {
             /** Format: uuid */
             invitationId: string;
             email: string;
             roleCodes: string[];
+            roles: components["schemas"]["InvitationRoleResponse"][];
             status: components["schemas"]["InvitationState"];
             /** Format: uuid */
             invitedBy: string;
@@ -4016,20 +4018,38 @@ export interface components {
             /** Format: uint32 */
             version: number;
         };
+        /** @description A role an invitation grants: its code and scope (`TENANT` without `scopeId`, or `TEAM` and the team). */
+        InvitationRoleResponse: {
+            code: string;
+            scopeType: components["schemas"]["AssignmentScope"];
+            /** Format: uuid */
+            scopeId: null | string;
+        };
         /**
          * @description An invitation as people see it: the stored status, with InvitationState.Expired derived from a pending invitation's
          *     `expires_at` (S03 D12). Never stored.
          * @enum {unknown}
          */
         InvitationState: "PENDING" | "EXPIRED" | "ACCEPTED" | "REVOKED";
-        /** @description Invite a person to the tenant: their email and the tenant roles they get, tenant-wide. */
+        /**
+         * @description Invite a person to the tenant: their email and the roles they get, either as `roleCodes` (each tenant-wide) or as
+         *     `roles` (each with its scope, S08 D14); exactly one of the two.
+         */
         InviteMemberRequest: {
             email: null | string;
-            roleCodes: null | string[];
+            roleCodes?: null | string[];
+            roles?: null | components["schemas"]["InviteRoleRequest"][];
         };
         /** @description Invite a tenant's owner (platform console). */
         InviteOwnerRequest: {
             email: null | string;
+        };
+        /** @description A role to invite with: its code and scope (`TENANT` when not sent, without `scopeId`; `TEAM` with the team's ID). */
+        InviteRoleRequest: {
+            code: null | string;
+            scopeType?: null | components["schemas"]["AssignmentScope"];
+            /** Format: uuid */
+            scopeId?: null | string;
         };
         JsonElement: unknown;
         /** @description An ISO 639-1 language: two-letter `code` (`sw`) and English name. */
@@ -4145,16 +4165,24 @@ export interface components {
         };
         /**
          * @description A pending invitation as its invitee sees it: the tenant's display name, the invited email (the token proves the
-         *     invitee holds it), the tenant-wide roles, when it expires, and whether the email has an account: if it does, the
+         *     invitee holds it), the roles' codes and the roles with their scopes (S08 D14), when it expires, and whether the email has an account: if it does, the
          *     invitee signs in with it before accepting; if not, they choose a password when accepting.
          */
         LookupInvitationResponse: {
             tenantDisplayName: string;
             email: string;
             roleCodes: string[];
+            roles: components["schemas"]["InvitationRoleResponse"][];
             /** Format: date-time */
             expiresAt: string;
             accountExists: boolean;
+        };
+        /** @description A role the user holds in the tenant and where. */
+        MeAssignmentResponse: {
+            roleCode: string;
+            scopeType: components["schemas"]["AssignmentScope"];
+            /** Format: uuid */
+            scopeId: null | string;
         };
         /**
          * @description The person of a membership as Registry's directory answers it (id, display name, status, whether a minor), whatever
@@ -4238,8 +4266,9 @@ export interface components {
             tenants: components["schemas"]["MeTenantResponse"][];
         };
         /**
-         * @description A tenant the user is an active member of: its slug (the workspace URL), display name and status, and the codes of the
-         *     roles they hold there (any scope). Every status is listed. A `SUSPENDED` or `ARCHIVED` tenant's workspace is
+         * @description A tenant the user is an active member of: its slug (the workspace URL), display name and status, the codes of the
+         *     roles they hold there (any scope), and `assignments`, each role with its scope (`TENANT` without
+         *     `scopeId`, or `TEAM` and the team, S08 D14), so a member whose roles are all at teams finds their teams. Every status is listed. A `SUSPENDED` or `ARCHIVED` tenant's workspace is
          *     blocked, and its owner can read why; a `PROVISIONING` tenant's opens only for those setting it up (others get
          *     `TENANT_PROVISIONING`).
          */
@@ -4250,6 +4279,7 @@ export interface components {
             displayName: string;
             status: components["schemas"]["TenantStatus"];
             roles: string[];
+            assignments: components["schemas"]["MeAssignmentResponse"][];
         };
         /**
          * @description Whether a minor needs a guardian's consent to take part; the registry slices add the others.
@@ -7453,8 +7483,8 @@ export interface operations {
     ListMembers: {
         parameters: {
             query?: {
-                status?: string;
-                limit?: string;
+                status?: "ACTIVE" | "SUSPENDED" | "REMOVED";
+                limit?: number;
                 cursor?: string;
             };
             header?: never;
@@ -7945,8 +7975,8 @@ export interface operations {
     ListInvitations: {
         parameters: {
             query?: {
-                status?: string;
-                limit?: string;
+                status?: "PENDING" | "EXPIRED" | "ACCEPTED" | "REVOKED";
+                limit?: number;
                 cursor?: string;
             };
             header?: never;
@@ -8046,6 +8076,15 @@ export interface operations {
             };
             /** @description Problem Details; `code`: `AUTH_ALREADY_MEMBER`, `AUTH_CONCURRENCY_CONFLICT` */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_SCOPE_NOT_FOUND` */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

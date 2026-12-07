@@ -1570,6 +1570,11 @@
             "name": "status",
             "in": "query",
             "schema": {
+              "enum": [
+                "ACTIVE",
+                "SUSPENDED",
+                "REMOVED"
+              ],
               "type": "string"
             }
           },
@@ -1577,7 +1582,10 @@
             "name": "limit",
             "in": "query",
             "schema": {
-              "type": "string"
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer",
+              "default": 25
             }
           },
           {
@@ -2432,7 +2440,7 @@
           "Invitations"
         ],
         "summary": "Invite a person to the tenant",
-        "description": "Invites `email` to join the tenant named by `X-Tenant-Id` with `roleCodes` (tenant roles, tenant-wide). Only an owner invites with TENANT_OWNER or replaces a pending invitation that has it. A person who is already a member (active or suspended) can't be invited. Every member who isn't removed and every pending invitation takes one of the plan's staff users (MAX_STAFF_USERS); an invitation past the limit is ENTITLEMENT_QUOTA_EXCEEDED, and one that replaces a pending invitation to the same email adds no one. The invitation lasts 7 days; the email with its link goes out shortly after (one link at a time: a resent email's link replaces the earlier one). A pending invitation to the same email is revoked and replaced.",
+        "description": "Invites `email` to join the tenant named by `X-Tenant-Id` with either `roleCodes` (tenant roles, tenant-wide) or `roles` (each `code` with its `scopeType`: TENANT, the default, without `scopeId`, or TEAM with the team's `scopeId`, TEAM_MANAGER only); an invitation may carry a team role alone. A role that can't be held at its scope is AUTH_ROLE_NOT_ASSIGNABLE on `roles[i].code` (or `roleCodes[i]`). A team that isn't in the tenant, or is archived, is AUTH_SCOPE_NOT_FOUND on that role's `scopeId`; competitions and contests take no roles yet. Accepting grants each role as invited. Only an owner invites with TENANT_OWNER or replaces a pending invitation that has it. A person who is already a member (active or suspended) can't be invited. Every member who isn't removed and every pending invitation takes one of the plan's staff users (MAX_STAFF_USERS); an invitation past the limit is ENTITLEMENT_QUOTA_EXCEEDED, and one that replaces a pending invitation to the same email adds no one. The invitation lasts 7 days; the email with its link goes out shortly after (one link at a time: a resent email's link replaces the earlier one). A pending invitation to the same email is revoked and replaced.",
         "operationId": "InviteMember",
         "requestBody": {
           "content": {
@@ -2476,6 +2484,19 @@
               "AUTH_ROLE_NOT_ASSIGNABLE",
               "VALIDATION_INVALID_REQUEST",
               "VALIDATION_MALFORMED_REQUEST"
+            ]
+          },
+          "422": {
+            "description": "Problem Details; `code`: `AUTH_SCOPE_NOT_FOUND`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_SCOPE_NOT_FOUND"
             ]
           },
           "403": {
@@ -2539,6 +2560,12 @@
             "name": "status",
             "in": "query",
             "schema": {
+              "enum": [
+                "PENDING",
+                "EXPIRED",
+                "ACCEPTED",
+                "REVOKED"
+              ],
               "type": "string"
             }
           },
@@ -2546,7 +2573,10 @@
             "name": "limit",
             "in": "query",
             "schema": {
-              "type": "string"
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer",
+              "default": 25
             }
           },
           {
@@ -21527,6 +21557,7 @@
           "invitationId",
           "email",
           "roleCodes",
+          "roles",
           "status",
           "invitedBy",
           "invitedAt",
@@ -21548,6 +21579,12 @@
             "type": "array",
             "items": {
               "type": "string"
+            }
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InvitationRoleResponse"
             }
           },
           "status": {
@@ -21584,7 +21621,31 @@
             "format": "uint32"
           }
         },
-        "description": "An invitation as the admin API shows it. `status` is `EXPIRED` for a pending one past `expiresAt`. The\nemail is shown to every holder of `membership.read`, like a member's (owner, S03-T4b), and never logged or\naudited. `version` (also the `ETag`) changes whenever the invitation does, a resent email included."
+        "description": "An invitation as the admin API shows it. `roleCodes` are its roles' codes, each once; `roles` the roles with\ntheir scopes (S08 D14). `status` is `EXPIRED` for a pending one past `expiresAt`. The email is shown to\nevery holder of `membership.read`, like a member's (owner, S03-T4b), and never logged or audited. `version`\n(also the `ETag`) changes whenever the invitation does, a resent email included."
+      },
+      "InvitationRoleResponse": {
+        "required": [
+          "code",
+          "scopeType",
+          "scopeId"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "scopeType": {
+            "$ref": "#/components/schemas/AssignmentScope"
+          },
+          "scopeId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        },
+        "description": "A role an invitation grants: its code and scope (`TENANT` without `scopeId`, or `TEAM` and the team)."
       },
       "InvitationState": {
         "enum": [
@@ -21597,8 +21658,7 @@
       },
       "InviteMemberRequest": {
         "required": [
-          "email",
-          "roleCodes"
+          "email"
         ],
         "type": "object",
         "properties": {
@@ -21616,10 +21676,19 @@
             "items": {
               "type": "string"
             }
+          },
+          "roles": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/InviteRoleRequest"
+            }
           }
         },
         "additionalProperties": false,
-        "description": "Invite a person to the tenant: their email and the tenant roles they get, tenant-wide."
+        "description": "Invite a person to the tenant: their email and the roles they get, either as `roleCodes` (each tenant-wide) or as\n`roles` (each with its scope, S08 D14); exactly one of the two."
       },
       "InviteOwnerRequest": {
         "required": [
@@ -21636,6 +21705,39 @@
         },
         "additionalProperties": false,
         "description": "Invite a tenant's owner (platform console)."
+      },
+      "InviteRoleRequest": {
+        "required": [
+          "code"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "scopeType": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AssignmentScope"
+              }
+            ]
+          },
+          "scopeId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        },
+        "additionalProperties": false,
+        "description": "A role to invite with: its code and scope (`TENANT` when not sent, without `scopeId`; `TEAM` with the team's ID)."
       },
       "JsonElement": { },
       "LanguageResponse": {
@@ -22125,6 +22227,7 @@
           "tenantDisplayName",
           "email",
           "roleCodes",
+          "roles",
           "expiresAt",
           "accountExists"
         ],
@@ -22142,6 +22245,12 @@
               "type": "string"
             }
           },
+          "roles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InvitationRoleResponse"
+            }
+          },
           "expiresAt": {
             "type": "string",
             "format": "date-time"
@@ -22150,7 +22259,31 @@
             "type": "boolean"
           }
         },
-        "description": "A pending invitation as its invitee sees it: the tenant's display name, the invited email (the token proves the\ninvitee holds it), the tenant-wide roles, when it expires, and whether the email has an account: if it does, the\ninvitee signs in with it before accepting; if not, they choose a password when accepting."
+        "description": "A pending invitation as its invitee sees it: the tenant's display name, the invited email (the token proves the\ninvitee holds it), the roles' codes and the roles with their scopes (S08 D14), when it expires, and whether the email has an account: if it does, the\ninvitee signs in with it before accepting; if not, they choose a password when accepting."
+      },
+      "MeAssignmentResponse": {
+        "required": [
+          "roleCode",
+          "scopeType",
+          "scopeId"
+        ],
+        "type": "object",
+        "properties": {
+          "roleCode": {
+            "type": "string"
+          },
+          "scopeType": {
+            "$ref": "#/components/schemas/AssignmentScope"
+          },
+          "scopeId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        },
+        "description": "A role the user holds in the tenant and where."
       },
       "MemberPersonResponse": {
         "required": [
@@ -22381,7 +22514,8 @@
           "slug",
           "displayName",
           "status",
-          "roles"
+          "roles",
+          "assignments"
         ],
         "type": "object",
         "properties": {
@@ -22403,9 +22537,15 @@
             "items": {
               "type": "string"
             }
+          },
+          "assignments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MeAssignmentResponse"
+            }
           }
         },
-        "description": "A tenant the user is an active member of: its slug (the workspace URL), display name and status, and the codes of the\nroles they hold there (any scope). Every status is listed. A `SUSPENDED` or `ARCHIVED` tenant's workspace is\nblocked, and its owner can read why; a `PROVISIONING` tenant's opens only for those setting it up (others get\n`TENANT_PROVISIONING`)."
+        "description": "A tenant the user is an active member of: its slug (the workspace URL), display name and status, the codes of the\nroles they hold there (any scope), and `assignments`, each role with its scope (`TENANT` without\n`scopeId`, or `TEAM` and the team, S08 D14), so a member whose roles are all at teams finds their teams. Every status is listed. A `SUSPENDED` or `ARCHIVED` tenant's workspace is\nblocked, and its owner can read why; a `PROVISIONING` tenant's opens only for those setting it up (others get\n`TENANT_PROVISIONING`)."
       },
       "MinorConsentRequirement": {
         "enum": [

@@ -72,6 +72,7 @@ public static class IsolationSamples
         new TenantMembershipSample(),
         new RoleAssignmentSample(),
         new InvitationSample(),
+        new InvitationRoleSample(),
         new PersonSample(),
         new PersonAliasSample(),
         new PersonStatusChangeSample(),
@@ -300,7 +301,7 @@ public static class IsolationSamples
         public Entity Add(DbContext context)
         {
             var invitation = Invitation.Create(
-                "esther.nabirye@kmsa.example", "ESTHER.NABIRYE@KMSA.EXAMPLE", [IdentitySamples.Admin], SystemActor.Instance, IdentitySamples.Now).Value;
+                "esther.nabirye@kmsa.example", "ESTHER.NABIRYE@KMSA.EXAMPLE", [InvitedRole.TenantWide(IdentitySamples.Admin)], SystemActor.Instance, IdentitySamples.Now).Value;
             context.Add(invitation);
             return invitation;
         }
@@ -313,10 +314,31 @@ public static class IsolationSamples
             }
 
             var invitation = Invitation.Create(
-                "daniel.kato@kmsa.example", "DANIEL.KATO@KMSA.EXAMPLE", [IdentitySamples.Admin], SystemActor.Instance, IdentitySamples.Now).Value;
+                "daniel.kato@kmsa.example", "DANIEL.KATO@KMSA.EXAMPLE", [InvitedRole.TenantWide(IdentitySamples.Admin)], SystemActor.Instance, IdentitySamples.Now).Value;
             invitation.Accept(Guid.CreateVersion7(), principalId, IdentitySamples.Now).IsSuccess.ShouldBeTrue();
             return invitation;
         }
+    }
+
+    /// <summary>Identity: a role of a pending invitation, at a team (S08-T3b); it points at its invitation.</summary>
+    private sealed class InvitationRoleSample : IIsolationSample
+    {
+        public Type EntityType => typeof(InvitationRole);
+
+        public Entity Add(DbContext context)
+        {
+            var invitation = Invitation.Create(
+                "joan.atim@kmsa.example", "JOAN.ATIM@KMSA.EXAMPLE",
+                [new InvitedRole(IdentitySamples.TeamManager, AssignmentScope.Team, Guid.CreateVersion7())], SystemActor.Instance,
+                IdentitySamples.Now).Value;
+            context.Add(invitation);
+            return invitation.Roles.Single();
+        }
+
+        public Entity? Referencing(IForeignKey foreignKey, Guid principalId) =>
+            foreignKey.PrincipalEntityType.ClrType == typeof(Invitation)
+                ? InvitationRole.For(principalId, ordinal: 0, IdentitySamples.Admin.Code, AssignmentScope.Tenant, scopeId: null)
+                : null;
     }
 
     /// <summary>Registry: a person; its aliases and status history point at it.</summary>
@@ -901,6 +923,8 @@ public static class IsolationSamples
         public static readonly DateTimeOffset Now = new(2026, 10, 1, 8, 0, 0, TimeSpan.Zero);
 
         public static RoleDefinition Admin { get; } = IdentityRoles.All.Single(role => role.Code == IdentityRoles.TenantAdmin);
+
+        public static RoleDefinition TeamManager { get; } = IdentityRoles.All.Single(role => role.Code == IdentityRoles.TeamManager);
 
         public static TenantMembership AddMember(DbContext context, string email)
         {

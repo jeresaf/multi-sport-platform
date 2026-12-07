@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using SportsPlatform.BuildingBlocks.Actions;
 using SportsPlatform.BuildingBlocks.Actors;
 using SportsPlatform.BuildingBlocks.Auditing;
 using SportsPlatform.BuildingBlocks.Persistence;
@@ -21,8 +22,21 @@ using SportsPlatform.Modules.Tenancy.Contracts.Tenants;
 
 namespace SportsPlatform.Modules.Identity.Features.Invitations;
 
-/// <summary>The audit metadata of an invitation: its roles and the pending invitations it replaced. Never the email.</summary>
-public sealed record InvitationAuditMetadata(IReadOnlyList<string> RoleCodes, IReadOnlyList<Guid> Replaced);
+/// <summary>
+/// The audit metadata of an invitation: its role codes, its roles with their scopes, and the pending invitations it
+/// replaced. Never the email.
+/// </summary>
+public sealed record InvitationAuditMetadata(
+    IReadOnlyList<string> RoleCodes, IReadOnlyList<InvitationRoleResponse> Roles, IReadOnlyList<Guid> Replaced);
+
+/// <summary>A member's invitation, or why it was refused: <see cref="Field"/> names the request's field when one is to blame.</summary>
+public sealed record InviteMemberOutcome(Result<InvitationResponse> Result, string? Field = null)
+{
+    public InviteMemberOutcome(Error error, string? field = null)
+        : this(BuildingBlocks.Results.Result.Failure<InvitationResponse>(error), field)
+    {
+    }
+}
 
 /// <summary>
 /// Invites a person to the request's tenant (S03 D12): a member's invitation (<c>membership.invite</c>) or a tenant's
@@ -41,37 +55,63 @@ public sealed class InviteHandler(
     AuditScope audit,
     ITenantContext tenantContext,
     ITenantDirectory tenants,
+    ScopeChains scopeChains,
     StaffUsers staffUsers,
     IEntitlements entitlements,
     TimeProvider timeProvider)
 {
     /// <summary>
-    /// <c>membership.invite</c>: unknown roles and roles not held tenant-wide are <c>AUTH_ROLE_NOT_ASSIGNABLE</c>; only an
-    /// owner (or the system actor, for seeds) invites with <c>TENANT_OWNER</c>, or replaces a pending invitation that
-    /// carries it (<c>AUTH_OWNER_REQUIRED</c>); an invitation that would take the tenant past <c>MAX_STAFF_USERS</c> is
-    /// <c>ENTITLEMENT_QUOTA_EXCEEDED</c> (replacing a pending invitation to the same email adds no one).
+    /// <c>membership.invite</c>: unknown roles and roles not held at their scope are <c>AUTH_ROLE_NOT_ASSIGNABLE</c>, naming the
+    /// role (<c>roles[i].code</c> or <c>roleCodes[i]</c>); a
+    /// scope its module doesn't know in the tenant (an unknown, another tenant's or an archived team; any competition or
+    /// contest until their modules provide them) is <c>AUTH_SCOPE_NOT_FOUND</c>, naming the role's <c>scopeId</c> (S08 D14);
+    /// only an owner (or the system actor, for seeds) invites with <c>TENANT_OWNER</c>, or replaces a pending invitation
+    /// that carries it (<c>AUTH_OWNER_REQUIRED</c>); an invitation that would take the tenant past <c>MAX_STAFF_USERS</c> is
+    /// <c>ENTITLEMENT_QUOTA_EXCEEDED</c> (replacing a pending invitation to the same email adds no one). An invitation with
+    /// a team role alone takes a seat as any other.
     /// </summary>
-    public async Task<Result<InvitationResponse>> InviteMemberAsync(InviteMemberRequest request, CancellationToken cancellationToken)
+    public async Task<InviteMemberOutcome> InviteMemberAsync(InviteMemberRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        var definitions = new List<RoleDefinition>();
-        foreach (var code in request.RoleCodes!)
+        IEnumerable<(string Code, AssignmentScope ScopeType, Guid? ScopeId)> asked = request.Roles is { } scoped
+            ? scoped.Select(role => (role!.Code!, role.ScopeType ?? AssignmentScope.Tenant, role.ScopeId))
+            : request.RoleCodes!.Select(code => (code, AssignmentScope.Tenant, (Guid?)null));
+        var invited = new List<InvitedRole>();
+        var index = 0;
+        foreach (var (code, scopeType, scopeId) in asked)
         {
-            if (roles.Find(code) is not { } role)
+            if (roles.Find(code) is not { } role || !RoleAssignment.IsAssignable(role, scopeType, scopeId))
             {
-                return IdentityErrors.RoleNotAssignable;
+                // Names the refused role, so a form with several shows it on the right one (#153 review, owner).
+                return new InviteMemberOutcome(
+                    IdentityErrors.RoleNotAssignable,
+                    request.Roles is null ? $"roleCodes[{index}]" : $"roles[{index}].code");
             }
 
-            definitions.Add(role);
+            index++;
+
+            invited.Add(new InvitedRole(role, scopeType, scopeId));
         }
 
-        if (definitions.Any(role => role.Code == IdentityRoles.TenantOwner)
+        if (invited.Any(role => role.Role.Code == IdentityRoles.TenantOwner)
             && !await MemberChanges.IsOwnerOrSystemAsync(context, actor, cancellationToken))
         {
-            return IdentityErrors.OwnerRequired;
+            return new InviteMemberOutcome(IdentityErrors.OwnerRequired);
         }
 
-        return await InviteAsync(request.Email!, definitions, ownerRuleApplies: true, checksQuota: true, cancellationToken);
+        // Checked when invited, and not again when accepted: accepting grants each role as invited, at a team archived
+        // since as well, as an assignment stays when its team is archived later (owner, S08-T3b plan).
+        for (index = 0; index < invited.Count; index++)
+        {
+            if (invited[index] is { ScopeId: { } scopeId } below
+                && !await scopeChains.ExistsAsync(new ScopeRef(below.ScopeType, scopeId), cancellationToken))
+            {
+                return new InviteMemberOutcome(IdentityErrors.ScopeNotFound, $"roles[{index}].scopeId");
+            }
+        }
+
+        return new InviteMemberOutcome(
+            await InviteAsync(request.Email!, invited, ownerRuleApplies: true, checksQuota: true, cancellationToken));
     }
 
     /// <summary>
@@ -98,12 +138,12 @@ public sealed class InviteHandler(
             return IdentityErrors.TenantArchived;
         }
 
-        return await InviteAsync(request.Email!, [owner], ownerRuleApplies: false, checksQuota: false, cancellationToken);
+        return await InviteAsync(request.Email!, [InvitedRole.TenantWide(owner)], ownerRuleApplies: false, checksQuota: false, cancellationToken);
     }
 
     private async Task<Result<InvitationResponse>> InviteAsync(
         string email,
-        IReadOnlyCollection<RoleDefinition> definitions,
+        IReadOnlyCollection<InvitedRole> definitions,
         bool ownerRuleApplies,
         bool checksQuota,
         CancellationToken cancellationToken)
@@ -164,7 +204,8 @@ public sealed class InviteHandler(
         // Only now is the invitation going to exist: refusals above are audited without an entity (#30 R2).
         audit.Describe(
             InvitationEndpoints.EntityType, invitation.Id,
-            metadata: new InvitationAuditMetadata(invitation.RoleCodes, [.. replaced.Select(i => i.Id)]));
+            metadata: new InvitationAuditMetadata(
+                invitation.RoleCodes, InvitationRoleResponse.From(invitation), [.. replaced.Select(i => i.Id)]));
         var entry = context.Add(invitation);
         context.Publish(new InvitationIssued.V1(invitation.Id), InvitationEndpoints.EntityType, invitation.Id);
 

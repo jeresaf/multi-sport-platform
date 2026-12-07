@@ -44,6 +44,7 @@ public sealed class LookupInvitationHandler(
 
         var accountExists = await context.Set<User>().AnyAsync(u => u.NormalizedEmail == invitation.NormalizedEmail, cancellationToken);
         return Result.Success(new LookupInvitationResponse(
-            tenant.Value.DisplayName, invitation.Email, invitation.RoleCodes, invitation.ExpiresAt, accountExists));
+            tenant.Value.DisplayName, invitation.Email, invitation.RoleCodes, InvitationRoleResponse.From(invitation), invitation.ExpiresAt,
+            accountExists));
     }
 }

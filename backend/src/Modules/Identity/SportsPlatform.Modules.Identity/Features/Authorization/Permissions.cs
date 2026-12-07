@@ -76,12 +76,18 @@ public sealed class HeldRoles(IReadOnlyList<HeldRole> held)
     /// Whether a held role grants the action: a platform role a platform action; a tenant role a tenant action when the
     /// assignment's scope type can grant it (<c>scopable_by</c>) and the assignment is tenant-wide or its scope is in
     /// <paramref name="chain"/>, the request's resource and the scopes above it (empty without a resource). Platform
-    /// roles never grant tenant actions, and no role grants an account action.
+    /// roles never grant tenant actions, and no role grants an account action. A tenant action granted to every member
+    /// (<see cref="ActionDefinition.GrantedToEveryMember"/>) is allowed by any tenant role, at any scope (S08 D14, Q61).
     /// </summary>
     public bool Allows(ActionDefinition action, IReadOnlySet<ScopeRef> chain)
     {
         ArgumentNullException.ThrowIfNull(action);
         ArgumentNullException.ThrowIfNull(chain);
+        if (action is { GrantedToEveryMember: true, Scope: ActionScope.Tenant } && Held.Any(held => held.Role.Scope == RoleScope.Tenant))
+        {
+            return true;
+        }
+
         return Held.Any(held => held.Role.Grants(action) && (action.Scope, held.Role.Scope) switch
         {
             (ActionScope.Platform, RoleScope.Platform) => true,

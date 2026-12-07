@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using SportsPlatform.BuildingBlocks.Actions;
 using SportsPlatform.BuildingBlocks.Actors;
 using SportsPlatform.BuildingBlocks.Tenancy;
 using SportsPlatform.Modules.Identity.Domain.Memberships;
@@ -21,7 +22,10 @@ public sealed class IdentityDirectory(IdentityDirectoryDbContext context, ICurre
         && await context.Memberships.AnyAsync(
             m => m.TenantId == tenantId && m.UserId == actor.ActorId && m.Status == MembershipStatus.Active, cancellationToken);
 
-    /// <summary>The tenants the signed-in user is an active member of, with the codes of their unrevoked roles.</summary>
+    /// <summary>
+    /// The tenants the signed-in user is an active member of, with the codes of their unrevoked roles and those roles with
+    /// their scopes (S08 D14).
+    /// </summary>
     public async Task<IReadOnlyList<MemberTenant>> MyTenantsAsync(CancellationToken cancellationToken)
     {
         if (actor.Kind != ActorKind.User)
@@ -34,15 +38,21 @@ public sealed class IdentityDirectory(IdentityDirectoryDbContext context, ICurre
             .Select(m => new
             {
                 m.TenantId,
-                Roles = context.RoleAssignments
+                Assignments = context.RoleAssignments
                     .Where(a => a.TenantId == m.TenantId && a.MembershipId == m.Id && a.RevokedAt == null)
-                    .Select(a => a.RoleCode)
+                    .Select(a => new MemberAssignment(a.RoleCode, a.ScopeType, a.ScopeId))
                     .ToList(),
             })
             .ToListAsync(cancellationToken);
 
         return [.. rows
-            .Select(row => new MemberTenant(row.TenantId, [.. row.Roles.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)]))
+            .Select(row => new MemberTenant(
+                row.TenantId,
+                [.. row.Assignments.Select(a => a.RoleCode).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)],
+                [.. row.Assignments
+                    .OrderBy(a => a.RoleCode, StringComparer.Ordinal)
+                    .ThenBy(a => a.ScopeType)
+                    .ThenBy(a => a.ScopeId)]))
             .OrderBy(tenant => tenant.TenantId)];
     }
 
@@ -63,5 +73,8 @@ public sealed class IdentityDirectory(IdentityDirectoryDbContext context, ICurre
 /// <summary>An invitation found by its token, before its tenant is set: the caller then reads it under that tenant.</summary>
 public sealed record InvitationKey(Guid InvitationId, Guid TenantId);
 
-/// <summary>A tenant a user is an active member of, and the role codes they hold there.</summary>
-public sealed record MemberTenant(Guid TenantId, IReadOnlyList<string> Roles);
+/// <summary>A tenant a user is an active member of, the role codes they hold there, and each role with its scope.</summary>
+public sealed record MemberTenant(Guid TenantId, IReadOnlyList<string> Roles, IReadOnlyList<MemberAssignment> Assignments);
+
+/// <summary>A role a user holds in a tenant and where: tenant-wide (<see cref="ScopeId"/> null) or at one team.</summary>
+public sealed record MemberAssignment(string RoleCode, AssignmentScope ScopeType, Guid? ScopeId);

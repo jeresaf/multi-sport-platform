@@ -303,22 +303,35 @@ public sealed class CapabilitiesTests(PostgresFixture fixture) : DatabaseTest(fi
 
     [Theory]
     [MemberData(nameof(ResourceScopedRoles))]
-    public async Task A_member_with_no_tenant_wide_role_reads_no_tenant_capabilities_until_requests_carry_resources(string role, AssignmentScope scopeType)
+    public async Task A_member_with_no_tenant_wide_role_reads_the_capabilities_every_member_has_and_their_resources(
+        string role, AssignmentScope scopeType)
     {
-        // tenant.capabilities.read is granted only tenant-wide, and requests carry no resource yet, not even for the
-        // member's own resource (#52 R1, S06 follow-up).
+        // S08 D14, Q61 (closes #52 R1): tenant.capabilities.read is granted to every member holding any role. Tenant-wide,
+        // such a member may do only what every member may; on their own resource, what their role grants there too.
         App.Authorization.UseIdentityRoles();
         var kmsa = await TenantTestData.SaveTenantAsync(App.Services, "kmsa", TenantStatus.Active, Ct);
         var resourceId = Guid.CreateVersion7();
         var member = await CreateMemberAsync(App.Services, kmsa, MailboxOf(role, "kmsa.example"), Ct, (role, scopeType, resourceId));
         using var client = App.ClientFor(member.UserId, kmsa);
+        string[] everyMember = ["sport.read", "tenant.capabilities.read", "tenant.settings.read", "tenant.sport.read"];
 
         using var tenantWide = await client.GetAsync(TenantCapabilitiesPath, Ct);
         using var onTheirResource = await client.GetAsync(
             $"{TenantCapabilitiesPath}?scopeType={scopeType.ToString().ToUpperInvariant()}&scopeId={resourceId}", Ct);
 
-        await tenantWide.ShouldBeProblemAsync(HttpStatusCode.Forbidden, "AUTH_FORBIDDEN");
-        await onTheirResource.ShouldBeProblemAsync(HttpStatusCode.Forbidden, "AUTH_FORBIDDEN");
+        (await GrantedAsync(tenantWide)).ShouldBe(everyMember, ignoreOrder: true);
+        var roleDefinition = IdentityRoles.All.Single(r => r.Code == role);
+        var grantedThere = (await ActionsAsync()).Where(action => action.ScopableBy.Contains(scopeType) && roleDefinition.Grants(action))
+            .Select(action => action.Code.Value);
+        (await GrantedAsync(onTheirResource)).ShouldBe([.. everyMember.Union(grantedThere)], ignoreOrder: true);
+    }
+
+    /// <summary>Every action a 200 capabilities answer grants, whether the tenant can use it now or not.</summary>
+    private static async Task<List<string>> GrantedAsync(HttpResponseMessage response)
+    {
+        response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
+        var capabilities = (await response.Content.ReadFromJsonAsync<TenantCapabilitiesResponse>(MessageSerialization.Options, Ct)).ShouldNotBeNull();
+        return [.. capabilities.Actions, .. capabilities.Unavailable.Select(u => u.Action)];
     }
 
     [Fact]

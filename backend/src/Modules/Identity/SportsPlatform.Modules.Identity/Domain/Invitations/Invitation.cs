@@ -11,7 +11,7 @@ namespace SportsPlatform.Modules.Identity.Domain.Invitations;
 /// An invitation to join a tenant with roles (<c>identity.invitations</c>, tenant-owned, S03 D8, D12). Status:
 /// <c>PENDING → ACCEPTED | REVOKED</c>; <c>EXPIRED</c> is derived from <see cref="ExpiresAt"/>, 7 days after it was made,
 /// and is final. The token is made when the email is sent (D13): only its SHA-256 is stored, and a newer one replaces
-/// it. Roles are tenant-wide in S03.
+/// it. Each role is stored with its scope (<see cref="InvitationRole"/>): tenant-wide, or at a team (S08 D14, Q61).
 /// </summary>
 public sealed class Invitation : AggregateRoot, ITenantOwned
 {
@@ -19,7 +19,7 @@ public sealed class Invitation : AggregateRoot, ITenantOwned
 
     public static readonly TimeSpan Lifetime = TimeSpan.FromDays(7);
 
-    private readonly List<string> _roleCodes = [];
+    private readonly List<InvitationRole> _roles = [];
 
     private Invitation()
     {
@@ -27,12 +27,12 @@ public sealed class Invitation : AggregateRoot, ITenantOwned
         NormalizedEmail = null!;
     }
 
-    private Invitation(string email, string normalizedEmail, IEnumerable<string> roleCodes, Guid invitedBy, DateTimeOffset now)
+    private Invitation(string email, string normalizedEmail, IEnumerable<InvitedRole> roles, Guid invitedBy, DateTimeOffset now)
         : base(NewId())
     {
         Email = email;
         NormalizedEmail = normalizedEmail;
-        _roleCodes.AddRange(roleCodes);
+        _roles.AddRange(roles.Select((role, ordinal) => new InvitationRole(Id, ordinal, role.Role.Code, role.ScopeType, role.ScopeId)));
         Status = InvitationStatus.Pending;
         InvitedBy = invitedBy;
         InvitedAt = now;
@@ -47,8 +47,11 @@ public sealed class Invitation : AggregateRoot, ITenantOwned
     /// <summary>The email as Identity normalises it, to match a user and a pending invitation.</summary>
     public string NormalizedEmail { get; private set; }
 
-    /// <summary>The tenant roles the invitee gets, tenant-wide, in the order given.</summary>
-    public IReadOnlyList<string> RoleCodes => _roleCodes;
+    /// <summary>The roles the invitee gets, each at its scope, in the order given.</summary>
+    public IReadOnlyList<InvitationRole> Roles => [.. _roles.OrderBy(role => role.Ordinal)];
+
+    /// <summary>The codes of <see cref="Roles"/>, each once, in the order given.</summary>
+    public IReadOnlyList<string> RoleCodes => [.. Roles.Select(role => role.RoleCode).Distinct(StringComparer.Ordinal)];
 
     public InvitationStatus Status { get; private set; }
 
@@ -77,22 +80,23 @@ public sealed class Invitation : AggregateRoot, ITenantOwned
 
     /// <summary>
     /// A pending invitation for the scope's tenant (stamped on save): <c>AUTH_ROLE_NOT_ASSIGNABLE</c> unless there is at
-    /// least one role, each a tenant role assignable tenant-wide; a role named twice counts once.
+    /// least one role, each a tenant role assignable at its scope (<see cref="RoleAssignment.IsAssignable"/>); the same
+    /// role at the same scope counts once. Whether a scope exists is the caller's (S08 D14).
     /// </summary>
     public static Result<Invitation> Create(
-        string email, string normalizedEmail, IReadOnlyCollection<RoleDefinition> roles, ICurrentActor actor, DateTimeOffset now)
+        string email, string normalizedEmail, IReadOnlyCollection<InvitedRole> roles, ICurrentActor actor, DateTimeOffset now)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(email);
         ArgumentException.ThrowIfNullOrWhiteSpace(normalizedEmail);
         ArgumentNullException.ThrowIfNull(roles);
         ArgumentNullException.ThrowIfNull(actor);
-        if (roles.Count == 0 || roles.Any(role => !RoleAssignment.IsAssignable(role, AssignmentScope.Tenant, scopeId: null)))
+        if (roles.Count == 0 || roles.Any(role => !RoleAssignment.IsAssignable(role.Role, role.ScopeType, role.ScopeId)))
         {
             return IdentityErrors.RoleNotAssignable;
         }
 
-        var codes = roles.Select(role => role.Code).Distinct(StringComparer.Ordinal);
-        return Result.Success(new Invitation(email, normalizedEmail, codes, actor.ActorId, now));
+        var distinct = roles.DistinctBy(role => (role.Role.Code, role.ScopeType, role.ScopeId));
+        return Result.Success(new Invitation(email, normalizedEmail, distinct, actor.ActorId, now));
     }
 
     public bool IsExpiredAt(DateTimeOffset now) => now >= ExpiresAt;
@@ -198,4 +202,11 @@ public sealed class Invitation : AggregateRoot, ITenantOwned
         RevokedBy = actor.ActorId;
         RevokedAt = now;
     }
+}
+
+/// <summary>A role to invite with and where: tenant-wide (<see cref="ScopeId"/> null) or at one resource (S08 D14).</summary>
+public sealed record InvitedRole(RoleDefinition Role, AssignmentScope ScopeType, Guid? ScopeId)
+{
+    /// <summary>The role, tenant-wide.</summary>
+    public static InvitedRole TenantWide(RoleDefinition role) => new(role, AssignmentScope.Tenant, ScopeId: null);
 }

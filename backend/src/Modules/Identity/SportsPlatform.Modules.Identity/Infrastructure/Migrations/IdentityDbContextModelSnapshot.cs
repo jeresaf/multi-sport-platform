@@ -395,11 +395,6 @@ namespace SportsPlatform.Modules.Identity.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("revoked_by");
 
-                    b.PrimitiveCollection<string[]>("RoleCodes")
-                        .IsRequired()
-                        .HasColumnType("text[]")
-                        .HasColumnName("role_codes");
-
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -435,6 +430,9 @@ namespace SportsPlatform.Modules.Identity.Infrastructure.Migrations
                     b.HasKey("Id")
                         .HasName("pk_invitations");
 
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_invitations_tenant_id_id");
+
                     b.HasIndex("TokenHash")
                         .IsUnique()
                         .HasDatabaseName("ux_invitations_token_hash");
@@ -453,12 +451,77 @@ namespace SportsPlatform.Modules.Identity.Infrastructure.Migrations
 
                             t.HasCheckConstraint("ck_invitations_revoked", "(status = 'REVOKED') = (revoked_by IS NOT NULL AND revoked_at IS NOT NULL)");
 
-                            t.HasCheckConstraint("ck_invitations_role_codes", "cardinality(role_codes) >= 1");
-
                             t.HasCheckConstraint("ck_invitations_status", "status IN ('PENDING', 'ACCEPTED', 'REVOKED')");
 
                             t.HasCheckConstraint("ck_invitations_token", "(token_hash IS NULL) = (token_issued_at IS NULL)");
                         });
+                });
+
+            modelBuilder.Entity("SportsPlatform.Modules.Identity.Domain.Invitations.InvitationRole", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<Guid>("InvitationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("invitation_id");
+
+                    b.Property<int>("Ordinal")
+                        .HasColumnType("integer")
+                        .HasColumnName("ordinal");
+
+                    b.Property<string>("RoleCode")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("role_code");
+
+                    b.Property<Guid?>("ScopeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("scope_id");
+
+                    b.Property<string>("ScopeType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("scope_type");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_invitation_roles");
+
+                    b.HasIndex("TenantId", "InvitationId", "Ordinal")
+                        .IsUnique()
+                        .HasDatabaseName("ux_invitation_roles_invitation_ordinal");
+
+                    b.HasIndex("TenantId", "InvitationId", "RoleCode", "ScopeType", "ScopeId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_invitation_roles_invitation_role_scope");
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("TenantId", "InvitationId", "RoleCode", "ScopeType", "ScopeId"), false);
+
+                    b.ToTable("invitation_roles", "identity", t =>
+                        {
+                            t.HasCheckConstraint("ck_invitation_roles_ordinal", "ordinal >= 0");
+
+                            t.HasCheckConstraint("ck_invitation_roles_scope_id", "(scope_type = 'TENANT') = (scope_id IS NULL)");
+
+                            t.HasCheckConstraint("ck_invitation_roles_scope_type", "scope_type IN ('TENANT', 'COMPETITION', 'TEAM', 'CONTEST')");
+                        });
+
+                    b.HasAnnotation("SportsPlatform:AppendOnly", true);
                 });
 
             modelBuilder.Entity("SportsPlatform.Modules.Identity.Domain.Memberships.RoleAssignment", b =>
@@ -841,6 +904,17 @@ namespace SportsPlatform.Modules.Identity.Infrastructure.Migrations
                         .HasConstraintName("fk_invitations_tenant_membership_tenant_id_membership_id");
                 });
 
+            modelBuilder.Entity("SportsPlatform.Modules.Identity.Domain.Invitations.InvitationRole", b =>
+                {
+                    b.HasOne("SportsPlatform.Modules.Identity.Domain.Invitations.Invitation", null)
+                        .WithMany("Roles")
+                        .HasForeignKey("TenantId", "InvitationId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_invitation_roles_invitations_tenant_id_invitation_id");
+                });
+
             modelBuilder.Entity("SportsPlatform.Modules.Identity.Domain.Memberships.RoleAssignment", b =>
                 {
                     b.HasOne("SportsPlatform.Modules.Identity.Domain.Memberships.TenantMembership", null)
@@ -870,6 +944,11 @@ namespace SportsPlatform.Modules.Identity.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_platform_role_assignments_user_user_id");
+                });
+
+            modelBuilder.Entity("SportsPlatform.Modules.Identity.Domain.Invitations.Invitation", b =>
+                {
+                    b.Navigation("Roles");
                 });
 
             modelBuilder.Entity("SportsPlatform.Modules.Identity.Domain.Memberships.TenantMembership", b =>

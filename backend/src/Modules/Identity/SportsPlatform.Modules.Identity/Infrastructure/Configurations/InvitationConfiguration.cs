@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using SportsPlatform.BuildingBlocks.Actions;
 using SportsPlatform.BuildingBlocks.Persistence;
 using SportsPlatform.Modules.Identity.Domain.Invitations;
 using SportsPlatform.Modules.Identity.Domain.Memberships;
@@ -32,7 +33,6 @@ internal sealed class InvitationConfiguration : IEntityTypeConfiguration<Invitat
         builder.ToTable(Table, table =>
         {
             table.HasCheckConstraint("ck_invitations_status", $"status IN ({EnumColumns.SqlList<InvitationStatus>()})");
-            table.HasCheckConstraint("ck_invitations_role_codes", "cardinality(role_codes) >= 1");
             table.HasCheckConstraint("ck_invitations_token", "(token_hash IS NULL) = (token_issued_at IS NULL)");
             table.HasCheckConstraint("ck_invitations_revoked", "(status = 'REVOKED') = (revoked_by IS NOT NULL AND revoked_at IS NOT NULL)");
             table.HasCheckConstraint(
@@ -43,8 +43,15 @@ internal sealed class InvitationConfiguration : IEntityTypeConfiguration<Invitat
         builder.Property(i => i.Email).HasMaxLength(Invitation.EmailMaxLength).HasAnnotation(_pii, _private);
         builder.Property(i => i.NormalizedEmail).HasMaxLength(Invitation.EmailMaxLength).HasAnnotation(_pii, _private);
         builder.Property(i => i.Status).HasConversion(EnumColumns.UpperSnake<InvitationStatus>()).HasMaxLength(20);
-        builder.Property(i => i.RoleCodes).HasField("_roleCodes").UsePropertyAccessMode(PropertyAccessMode.Field)
-            .HasColumnName("role_codes");
+        builder.Ignore(i => i.RoleCodes);
+
+        // Every read of an invitation needs its roles (the owner rule, the response, the acceptance).
+        builder.HasAlternateKey(i => new { i.TenantId, i.Id }).HasName("ak_invitations_tenant_id_id");
+        builder.HasMany(i => i.Roles).WithOne()
+            .HasForeignKey(r => new { r.TenantId, r.InvitationId })
+            .HasPrincipalKey(i => new { i.TenantId, i.Id })
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.Navigation(i => i.Roles).HasField("_roles").UsePropertyAccessMode(PropertyAccessMode.Field).AutoInclude();
 
         builder.HasIndex(i => new { i.TenantId, i.NormalizedEmail, i.Status })
             .IsUnique()
@@ -58,5 +65,37 @@ internal sealed class InvitationConfiguration : IEntityTypeConfiguration<Invitat
             .HasForeignKey(i => new { i.TenantId, i.MembershipId })
             .HasPrincipalKey(m => new { m.TenantId, m.Id })
             .OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+/// <summary>
+/// <c>identity.invitation_roles</c>: tenant-owned (RLS) and append-only, each row pointing at its tenant's invitation
+/// through <c>(tenant_id, invitation_id)</c>. A tenant-wide role has no scope ID; a role and scope appear once per
+/// invitation (S08 D14).
+/// </summary>
+internal sealed class InvitationRoleConfiguration : IEntityTypeConfiguration<InvitationRole>
+{
+    public const string Table = "invitation_roles";
+
+    public void Configure(EntityTypeBuilder<InvitationRole> builder)
+    {
+        builder.ToTable(Table, table =>
+        {
+            table.HasCheckConstraint("ck_invitation_roles_scope_type", $"scope_type IN ({EnumColumns.SqlList<AssignmentScope>()})");
+            table.HasCheckConstraint("ck_invitation_roles_scope_id", "(scope_type = 'TENANT') = (scope_id IS NULL)");
+            table.HasCheckConstraint("ck_invitation_roles_ordinal", "ordinal >= 0");
+        });
+        builder.IsAppendOnly();
+
+        builder.Property(r => r.RoleCode).HasMaxLength(RoleAssignment.RoleCodeMaxLength);
+        builder.Property(r => r.ScopeType).HasConversion(EnumColumns.UpperSnake<AssignmentScope>()).HasMaxLength(20);
+
+        builder.HasIndex(r => new { r.TenantId, r.InvitationId, r.RoleCode, r.ScopeType, r.ScopeId })
+            .IsUnique()
+            .AreNullsDistinct(false)
+            .HasDatabaseName("ux_invitation_roles_invitation_role_scope");
+        builder.HasIndex(r => new { r.TenantId, r.InvitationId, r.Ordinal })
+            .IsUnique()
+            .HasDatabaseName("ux_invitation_roles_invitation_ordinal");
     }
 }

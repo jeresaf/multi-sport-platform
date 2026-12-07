@@ -9,6 +9,7 @@ using SportsPlatform.IntegrationTests.Tenancy;
 using SportsPlatform.Modules.Identity.Domain.Roles;
 using SportsPlatform.Modules.Identity.Features.Authorization;
 using SportsPlatform.Modules.Identity.Infrastructure;
+using SportsPlatform.Modules.Registry;
 using SportsPlatform.Modules.Tenancy;
 using SportsPlatform.Modules.Tenancy.Contracts.Tenants;
 using static SportsPlatform.IntegrationTests.Identity.MembershipTestData;
@@ -73,11 +74,14 @@ public sealed class TenantRoleEvaluatorTests(PostgresFixture fixture) : Database
         var manager = await CreateMemberAsync(
             App.Services, kmsa, "isaac.mugisha@kmsa.example", Ct, (IdentityRoles.CompetitionManager, AssignmentScope.Competition, _metroFootballLeague));
 
-        // COMPETITION_MANAGER includes tenant.settings.read, but the action is scopable by TENANT only.
-        IdentityRoles.All.Single(r => r.Code == IdentityRoles.CompetitionManager).Grants(TenancyActions.TenantSettingsRead).ShouldBeTrue();
-        (await AuthorizeAsync(TenancyActions.TenantSettingsRead, manager.Actor, kmsa)).Error.ShouldBe(AuthorizationErrors.Forbidden);
-        (await AuthorizeAsync(TenancyActions.TenantSettingsRead, manager.Actor, kmsa, new ScopeRef(AssignmentScope.Competition, _metroFootballLeague)))
+        // COMPETITION_MANAGER includes person.read, but the action is scopable by TENANT only.
+        IdentityRoles.All.Single(r => r.Code == IdentityRoles.CompetitionManager).Grants(RegistryActions.PersonRead).ShouldBeTrue();
+        (await AuthorizeAsync(RegistryActions.PersonRead, manager.Actor, kmsa)).Error.ShouldBe(AuthorizationErrors.Forbidden);
+        (await AuthorizeAsync(RegistryActions.PersonRead, manager.Actor, kmsa, new ScopeRef(AssignmentScope.Competition, _metroFootballLeague)))
             .Error.ShouldBe(AuthorizationErrors.Forbidden);
+
+        // A read granted to every member (S08 D14, Q61) is the exception: any role, at any scope, allows it.
+        (await AuthorizeAsync(TenancyActions.TenantSettingsRead, manager.Actor, kmsa)).IsSuccess.ShouldBeTrue();
     }
 
     [Fact]

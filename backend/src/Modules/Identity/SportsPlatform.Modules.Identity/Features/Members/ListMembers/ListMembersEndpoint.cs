@@ -18,6 +18,8 @@ internal static class ListMembersEndpoint
             "`status` (ACTIVE, SUSPENDED or REMOVED); without it, removed members are left out. `limit` is 1–100 (25). " +
             "Every page read is audited.")
         .RequireAction(IdentityActions.MembershipRead)
+        .DocumentsQueryValues("status", ListMembersRequest.Statuses)
+        .DocumentsQueryInteger("limit", 1, ListMembersRequest.MaxLimit, ListMembersRequest.DefaultLimit)
         .ValidateRequest<ListMembersRequest>(CommonErrors.InvalidQuery);
 
     private static async Task<Ok<ListMembersResponse>> HandleAsync(

@@ -158,7 +158,8 @@ public static class IdentityActions
         AuditRequirement.None,
         since: "S03",
         scopableBy: [AssignmentScope.Tenant],
-        availableWhenReadOnly: true);
+        availableWhenReadOnly: true,
+        grantedToEveryMember: true);
 
     public static readonly ActionDefinition PlatformCapabilitiesRead = new(
         "platform.capabilities.read",

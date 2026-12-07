@@ -237,7 +237,12 @@ public sealed class DemoInvitationSeederTests(PostgresFixture fixture) : Databas
     private async Task<List<(Guid Id, Guid Tenant, string Email, string Roles, string Status)>> InvitationsAsync() =>
         await QueryAsync(
             DatabaseRoles.Platform,
-            "SELECT id, tenant_id, email, array_to_string(role_codes, ','), status FROM identity.invitations",
+            """
+            SELECT i.id, i.tenant_id, i.email,
+                   (SELECT string_agg(r.role_code, ',' ORDER BY r.ordinal) FROM identity.invitation_roles r WHERE r.invitation_id = i.id),
+                   i.status
+            FROM identity.invitations i
+            """,
             r => (r.GetGuid(0), r.GetGuid(1), r.GetString(2), r.GetString(3), r.GetString(4)));
 
     private async Task<long> CountAsync(string sql) =>

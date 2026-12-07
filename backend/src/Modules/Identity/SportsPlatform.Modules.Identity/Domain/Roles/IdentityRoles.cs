@@ -33,9 +33,9 @@ public static class IdentityRoles
     // The plan, its limits and their usage (S04 D15): those who run the tenant and its read-only admins.
     private const string _subscriptionRead = "tenant.subscription.read";
 
-    // Every role assigned tenant-wide reads the settings (time zone, locale, currency) its screens need (owner, S03-T3)
-    // and what it may do there (S03-T5). Held only below the tenant, it grants neither until requests carry resource
-    // scopes (S06, #52 R1).
+    // Every role reads the settings (time zone, locale, currency) its screens need (owner, S03-T3) and what it may do
+    // there (S03-T5). Both are also granted to every member holding any role at any scope (S08 D14, Q61), so a member whose
+    // roles are all at teams reads them as well.
     private const string _capabilitiesRead = "tenant.capabilities.read";
 
     // Everyone working in the tenant uses the sport's words (S05 D14): every role holding the settings read.
@@ -49,7 +49,7 @@ public static class IdentityRoles
     private const string _tenantSportRead = "tenant.sport.read";
 
     // The people directory and a person's record without private data (S06 D21): every tenant-wide role that works
-    // with people. SCORER and TEAM_MANAGER get none in S06 (S08 decides a team manager's).
+    // with people. SCORER and TEAM_MANAGER get none: a team manager reads their team's players through the team (Q65).
     private const string _personRead = "person.read";
 
     // A person's private data, audited per read (S06 D21): those who run the tenant and the registrar.
