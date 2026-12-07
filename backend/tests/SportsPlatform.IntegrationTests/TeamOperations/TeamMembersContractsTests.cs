@@ -139,7 +139,10 @@ public sealed class TeamMembersContractsTests(PostgresFixture fixture) : Databas
 
         var past = (await AddPlayerAsync(kmsa.Client, kestrels.Id, new
         {
-            personId = john.Id, startDate = "2024-01-15", endDate = "2025-06-30", endReason = "RELEASED",
+            personId = john.Id,
+            startDate = "2024-01-15",
+            endDate = "2025-06-30",
+            endReason = "RELEASED",
         })).GetProperty("id").GetGuid();
         (await events.NewAsync()).Select(e => (e.MembershipId, e.Change, e.Status, e.EndDate))
             .ShouldBe([(past, MembershipChange.Created, MembershipStatus.Ended, (DateOnly?)new DateOnly(2025, 6, 30))]);
