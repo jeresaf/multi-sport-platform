@@ -19,6 +19,11 @@ Decision: ADR-0009.
 - No secrets or `PRIVATE`/`SENSITIVE` personal data in payloads — IDs and `PUBLIC` display fields only (ADR-0015).
   The outbox tables have no row-level security (Q15), so this rule is what keeps them safe.
 - Catalogue exported to `docs/generated/events.md` and `contracts/events.json` (CI check, like actions).
+- Raised by the aggregate, published by a subscriber: an aggregate raises a domain event with its state after the
+  change, and an `IDomainEventSubscriber<T>` writes the integration event to the module's outbox in the same save, with
+  the aggregate as `aggregate_type`/`aggregate_id`. Every command and seeder that changes the aggregate then publishes
+  without code of its own. Example: Team Operations' `TeamMembershipChanged.V1` (S08-T4a), one per change of a
+  membership or assignment; a move changes two aggregates and publishes two.
 
 ### Outbox / inbox
 

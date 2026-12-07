@@ -317,8 +317,8 @@ Deliver:
   and candidate searches with D15's `SearchAsync`; the events catalogue.
 
 Acceptance:
-- [ ] `ITeamMembers` answers the members on a date: before a move the old team, after it the new one (tests).
-- [ ] Every change publishes one `TeamMembershipChanged` with IDs and codes only; a move publishes two (tests).
+- [x] `ITeamMembers` answers the members on a date: before a move the old team, after it the new one (tests).
+- [x] Every change publishes one `TeamMembershipChanged` with IDs and codes only; a move publishes two (tests).
 - [ ] The candidate search finds both Peter Ochiengs with their current teams, and only people with the profile or
       capability asked for (tests).
 
@@ -462,3 +462,8 @@ The rest of S07's tech debt keeps its trigger in PROGRESS.md ("From S07").
   `HeldRoles.Allows` (any tenant role at any scope), so the evaluator and the capabilities agree; the actions catalogue
   gains the column. `me` lists each tenant's `assignments` (`roleCode`, `scopeType`, `scopeId`). Members' and
   invitations' `status` and `limit` documented in OpenAPI (S07 carry-over). One PR (owner, plan).
+- **S08-T4a:** `ITeamMembers` (`GetPlayersAsync`, `GetStaffAsync` on a day, `GetHistoryAsync` newest first; void
+  memberships left out) and `TeamMembershipChanged.V1`, raised by the membership or assignment as a domain event and
+  written to the `teamops` outbox in the same save. Owner (plan): `change` adds `VOIDED` for an end as `ADDED_IN_ERROR`
+  (open or ended), so S09's rosters drop a void membership; an update that changes nothing publishes nothing. T4 is two
+  PRs; T4b brings `SearchAsync`, the candidate searches and the person reads.
