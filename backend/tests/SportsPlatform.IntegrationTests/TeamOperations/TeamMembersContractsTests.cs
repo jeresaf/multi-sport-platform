@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SportsPlatform.BuildingBlocks.Persistence.Messaging;
 using SportsPlatform.BuildingBlocks.Tenancy;
+using SportsPlatform.IntegrationTests.Api;
 using SportsPlatform.IntegrationTests.Infrastructure;
 using SportsPlatform.IntegrationTests.Tenancy;
 using SportsPlatform.Modules.Identity.Domain.Roles;
@@ -38,10 +39,16 @@ public sealed class TeamMembersContractsTests(PostgresFixture fixture) : Databas
         var peter = await SavePlayerAsync(App.Services, kmsa.TenantId, new PersonBiodata("Peter", "Ochieng Okot"));
         var john = await SavePlayerAsync(App.Services, kmsa.TenantId, JohnSsekandi);
         var ivan = await SavePlayerAsync(App.Services, kmsa.TenantId, new PersonBiodata("Ivan", "Mukasa"));
+        var denis = await SavePlayerAsync(App.Services, kmsa.TenantId, new PersonBiodata("Denis", "Opoka"));
+        var moses = await SavePlayerAsync(App.Services, kmsa.TenantId, new PersonBiodata("Moses", "Kato"));
         var charles = await SaveStaffAsync(App.Services, kmsa.TenantId, CharlesMwesigwa, (TestballFull, "TB_COACH"));
         var atComets = (await AddPlayerAsync(kmsa.Client, comets.Id, new { personId = peter.Id, startDate = "2026-01-10", shirtNumber = "15" }))
             .GetProperty("id").GetGuid();
+        var mosesId = (await AddPlayerAsync(kmsa.Client, kestrels.Id, new { personId = moses.Id, startDate = "2026-03-01", shirtNumber = "10" }))
+            .GetProperty("id").GetGuid();
         var johnId = (await AddPlayerAsync(kmsa.Client, kestrels.Id, new { personId = john.Id, startDate = "2026-03-01", position = "TB_STRIKER", shirtNumber = "9" }))
+            .GetProperty("id").GetGuid();
+        var denisId = (await AddPlayerAsync(kmsa.Client, kestrels.Id, new { personId = denis.Id, startDate = "2026-03-01", shirtNumber = "07" }))
             .GetProperty("id").GetGuid();
         await ChangeAsync(kmsa.Client, MembershipPath(kestrels.Id, johnId) + "/suspend", new { reason = "Registration fee unpaid" });
         var ivanId = (await AddPlayerAsync(kmsa.Client, kestrels.Id, new { personId = ivan.Id, startDate = "2026-03-01" }))
@@ -60,10 +67,12 @@ public sealed class TeamMembersContractsTests(PostgresFixture fixture) : Databas
         (await members.GetPlayersAsync(comets.Id, _yesterday, Ct)).Select(p => (p.MembershipId, p.Status, p.EndDate))
             .ShouldBe([(atComets, MembershipStatus.Ended, (DateOnly?)_yesterday)]);
         (await members.GetPlayersAsync(comets.Id, MembershipTenant.Today, Ct)).ShouldBeEmpty();
-        (await members.GetPlayersAsync(kestrels.Id, _yesterday, Ct)).Select(p => p.MembershipId).ShouldBe([johnId]);
+        (await members.GetPlayersAsync(kestrels.Id, _yesterday, Ct)).Select(p => p.MembershipId).ShouldBe([denisId, johnId, mosesId]);
         var today = await members.GetPlayersAsync(kestrels.Id, MembershipTenant.Today, Ct);
-        today.Select(p => p.MembershipId).ShouldBe([johnId, atKestrels]);
-        today[0].ShouldBe(new TeamPlayer(
+
+        // By shirt number as a number (07, 9, 10, not "07", "10", "9"), the member without one last (review #154 R3).
+        today.Select(p => p.MembershipId).ShouldBe([denisId, johnId, mosesId, atKestrels]);
+        today[1].ShouldBe(new TeamPlayer(
             johnId, kestrels.Id, john.Id, TestballFull, MembershipStatus.Suspended, new DateOnly(2026, 3, 1), null, "TB_STRIKER", "9", false));
         (await members.GetPlayersAsync(kestrels.Id, new DateOnly(2026, 2, 28), Ct)).ShouldBeEmpty();
 
@@ -85,14 +94,23 @@ public sealed class TeamMembersContractsTests(PostgresFixture fixture) : Databas
         await using var kmsa = await MembershipTenant.CreateAsync(App, "kmsa", IdentityRoles.Registrar);
         var kestrels = await SaveTeamAsync(App.Services, kmsa.TenantId, "Kisaasi Kestrels FC");
         var john = await SavePlayerAsync(App.Services, kmsa.TenantId, JohnSsekandi);
+        var charles = await SaveStaffAsync(App.Services, kmsa.TenantId, CharlesMwesigwa, (TestballFull, "TB_COACH"));
         await AddPlayerAsync(kmsa.Client, kestrels.Id, new { personId = john.Id, startDate = "2026-03-01" });
+        await AddStaffAsync(kmsa.Client, kestrels.Id, new { personId = charles.Id, role = "TB_COACH", startDate = "2026-02-01" });
         var elssc = await TenantTestData.SaveTenantAsync(App.Services, "elssc", TenantStatus.Active, Ct);
+
+        await using (ScopeFor(kmsa.App.Services, kmsa.TenantId, out var own))
+        {
+            (await own.GetPlayersAsync(kestrels.Id, MembershipTenant.Today, Ct)).Count.ShouldBe(1);
+            (await own.GetStaffAsync(kestrels.Id, MembershipTenant.Today, Ct)).Count.ShouldBe(1);
+        }
 
         await using var scope = ScopeFor(kmsa.App.Services, elssc, out var members);
 
         (await members.GetPlayersAsync(kestrels.Id, MembershipTenant.Today, Ct)).ShouldBeEmpty();
-        var history = await members.GetHistoryAsync(john.Id, Ct);
-        (history.Players.Count, history.Staff.Count).ShouldBe((0, 0));
+        (await members.GetStaffAsync(kestrels.Id, MembershipTenant.Today, Ct)).ShouldBeEmpty();
+        (await members.GetHistoryAsync(john.Id, Ct)).Players.ShouldBeEmpty();
+        (await members.GetHistoryAsync(charles.Id, Ct)).Staff.ShouldBeEmpty();
     }
 
     [Fact]
@@ -121,6 +139,30 @@ public sealed class TeamMembersContractsTests(PostgresFixture fixture) : Databas
         await ChangeAsync(kmsa.Client, MembershipPath(comets.Id, created) + "/reinstate", new { });
         (await events.NewAsync()).Select(e => (e.Change, e.Status)).ShouldBe([(MembershipChange.Reinstated, MembershipStatus.Active)]);
 
+        // A refused change publishes nothing: a move without endCurrent, one starting on the current one's start, a
+        // second reinstatement (review #154 R1).
+        using (var conflict = await kmsa.Client.PostAsJsonAsync(MembershipsPath(kestrels.Id), new { personId = peter.Id }, Ct))
+        {
+            await conflict.ShouldBeProblemAsync(HttpStatusCode.Conflict, "PLAYER_MEMBERSHIP_CONFLICT");
+        }
+
+        using (var early = await kmsa.Client.PostAsJsonAsync(MembershipsPath(kestrels.Id), new
+        {
+            personId = peter.Id,
+            startDate = "2026-01-10",
+            endCurrent = new { membershipId = created, endReason = "TRANSFERRED_OUT" },
+        }, Ct))
+        {
+            await early.ShouldBeProblemAsync(HttpStatusCode.UnprocessableEntity, "PLAYER_MEMBERSHIP_DATES_INVALID");
+        }
+
+        using (var again = await kmsa.Client.PostAsJsonAsync(MembershipPath(comets.Id, created) + "/reinstate", new { }, Ct))
+        {
+            await again.ShouldBeProblemAsync(HttpStatusCode.Conflict, "PLAYER_MEMBERSHIP_STATUS_INVALID");
+        }
+
+        (await events.NewAsync()).ShouldBeEmpty();
+
         var moved = (await AddPlayerAsync(kmsa.Client, kestrels.Id, new
         {
             personId = peter.Id,
@@ -147,6 +189,15 @@ public sealed class TeamMembersContractsTests(PostgresFixture fixture) : Databas
         (await events.NewAsync()).Select(e => (e.MembershipId, e.Change, e.Status, e.EndDate))
             .ShouldBe([(past, MembershipChange.Created, MembershipStatus.Ended, (DateOnly?)new DateOnly(2025, 6, 30))]);
 
+        // An open membership ended as added in error is voided at once (review #154 R2).
+        var mistaken = (await AddPlayerAsync(kmsa.Client, comets.Id, new { personId = john.Id, startDate = "2026-03-01" })).GetProperty("id").GetGuid();
+        await ChangeAsync(kmsa.Client, MembershipPath(comets.Id, mistaken) + "/end", new { endReason = "ADDED_IN_ERROR" });
+        (await events.NewAsync()).Select(e => (e.MembershipId, e.Change, e.Status, e.EndDate)).ShouldBe(
+        [
+            (mistaken, MembershipChange.Created, MembershipStatus.Active, (DateOnly?)null),
+            (mistaken, MembershipChange.Voided, MembershipStatus.Ended, MembershipTenant.Today),
+        ]);
+
         var coach = (await AddStaffAsync(kmsa.Client, kestrels.Id, new { personId = charles.Id, role = "TB_COACH" })).GetProperty("id").GetGuid();
         await ChangeAsync(kmsa.Client, AssignmentPath(kestrels.Id, coach) + "/suspend", new { reason = "Licence lapsed" });
         await ChangeAsync(kmsa.Client, AssignmentPath(kestrels.Id, coach) + "/reinstate", new { });
@@ -157,11 +208,38 @@ public sealed class TeamMembersContractsTests(PostgresFixture fixture) : Databas
         staff.ShouldAllBe(e => e.MembershipId == coach && e.Kind == MembershipKind.Staff && e.PersonId == charles.Id
             && e.TeamId == kestrels.Id && e.Variant == TestballFull);
 
+        // A past assignment, voided once ended; an open one voided at once (review #154 R2).
+        var pastCoach = (await AddStaffAsync(kmsa.Client, kestrels.Id, new
+        {
+            personId = charles.Id,
+            role = "TB_COACH",
+            startDate = "2024-01-01",
+            endDate = "2024-12-31",
+            endReason = "CONTRACT_EXPIRED",
+        })).GetProperty("id").GetGuid();
+        await ChangeAsync(kmsa.Client, AssignmentPath(kestrels.Id, pastCoach) + "/end", new { endReason = "ADDED_IN_ERROR" });
+        var cometsCoach = (await AddStaffAsync(kmsa.Client, comets.Id, new { personId = charles.Id, role = "TB_COACH" })).GetProperty("id").GetGuid();
+        await ChangeAsync(kmsa.Client, AssignmentPath(comets.Id, cometsCoach) + "/end", new { endReason = "ADDED_IN_ERROR" });
+        (await events.NewAsync()).Select(e => (e.MembershipId, e.Kind, e.Change, e.Status, e.EndDate)).ShouldBe(
+        [
+            (pastCoach, MembershipKind.Staff, MembershipChange.Created, MembershipStatus.Ended, (DateOnly?)new DateOnly(2024, 12, 31)),
+            (pastCoach, MembershipKind.Staff, MembershipChange.Voided, MembershipStatus.Ended, new DateOnly(2024, 12, 31)),
+            (cometsCoach, MembershipKind.Staff, MembershipChange.Created, MembershipStatus.Active, null),
+            (cometsCoach, MembershipKind.Staff, MembershipChange.Voided, MembershipStatus.Ended, MembershipTenant.Today),
+        ]);
+
+        var staffIds = new[] { coach, pastCoach, cometsCoach };
         var messages = await events.AllAsync();
         messages.ShouldAllBe(m => m.TenantId == kmsa.TenantId && m.EventVersion == 1);
-        messages.ShouldAllBe(m => m.AggregateType == (m.AggregateId == coach ? "StaffAssignment" : "PlayerMembership"));
-        messages.Select(m => m.Payload).ShouldAllBe(payload => !payload.Contains("Ochieng") && !payload.Contains("Registration") && !payload.Contains("wrong team")
-            && !payload.Contains("TRANSFERRED_OUT") && !payload.Contains("RELEASED"));
+        messages.ShouldAllBe(m => m.AggregateType == (staffIds.Contains(m.AggregateId) ? "StaffAssignment" : "PlayerMembership"));
+
+        // IDs and codes only: exactly the record's fields, whatever was sent with the change (review #154 R5).
+        string[] fields = ["tenantId", "membershipId", "kind", "teamId", "personId", "variant", "status", "startDate", "endDate", "change"];
+        foreach (var message in messages)
+        {
+            using var payload = JsonDocument.Parse(message.Payload);
+            payload.RootElement.EnumerateObject().Select(p => p.Name).ShouldBe(fields, ignoreOrder: true);
+        }
     }
 
     private static AsyncServiceScope ScopeFor(IServiceProvider services, Guid tenantId, out ITeamMembers members)

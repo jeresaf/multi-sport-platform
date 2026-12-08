@@ -67,6 +67,27 @@ public sealed class MembershipChangedEventTests
     }
 
     [Fact]
+    public void A_past_assignment_is_created_ended_and_an_open_one_ended_in_error_is_voided()
+    {
+        var past = StaffAssignment.RecordPast(
+            _swifts, _john, "TESTBALL_FULL", "TB_COACH", new DateOnly(2024, 1, 15),
+            new StaffAssignmentEnding(new DateOnly(2025, 6, 30), MembershipEndReason.ContractExpired, null), MembershipSource.Manual,
+            SystemActor.Instance, _now);
+        var open = StaffAssignment.Start(
+            _swifts, _john, "TESTBALL_FULL", "TB_COACH", _start, MembershipSource.Manual, SystemActor.Instance, _now);
+        open.End(new StaffAssignmentEnding(_start, MembershipEndReason.AddedInError, null), SystemActor.Instance, _now).IsSuccess.ShouldBeTrue();
+
+        past.DomainEvents.Cast<MembershipChangedDomainEvent>().ShouldHaveSingleItem()
+            .ShouldSatisfyAllConditions(
+                e => e.Kind.ShouldBe(MembershipKind.Staff),
+                e => e.Change.ShouldBe(MembershipChange.Created),
+                e => e.Status.ShouldBe(MembershipStatus.Ended),
+                e => e.EndDate.ShouldBe(new DateOnly(2025, 6, 30)));
+        open.DomainEvents.Cast<MembershipChangedDomainEvent>().Select(e => (e.Change, e.Status))
+            .ShouldBe([(MembershipChange.Created, MembershipStatus.Active), (MembershipChange.Voided, MembershipStatus.Ended)]);
+    }
+
+    [Fact]
     public void A_failed_change_raises_nothing()
     {
         var membership = PlayerMembership.Start(
