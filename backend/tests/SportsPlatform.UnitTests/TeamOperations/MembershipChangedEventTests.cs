@@ -78,6 +78,12 @@ public sealed class MembershipChangedEventTests
         membership.Void(null, SystemActor.Instance, _now).IsFailure.ShouldBeTrue();
         membership.End(new MembershipEnding(_start.AddDays(-1), MembershipEndReason.Released, null), SystemActor.Instance, _now)
             .IsFailure.ShouldBeTrue();
+        var assignment = StaffAssignment.Start(
+            _swifts, _john, "TESTBALL_FULL", "TB_COACH", _start, MembershipSource.Manual, SystemActor.Instance, _now);
+        assignment.ClearDomainEvents();
+        assignment.Reinstate(null, SystemActor.Instance, _now).IsFailure.ShouldBeTrue();
+        assignment.Void(null, SystemActor.Instance, _now).IsFailure.ShouldBeTrue();
+        assignment.DomainEvents.ShouldBeEmpty();
 
         membership.DomainEvents.ShouldBeEmpty();
     }
