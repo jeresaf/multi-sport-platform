@@ -169,7 +169,8 @@ at the start of every review.
 
 ## Deviations from spec (agreed)
 
-- **S08-T4 (owner, plan 2026-12-07):** T4 is two PRs: T4a (`ITeamMembers`, `TeamMembershipChanged`) and T4b (`SearchAsync`, the candidate searches, the person reads). `TeamMembershipChanged.V1`'s `change` adds `VOIDED` to D16's five (an end as `ADDED_IN_ERROR`, Q68, Q70): S09's rosters must drop a void membership even when its status and dates stay. An update that changes nothing publishes nothing.
+- **S08-T4 (owner, plan 2026-12-07):** T4 is two PRs: T4a (`ITeamMembers`, `TeamMembershipChanged`) and T4b (`SearchAsync`, the candidate searches, the person reads). `TeamMembershipChanged.V1`'s `change` adds `VOIDED` to D16's five (an end as `ADDED_IN_ERROR`, Q68, Q70): S09's rosters must drop a void membership even when its status and dates stay. An update that changes nothing publishes nothing. Review #154 (owner, 2026-12-08): `ITeamMembers.GetStaffAsync` keeps the role-code order; S09's screens sort by
+  the definition's staff-role order themselves.
 - **S08-T3a (owner, plan 2026-12-05):** T3 is two PRs: T3a (the scope in requests, the `TEAM` provider, assigning at
   `TEAM`, the team manager's actions, the matrix) and T3b (scoped invitations, `me`, the context reads, the
   carry-overs). Assigning at a scope type no module provides (`COMPETITION`, `CONTEST`) is `422 AUTH_SCOPE_NOT_FOUND`,
