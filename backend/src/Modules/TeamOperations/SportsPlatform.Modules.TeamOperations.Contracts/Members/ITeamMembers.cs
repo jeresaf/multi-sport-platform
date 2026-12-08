@@ -44,7 +44,10 @@ public interface ITeamMembers
     /// </summary>
     Task<IReadOnlyList<TeamPlayer>> GetPlayersAsync(Guid teamId, DateOnly onDate, CancellationToken cancellationToken);
 
-    /// <summary>The team's staff on <paramref name="onDate"/>, as <see cref="GetPlayersAsync"/>; sorted by role code, then start date.</summary>
+    /// <summary>
+    /// The team's staff on <paramref name="onDate"/>, as <see cref="GetPlayersAsync"/>; sorted by role code, then start
+    /// date. A screen that shows roles in the definition's order (as the admin list does) sorts them itself (review #154 R7).
+    /// </summary>
     Task<IReadOnlyList<TeamStaffMember>> GetStaffAsync(Guid teamId, DateOnly onDate, CancellationToken cancellationToken);
 
     /// <summary>

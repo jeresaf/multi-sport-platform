@@ -309,7 +309,10 @@ on a day, a suspended one included) and `GetHistoryAsync(personId)` (newest firs
 all three. `TeamMembershipChanged.V1` (tenant, membership, kind `PLAYER`/`STAFF`, team, person, variant, status, dates,
 change `CREATED`/`UPDATED`/`SUSPENDED`/`REINSTATED`/`ENDED`/`VOIDED`) is raised by the membership or assignment on every
 change (an update that changes nothing raises none) and written to the `teamops` outbox in the same save; a move
-publishes two. No consumer until S09's rosters.
+publishes two. Each event carries the membership's whole state after the change, and only one membership's events are
+ordered: a move's `CREATED` may arrive before its `ENDED`, so consumers must not rely on order across memberships.
+`GetStaffAsync` sorts by role code; a screen wanting the definition's role order sorts itself. No consumer until S09's
+rosters.
 **Absorbs:** pack specs 15, 17, and the missing staff-assignment piece. Owner's managers: **Staff Manager,
 Transfer Manager** (Roster Manager's UI lives on the team page; its data is in Competitions).
 
