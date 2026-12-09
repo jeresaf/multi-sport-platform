@@ -111,6 +111,64 @@
       ]
     },
     {
+      "name": "TeamMembershipChanged",
+      "version": 1,
+      "module": "Team Operations",
+      "payload": [
+        {
+          "name": "tenantId",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "membershipId",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "kind",
+          "type": "string (enum MembershipKind: PLAYER | STAFF)",
+          "nullable": false
+        },
+        {
+          "name": "teamId",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "personId",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "variant",
+          "type": "string",
+          "nullable": false
+        },
+        {
+          "name": "status",
+          "type": "string (enum MembershipStatus: ACTIVE | SUSPENDED | ENDED)",
+          "nullable": false
+        },
+        {
+          "name": "startDate",
+          "type": "date",
+          "nullable": false
+        },
+        {
+          "name": "endDate",
+          "type": "date",
+          "nullable": true
+        },
+        {
+          "name": "change",
+          "type": "string (enum MembershipChange: CREATED | UPDATED | SUSPENDED | REINSTATED | ENDED | VOIDED)",
+          "nullable": false
+        }
+      ],
+      "consumers": []
+    },
+    {
       "name": "TenantCreated",
       "version": 1,
       "module": "Tenancy",

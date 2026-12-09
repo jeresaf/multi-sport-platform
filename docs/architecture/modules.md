@@ -304,6 +304,15 @@ lets a taken number through with `shirtNumberReviewed`. `teamops.staff_assignmen
 team's variant and a current assignment needs an active staff capability for it (`GetRoleProfilesAsync`). A person may
 hold several roles and teams; one person's assignments to one role in one team never share a day, open or past (owner,
 as Q66), checked under `teamops.staff:<tenantId>`. `ADDED_IN_ERROR` voids as for players; `LOAN_RETURNED` is refused.
+Contracts (S08-T4a): `ITeamMembers.GetPlayersAsync(teamId, onDate)` and `GetStaffAsync(teamId, onDate)` (the members
+on a day, a suspended one included) and `GetHistoryAsync(personId)` (newest first); void memberships are left out of
+all three. `TeamMembershipChanged.V1` (tenant, membership, kind `PLAYER`/`STAFF`, team, person, variant, status, dates,
+change `CREATED`/`UPDATED`/`SUSPENDED`/`REINSTATED`/`ENDED`/`VOIDED`) is raised by the membership or assignment on every
+change (an update that changes nothing raises none) and written to the `teamops` outbox in the same save; a move
+publishes two. Each event carries the membership's whole state after the change, and only one membership's events are
+ordered: a move's `CREATED` may arrive before its `ENDED`, so consumers must not rely on order across memberships.
+`GetStaffAsync` sorts by role code; a screen wanting the definition's role order sorts itself. No consumer until S09's
+rosters.
 **Absorbs:** pack specs 15, 17, and the missing staff-assignment piece. Owner's managers: **Staff Manager,
 Transfer Manager** (Roster Manager's UI lives on the team page; its data is in Competitions).
 

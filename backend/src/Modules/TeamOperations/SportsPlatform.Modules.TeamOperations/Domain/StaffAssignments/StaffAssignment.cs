@@ -1,6 +1,7 @@
 using SportsPlatform.BuildingBlocks.Actors;
 using SportsPlatform.BuildingBlocks.Domain;
 using SportsPlatform.BuildingBlocks.Results;
+using SportsPlatform.Modules.TeamOperations.Contracts.Members;
 using SportsPlatform.Modules.TeamOperations.Domain.PlayerMemberships;
 
 namespace SportsPlatform.Modules.TeamOperations.Domain.StaffAssignments;
@@ -105,6 +106,7 @@ public sealed class StaffAssignment : AggregateRoot, ITenantOwned
         ArgumentNullException.ThrowIfNull(actor);
         var assignment = new StaffAssignment(teamId, personId, variant, role, startDate, source);
         assignment._statusHistory.Add(new StaffAssignmentStatusChange(assignment.Id, null, StaffAssignmentStatus.Active, null, actor, now));
+        assignment.Changed(MembershipChange.Created);
         return assignment;
     }
 
@@ -135,6 +137,7 @@ public sealed class StaffAssignment : AggregateRoot, ITenantOwned
         var assignment = new StaffAssignment(teamId, personId, variant, role, startDate, source);
         assignment.Close(ending);
         assignment._statusHistory.Add(new StaffAssignmentStatusChange(assignment.Id, null, StaffAssignmentStatus.Ended, null, actor, now));
+        assignment.Changed(MembershipChange.Created);
         return assignment;
     }
 
@@ -159,6 +162,7 @@ public sealed class StaffAssignment : AggregateRoot, ITenantOwned
         var from = Status;
         Close(ending);
         _statusHistory.Add(new StaffAssignmentStatusChange(Id, from, StaffAssignmentStatus.Ended, null, actor, now));
+        Changed(IsVoid ? MembershipChange.Voided : MembershipChange.Ended);
         return Result.Success();
     }
 
@@ -184,6 +188,7 @@ public sealed class StaffAssignment : AggregateRoot, ITenantOwned
 
         EndReason = MembershipEndReason.AddedInError;
         _statusHistory.Add(new StaffAssignmentStatusChange(Id, Status, Status, note, actor, now));
+        Changed(MembershipChange.Voided);
         return Result.Success();
     }
 
@@ -213,8 +218,14 @@ public sealed class StaffAssignment : AggregateRoot, ITenantOwned
 
         Status = to;
         _statusHistory.Add(new StaffAssignmentStatusChange(Id, from, to, reason, actor, now));
+        Changed(to == StaffAssignmentStatus.Suspended ? MembershipChange.Suspended : MembershipChange.Reinstated);
         return Result.Success();
     }
+
+    /// <summary>Raises the change with the assignment's state after it (S08 D16; published as <c>TeamMembershipChanged.V1</c>).</summary>
+    private void Changed(MembershipChange change) =>
+        Raise(new MembershipChangedDomainEvent(
+            Id, MembershipKind.Staff, TeamId, PersonId, Variant, MembershipStatuses.From(Status), StartDate, EndDate, change));
 
     private void Close(StaffAssignmentEnding ending)
     {

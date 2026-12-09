@@ -1,6 +1,7 @@
 using SportsPlatform.BuildingBlocks.Actors;
 using SportsPlatform.BuildingBlocks.Domain;
 using SportsPlatform.BuildingBlocks.Results;
+using SportsPlatform.Modules.TeamOperations.Contracts.Members;
 
 namespace SportsPlatform.Modules.TeamOperations.Domain.PlayerMemberships;
 
@@ -110,6 +111,7 @@ public sealed class PlayerMembership : AggregateRoot, ITenantOwned
         ArgumentNullException.ThrowIfNull(actor);
         var membership = new PlayerMembership(teamId, personId, variant, startDate, details, source);
         membership._statusHistory.Add(new PlayerMembershipStatusChange(membership.Id, null, PlayerMembershipStatus.Active, null, actor, now));
+        membership.Changed(MembershipChange.Created);
         return membership;
     }
 
@@ -138,6 +140,7 @@ public sealed class PlayerMembership : AggregateRoot, ITenantOwned
         var membership = new PlayerMembership(teamId, personId, variant, startDate, details, source);
         membership.Close(ending);
         membership._statusHistory.Add(new PlayerMembershipStatusChange(membership.Id, null, PlayerMembershipStatus.Ended, null, actor, now));
+        membership.Changed(MembershipChange.Created);
         return membership;
     }
 
@@ -162,6 +165,7 @@ public sealed class PlayerMembership : AggregateRoot, ITenantOwned
         var from = Status;
         Close(ending);
         _statusHistory.Add(new PlayerMembershipStatusChange(Id, from, PlayerMembershipStatus.Ended, null, actor, now));
+        Changed(IsVoid ? MembershipChange.Voided : MembershipChange.Ended);
         return Result.Success();
     }
 
@@ -188,6 +192,7 @@ public sealed class PlayerMembership : AggregateRoot, ITenantOwned
 
         EndReason = MembershipEndReason.AddedInError;
         _statusHistory.Add(new PlayerMembershipStatusChange(Id, Status, Status, note, actor, now));
+        Changed(MembershipChange.Voided);
         return Result.Success();
     }
 
@@ -243,6 +248,11 @@ public sealed class PlayerMembership : AggregateRoot, ITenantOwned
         StartDate = startDate;
         Position = details.Position;
         ShirtNumber = details.ShirtNumber;
+        if (changed.Count > 0)
+        {
+            Changed(MembershipChange.Updated);
+        }
+
         return Result.Success<IReadOnlyList<string>>(changed);
     }
 
@@ -261,8 +271,14 @@ public sealed class PlayerMembership : AggregateRoot, ITenantOwned
 
         Status = to;
         _statusHistory.Add(new PlayerMembershipStatusChange(Id, from, to, reason, actor, now));
+        Changed(to == PlayerMembershipStatus.Suspended ? MembershipChange.Suspended : MembershipChange.Reinstated);
         return Result.Success();
     }
+
+    /// <summary>Raises the change with the membership's state after it (S08 D16; published as <c>TeamMembershipChanged.V1</c>).</summary>
+    private void Changed(MembershipChange change) =>
+        Raise(new MembershipChangedDomainEvent(
+            Id, MembershipKind.Player, TeamId, PersonId, Variant, MembershipStatuses.From(Status), StartDate, EndDate, change));
 
     private static void CheckDetails(PlayerMembershipDetails details)
     {
