@@ -46,6 +46,26 @@ public sealed record PersonRoleProfiles(
     Guid PersonId, AthleteProfileSummary? Athlete, IReadOnlyList<StaffCapabilitySummary> StaffCapabilities);
 
 /// <summary>
+/// Which people a search keeps (S08 D15): with <see cref="AthleteVariant"/>, those holding an open (not archived) athlete
+/// profile for that variant; with <see cref="StaffVariant"/>, those whose open staff profile holds a capability for that
+/// variant, and for <see cref="StaffRole"/> in it when given. Without either, anyone.
+/// </summary>
+public sealed record PeopleSearchFilter(string? AthleteVariant = null, string? StaffVariant = null, string? StaffRole = null)
+{
+    public static readonly PeopleSearchFilter Anyone = new();
+
+    public static PeopleSearchFilter Athletes(string variant) => new(AthleteVariant: variant);
+
+    public static PeopleSearchFilter Staff(string variant, string? role = null) => new(StaffVariant: variant, StaffRole: role);
+}
+
+/// <summary>
+/// A person a search found (S08 D15): enough to tell two people of one name apart (the birth year, null without a date
+/// of birth) and no more. The caller shows the birth year to those who may create memberships only.
+/// </summary>
+public sealed record PersonCandidate(Guid Id, string DisplayName, int? BirthYear, AgeStatus AgeStatus, PersonStatus Status);
+
+/// <summary>
 /// The people of the scope's tenant by ID, for modules that point at people (teams, registrations; S06 D22). Call it
 /// after the scope's tenant is set. The caller checks its own action; this read checks none and is not audited.
 /// </summary>
@@ -64,4 +84,13 @@ public interface IPeopleDirectory
     /// </summary>
     Task<IReadOnlyList<PersonRoleProfiles>> GetRoleProfilesAsync(
         IReadOnlyCollection<Guid> personIds, string variant, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// At most <paramref name="limit"/> people of the scope's tenant matching <paramref name="text"/> as the People
+    /// directory's <c>q</c> does (a name or an alias by prefix or similarity, an external identifier exactly), kept by
+    /// <paramref name="filter"/> (S08 D15). Archived people are left out; inactive and deceased ones are answered with
+    /// their status. Sorted as the directory: last name, first name, ID.
+    /// </summary>
+    Task<IReadOnlyList<PersonCandidate>> SearchAsync(
+        string text, PeopleSearchFilter filter, int limit, CancellationToken cancellationToken);
 }

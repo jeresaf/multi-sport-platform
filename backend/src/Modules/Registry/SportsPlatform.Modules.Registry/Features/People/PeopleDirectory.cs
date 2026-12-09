@@ -63,6 +63,38 @@ public sealed class PeopleDirectory(RegistryDbContext context, TenantToday tenan
             [.. staff[id].OrderBy(c => c.Role, StringComparer.Ordinal).Select(c => new StaffCapabilitySummary(c.Role, Map(c.Status)))]))];
     }
 
+    public async Task<IReadOnlyList<PersonCandidate>> SearchAsync(
+        string text, PeopleSearchFilter filter, int limit, CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(text);
+        ArgumentNullException.ThrowIfNull(filter);
+        ArgumentOutOfRangeException.ThrowIfLessThan(limit, 1);
+
+        var people = context.Set<Person>().AsNoTracking().Where(p => p.Status != DomainStatus.Archived);
+        if (filter.AthleteVariant is { } athleteVariant)
+        {
+            people = people.Where(p => context.Set<AthleteProfile>().Any(a =>
+                a.PersonId == p.Id && a.Variant == athleteVariant && a.Status != ProfileStatus.Archived));
+        }
+
+        if (filter.StaffVariant is { } staffVariant)
+        {
+            var role = filter.StaffRole;
+            people = people.Where(p => context.Set<StaffProfile>().Any(s =>
+                s.PersonId == p.Id && s.Status != ProfileStatus.Archived
+                && s.Capabilities.Any(c => c.Variant == staffVariant && (role == null || c.Role == role))));
+        }
+
+        var rows = await PeopleSearch.Matching(context, people, text.Trim())
+            .OrderBy(p => p.LastNameKey).ThenBy(p => p.FirstNameKey).ThenBy(p => p.Id)
+            .Take(limit)
+            .Select(p => new { p.Id, p.DisplayName, p.Status, p.DateOfBirth })
+            .ToListAsync(cancellationToken);
+        var today = await tenantToday.GetAsync(cancellationToken);
+        return [.. rows.Select(row => new PersonCandidate(
+            row.Id, row.DisplayName, row.DateOfBirth?.Year, Age.StatusOn(row.DateOfBirth, today), Map(row.Status)))];
+    }
+
     private static RoleProfileStatus Map(ProfileStatus status) => status switch
     {
         ProfileStatus.Active => RoleProfileStatus.Active,

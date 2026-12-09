@@ -272,6 +272,11 @@ nickname, a spelling or an identifier.
 **As built (S08-T1a):** `IPeopleDirectory.GetRoleProfilesAsync(ids, variant)` in Contracts: for each person of the
 scope's tenant, the open athlete profile for the variant (status, primary position) and the open staff profile's
 capabilities in it (role, status); archived profiles left out, no action checked.
+**As built (S08-T4b):** `IPeopleDirectory.SearchAsync(text, filter, limit)` in Contracts: the scope's tenant's people
+matching `text` as the directory's `q` does (name or alias by prefix or similarity, an external identifier exactly; the
+shared `PeopleSearch`), archived people left out, optionally only those with a non-archived athlete profile in a variant
+or a non-archived staff profile with a capability in a variant (and role); sorted by last name, first name, at most
+`limit`. Each candidate has id, display name, birth year (the year only), age status and status. No action checked.
 **Absorbs:** pack specs 08–14. Owner's systems: **Player Management System**, the identity half of
 **Team Management System**. Owner's rule "duplicate players within the same tenant should be avoided at all
 costs" is implemented here (docs/build/slices/S06-people-registry.md).
@@ -313,6 +318,11 @@ publishes two. Each event carries the membership's whole state after the change,
 ordered: a move's `CREATED` may arrive before its `ENDED`, so consumers must not rely on order across memberships.
 `GetStaffAsync` sorts by role code; a screen wanting the definition's role order sorts itself. No consumer until S09's
 rosters.
+Reads (S08-T4b): `GET /api/admin/v1/teams/{teamId}/player-candidates?q=` and `…/staff-candidates?q=&role=` (the add
+forms' searches, scoped by the team: at most 20 people with the athlete profile, or the staff capability for the
+variant and role, each with their open memberships or assignments in the variant, the team named as now), and
+`GET /api/admin/v1/people/{personId}/player-memberships` and `…/staff-assignments` (every membership of the person in
+every team and variant, void ones included, newest first, each team named as on the start date; tenant-wide only).
 **Absorbs:** pack specs 15, 17, and the missing staff-assignment piece. Owner's managers: **Staff Manager,
 Transfer Manager** (Roster Manager's UI lives on the team page; its data is in Competitions).
 

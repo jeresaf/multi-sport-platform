@@ -66,7 +66,7 @@ public sealed class ListPeopleHandler(RegistryDbContext context, TenantToday ten
 
         if (query.Search is { } search)
         {
-            people = Matching(people, search);
+            people = PeopleSearch.Matching(context, people, search);
         }
 
         if (query.After is { } after)
@@ -96,32 +96,6 @@ public sealed class ListPeopleHandler(RegistryDbContext context, TenantToday ten
         }).ToList();
         var next = hasMore ? new PersonCursor(page[^1].LastNameKey, page[^1].FirstNameKey, page[^1].Id).Encode() : null;
         return new ListPeopleResponse(items, new PageInfo(next, hasMore));
-    }
-
-    private IQueryable<Person> Matching(IQueryable<Person> people, string search)
-    {
-        // One part as typed ("ssek") for prefixes; the sorted tokens ("john ssekandi" for "Ssekandi John") to compare
-        // with name keys. Text without a letter or a digit has no key and can only be an identifier's value.
-        var prefix = NameNormaliser.Normalise(search);
-        var key = NameNormaliser.NameKey(search);
-        var identifiers = context.Set<ExternalIdentifier>()
-            .Where(i => i.EntityType == ExternalIdentifierEntityType.Person && i.Value == search);
-        if (prefix.Length == 0)
-        {
-            return people.Where(p => identifiers.Any(i => i.EntityId == p.Id));
-        }
-
-        // Keys hold letters, digits and spaces only, so neither pattern has a wildcard of its own.
-        var prefixPattern = prefix + "%";
-        var keyPattern = key + "%";
-        return people.Where(p =>
-            EF.Functions.Like(p.LastNameKey, prefixPattern)
-            || EF.Functions.Like(p.FirstNameKey, prefixPattern)
-            || EF.Functions.Like(p.NameKey, keyPattern)
-            || EF.Functions.TrigramsSimilarity(p.NameKey, key) >= SearchSimilarity
-            || p.Aliases.Any(a => a.RemovedAt == null
-                && (EF.Functions.Like(a.NameKey, prefixPattern) || EF.Functions.TrigramsSimilarity(a.NameKey, key) >= SearchSimilarity))
-            || identifiers.Any(i => i.EntityId == p.Id));
     }
 
     private sealed record Row(

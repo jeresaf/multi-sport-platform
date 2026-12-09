@@ -319,7 +319,7 @@ Deliver:
 Acceptance:
 - [x] `ITeamMembers` answers the members on a date: before a move the old team, after it the new one (tests).
 - [x] Every change publishes one `TeamMembershipChanged` with IDs and codes only; a move publishes two (tests).
-- [ ] The candidate search finds both Peter Ochiengs with their current teams, and only people with the profile or
+- [x] The candidate search finds both Peter Ochiengs with their current teams, and only people with the profile or
       capability asked for (tests).
 
 ### T5 — Screens (~4 PRs, about 2,200 lines)
@@ -467,3 +467,10 @@ The rest of S07's tech debt keeps its trigger in PROGRESS.md ("From S07").
   written to the `teamops` outbox in the same save. Owner (plan): `change` adds `VOIDED` for an end as `ADDED_IN_ERROR`
   (open or ended), so S09's rosters drop a void membership; an update that changes nothing publishes nothing. T4 is two
   PRs; T4b brings `SearchAsync`, the candidate searches and the person reads.
+- **S08-T4b:** `IPeopleDirectory.SearchAsync` shares the directory's matching (`PeopleSearch`). The candidate searches
+  (`player_membership.candidates`, `staff_assignment.candidates`, granted with the create actions, not available while
+  read-only) need `q` (1–100 characters); `role` is optional, a `staff_roles` code of the team's variant (`422
+  STAFF_ASSIGNMENT_ROLE_UNKNOWN` otherwise). Candidates show their open memberships (players) or assignments (staff) in
+  the variant. The person reads reuse `player_membership.read` and `staff_assignment.read` without a team scope, so they
+  are tenant-wide only; an unknown person is `404 PLAYER_MEMBERSHIP_PERSON_NOT_FOUND` or
+  `STAFF_ASSIGNMENT_PERSON_NOT_FOUND` (owner, plan).

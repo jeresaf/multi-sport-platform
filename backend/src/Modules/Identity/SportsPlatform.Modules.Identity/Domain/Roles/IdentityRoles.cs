@@ -86,15 +86,17 @@ public static class IdentityRoles
          "team.external_id.add", "team.external_id.end", "team.logo.set", "team.logo.remove", "team.badge.set", "team.badge.remove"];
 
     // Player memberships (S08 D13): read by every role holding the team read, changed by those who change teams, and
-    // granted to TEAM_MANAGER at its team (Q65).
+    // granted to TEAM_MANAGER at its team (Q65). The candidate search goes with the create (D17).
     private const string _playerMembershipRead = "player_membership.read";
     private static readonly string[] _playerMembershipChanges =
-        ["player_membership.create", "player_membership.update", "player_membership.suspend", "player_membership.reinstate", "player_membership.end"];
+        ["player_membership.create", "player_membership.candidates", "player_membership.update", "player_membership.suspend",
+         "player_membership.reinstate", "player_membership.end"];
 
     // Staff assignments (S08 D13): as player memberships.
     private const string _staffAssignmentRead = "staff_assignment.read";
     private static readonly string[] _staffAssignmentChanges =
-        ["staff_assignment.create", "staff_assignment.suspend", "staff_assignment.reinstate", "staff_assignment.end"];
+        ["staff_assignment.create", "staff_assignment.candidates", "staff_assignment.suspend", "staff_assignment.reinstate",
+         "staff_assignment.end"];
 
     // Team rules (S08 D11): read by every role holding the team read, changed by the owner and the admin.
     private const string _teamPolicyRead = "team_policy.read";

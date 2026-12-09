@@ -1038,6 +1038,24 @@
       "since": "S05"
     },
     {
+      "code": "player_membership.candidates",
+      "module": "Team Operations",
+      "description": "Search the registry for people who could join a team as players: those with an athlete profile for the team's sport, each with their birth year and the teams they play for now.",
+      "scope": "TENANT",
+      "scopableBy": [
+        "TENANT",
+        "TEAM"
+      ],
+      "audit": "NONE",
+      "entitlement": null,
+      "idempotent": false,
+      "allowsAnonymous": false,
+      "availableWhenBlocked": false,
+      "availableWhenReadOnly": false,
+      "grantedToEveryMember": false,
+      "since": "S08"
+    },
+    {
       "code": "player_membership.create",
       "module": "Team Operations",
       "description": "Add a player to a team, now or as a past membership; when the person already plays for another team in the sport, end that membership in the same step (a move).",
@@ -1212,6 +1230,24 @@
       "availableWhenReadOnly": true,
       "grantedToEveryMember": true,
       "since": "S05"
+    },
+    {
+      "code": "staff_assignment.candidates",
+      "module": "Team Operations",
+      "description": "Search the registry for people who could join a team's staff: those with a staff capability in the team's sport (and the role, when given), each with their birth year and the teams they work for now.",
+      "scope": "TENANT",
+      "scopableBy": [
+        "TENANT",
+        "TEAM"
+      ],
+      "audit": "NONE",
+      "entitlement": null,
+      "idempotent": false,
+      "allowsAnonymous": false,
+      "availableWhenBlocked": false,
+      "availableWhenReadOnly": false,
+      "grantedToEveryMember": false,
+      "since": "S08"
     },
     {
       "code": "staff_assignment.create",
