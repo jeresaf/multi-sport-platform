@@ -542,4 +542,5 @@ The rest of S07's tech debt keeps its trigger in PROGRESS.md ("From S07").
   staff only. `CapabilityDialog` gains `addRole`. Inside Add staff's `<form>`, the dialog sits in a wrapper that stops
   its submit event: through React's tree it would also submit the enclosing form, portal or not (pre-review). The **Add
   capability** button stays mounted beside it, so the focus goes back to it when the dialog closes; once the capability
-  is saved, the page says so while the save that follows runs. No backend change.
+  is saved, the page says so while the save that follows runs, and a refusal of that save takes the focus (review #160
+  R2). The role select says it is reading the roles until the definition is read (R5). No backend change.
