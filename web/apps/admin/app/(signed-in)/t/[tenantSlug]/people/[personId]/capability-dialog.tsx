@@ -103,6 +103,7 @@ export function CapabilityDialog({
   profile,
   sports,
   labels,
+  addRole,
   onOpenChange,
   onSaved,
   onCloseAutoFocus,
@@ -114,17 +115,28 @@ export function CapabilityDialog({
   /** The tenant's enabled sports (variant and name): a capability added must be for one of them. */
   sports: ReadonlyArray<{ variant: string; name: string }>;
   labels: SportLabels;
+  /**
+   * A role to add, filled in as a new row unless the profile holds it (Add staff's **Add capability**, S08-T5b2): the
+   * capability a staff assignment was refused for.
+   */
+  addRole?: { variant: string; role: string };
   onOpenChange: (open: boolean) => void;
   /** The change's announcement and the person it answered. */
   onSaved: (announcement: string, saved: Person) => void;
   onCloseAutoFocus?: (event: Event) => void;
 }>) {
   const closed = isClosedPerson(person);
+  const held = profile?.capabilities ?? [];
+  const added =
+    addRole && !held.some((capability) => capability.variant === addRole.variant && capability.role === addRole.role)
+      ? [{ ...emptyRow(addRole.variant), role: addRole.role }]
+      : [];
   const form = useForm<Values>({
     resolver: zodResolver(schema),
     defaultValues: {
       capabilities: profile
-        ? profile.capabilities.map((capability) => ({
+        ? [
+            ...profile.capabilities.map((capability) => ({
             ...emptyRow(capability.variant),
             role: capability.role,
             qualification: "qualification" in capability ? (capability.qualification ?? "") : "",
@@ -134,8 +146,12 @@ export function CapabilityDialog({
             held: true,
             heldVariant: capability.variant,
             heldRole: capability.role,
-          }))
-        : [emptyRow(sports[0]?.variant ?? "")],
+            })),
+            ...added,
+          ]
+        : added.length > 0
+          ? added
+          : [emptyRow(sports[0]?.variant ?? "")],
     },
   });
   const rows = useFieldArray({ control: form.control, name: "capabilities" });
@@ -223,7 +239,9 @@ export function CapabilityDialog({
     <CommandDialog
       title={profile ? `Change the ${words} profile` : `Add ${withArticle[kind]} profile for ${person.displayName}`}
       description={
-        closed
+        addRole
+          ? `Adds ${roleLabel(addRole.variant, addRole.role)} for ${labels.variant(addRole.variant)}, so ${person.displayName} can hold it on a team's staff. Add a qualification if you have one.`
+          : closed
           ? `${person.displayName} is ${person.status === "DECEASED" ? "deceased" : "archived"}: the roles held can be kept, changed in their details or removed, but none added.`
           : `Each role is for one sport, named by the sport's definition. Up to ${maxCapabilities} roles.`
       }
