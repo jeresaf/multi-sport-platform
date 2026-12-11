@@ -71,8 +71,9 @@ internal static class PlayerCandidatesEndpoint
         .WithName("ListPlayerCandidates")
         .WithSummary("Search people who could join a team as players")
         .WithDescription(
-            "People matching `q` (a name or an alias by prefix or similarity, an external identifier exactly) who hold an " +
-            "athlete profile for the team's sport variant; archived people are left out. " + CandidatesEndpoints.Rules +
+            "People matching `q` (a name or an alias by prefix or similarity, an external identifier exactly). Without " +
+            "`past=true`, only those who hold an athlete profile for the team's sport variant, archived people left out. " +
+            CandidatesEndpoints.Rules +
             " Each also with the person's open memberships in the variant (team, since when, loan flag), so two people of " +
             "one name can be told apart.")
         .RequireAction(TeamOperationsActions.PlayerMembershipCandidates)

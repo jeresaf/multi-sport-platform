@@ -2303,7 +2303,7 @@ export interface paths {
         };
         /**
          * Search people who could join a team as players
-         * @description People matching `q` (a name or an alias by prefix or similarity, an external identifier exactly) who hold an athlete profile for the team's sport variant; archived people are left out. `q` is required, 1–100 characters. With `past=true` (the add of a past membership, which only needs the person to exist) no profile is required and archived people are found too. At most 20, sorted by last name, first name; `hasMore` says more people matched, so the user types more. Each with the birth year, age status, status and the status of the profile for the variant (null without one; a current add needs it `ACTIVE`). Each also with the person's open memberships in the variant (team, since when, loan flag), so two people of one name can be told apart.
+         * @description People matching `q` (a name or an alias by prefix or similarity, an external identifier exactly). Without `past=true`, only those who hold an athlete profile for the team's sport variant, archived people left out. `q` is required, 1–100 characters. With `past=true` (the add of a past membership, which only needs the person to exist) no profile is required and archived people are found too. At most 20, sorted by last name, first name; `hasMore` says more people matched, so the user types more. Each with the birth year, age status, status and the status of the profile for the variant (null without one; a current add needs it `ACTIVE`). Each also with the person's open memberships in the variant (team, since when, loan flag), so two people of one name can be told apart.
          */
         get: operations["ListPlayerCandidates"];
         put?: never;
@@ -2323,7 +2323,7 @@ export interface paths {
         };
         /**
          * Search people who could join a team's staff
-         * @description People matching `q` (a name or an alias by prefix or similarity, an external identifier exactly) whose staff profile holds a capability for the team's sport variant, and for `role` (a staff role code of the sport, at most 50 characters) when given; archived people are left out. `q` is required, 1–100 characters. With `past=true` (the add of a past membership, which only needs the person to exist) no profile is required and archived people are found too. At most 20, sorted by last name, first name; `hasMore` says more people matched, so the user types more. Each with the birth year, age status, status and the status of the profile for the variant (null without one; a current add needs it `ACTIVE`). Each also with the person's open staff assignments in the variant (team, role, since when).
+         * @description People matching `q` (a name or an alias by prefix or similarity, an external identifier exactly). Without `past=true`, only those whose staff profile holds a capability for the team's sport variant, and for `role` (a staff role code of the sport, at most 50 characters) when given, archived people left out. `q` is required, 1–100 characters. With `past=true` (the add of a past membership, which only needs the person to exist) no profile is required and archived people are found too. At most 20, sorted by last name, first name; `hasMore` says more people matched, so the user types more. Each with the birth year, age status, status and the status of the profile for the variant (null without one; a current add needs it `ACTIVE`). Each also with the person's open staff assignments in the variant (team, role, since when).
          */
         get: operations["ListStaffCandidates"];
         put?: never;
@@ -3350,7 +3350,7 @@ export interface components {
             person: components["schemas"]["CandidatePersonResponse"];
             current: components["schemas"]["CandidateMembershipResponse"][];
         };
-        /** @description The people found (at most int CandidatesEndpoints.Limit) and whether more matched. */
+        /** @description The people found (at most 20) and whether more matched. */
         CandidatesResponse: {
             items: components["schemas"]["CandidateResponse"][];
             hasMore: boolean;

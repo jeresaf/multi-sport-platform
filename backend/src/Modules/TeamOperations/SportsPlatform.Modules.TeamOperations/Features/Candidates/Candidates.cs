@@ -74,7 +74,7 @@ public sealed record CandidateResponse(
     [property: PersonalData(PersonalDataClass.Public)] CandidatePersonResponse Person,
     [property: PersonalData(PersonalDataClass.Public)] IReadOnlyList<CandidateMembershipResponse> Current);
 
-/// <summary>The people found (at most <see cref="CandidatesEndpoints.Limit"/>) and whether more matched.</summary>
+/// <summary>The people found (at most 20) and whether more matched.</summary>
 public sealed record CandidatesResponse(
     [property: PersonalData(PersonalDataClass.Public)] IReadOnlyList<CandidateResponse> Items,
     [property: PersonalData(PersonalDataClass.Public)] bool HasMore);

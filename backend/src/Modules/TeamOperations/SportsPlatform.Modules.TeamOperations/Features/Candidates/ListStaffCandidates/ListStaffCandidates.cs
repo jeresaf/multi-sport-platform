@@ -92,9 +92,10 @@ internal static class StaffCandidatesEndpoint
         .WithName("ListStaffCandidates")
         .WithSummary("Search people who could join a team's staff")
         .WithDescription(
-            "People matching `q` (a name or an alias by prefix or similarity, an external identifier exactly) whose staff " +
-            "profile holds a capability for the team's sport variant, and for `role` (a staff role code of the sport, at most " +
-            "50 characters) when given; archived people are left out. " + CandidatesEndpoints.Rules +
+            "People matching `q` (a name or an alias by prefix or similarity, an external identifier exactly). Without " +
+            "`past=true`, only those whose staff profile holds a capability for the team's sport variant, and for `role` (a " +
+            "staff role code of the sport, at most 50 characters) when given, archived people left out. " +
+            CandidatesEndpoints.Rules +
             " Each also with the person's open staff assignments in the variant (team, role, since when).")
         .RequireAction(TeamOperationsActions.StaffAssignmentCandidates)
         .ValidateRequest<StaffCandidatesRequest>(CommonErrors.InvalidQuery)
