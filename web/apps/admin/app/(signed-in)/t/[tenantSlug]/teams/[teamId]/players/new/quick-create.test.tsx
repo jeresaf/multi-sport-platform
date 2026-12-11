@@ -224,6 +224,8 @@ describe("Add player: quick-create", () => {
     fireEvent.click(screen.getByRole("button", { name: "Add profile and continue" }));
 
     expect(await screen.findByText(/Shamim Nankya stays in the registry without an athlete profile/)).toBeTruthy();
+    // Said in a status region that was there before the failure, so it is read out (pre-review 4, review #158 R2).
+    expect(screen.getByRole("status", { name: "" }).textContent).toMatch(/stays in the registry without an athlete profile/);
     expect(screen.getByRole("link", { name: "Open Shamim Nankya's page" }).getAttribute("href")).toBe(
       `/t/kmsa/people/${shamim.id}`,
     );
@@ -292,6 +294,109 @@ describe("Add player: quick-create", () => {
     fireEvent.click(screen.getByRole("button", { name: "Add profile and continue" }));
     expect((await screen.findByText(/Shamim Nankya couldn.t be read again/)).getAttribute("role")).toBe("alert");
     expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
+  });
+
+  it("disables the button while the person is read again", async () => {
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    open({
+      [`POST ${profilePath}`]: { status: 409, body: problem("PERSON_CONCURRENCY_CONFLICT", 409) },
+      [`GET /api/admin/v1/people/${shamim.id}`]: { status: 200, body: { ...shamim, version: 3 } },
+    });
+    // The re-read waits until released.
+    const answer = globalThis.fetch;
+    vi.stubGlobal("fetch", async (request: Request) => {
+      if (request.method === "GET" && new URL(request.url).pathname === `/api/admin/v1/people/${shamim.id}`) {
+        await held;
+      }
+      return answer(request);
+    });
+    await createShamim();
+    fireEvent.click(screen.getByRole("button", { name: "Add profile and continue" }));
+    const busy = await screen.findByRole("button", { name: "Adding…" });
+    await waitFor(() => expect(screen.getByText(/stays in the registry without an athlete profile/)).toBeTruthy());
+    expect((busy as HTMLButtonElement).disabled).toBe(true);
+    release();
+    expect(((await screen.findByRole("button", { name: "Try again" })) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("says when the sport's positions can't be read, and adds the profile without one", async () => {
+    const requests = open({
+      "GET /api/admin/v1/sports/RINGBALL_SEVENS": { status: 503, body: problem("PLATFORM_SERVICE_UNAVAILABLE", 503) },
+    });
+    await createShamim();
+    expect((await screen.findByText(/The sport's positions couldn't be read/)).getAttribute("role")).toBe("alert");
+    fireEvent.click(screen.getByRole("button", { name: "Add profile and continue" }));
+    await screen.findByText(/Shamim Nankya is in the registry with an athlete profile/);
+    expect(sent(requests, "POST", profilePath)[0]!.body).toMatchObject({ primaryPosition: null });
+  });
+
+  it("says the positions are being read until the definition arrives", async () => {
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    open();
+    // The definition is read once and cached (Add player and the profile step share it): held from the start.
+    const answer = globalThis.fetch;
+    vi.stubGlobal("fetch", async (request: Request) => {
+      if (new URL(request.url).pathname === "/api/admin/v1/sports/RINGBALL_SEVENS") {
+        await held;
+      }
+      return answer(request);
+    });
+    await createShamim();
+    expect(screen.getByText("Reading the sport's positions…")).toBeTruthy();
+    release();
+    await waitFor(() => expect(screen.queryByText("Reading the sport's positions…")).toBeNull());
+    expect(screen.getByRole("option", { name: "Centre ringer" })).toBeTruthy();
+  });
+
+  it("drops the words about the person quick-created once another is chosen", async () => {
+    open({
+      [`GET ${candidatesPath}`]: {
+        status: 200,
+        body: {
+          items: [
+            {
+              person: {
+                id: "0199a3f0-0000-7000-8000-0000000000c2",
+                displayName: "Peter Ochieng",
+                birthYear: 1998,
+                ageStatus: "ADULT",
+                status: "ACTIVE",
+                profileStatus: "ACTIVE",
+                primaryPosition: null,
+              },
+              current: [],
+            },
+          ],
+          hasMore: false,
+        },
+      },
+    });
+    await createShamim();
+    fireEvent.click(screen.getByRole("button", { name: "Add profile and continue" }));
+    await screen.findByText(/Shamim Nankya is in the registry with an athlete profile/);
+    expect(screen.getByText(/Step 5 of 5/)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "No one" }));
+    await waitFor(() => expect(screen.queryByText(/Shamim Nankya is in the registry with an athlete profile/)).toBeNull());
+    expect(screen.queryByText(/Step 5 of 5/)).toBeNull();
+    await find("Peter");
+    fireEvent.click(await screen.findByRole("button", { name: "Choose Peter Ochieng" }));
+    expect(screen.queryByText(/Shamim Nankya is in the registry/)).toBeNull();
+  });
+
+  it("keeps the search's text when going back from quick-create", async () => {
+    open();
+    await find("Shamim Nankya");
+    fireEvent.click(await screen.findByRole("button", { name: "Add “Shamim Nankya” as a new person" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Back to the search" }));
+    expect(((await screen.findByLabelText("Find a person")) as HTMLInputElement).value).toBe("Shamim Nankya");
+    expect(await screen.findByRole("button", { name: "Add “Shamim Nankya” as a new person" })).toBeTruthy();
   });
 
   it("still answers a taken number with its choice after quick-create", async () => {

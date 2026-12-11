@@ -28,8 +28,8 @@ import { NewAthleteProfile } from "./new-athlete-profile";
  * person created.
  */
 type Stage =
-  | { kind: "find" }
-  | { kind: "person"; name: { firstName: string; lastName: string } }
+  | { kind: "find"; search?: string }
+  | { kind: "person"; name: { firstName: string; lastName: string }; search: string }
   | { kind: "profile"; person: Person }
   | { kind: "membership"; choice: PlayerChoice };
 
@@ -49,6 +49,8 @@ export default function AddPlayerPage() {
   const labels = useSportLabels(team.data ? [team.data.variant] : []);
   const { allowed, reason } = actionAccess(addPlayerActions, can, unavailable);
   const [stage, setStage] = useState<Stage>({ kind: "find" });
+  // The person the form has chosen, as it last said.
+  const [chosenId, setChosenId] = useState<string | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const teamHref = `${tenantPath(tenant.slug)}/teams/${teamId}`;
   const playersHref = `${teamHref}?tab=players`;
@@ -87,7 +89,7 @@ export default function AddPlayerPage() {
           initialName={stage.name}
           focusOnOpen
           onCreated={(person) => setStage({ kind: "profile", person })}
-          onCancel={{ label: "Back to the search", action: () => setStage({ kind: "find" }) }}
+          onCancel={{ label: "Back to the search", action: () => setStage({ kind: "find", search: stage.search }) }}
         />
       </section>
     );
@@ -101,13 +103,19 @@ export default function AddPlayerPage() {
           variant={data.variant}
           labels={labels}
           step={`${flowTitle} · Step 4 of 5`}
-          onSaved={(person) => setStage({ kind: "membership", choice: choiceOf(person, data.variant) })}
+          onSaved={(person) => {
+            setChosenId(person.id);
+            setStage({ kind: "membership", choice: choiceOf(person, data.variant) });
+          }}
         />
       </section>
     );
   }
 
-  const added = stage.kind === "membership" ? stage.choice : null;
+  // The person quick-created, while they are still the one chosen: another choice drops the page's words about them
+  // (review #158 R1).
+  const added = stage.kind === "membership" && chosenId === stage.choice.id ? stage.choice : null;
+  const initialChoice = stage.kind === "membership" ? stage.choice : null;
   return (
     <section className="grid grid-cols-[minmax(0,1fr)] gap-6">
       <BackLink href={playersHref}>{data ? `${data.name}: players` : "Players"}</BackLink>
@@ -126,12 +134,14 @@ export default function AddPlayerPage() {
       {team.isError ? <ProblemAlert error={team.error} /> : null}
       {ready ? (
         <AddPlayerForm
-          key={added?.id ?? "find"}
+          key={initialChoice?.id ?? "find"}
           team={data}
           today={todayIn(zone.timeZone)}
           playersHref={playersHref}
-          initialChoice={added}
-          onAddNew={canQuickCreate ? (text) => setStage({ kind: "person", name: splitName(text) }) : undefined}
+          initialChoice={initialChoice}
+          initialSearch={stage.kind === "find" ? stage.search : undefined}
+          onAddNew={canQuickCreate ? (text) => setStage({ kind: "person", name: splitName(text), search: text }) : undefined}
+          onChosenChange={(chosen) => setChosenId(chosen?.id ?? null)}
         />
       ) : null}
       {allowed && !team.isError && (!data || zone.isLoading) ? <Loading /> : null}

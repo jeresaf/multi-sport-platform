@@ -34,6 +34,8 @@ export type RecordSearchFieldProps<T extends Found> = Readonly<{
   value: string;
   /** A choice or its removal, with the record chosen from the search (null when removed). */
   onChange: (id: string, chosen: T | null) => void;
+  /** The search's text on arrival (Add player's search, kept while quick-create was open). */
+  initialSearch?: string;
   /** The name of the record chosen on arrival (`value` set by the caller, not by a search). */
   initialName?: string;
   /** The record saved before (Edit), kept as a choice whatever its status. */
@@ -67,6 +69,7 @@ export function RecordSearchField<T extends Found>({
   hint,
   value,
   onChange,
+  initialSearch,
   initialName,
   saved,
   error,
@@ -80,7 +83,7 @@ export function RecordSearchField<T extends Found>({
   note,
   footer,
 }: RecordSearchFieldProps<T>) {
-  const [typed, setTyped] = useState("");
+  const [typed, setTyped] = useState(initialSearch ?? "");
   const [q, setQ] = useState("");
   const [chosenName, setChosenName] = useState<string | null>(initialName ?? null);
   // A choice removes the button that made it: the focus goes back to the search (or, without one, to the choice

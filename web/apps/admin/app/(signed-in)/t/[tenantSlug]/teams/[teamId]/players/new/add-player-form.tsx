@@ -180,15 +180,21 @@ export function AddPlayerForm({
   today,
   playersHref,
   initialChoice = null,
+  initialSearch,
   onAddNew,
+  onChosenChange,
 }: Readonly<{
   team: Team;
   today: string;
   playersHref: string;
   /** The person to start with (a person quick-created with their athlete profile, D19). */
   initialChoice?: PlayerChoice | null;
+  /** The search's text to start from (back from quick-create). */
+  initialSearch?: string;
   /** Quick-create (D19), offered under the search's answer with its text; only for a current membership. */
   onAddNew?: (text: string) => void;
+  /** The person chosen changed (null: none), so the page's words about the person it started with can go. */
+  onChosenChange?: (chosen: PlayerChoice | null) => void;
 }>) {
   // A disbanded or archived team takes no new current member (D3): only a past membership can be recorded.
   const pastOnly = team.status === "DISBANDED" || team.status === "ARCHIVED";
@@ -417,6 +423,7 @@ export function AddPlayerForm({
                 // The past search finds other people (D3): the person chosen is chosen again.
                 form.setValue("personId", "");
                 setChosen(null);
+                onChosenChange?.(null);
                 startOver();
                 startPosition(null);
               }}
@@ -452,9 +459,11 @@ export function AddPlayerForm({
               }
               value={field.value}
               initialName={initialChoice?.person.displayName}
+              initialSearch={initialSearch}
               onChange={(id, candidate) => {
                 field.onChange(id);
                 setChosen(candidate);
+                onChosenChange?.(candidate);
                 startOver();
                 startPosition(candidate);
               }}

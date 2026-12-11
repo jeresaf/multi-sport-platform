@@ -79,7 +79,9 @@ export function NewAthleteProfile({
     }
   };
 
-  const submit = form.handleSubmit((values) =>
+  const submit = form.handleSubmit((values) => {
+    // A new try answers for itself: an earlier re-read's failure no longer stands (review #158 R3).
+    setRereadFailed(false);
     save.mutate(
       {
         variant,
@@ -99,8 +101,8 @@ export function NewAthleteProfile({
           }
         },
       },
-    ),
-  );
+    );
+  });
 
   const busy = save.isPending || rereading;
   const kept = save.isError
@@ -145,7 +147,11 @@ export function NewAthleteProfile({
           </p>
         ) : positions.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            {definition || !can("sport.read") ? "The sport names no positions to choose from." : "Reading the sport's positions…"}
+            {!can("sport.read")
+              ? "The sport's positions aren't available to you: add the profile without one, or choose it later on their page."
+              : definition
+                ? "The sport names no positions to choose from."
+                : "Reading the sport's positions…"}
           </p>
         ) : null}
         <SelectField
