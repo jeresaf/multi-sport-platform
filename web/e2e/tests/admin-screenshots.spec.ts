@@ -950,7 +950,7 @@ test("screenshots of the team screens", async ({ page, request }) => {
   );
   await page.goto(`/t/${tenant.slug}/teams/${weavers.id}?tab=staff`);
   await expect(page.getByRole("link", { name: "Florence Akurut" })).toBeVisible();
-  // The menu's name holds the role as the definition names it: the definition has been read.
+  // The row's menu is there (its name gives the role; the Vitest tests show it comes from the definition, AR-29).
   const coachMenu = page.getByRole("button", { name: `Change Charles Mwesigwa's assignment as ${sport.labels.staffRole}` });
   await expect(coachMenu).toBeVisible();
   await expect(loading(page)).toHaveCount(0);
