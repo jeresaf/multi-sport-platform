@@ -22,7 +22,7 @@ import { todayIn, useTenantTimeZoneOnceRead } from "@/lib/tenant-settings";
 import { useTenantWorkspace } from "@/lib/tenant-workspace";
 import { tenantPath } from "@/lib/workspace";
 import { useSportLabels } from "../../people/[personId]/sport-labels";
-import { endReasonLabels } from "../players-data";
+import { endReasonLabels } from "../end-reasons";
 import { staffAssignmentActions, useTeamStaff, type StaffAssignment } from "../staff-data";
 import type { Team } from "../teams-data";
 import { recordDays } from "./end-dialog";

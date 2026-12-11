@@ -10,7 +10,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { call } from "@/lib/api";
 import { ifMatch } from "@/lib/concurrency";
 import { useTenantWorkspace } from "@/lib/tenant-workspace";
-import { endReasons, type MembershipEndReason } from "./players-data";
+import { endReasons, type MembershipEndReason } from "./end-reasons";
 
 type Schemas = components["schemas"];
 export type StaffAssignment = Schemas["StaffAssignmentSummaryResponse"];
