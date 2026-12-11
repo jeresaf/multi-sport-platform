@@ -1,9 +1,11 @@
 using System.Net;
 using System.Text.Json;
+using SportsPlatform.BuildingBlocks.Actors;
 using SportsPlatform.IntegrationTests.Api;
 using SportsPlatform.IntegrationTests.Infrastructure;
 using SportsPlatform.Modules.Identity.Domain.Roles;
 using SportsPlatform.Modules.Registry.Domain.People;
+using SportsPlatform.Modules.Registry.Domain.People.Profiles;
 using static SportsPlatform.IntegrationTests.Registry.PeopleRequests;
 using static SportsPlatform.IntegrationTests.Registry.RegistryTestData;
 using static SportsPlatform.IntegrationTests.Registry.TeamRequests;
@@ -146,6 +148,50 @@ public sealed class TeamCandidatesTests(PostgresFixture fixture) : DatabaseTest(
         current.GetProperty("team").GetProperty("name").GetString().ShouldBe("Ntinda Swifts FC");
         current.GetProperty("role").GetString().ShouldBe("TB_COACH");
         current.GetProperty("startDate").GetString().ShouldBe("2026-01-01");
+        current.GetProperty("isLoan").ValueKind.ShouldBe(JsonValueKind.Null, "Staff assignments have no loan flag.");
+    }
+
+    [Fact]
+    public async Task The_search_matches_an_alias_or_an_identifier_shows_an_inactive_persons_status_and_skips_an_archived_profile()
+    {
+        await using var kmsa = await MembershipTenant.CreateAsync(App, "kmsa", IdentityRoles.Registrar);
+        var kestrels = await SaveTeamAsync(App.Services, kmsa.TenantId, "Kisaasi Kestrels FC");
+        Guid nicknamed, identified, archived;
+        await using (var scope = ScopeFor(App.Services, kmsa.TenantId, out var context))
+        {
+            var winnie = NewPlayer(new PersonBiodata("Winnie", "Nabukenya"));
+            winnie.AddAlias("Bukeee", AliasKind.Nickname);
+            var moses = NewPlayer(new PersonBiodata("Moses", "Kiggundu"));
+            var retired = NewPlayer(new PersonBiodata("Ronald", "Bukenya"));
+            retired.ChangeAthleteProfileStatus(retired.AthleteProfiles.Single().Id, ProfileStatus.Archived, "Stopped playing", SystemActor.Instance, Now)
+                .IsSuccess.ShouldBeTrue();
+            context.AddRange(winnie, moses, retired);
+            context.Add(ExternalIdentifier.ForPerson(moses.Id, "KMSA_LICENCE", "KMSA-2026-0417"));
+            await context.SaveChangesAsync(Ct);
+            (nicknamed, identified, archived) = (winnie.Id, moses.Id, retired.Id);
+        }
+
+        await ChangeStatusAsync(App.Services, kmsa.TenantId, identified, PersonTransition.Deactivate, Ct);
+
+        var byAlias = await kmsa.Client.ReadJsonAsync(PlayerCandidatesPath(kestrels.Id, "?q=bukeee"), Ct);
+        var byIdentifier = await kmsa.Client.ReadJsonAsync(PlayerCandidatesPath(kestrels.Id, "?q=KMSA-2026-0417"), Ct);
+        var byName = await kmsa.Client.ReadJsonAsync(PlayerCandidatesPath(kestrels.Id, "?q=bukenya"), Ct);
+
+        byAlias.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("person").GetProperty("id").GetGuid()).ShouldBe([nicknamed]);
+        var found = byIdentifier.GetProperty("items").EnumerateArray().ShouldHaveSingleItem().GetProperty("person");
+        found.GetProperty("id").GetGuid().ShouldBe(identified);
+        found.GetProperty("status").GetString().ShouldBe("INACTIVE");
+        // Ronald Bukenya matches by name, but his athlete profile is archived.
+        byName.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("person").GetProperty("id").GetGuid())
+            .ShouldNotContain(archived);
+
+        static Person NewPlayer(PersonBiodata biodata)
+        {
+            var person = NewPerson(biodata);
+            person.AddAthleteProfile(TestballFull, new AthleteProfileDetails("TB_STRIKER", [], null, null), SystemActor.Instance, Now)
+                .IsSuccess.ShouldBeTrue();
+            return person;
+        }
     }
 
     [Fact]

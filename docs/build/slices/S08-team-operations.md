@@ -474,3 +474,5 @@ The rest of S07's tech debt keeps its trigger in PROGRESS.md ("From S07").
   the variant. The person reads reuse `player_membership.read` and `staff_assignment.read` without a team scope, so they
   are tenant-wide only; an unknown person is `404 PLAYER_MEMBERSHIP_PERSON_NOT_FOUND` or
   `STAFF_ASSIGNMENT_PERSON_NOT_FOUND` (owner, plan).
+  The searches answer for a team of any status (a disbanded or archived team's create then refuses with
+  `…_TEAM_UNAVAILABLE`); staff candidates' `isLoan` is null (staff have no loan flag).

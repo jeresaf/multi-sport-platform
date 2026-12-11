@@ -53,7 +53,7 @@ public sealed class StaffCandidatesHandler(
             CandidatePersonResponse.From(person),
             [.. byPerson[person.Id]
                 .OrderBy(a => a.StartDate).ThenBy(a => a.Id)
-                .Select(a => new CandidateMembershipResponse(a.Id, teamsById[a.TeamId], a.StartDate, false, a.Role))]))]), null);
+                .Select(a => new CandidateMembershipResponse(a.Id, teamsById[a.TeamId], a.StartDate, null, a.Role))]))]), null);
     }
 }
 

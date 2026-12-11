@@ -3317,14 +3317,17 @@ export interface components {
             authority: null | string;
             value: null | string;
         };
-        /** @description A team a candidate is in now (S08 D17): the team as it is now and since when; the role for staff. */
+        /**
+         * @description A team a candidate is in now (S08 D17): the team as it is now and since when; the loan flag for players (null for
+         *     staff, who have none) and the role for staff (null for players).
+         */
         CandidateMembershipResponse: {
             /** Format: uuid */
             id: string;
             team: components["schemas"]["MembershipTeamResponse"];
             /** Format: date */
             startDate: string;
-            isLoan: boolean;
+            isLoan: null | boolean;
             role: null | string;
         };
         /** @description A person a search found (S08 D17): who, born when (the year only) and whether active. */

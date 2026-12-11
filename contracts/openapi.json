@@ -19444,7 +19444,10 @@
             "format": "date"
           },
           "isLoan": {
-            "type": "boolean"
+            "type": [
+              "null",
+              "boolean"
+            ]
           },
           "role": {
             "type": [
@@ -19453,7 +19456,7 @@
             ]
           }
         },
-        "description": "A team a candidate is in now (S08 D17): the team as it is now and since when; the role for staff."
+        "description": "A team a candidate is in now (S08 D17): the team as it is now and since when; the loan flag for players (null for\nstaff, who have none) and the role for staff (null for players)."
       },
       "CandidatePersonResponse": {
         "required": [

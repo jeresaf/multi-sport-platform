@@ -42,12 +42,15 @@ public sealed record CandidatePersonResponse(
     }
 }
 
-/// <summary>A team a candidate is in now (S08 D17): the team as it is now and since when; the role for staff.</summary>
+/// <summary>
+/// A team a candidate is in now (S08 D17): the team as it is now and since when; the loan flag for players (null for
+/// staff, who have none) and the role for staff (null for players).
+/// </summary>
 public sealed record CandidateMembershipResponse(
     [property: PersonalData(PersonalDataClass.Public)] Guid Id,
     [property: PersonalData(PersonalDataClass.Public)] MembershipTeamResponse Team,
     [property: PersonalData(PersonalDataClass.Public)] DateOnly StartDate,
-    [property: PersonalData(PersonalDataClass.Public)] bool IsLoan,
+    [property: PersonalData(PersonalDataClass.Public)] bool? IsLoan,
     [property: PersonalData(PersonalDataClass.Public)] string? Role);
 
 /// <summary>A candidate with the open memberships (players) or assignments (staff) in the team's sport variant.</summary>
