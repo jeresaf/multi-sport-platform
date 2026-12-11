@@ -2,6 +2,7 @@
 
 import { Badge } from "@msp/ui/components/badge";
 import { Button } from "@msp/ui/components/button";
+import { UserPlus } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -23,11 +24,19 @@ import { todayIn, useTenantTimeZoneOnceRead } from "@/lib/tenant-settings";
 import { useTenantWorkspace } from "@/lib/tenant-workspace";
 import { tenantPath } from "@/lib/workspace";
 import { useSportLabels } from "../../people/[personId]/sport-labels";
-import { endReasonLabels, playerMembershipActions, useTeamPlayers, type PlayerMembership } from "../players-data";
+import { actionAccess } from "@/lib/action-access";
+import {
+  addPlayerActions,
+  endReasonLabels,
+  playerMembershipActions,
+  useTeamPlayers,
+  type PlayerMembership,
+} from "../players-data";
 import type { Team } from "../teams-data";
 import { MembershipDialog, membershipDays, type MembershipDialogKind } from "./membership-dialogs";
 
 const menuLabels: Readonly<Record<MembershipDialogKind, string>> = {
+  edit: "Edit",
   suspend: "Suspend",
   reinstate: "Reinstate",
   end: "End membership",
@@ -35,6 +44,7 @@ const menuLabels: Readonly<Record<MembershipDialogKind, string>> = {
 };
 
 const actionOf: Readonly<Record<MembershipDialogKind, string>> = {
+  edit: playerMembershipActions.update,
   suspend: playerMembershipActions.suspend,
   reinstate: playerMembershipActions.reinstate,
   end: playerMembershipActions.end,
@@ -45,15 +55,16 @@ const actionOf: Readonly<Record<MembershipDialogKind, string>> = {
 function changesFor(membership: PlayerMembership): MembershipDialogKind[] {
   switch (membership.status) {
     case "ACTIVE":
-      return ["suspend", "end"];
+      return ["edit", "suspend", "end"];
     case "SUSPENDED":
-      return ["reinstate", "end"];
+      return ["edit", "reinstate", "end"];
     case "ENDED":
       return membership.endReason === "ADDED_IN_ERROR" ? [] : ["void"];
   }
 }
 
 const noteId = "players-unavailable";
+const addNoteId = "add-player-unavailable";
 const pastHeadingId = "past-players";
 
 /**
@@ -78,6 +89,10 @@ export function PlayersTab({ team }: Readonly<{ team: Team }>) {
   const kinds = Object.keys(actionOf) as MembershipDialogKind[];
   const allowed = (kind: MembershipDialogKind) => can(actionOf[kind]);
   const refusal = kinds.some(allowed) ? null : (kinds.map((kind) => unavailable(actionOf[kind])).find((reason) => reason) ?? null);
+  const adding = actionAccess(addPlayerActions, can, unavailable);
+  const addHref = `${tenantPath(tenant.slug)}/teams/${team.id}/players/new`;
+  // A disbanded or archived team takes no new current members (D3); a past one can still be recorded.
+  const addNote = team.status === "ARCHIVED" || team.status === "DISBANDED" ? " Only past players can be added." : "";
   const personHref = (membership: PlayerMembership) =>
     can("person.read") ? `${tenantPath(tenant.slug)}/people/${membership.person.id}` : null;
 
@@ -105,7 +120,7 @@ export function PlayersTab({ team }: Readonly<{ team: Team }>) {
           {offered.map((kind) => (
             <DropdownMenuItem
               key={kind}
-              variant={kind === "reinstate" ? "default" : "destructive"}
+              variant={kind === "reinstate" || kind === "edit" ? "default" : "destructive"}
               onSelect={() => setOpen({ kind, membership })}
             >
               {menuLabels[kind]}
@@ -148,6 +163,26 @@ export function PlayersTab({ team }: Readonly<{ team: Team }>) {
         </p>
       ) : null}
       {refusal ? <UnavailableNote id={noteId} reason={refusal} /> : null}
+
+      {adding.allowed ? (
+        <div className="flex flex-wrap items-center gap-3">
+          <Button asChild>
+            <Link href={addHref}>
+              <UserPlus aria-hidden="true" />
+              Add player
+            </Link>
+          </Button>
+          {addNote ? <span className="text-sm text-muted-foreground">{addNote.trim()}</span> : null}
+        </div>
+      ) : adding.reason ? (
+        <div>
+          <Button disabled aria-describedby={refusal ? noteId : addNoteId}>
+            <UserPlus aria-hidden="true" />
+            Add player
+          </Button>
+          {refusal ? null : <UnavailableNote id={addNoteId} reason={adding.reason} />}
+        </div>
+      ) : null}
 
       <ViewerSection title="Current players">
         {current.isPending ? <Loading /> : null}
@@ -249,6 +284,7 @@ export function PlayersTab({ team }: Readonly<{ team: Team }>) {
         <MembershipDialog
           kind={open.kind}
           teamId={team.id}
+          variant={team.variant}
           membership={open.membership}
           today={today}
           onOpenChange={(value) => !value && setOpen(null)}

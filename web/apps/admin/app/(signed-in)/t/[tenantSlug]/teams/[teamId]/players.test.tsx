@@ -2,7 +2,9 @@
 // the definition, since, loan and status; past players with their days and end reason; suspend (reason required),
 // reinstate (reason optional), end (reason, last day, note) and "added in error" for a past membership, each sending
 // the version it opened on; a conflict offers Reload; a viewer sees no change control, a read-only tenant sees them
-// disabled with the reason; a disbanded team says its players stay members.
+// disabled with the reason; a disbanded team says its players stay members. S08-T5a2: **Add player** for holders of
+// the create and the search, and **Edit** (first day, position, number; D9) with the version it opened on, a taken
+// number and a clashing first day said on their fields.
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readOnlyCapabilities } from "@/test/capabilities";
@@ -348,5 +350,159 @@ describe("Players", () => {
     expect(menu.disabled).toBe(true);
     const note = document.getElementById(menu.getAttribute("aria-describedby")!);
     expect(note?.textContent).toMatch(/read-only/i);
+  });
+
+  it("links Add player for holders of the create and the candidate search", async () => {
+    open([...registrar, "player_membership.create", "player_membership.candidates"]);
+    await loaded();
+    expect(screen.getByRole("link", { name: "Add player" }).getAttribute("href")).toBe(
+      `/t/kmsa/teams/${meteors.id}/players/new`,
+    );
+  });
+
+  it("offers no Add player without the create", async () => {
+    open([...registrar, "player_membership.candidates"]);
+    await loaded();
+    expect(screen.queryByRole("link", { name: "Add player" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Add player" })).toBeNull();
+  });
+
+  it("disables Add player with the reason in a read-only tenant", async () => {
+    open(readOnlyCapabilities(reads, ["player_membership.create", "player_membership.candidates"]));
+    await loaded();
+    const add = screen.getByRole("button", { name: "Add player" }) as HTMLButtonElement;
+    expect(add.disabled).toBe(true);
+    expect(document.getElementById(add.getAttribute("aria-describedby")!)?.textContent).toMatch(/read-only/i);
+  });
+});
+
+describe("Edit membership", () => {
+  const editor = [...registrar, "player_membership.update"];
+  const putPath = `${listPath}/${ssekandi.id}`;
+  const holder = { membershipId: akello.id, displayName: "Brenda Akello" };
+  const answersFor = (...answers: Array<{ status: number; body?: unknown }>) => {
+    let sent = 0;
+    return { [`PUT ${putPath}`]: () => answers[Math.min(sent++, answers.length - 1)]! };
+  };
+  const puts = (requests: RecordedRequest[]) =>
+    requests.filter((request) => request.method === "PUT" && request.path === putPath);
+
+  it("is offered on open memberships to holders of the update, not on past ones", async () => {
+    open(editor);
+    await loaded();
+    openMenu("John Ssekandi");
+    expect((await screen.findAllByRole("menuitem")).map((item) => item.textContent)).toEqual([
+      "Edit",
+      "Suspend",
+      "End membership",
+    ]);
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+    openMenu("Peter Ochieng Okot");
+    expect((await screen.findAllByRole("menuitem")).map((item) => item.textContent)).toEqual(["Mark as added in error"]);
+  });
+
+  it("sends the first day, position and number with the version it opened on", async () => {
+    const requests = open(editor, answersFor({ status: 200, body: {} }));
+    await loaded();
+    const dialog = await choose("John Ssekandi", "Edit");
+    expect((dialog.getByLabelText("First day") as HTMLInputElement).value).toBe("2026-03-01");
+    const position = dialog.getByLabelText("Position (optional)") as HTMLSelectElement;
+    await waitFor(() => expect(position.value).toBe("WING_RINGER"));
+    expect(within(position).getAllByRole("option").map((option) => option.textContent)).toEqual([
+      "None",
+      "Hoop guard",
+      "Wing ringer",
+      "Centre ringer",
+    ]);
+    fireEvent.change(dialog.getByLabelText("First day"), { target: { value: "2026-02-15" } });
+    fireEvent.change(position, { target: { value: "HOOP_GUARD" } });
+    fireEvent.change(dialog.getByLabelText("Shirt number (optional)"), { target: { value: "" } });
+    fireEvent.click(dialog.getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(puts(requests)).toHaveLength(1));
+    const sent = puts(requests)[0]!;
+    expect(sent.headers.get("If-Match")).toBe('"3"');
+    expect(sent.body).toEqual({ startDate: "2026-02-15", position: "HOOP_GUARD", shirtNumber: null, shirtNumberReviewed: false });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.getByRole("status").textContent).toBe("John Ssekandi: membership changed.");
+  });
+
+  it("refuses a first day after today and a number that isn't one to three digits before sending", async () => {
+    const requests = open(editor);
+    await loaded();
+    const dialog = await choose("John Ssekandi", "Edit");
+    fireEvent.change(dialog.getByLabelText("First day"), { target: { value: "2026-12-12" } });
+    fireEvent.change(dialog.getByLabelText("Shirt number (optional)"), { target: { value: "1234" } });
+    fireEvent.click(dialog.getByRole("button", { name: "Save changes" }));
+    expect(await dialog.findByText("The first day can't be after today.")).toBeTruthy();
+    expect(dialog.getByText("One to three digits, such as 9 or 00.")).toBeTruthy();
+    expect(puts(requests)).toHaveLength(0);
+  });
+
+  it("says who wears a taken number and, when the team rules warn, offers Use it anyway", async () => {
+    const requests = open(
+      editor,
+      answersFor(
+        { status: 422, body: problem("PLAYER_MEMBERSHIP_SHIRT_NUMBER_REVIEW_REQUIRED", 422, { heldBy: holder }) },
+        { status: 200, body: {} },
+      ),
+    );
+    await loaded();
+    const dialog = await choose("John Ssekandi", "Edit");
+    fireEvent.change(dialog.getByLabelText("Shirt number (optional)"), { target: { value: "15" } });
+    fireEvent.click(dialog.getByRole("button", { name: "Save changes" }));
+    expect(await dialog.findByText(/Brenda Akello wears 15\./)).toBeTruthy();
+    fireEvent.click(dialog.getByRole("button", { name: "Use 15 anyway" }));
+    await waitFor(() => expect(puts(requests)).toHaveLength(2));
+    expect((puts(requests)[1]!.body as { shirtNumberReviewed: boolean }).shirtNumberReviewed).toBe(true);
+  });
+
+  it("says a taken number on the field without Use it anyway when the team rules refuse", async () => {
+    open(editor, answersFor({ status: 409, body: problem("PLAYER_MEMBERSHIP_SHIRT_NUMBER_TAKEN", 409, { heldBy: holder }) }));
+    await loaded();
+    const dialog = await choose("John Ssekandi", "Edit");
+    fireEvent.change(dialog.getByLabelText("Shirt number (optional)"), { target: { value: "15" } });
+    fireEvent.click(dialog.getByRole("button", { name: "Save changes" }));
+    expect(await dialog.findByText("Brenda Akello wears 15. Choose another number, or none.")).toBeTruthy();
+    expect(dialog.queryByRole("button", { name: "Use 15 anyway" })).toBeNull();
+  });
+
+  it("explains a first day that clashes with another membership on the day", async () => {
+    const current = {
+      id: "0199a3f0-0000-7000-8000-000000000b07",
+      team: {
+        id: "0199a3f0-0000-7000-8000-0000000000d1",
+        name: "Kisaasi Kestrels FC",
+        slug: "kisaasi-kestrels-fc",
+        genderCategory: "MEN",
+        ageGroup: "SENIOR",
+        level: "FIRST",
+      },
+      startDate: "2025-01-01",
+      endDate: "2026-01-31",
+      isLoan: false,
+    };
+    open(editor, answersFor({ status: 409, body: problem("PLAYER_MEMBERSHIP_CONFLICT", 409, { current }) }));
+    await loaded();
+    const dialog = await choose("John Ssekandi", "Edit");
+    fireEvent.change(dialog.getByLabelText("First day"), { target: { value: "2026-01-15" } });
+    fireEvent.click(dialog.getByRole("button", { name: "Save changes" }));
+    expect(
+      await dialog.findByText(
+        "John Ssekandi plays for Kisaasi Kestrels FC Senior Men on these days (from 1 Jan 2025 to 31 Jan 2026). Change the days, or end or correct that membership first.",
+      ),
+    ).toBeTruthy();
+  });
+
+  it("offers Reload when the membership changed since the list was read", async () => {
+    const requests = open(editor, answersFor({ status: 409, body: problem("PLAYER_MEMBERSHIP_CONCURRENCY_CONFLICT", 409) }));
+    await loaded();
+    const dialog = await choose("John Ssekandi", "Edit");
+    fireEvent.click(dialog.getByRole("button", { name: "Save changes" }));
+    const reload = await dialog.findByRole("button", { name: /Reload/ });
+    const readsBefore = listReads(requests);
+    fireEvent.click(reload);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(listReads(requests)).toBeGreaterThan(readsBefore));
   });
 });
