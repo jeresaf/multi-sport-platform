@@ -329,7 +329,7 @@ Deliver:
   dialogs; screenshots. The dialogs' focus fix (carried over).
 
 Acceptance:
-- [ ] Add player shows the conflict and the taken number as choices, and **End it and add here** ends the old
+- [x] Add player shows the conflict and the taken number as choices, and **End it and add here** ends the old
       membership (Vitest).
 - [ ] A team manager sees **My teams** and only that team's controls; a viewer sees the tabs without change controls
       (Vitest).
@@ -491,3 +491,14 @@ The rest of S07's tech debt keeps its trigger in PROGRESS.md ("From S07").
   The carried-over focus fix is `useReturnFocus` in `ActionDialog` and `CommandDialog`: the focused element when the
   dialog opened, or the trigger of the menu it was in (a menu item leaves the page with its menu). The team manager sees the tab once T5d reads the team's
   capabilities.
+- **S08-T5a2:** player candidates gain `primaryPosition` (the athlete profile's, through `GetRoleProfilesAsync`; a
+  retired profile's too; null for staff and without a profile). **Add player** is a page
+  (`teams/{teamId}/players/new`), not a dialog: the search, the fields and the choices fit a phone better. The choices
+  follow the server's refusals (the candidate list already names each person's current teams): an open
+  `PLAYER_MEMBERSHIP_CONFLICT` offers **End it and add here** (`endCurrent`; its end reasons leave out
+  `ADDED_IN_ERROR`, Q68), a `403` on it says the user can't change that team's players; `EXISTS`, an ended membership in
+  the way and any clash of a past membership are explained. A taken number is said on the field from `heldBy`, with
+  **Use it anyway** (`shirtNumberReviewed`) under `WARN`; the web doesn't read the team rules, it answers the code. A
+  move chosen is kept when the number is then refused. **Edit** (D9) is in an open member's menu; a clashing first day is
+  said on the field. A save returns to the Players tab without an announcement of its own (the list shows the change).
+
