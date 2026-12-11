@@ -451,7 +451,7 @@ export function AddPlayerForm({
                   : "People with an athlete profile for this sport. At most 20 are listed: type more of the name to find others."
               }
               value={field.value}
-              saved={initialChoice ? { id: initialChoice.id, name: initialChoice.person.displayName } : null}
+              initialName={initialChoice?.person.displayName}
               onChange={(id, candidate) => {
                 field.onChange(id);
                 setChosen(candidate);
@@ -471,7 +471,12 @@ export function AddPlayerForm({
                   ? (text) => (
                       <p className="text-sm">
                         Not in the list?{" "}
-                        <Button type="button" variant="link" className="h-auto min-h-11 p-0 whitespace-normal" onClick={() => onAddNew(text)}>
+                        <Button
+                          type="button"
+                          variant="link"
+                          className="h-auto min-h-11 p-0 whitespace-normal"
+                          onClick={() => onAddNew(text)}
+                        >
                           {`Add “${text}” as a new person`}
                         </Button>
                       </p>

@@ -141,8 +141,10 @@ describe("Add player: quick-create", () => {
     await find("Shamim Nankya");
     fireEvent.click(await screen.findByRole("button", { name: "Add “Shamim Nankya” as a new person" }));
 
-    // Add person's steps, with the name typed in the search.
+    // Add person's steps, with the name typed in the search; the first step's heading takes the focus.
     expect(await screen.findByText(/Add player to Mutundwe Meteors FC · New person · Step 1 of 5/)).toBeTruthy();
+    const first = screen.getByRole("heading", { name: "Who are you adding?" });
+    await waitFor(() => expect(document.activeElement).toBe(first));
     expect((screen.getByLabelText("First name") as HTMLInputElement).value).toBe("Shamim");
     expect((screen.getByLabelText("Last name") as HTMLInputElement).value).toBe("Nankya");
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
@@ -171,8 +173,10 @@ describe("Add player: quick-create", () => {
     fireEvent.change(screen.getByLabelText("Dominant side (optional)"), { target: { value: "RIGHT" } });
     fireEvent.click(screen.getByRole("button", { name: "Add profile and continue" }));
 
-    // The membership, the person chosen and the position from the profile.
+    // The membership, the person chosen and the position from the profile; the page's heading takes the focus.
     expect(await screen.findByText(/Shamim Nankya is in the registry with an athlete profile/)).toBeTruthy();
+    const addPlayer = screen.getByRole("heading", { name: "Add player" });
+    await waitFor(() => expect(document.activeElement).toBe(addPlayer));
     const profile = sent(requests, "POST", profilePath)[0]!;
     expect(profile.body).toEqual({
       variant: "RINGBALL_SEVENS",
@@ -219,7 +223,7 @@ describe("Add player: quick-create", () => {
     await createShamim();
     fireEvent.click(screen.getByRole("button", { name: "Add profile and continue" }));
 
-    expect(await screen.findByText(/Shamim Nankya stays in the registry without one/)).toBeTruthy();
+    expect(await screen.findByText(/Shamim Nankya stays in the registry without an athlete profile/)).toBeTruthy();
     expect(screen.getByRole("link", { name: "Open Shamim Nankya's page" }).getAttribute("href")).toBe(
       `/t/kmsa/people/${shamim.id}`,
     );
@@ -241,12 +245,53 @@ describe("Add player: quick-create", () => {
     });
     await createShamim();
     fireEvent.click(screen.getByRole("button", { name: "Add profile and continue" }));
-    await screen.findByText(/Shamim Nankya stays in the registry without one/);
+    await screen.findByText(/Shamim Nankya stays in the registry without an athlete profile/);
     await waitFor(() => expect(sent(requests, "GET", `/api/admin/v1/people/${shamim.id}`)).toHaveLength(1));
 
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     await screen.findByText(/Shamim Nankya is in the registry with an athlete profile/);
     expect(sent(requests, "POST", profilePath)[1]!.headers.get("If-Match")).toBe('"3"');
+  });
+
+  it("goes on to the membership when the person read again already has the profile (an answer lost on the way)", async () => {
+    let round = 0;
+    const requests = open({
+      [`POST ${profilePath}`]: (): Answer =>
+        ++round === 1
+          ? { status: 503, body: problem("PLATFORM_SERVICE_UNAVAILABLE", 503) }
+          : { status: 409, body: problem("PERSON_CONCURRENCY_CONFLICT", 409) },
+      [`GET /api/admin/v1/people/${shamim.id}`]: { status: 200, body: withProfile },
+    });
+    await createShamim();
+    fireEvent.click(screen.getByRole("button", { name: "Add profile and continue" }));
+    await screen.findByText(/Shamim Nankya stays in the registry without an athlete profile/);
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+
+    expect(await screen.findByText(/Shamim Nankya is in the registry with an athlete profile/)).toBeTruthy();
+    expect(sent(requests, "POST", profilePath)).toHaveLength(2);
+    await waitFor(() => expect((screen.getByLabelText("Position (optional)") as HTMLSelectElement).value).toBe("CENTRE_RINGER"));
+  });
+
+  it("goes on to the membership when the server says the profile already exists", async () => {
+    const requests = open({
+      [`POST ${profilePath}`]: { status: 409, body: problem("PERSON_ATHLETE_PROFILE_EXISTS", 409) },
+      [`GET /api/admin/v1/people/${shamim.id}`]: { status: 200, body: withProfile },
+    });
+    await createShamim();
+    fireEvent.click(screen.getByRole("button", { name: "Add profile and continue" }));
+    expect(await screen.findByText(/Shamim Nankya is in the registry with an athlete profile/)).toBeTruthy();
+    expect(sent(requests, "POST", profilePath)).toHaveLength(1);
+  });
+
+  it("says so when the person can't be read again", async () => {
+    open({
+      [`POST ${profilePath}`]: { status: 409, body: problem("PERSON_CONCURRENCY_CONFLICT", 409) },
+      [`GET /api/admin/v1/people/${shamim.id}`]: { status: 503, body: problem("PLATFORM_SERVICE_UNAVAILABLE", 503) },
+    });
+    await createShamim();
+    fireEvent.click(screen.getByRole("button", { name: "Add profile and continue" }));
+    expect((await screen.findByText(/Shamim Nankya couldn.t be read again/)).getAttribute("role")).toBe("alert");
+    expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
   });
 
   it("still answers a taken number with its choice after quick-create", async () => {

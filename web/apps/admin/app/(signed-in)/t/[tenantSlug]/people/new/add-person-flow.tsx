@@ -106,9 +106,11 @@ export function AddPersonFlow({
   // An identifier starts no later than the tenant's today (Q46); until its time zone is read, there is no cap.
   const zone = useTenantTimeZoneOnceRead();
   const today = zone.isLoading ? "" : todayIn(zone.timeZone);
-  const form = useForm<Values>({ resolver: zodResolver(personSchema(today)),
+  const form = useForm<Values>({
+    resolver: zodResolver(personSchema(today)),
     defaultValues: { ...defaultValues, ...initialName },
-    mode: "onTouched" });
+    mode: "onTouched",
+  });
   const identifierRows = useFieldArray({ control: form.control, name: "externalIdentifiers" });
   const [firstName, lastName, displayName] = useWatch({
     control: form.control,
@@ -262,10 +264,10 @@ export function AddPersonFlow({
                     <p className="text-sm text-muted-foreground">
                       The first {nameMatchLimit} are shown: type more of the name to narrow them down.
                     </p>
-                ) : null}
-              </>
-            )}
-          </section>
+                  ) : null}
+                </>
+              )}
+            </section>
           ) : null}
 
           <div className="flex flex-wrap gap-3">

@@ -621,7 +621,8 @@ Members & roles (invite, assign roles with scopes) · Sports (enable within enti
   first name and last name (the last word), then **Their athlete profile** for the team's sport (primary position and
   dominant side, both optional), then Add player with the person chosen and the position from the profile ("Step 5 of
   5"). Three requests, each audited. A failed profile keeps the person: the step says they stay in the registry
-  without one, links to their page and offers **Try again** (a concurrency conflict reads the person again first).
+  without one, links to their page and offers **Try again**; a concurrency conflict or "profile exists" reads the
+  person again, and a profile found there (added after all) goes on to the membership.
   Leaving before the membership keeps the person and the profile; the search then finds them. The stages live in the
   page: a reload starts over at the search.
 - **Status moves** (`team.status.change`, a reason required): from Active **Make inactive**, **Suspend**, **Disband**,

@@ -511,5 +511,6 @@ The rest of S07's tech debt keeps its trigger in PROGRESS.md ("From S07").
   and quick-create, which opens it with the search text split into first and last name (the last word). Then the
   athlete profile for the team's variant (primary position and dominant side only, plan Q2), then the membership form
   with the person chosen. The stages are kept in the page, not the URL (plan Q3). A failed profile keeps the person and
-  says what is left (their page, **Try again**); a concurrency conflict reads the person again so the retry sends the
-  current version. No backend change.
+  says what is left (their page, **Try again**). A concurrency conflict or `PERSON_ATHLETE_PROFILE_EXISTS` reads the person
+  again: with an open profile for the variant (an answer lost on the way, or someone else added it) the step goes on to
+  the membership, otherwise the retry sends the current version (pre-review). No backend change.
