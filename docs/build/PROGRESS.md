@@ -7,13 +7,15 @@ at the start of every review.
 
 - **Current slice:** S08 — Team operations (docs/build/slices/S08-team-operations.md, written by the S07 slice review).
   S00–S07 are done
-- **Current task:** — (S08-T4b in review, #155)
-- **Next:** S08-T5 — Screens
+- **Current task:** S08-T5a1 — Players tab: members, past players, suspend, reinstate, end; the dialogs' focus fix
+- **Next:** S08-T5a2 — Add player and Edit
 - **Blocked on:** —
 
 ## Next up
 
-1. S08-T5 — Screens
+1. S08-T5a2 — Add player and Edit (the conflict and number choices, past membership, `primaryPosition` on candidates)
+2. S08-T5a3 — Quick-create (D19)
+3. S08-T5b — Staff; T5c — Teams & history, Team rules; T5d — Members & roles with team scopes, My teams
 
 ## Log
 
