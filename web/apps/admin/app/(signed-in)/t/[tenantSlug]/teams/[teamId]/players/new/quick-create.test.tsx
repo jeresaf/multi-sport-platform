@@ -399,6 +399,35 @@ describe("Add player: quick-create", () => {
     expect(await screen.findByRole("button", { name: "Add “Shamim Nankya” as a new person" })).toBeTruthy();
   });
 
+  it("drops the earlier re-read's failure when a new try fails otherwise", async () => {
+    let round = 0;
+    open({
+      [`POST ${profilePath}`]: (): Answer =>
+        ++round === 1
+          ? { status: 409, body: problem("PERSON_CONCURRENCY_CONFLICT", 409) }
+          : { status: 503, body: problem("PLATFORM_SERVICE_UNAVAILABLE", 503) },
+      [`GET /api/admin/v1/people/${shamim.id}`]: { status: 503, body: problem("PLATFORM_SERVICE_UNAVAILABLE", 503) },
+    });
+    await createShamim();
+    fireEvent.click(screen.getByRole("button", { name: "Add profile and continue" }));
+    expect(await screen.findByText(/Shamim Nankya couldn't be read again/)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(round).toBe(2));
+    await waitFor(() => expect(screen.queryByText(/Shamim Nankya couldn't be read again/)).toBeNull());
+    expect(screen.getByText(/stays in the registry without an athlete profile/)).toBeTruthy();
+  });
+
+  it("says the positions aren't available without sport.read", async () => {
+    open({}, registrar.filter((action) => action !== "sport.read"));
+    await createShamim();
+    expect(
+      screen.getByText(
+        "The sport's positions aren't available to you: add the profile without one, or choose it later on their page.",
+      ),
+    ).toBeTruthy();
+  });
+
   it("still answers a taken number with its choice after quick-create", async () => {
     open({
       [`POST ${createPath}`]: {
