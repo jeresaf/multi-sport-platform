@@ -19,7 +19,7 @@ import { StatusBadge } from "@/components/status-badge";
 import { UnavailableNote } from "@/components/unavailable-note";
 import { RowName, ViewerSection, wide } from "@/components/viewer/facts";
 import { formatDay } from "@/lib/entitlements";
-import { todayIn, useTenantTimeZone } from "@/lib/tenant-settings";
+import { todayIn, useTenantTimeZoneOnceRead } from "@/lib/tenant-settings";
 import { useTenantWorkspace } from "@/lib/tenant-workspace";
 import { tenantPath } from "@/lib/workspace";
 import { useSportLabels } from "../../people/[personId]/sport-labels";
@@ -68,7 +68,9 @@ export function PlayersTab({ team }: Readonly<{ team: Team }>) {
   const current = useTeamPlayers(team.id);
   const past = useTeamPlayers(team.id, true);
   const labels = useSportLabels([team.variant]);
-  const today = todayIn(useTenantTimeZone());
+  // The last day defaults to the tenant's today: the menus wait for its time zone, never showing a day in UTC first.
+  const zone = useTenantTimeZoneOnceRead();
+  const today = todayIn(zone.timeZone);
   const [open, setOpen] = useState<{ kind: MembershipDialogKind; membership: PlayerMembership } | null>(null);
   const [announcement, setAnnouncement] = useState("");
   const ended = useRef(false);
@@ -95,7 +97,7 @@ export function PlayersTab({ team }: Readonly<{ team: Team }>) {
     return (
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon" aria-label={label}>
+          <Button variant="ghost" size="icon" aria-label={label} disabled={zone.isLoading}>
             <MoreHorizontal aria-hidden="true" />
           </Button>
         </DropdownMenuTrigger>
@@ -251,8 +253,8 @@ export function PlayersTab({ team }: Readonly<{ team: Team }>) {
           today={today}
           onOpenChange={(value) => !value && setOpen(null)}
           onSaved={(message) => {
-            // An ended membership leaves the current list, and its menu with it: the focus goes to Past players.
-            ended.current = open.kind === "end";
+            // An ended membership leaves the current list, and a voided one loses its menu: the focus goes to Past players.
+            ended.current = open.kind === "end" || open.kind === "void";
             setAnnouncement(message);
             setOpen(null);
           }}

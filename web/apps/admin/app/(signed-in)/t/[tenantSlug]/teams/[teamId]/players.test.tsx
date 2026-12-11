@@ -4,13 +4,12 @@
 // the version it opened on; a conflict offers Reload; a viewer sees no change control, a read-only tenant sees them
 // disabled with the reason; a disbanded team says its players stay members.
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readOnlyCapabilities } from "@/test/capabilities";
 import { akello, mukasa, ochieng, okot, ssekandi } from "@/test/memberships";
 import { fakeApi, problem, renderWithQuery, type Answers, type RecordedRequest } from "@/test/render";
 import { ringball } from "@/test/sport-definitions";
 import { created, meteors, team, teamAnswers } from "@/test/teams";
-import { todayIn } from "@/lib/tenant-settings";
 import TenantWorkspaceLayout from "../../layout";
 import type { Team } from "../teams-data";
 import TeamPage from "./page";
@@ -76,7 +75,13 @@ const listReads = (requests: RecordedRequest[]) =>
   requests.filter((request) => request.method === "GET" && request.path === listPath).length;
 const loaded = () => screen.findByText("John Ssekandi");
 
+// 9:00 in Kampala on 11 Dec 2026: the tenant's today.
+beforeEach(() => {
+  vi.useFakeTimers({ shouldAdvanceTime: true, now: new Date("2026-12-11T06:00:00Z") });
+});
+
 afterEach(() => {
+  vi.useRealTimers();
   navigation.search = "tab=players";
   cleanup();
   vi.unstubAllGlobals();
@@ -153,6 +158,21 @@ describe("Players", () => {
     ]);
   });
 
+  it.each(["Cancel", "Escape"])("gives the focus back to the row's menu after %s", async (how) => {
+    open();
+    await loaded();
+    const trigger = screen.getByRole("button", { name: "Change John Ssekandi's membership" });
+    trigger.focus();
+    const dialog = await choose("John Ssekandi", "Suspend");
+    if (how === "Cancel") {
+      fireEvent.click(dialog.getByRole("button", { name: "Cancel" }));
+    } else {
+      fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+    }
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(trigger));
+  });
+
   it("asks for a reason before suspending, then sends it with the version the dialog opened on", async () => {
     const requests = open(registrar, {
       [`POST ${membershipPath(ssekandi.id, "suspend")}`]: { status: 200, body: {} },
@@ -192,9 +212,9 @@ describe("Players", () => {
     });
     await loaded();
     const dialog = await choose("John Ssekandi", "End membership");
-    // Today in the tenant's zone by default; "Loan returned" only ends a loan.
+    // Today in the tenant's zone by default.
     const lastDay = dialog.getByLabelText("Last day as a member") as HTMLInputElement;
-    expect(lastDay.value).toBe(todayIn("Africa/Kampala"));
+    expect(lastDay.value).toBe("2026-12-11");
     const reasons = dialog.getByLabelText("Why it ends") as HTMLSelectElement;
     expect([...reasons.options].map((option) => option.textContent)).toEqual([
       "Choose a reason",
@@ -202,6 +222,7 @@ describe("Players", () => {
       "Transferred out",
       "Contract expired",
       "Retired",
+      "Loan returned",
       "Other",
       "Added in error",
     ]);
@@ -228,36 +249,38 @@ describe("Players", () => {
     fireEvent.click(dialog.getByRole("button", { name: "End membership" }));
     expect(await dialog.findByText('Say why: "Other" needs a note.')).toBeTruthy();
     expect(dialog.getByText("The last day can't be before the membership started (1 Mar 2026).")).toBeTruthy();
+    fireEvent.change(dialog.getByLabelText("Last day as a member"), { target: { value: "2026-12-12" } });
+    fireEvent.click(dialog.getByRole("button", { name: "End membership" }));
+    expect(await dialog.findByText("The last day can't be after today.")).toBeTruthy();
     expect(requests.some((request) => request.method === "POST")).toBe(false);
   });
 
-  it("offers Loan returned for a loan, and voids an open membership added in error without a last day", async () => {
+  it("voids an open membership added in error without asking for a last day", async () => {
     const requests = open(registrar, {
       [`POST ${membershipPath(ochieng.id, "end")}`]: { status: 200, body: {} },
     });
     await loaded();
     const dialog = await choose("Peter Ochieng", "End membership");
-    const reasons = dialog.getByLabelText("Why it ends") as HTMLSelectElement;
-    expect([...reasons.options].some((option) => option.textContent === "Loan returned")).toBe(true);
-    fireEvent.change(reasons, { target: { value: "ADDED_IN_ERROR" } });
+    fireEvent.change(dialog.getByLabelText("Why it ends"), { target: { value: "ADDED_IN_ERROR" } });
     expect(dialog.queryByLabelText("Last day as a member")).toBeNull();
     fireEvent.click(dialog.getByRole("button", { name: "End membership" }));
     const sent = await posted(requests, membershipPath(ochieng.id, "end"));
     expect(sent.body).toEqual({ endReason: "ADDED_IN_ERROR", endDate: null, note: null });
   });
 
-  it("marks a past membership as added in error, keeping its last day", async () => {
+  it("marks a past membership as added in error, keeping its last day, then focuses Past players", async () => {
     const requests = open(registrar, {
       [`POST ${membershipPath(okot.id, "end")}`]: { status: 200, body: {} },
     });
     await loaded();
     const dialog = await choose("Peter Ochieng Okot", "Mark as added in error");
     expect(dialog.getByText(/1 Feb 2025 to 30 Jun 2026/)).toBeTruthy();
-    fireEvent.change(dialog.getByLabelText("Reason (optional)"), { target: { value: "Recorded for the wrong team" } });
+    fireEvent.change(dialog.getByLabelText("Note (optional)"), { target: { value: "Recorded for the wrong team" } });
     fireEvent.click(dialog.getByRole("button", { name: "Mark as added in error" }));
     const sent = await posted(requests, membershipPath(okot.id, "end"));
     expect(sent.headers.get("If-Match")).toBe('"4"');
     expect(sent.body).toEqual({ endReason: "ADDED_IN_ERROR", endDate: null, note: "Recorded for the wrong team" });
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Past players" })));
   });
 
   it("shows a refused last day under its field and keeps the dialog open", async () => {

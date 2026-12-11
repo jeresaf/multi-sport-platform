@@ -21,7 +21,7 @@ export const playerMembershipActions = {
   end: "player_membership.end",
 } as const;
 
-/** The end reasons in the order the End membership form offers them; "Loan returned" only for a loan. */
+/** The end reasons in the order the End membership form offers them (D5, Q68). */
 export const endReasons: readonly MembershipEndReason[] = [
   "RELEASED",
   "TRANSFERRED_OUT",

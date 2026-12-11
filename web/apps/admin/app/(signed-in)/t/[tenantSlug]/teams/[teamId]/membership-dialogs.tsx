@@ -121,6 +121,7 @@ function VoidDialog({ teamId, membership, onOpenChange, onSaved, onCloseAutoFocu
       confirmLabel="Mark as added in error"
       destructive
       withReason="optional"
+      reasonLabel="Note"
       reasonHint={`A note replaces the membership's note. ${keptHint}`}
       pending={change.isPending}
       error={change.error}
@@ -144,11 +145,6 @@ export function membershipDays(membership: Pick<PlayerMembership, "startDate" | 
   return membership.endDate
     ? `${formatDay(membership.startDate)} to ${formatDay(membership.endDate)}`
     : `Since ${formatDay(membership.startDate)}`;
-}
-
-/** The reasons offered for ending this membership: "Loan returned" only ends a loan. */
-export function endReasonsFor(membership: Pick<PlayerMembership, "isLoan">): MembershipEndReason[] {
-  return endReasons.filter((reason) => reason !== "LOAN_RETURNED" || membership.isLoan);
 }
 
 type EndValues = { endReason: string; endDate: string; note: string };
@@ -230,7 +226,7 @@ function EndDialog({ teamId, membership, today, onOpenChange, onSaved, onCloseAu
     >
       <SelectField id="end-reason" label="Why it ends" error={errors.endReason?.message} {...form.register("endReason")}>
         <option value="">Choose a reason</option>
-        {endReasonsFor(membership).map((reason) => (
+        {endReasons.map((reason) => (
           <option key={reason} value={reason}>
             {endReasonLabels[reason]}
           </option>

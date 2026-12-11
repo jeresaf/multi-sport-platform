@@ -583,9 +583,10 @@ Members & roles (invite, assign roles with scopes) · Sports (enable within enti
   **Suspend** (a reason, kept in the history) and **End membership**; a suspended one **Reinstate** (an optional
   reason) and **End membership**; a past one **Mark as added in error** (Q70: it keeps its last day; an optional note
   replaces its note); a void one nothing. **End membership** asks why (Released, Transferred out, Contract expired,
-  Retired, Loan returned for a loan only, Other, Added in error), the last day as a member (today by default, from the
+  Retired, Loan returned, Other, Added in error), the last day as a member (today by default, from the
   start to today; not asked for "Added in error") and a note (required with Other). Each change sends the version the
-  list showed; a conflict offers Reload. After ending, the focus goes to Past players. A viewer sees the lists without
+  list showed; a conflict offers Reload. After ending or voiding, the focus goes to Past players; after Cancel or
+  Escape, back to the row's menu. The menus wait for the tenant's time zone (the last day's default). A viewer sees the lists without
   menus; a read-only tenant sees them disabled with the reason. **Add player**, **Edit** and quick-create come with
   T5a2 and T5a3.
 - **Status moves** (`team.status.change`, a reason required): from Active **Make inactive**, **Suspend**, **Disband**,

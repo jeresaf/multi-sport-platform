@@ -487,7 +487,7 @@ The rest of S07's tech debt keeps its trigger in PROGRESS.md ("From S07").
   longer play here": end date and reason, candidates with `past=true`; T5a2).
 - **S08-T5a1:** the team page's **Players** tab (`player_membership.read`): current and past players, row menus by
   status (suspend, reinstate, end; **Mark as added in error** for a past membership, Q70), each with the version the
-  list showed. "Loan returned" is offered only for a loan (the API accepts it for any membership); "Added in error"
-  asks for no last day (the API's default, today, is kept but makes no one a member). The carried-over focus fix is
-  `useReturnFocus` in `ActionDialog` and `CommandDialog`. The team manager sees the tab once T5d reads the team's
+  list showed. "Added in error" asks for no last day (the API's default, today, is kept but makes no one a member).
+  The carried-over focus fix is `useReturnFocus` in `ActionDialog` and `CommandDialog`: the focused element when the
+  dialog opened, or the trigger of the menu it was in (a menu item leaves the page with its menu). The team manager sees the tab once T5d reads the team's
   capabilities.

@@ -55,6 +55,8 @@ type ActionDialogProps = {
   onConfirm: (reason: string | undefined) => void;
   /** After a concurrency conflict: read the record again and close the dialog. */
   onReload: () => void;
+  /** The reason box's label, when what it holds isn't called a reason (a note, say); "(optional)" is added as needed. */
+  reasonLabel?: string;
   /** Under the reason: who keeps and sees it. Every reason is permanent, so it always says not to include personal data. */
   reasonHint?: string;
   /** The change no longer applies (the record was read again after a refusal): its refusal stays, confirming doesn't. */
@@ -78,6 +80,7 @@ export function ActionDialog({
   onReload,
   onCloseAutoFocus,
   confirmDisabled = false,
+  reasonLabel = "Reason",
   reasonHint = "Kept in the audit trail with your name. Don't include personal details.",
 }: Readonly<ActionDialogProps>) {
   const form = useForm<ReasonValues>({
@@ -121,7 +124,7 @@ export function ActionDialog({
           ) : null}
           {withReason ? (
             <div className="grid gap-2">
-              <Label htmlFor="action-reason">{withReason === "optional" ? "Reason (optional)" : "Reason"}</Label>
+              <Label htmlFor="action-reason">{withReason === "optional" ? `${reasonLabel} (optional)` : reasonLabel}</Label>
               <Textarea
                 id="action-reason"
                 maxLength={reasonMaxLength}
