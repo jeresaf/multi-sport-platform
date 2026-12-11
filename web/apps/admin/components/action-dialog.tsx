@@ -19,6 +19,7 @@ import { ConflictAlert } from "@/components/conflict-alert";
 import { ProblemAlert } from "@/components/problem-alert";
 import { isConcurrencyConflict } from "@/lib/concurrency";
 import { applyFieldErrors, needsAlert } from "@/lib/form-errors";
+import { useReturnFocus } from "./return-focus";
 
 export const reasonMaxLength = 500;
 
@@ -54,11 +55,13 @@ type ActionDialogProps = {
   onConfirm: (reason: string | undefined) => void;
   /** After a concurrency conflict: read the record again and close the dialog. */
   onReload: () => void;
+  /** The reason box's label, when what it holds isn't called a reason (a note, say); "(optional)" is added as needed. */
+  reasonLabel?: string;
   /** Under the reason: who keeps and sees it. Every reason is permanent, so it always says not to include personal data. */
   reasonHint?: string;
   /** The change no longer applies (the record was read again after a refusal): its refusal stays, confirming doesn't. */
   confirmDisabled?: boolean;
-  /** Where focus goes when the dialog closes (by default, back to what opened it). */
+  /** Where focus goes when the dialog closes (by default, back to what had it when the dialog opened). */
   onCloseAutoFocus?: (event: Event) => void;
 };
 
@@ -77,6 +80,7 @@ export function ActionDialog({
   onReload,
   onCloseAutoFocus,
   confirmDisabled = false,
+  reasonLabel = "Reason",
   reasonHint = "Kept in the audit trail with your name. Don't include personal details.",
 }: Readonly<ActionDialogProps>) {
   const form = useForm<ReasonValues>({
@@ -96,12 +100,14 @@ export function ActionDialog({
     applyFieldErrors(error, fields, setError);
   }, [error, setError]);
 
+  const closeAutoFocus = useReturnFocus(open, onCloseAutoFocus);
+
   const reasonError = form.formState.errors.reason?.message;
   const conflict = isConcurrencyConflict(error);
 
   return (
     <Dialog open={open} onOpenChange={(next) => !pending && onOpenChange(next)}>
-      <DialogContent onCloseAutoFocus={onCloseAutoFocus}>
+      <DialogContent onCloseAutoFocus={closeAutoFocus}>
         <form
           className="grid gap-4"
           noValidate
@@ -118,7 +124,7 @@ export function ActionDialog({
           ) : null}
           {withReason ? (
             <div className="grid gap-2">
-              <Label htmlFor="action-reason">{withReason === "optional" ? "Reason (optional)" : "Reason"}</Label>
+              <Label htmlFor="action-reason">{withReason === "optional" ? `${reasonLabel} (optional)` : reasonLabel}</Label>
               <Textarea
                 id="action-reason"
                 maxLength={reasonMaxLength}

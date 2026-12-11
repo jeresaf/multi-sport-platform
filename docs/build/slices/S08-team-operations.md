@@ -480,3 +480,14 @@ The rest of S07's tech debt keeps its trigger in PROGRESS.md ("From S07").
   the answer has `hasMore` (more than 20 matched), and `past=true` drops the profile filter and keeps archived people
   for the add of a past membership, which only needs the person to exist (D3; owner, Q1). OpenAPI marks `q` required
   text of 1–100 characters (`DocumentsQueryText`).
+- **S08-T5 plan (owner, 2026-12-11):** T5a is three PRs: T5a1 the Players tab (members, past players, suspend,
+  reinstate, end) and the dialogs' focus fix; T5a2 Add player and Edit (the conflict and number choices); T5a3
+  quick-create (D19). The player candidates gain `primaryPosition` (the athlete profile's), so Add player starts from
+  it for a team manager too, who can't read people (D8, Q65; T5a2). Add player offers a past membership ("They no
+  longer play here": end date and reason, candidates with `past=true`; T5a2).
+- **S08-T5a1:** the team page's **Players** tab (`player_membership.read`): current and past players, row menus by
+  status (suspend, reinstate, end; **Mark as added in error** for a past membership, Q70), each with the version the
+  list showed. "Added in error" asks for no last day (the API's default, today, is kept but makes no one a member).
+  The carried-over focus fix is `useReturnFocus` in `ActionDialog` and `CommandDialog`: the focused element when the
+  dialog opened, or the trigger of the menu it was in (a menu item leaves the page with its menu). The team manager sees the tab once T5d reads the team's
+  capabilities.
