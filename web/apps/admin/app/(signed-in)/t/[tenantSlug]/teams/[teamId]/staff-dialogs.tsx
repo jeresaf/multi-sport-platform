@@ -51,7 +51,7 @@ export function StaffDialog({ kind, ...props }: DialogProps & { kind: StaffDialo
   }
 }
 
-/** "Charles Mwesigwa (Head coach)": a person may hold several roles in one team. */
+/** "Charles Mwesigwa (Kit keeper)": a person may hold several roles in one team. */
 const who = (assignment: StaffAssignment, role: string) => `${assignment.person.displayName} (${role})`;
 
 function useDialogChange(teamId: string, assignment: StaffAssignment, onOpenChange: (open: boolean) => void) {

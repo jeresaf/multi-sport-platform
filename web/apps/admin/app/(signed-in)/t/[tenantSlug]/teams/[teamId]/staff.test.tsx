@@ -27,6 +27,14 @@ const reads = ["team.read", "sport.read", "tenant.settings.read", "person.read",
 const changes = ["staff_assignment.suspend", "staff_assignment.reinstate", "staff_assignment.end"];
 const registrar = [...reads, ...changes];
 const listPath = `/api/admin/v1/teams/${meteors.id}/staff-assignments`;
+// Labels the codes' words can't give (review #159 R1): a row named "Lead trainer" read the definition (AR-29).
+const definition = {
+  ...ringball,
+  staffRoles: [
+    { code: "HEAD_COACH", label: "Lead trainer" },
+    { code: "KIT_KEEPER", label: "Equipment steward" },
+  ],
+};
 const assignmentPath = (id: string, change: string) => `${listPath}/${id}/${change}`;
 
 function open(capabilities: Parameters<typeof teamAnswers>[0] = registrar, answers: Answers = {}, shown: Team = meteors) {
@@ -35,7 +43,7 @@ function open(capabilities: Parameters<typeof teamAnswers>[0] = registrar, answe
     ...teamAnswers(capabilities),
     [`GET /api/admin/v1/teams/${shown.id}`]: { status: 200, body: shown },
     [`GET /api/admin/v1/teams/${shown.id}/status-changes`]: { status: 200, body: { items: [created] } },
-    "GET /api/admin/v1/sports/RINGBALL_SEVENS": { status: 200, body: ringball },
+    "GET /api/admin/v1/sports/RINGBALL_SEVENS": { status: 200, body: definition },
     [`GET /api/admin/v1/teams/${shown.id}/staff-assignments`]: (request) => ({
       status: 200,
       body: { items: request.search.includes("status=ENDED") ? [akurut, ekwaro] : [mwesigwaCoach, mwesigwaKit, opoka] },
@@ -73,10 +81,10 @@ const posted = async (requests: RecordedRequest[], path: string) => {
 };
 const listReads = (requests: RecordedRequest[]) =>
   requests.filter((request) => request.method === "GET" && request.path === listPath).length;
-// The roles are named once the definition is read.
+// The roles are named once the definition is read (its labels differ from the codes' words).
 const loaded = async () => {
   await screen.findByText("Denis Opoka");
-  await waitFor(() => expect(screen.getAllByText("Head coach").length).toBeGreaterThan(0));
+  await waitFor(() => expect(screen.getAllByText("Lead trainer").length).toBeGreaterThan(0));
 };
 
 // 9:00 in Kampala on 11 Dec 2026: the tenant's today.
@@ -102,11 +110,20 @@ describe("Staff", () => {
       "Charles Mwesigwa",
       "Denis Opoka",
     ]);
-    expect(within(rows[0]!).getAllByText("Head coach").length).toBeGreaterThan(0);
+    expect(within(rows[0]!).getAllByText("Lead trainer").length).toBeGreaterThan(0);
     expect(within(rows[0]!).getAllByText("15 Jan 2026").length).toBeGreaterThan(0);
-    expect(within(rows[1]!).getAllByText("Kit keeper").length).toBeGreaterThan(0);
+    expect(within(rows[1]!).getAllByText("Equipment steward").length).toBeGreaterThan(0);
     expect(within(rows[2]!).getAllByText("Suspended").length).toBeGreaterThan(0);
     expect(current.getAllByRole("link")[0]!.getAttribute("href")).toBe(`/t/kmsa/people/${mwesigwaCoach.person.id}`);
+  });
+
+  it("writes a role's code as words while the definition can't be read", async () => {
+    open(registrar, {
+      "GET /api/admin/v1/sports/RINGBALL_SEVENS": { status: 500, body: problem("PLATFORM_UNEXPECTED_ERROR", 500) },
+    });
+    await screen.findByText("Denis Opoka");
+    expect(screen.getByRole("button", { name: menuName("Charles Mwesigwa", "Head coach") })).toBeTruthy();
+    expect(screen.queryAllByText("Lead trainer")).toHaveLength(0);
   });
 
   it("lists past staff with role, days and why each ended, a void one as added in error", async () => {
@@ -117,8 +134,8 @@ describe("Staff", () => {
     expect(past.getAllByText("Contract expired").length).toBeGreaterThan(0);
     expect(past.getAllByText("Added in error").length).toBeGreaterThan(0);
     // A void assignment takes no further change; a past one can still be marked as added in error.
-    expect(screen.queryByRole("button", { name: menuName("Richard Ekwaro", "Head coach") })).toBeNull();
-    expect(screen.getByRole("button", { name: menuName("Florence Akurut", "Kit keeper") })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: menuName("Richard Ekwaro", "Lead trainer") })).toBeNull();
+    expect(screen.getByRole("button", { name: menuName("Florence Akurut", "Equipment steward") })).toBeTruthy();
   });
 
   it("says when the team has no staff", async () => {
@@ -142,11 +159,11 @@ describe("Staff", () => {
   it("offers each status's moves: suspend or end an active assignment, reinstate or end a suspended one", async () => {
     open();
     await loaded();
-    openMenu("Charles Mwesigwa", "Head coach");
+    openMenu("Charles Mwesigwa", "Lead trainer");
     expect((await screen.findAllByRole("menuitem")).map((item) => item.textContent)).toEqual(["Suspend", "End assignment"]);
     fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
     await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
-    openMenu("Denis Opoka", "Kit keeper");
+    openMenu("Denis Opoka", "Equipment steward");
     expect((await screen.findAllByRole("menuitem")).map((item) => item.textContent)).toEqual([
       "Reinstate",
       "End assignment",
@@ -156,9 +173,9 @@ describe("Staff", () => {
   it.each(["Cancel", "Escape"])("gives the focus back to the row's menu after %s", async (how) => {
     open();
     await loaded();
-    const trigger = screen.getByRole("button", { name: menuName("Charles Mwesigwa", "Head coach") });
+    const trigger = screen.getByRole("button", { name: menuName("Charles Mwesigwa", "Lead trainer") });
     trigger.focus();
-    const dialog = await choose("Charles Mwesigwa", "Head coach", "Suspend");
+    const dialog = await choose("Charles Mwesigwa", "Lead trainer", "Suspend");
     if (how === "Cancel") {
       fireEvent.click(dialog.getByRole("button", { name: "Cancel" }));
     } else {
@@ -174,8 +191,8 @@ describe("Staff", () => {
     });
     await loaded();
     // The person's second role: the dialog names it.
-    const dialog = await choose("Charles Mwesigwa", "Kit keeper", "Suspend");
-    expect(dialog.getByRole("heading", { name: "Suspend: Charles Mwesigwa (Kit keeper)" })).toBeTruthy();
+    const dialog = await choose("Charles Mwesigwa", "Equipment steward", "Suspend");
+    expect(dialog.getByRole("heading", { name: "Suspend: Charles Mwesigwa (Equipment steward)" })).toBeTruthy();
     fireEvent.click(dialog.getByRole("button", { name: "Suspend" }));
     expect(await dialog.findByText(/Give a reason/)).toBeTruthy();
     const readsBefore = listReads(requests);
@@ -185,7 +202,7 @@ describe("Staff", () => {
     expect(sent.headers.get("If-Match")).toBe('"1"');
     expect(sent.body).toEqual({ reason: "Registration fee unpaid" });
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect(screen.getByRole("status").textContent).toBe("Charles Mwesigwa (Kit keeper): suspended.");
+    expect(screen.getByRole("status").textContent).toBe("Charles Mwesigwa (Equipment steward): suspended.");
     // Both lists are read again.
     await waitFor(() => expect(listReads(requests)).toBeGreaterThanOrEqual(readsBefore + 2));
   });
@@ -195,7 +212,7 @@ describe("Staff", () => {
       [`POST ${assignmentPath(opoka.id, "reinstate")}`]: { status: 200, body: {} },
     });
     await loaded();
-    const dialog = await choose("Denis Opoka", "Kit keeper", "Reinstate");
+    const dialog = await choose("Denis Opoka", "Equipment steward", "Reinstate");
     expect(dialog.getByLabelText("Reason (optional)")).toBeTruthy();
     fireEvent.click(dialog.getByRole("button", { name: "Reinstate" }));
     const sent = await posted(requests, assignmentPath(opoka.id, "reinstate"));
@@ -208,7 +225,7 @@ describe("Staff", () => {
       [`POST ${assignmentPath(mwesigwaCoach.id, "end")}`]: { status: 200, body: {} },
     });
     await loaded();
-    const dialog = await choose("Charles Mwesigwa", "Head coach", "End assignment");
+    const dialog = await choose("Charles Mwesigwa", "Lead trainer", "End assignment");
     // He also holds another role here: the assignment moves, not the person (pre-review).
     expect(dialog.getByText(/Since 15 Jan 2026\. The assignment moves to the team's past staff/)).toBeTruthy();
     // Today in the tenant's zone by default.
@@ -236,13 +253,13 @@ describe("Staff", () => {
     expect(sent.headers.get("If-Match")).toBe('"2"');
     expect(sent.body).toEqual({ endReason: "CONTRACT_EXPIRED", endDate: "2026-11-30", note: "Season contract" });
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Past staff" })));
-    expect(screen.getByRole("status").textContent).toBe("Charles Mwesigwa (Head coach): assignment ended.");
+    expect(screen.getByRole("status").textContent).toBe("Charles Mwesigwa (Lead trainer): assignment ended.");
   });
 
   it("checks the last day and asks for a note with Other, before sending", async () => {
     const requests = open();
     await loaded();
-    const dialog = await choose("Charles Mwesigwa", "Head coach", "End assignment");
+    const dialog = await choose("Charles Mwesigwa", "Lead trainer", "End assignment");
     fireEvent.change(dialog.getByLabelText("Why it ends"), { target: { value: "OTHER" } });
     fireEvent.change(dialog.getByLabelText("Last day on the staff"), { target: { value: "2026-01-14" } });
     fireEvent.click(dialog.getByRole("button", { name: "End assignment" }));
@@ -259,10 +276,10 @@ describe("Staff", () => {
       [`POST ${assignmentPath(opoka.id, "end")}`]: { status: 200, body: {} },
     });
     await loaded();
-    const dialog = await choose("Denis Opoka", "Kit keeper", "End assignment");
+    const dialog = await choose("Denis Opoka", "Equipment steward", "End assignment");
     fireEvent.change(dialog.getByLabelText("Why it ends"), { target: { value: "ADDED_IN_ERROR" } });
     expect(dialog.queryByLabelText("Last day on the staff")).toBeNull();
-    expect(dialog.getByRole("heading", { name: "Added in error: Denis Opoka (Kit keeper)" })).toBeTruthy();
+    expect(dialog.getByRole("heading", { name: "Added in error: Denis Opoka (Equipment steward)" })).toBeTruthy();
     expect(dialog.getByText(/puts no one on the staff, on any day/)).toBeTruthy();
     fireEvent.click(dialog.getByRole("button", { name: "Mark as added in error" }));
     const sent = await posted(requests, assignmentPath(opoka.id, "end"));
@@ -274,7 +291,7 @@ describe("Staff", () => {
       [`POST ${assignmentPath(akurut.id, "end")}`]: { status: 200, body: {} },
     });
     await loaded();
-    const dialog = await choose("Florence Akurut", "Kit keeper", "Mark as added in error");
+    const dialog = await choose("Florence Akurut", "Equipment steward", "Mark as added in error");
     expect(dialog.getByText(/10 Jan 2025 to 31 Dec 2025/)).toBeTruthy();
     fireEvent.change(dialog.getByLabelText("Note (optional)"), { target: { value: "Recorded for the wrong team" } });
     fireEvent.click(dialog.getByRole("button", { name: "Mark as added in error" }));
@@ -294,7 +311,7 @@ describe("Staff", () => {
       },
     });
     await loaded();
-    const dialog = await choose("Charles Mwesigwa", "Head coach", "End assignment");
+    const dialog = await choose("Charles Mwesigwa", "Lead trainer", "End assignment");
     fireEvent.change(dialog.getByLabelText("Why it ends"), { target: { value: "RELEASED" } });
     fireEvent.click(dialog.getByRole("button", { name: "End assignment" }));
     await waitFor(() =>
@@ -311,7 +328,7 @@ describe("Staff", () => {
       },
     });
     await loaded();
-    const dialog = await choose("Charles Mwesigwa", "Head coach", "Suspend");
+    const dialog = await choose("Charles Mwesigwa", "Lead trainer", "Suspend");
     fireEvent.change(dialog.getByLabelText("Reason"), { target: { value: "Registration fee unpaid" } });
     fireEvent.click(dialog.getByRole("button", { name: "Suspend" }));
     const reload = await dialog.findByRole("button", { name: /Reload/ });
@@ -324,13 +341,13 @@ describe("Staff", () => {
   it("offers only the moves whose action the user holds", async () => {
     open([...reads, "staff_assignment.suspend", "staff_assignment.reinstate"]);
     await loaded();
-    openMenu("Charles Mwesigwa", "Head coach");
+    openMenu("Charles Mwesigwa", "Lead trainer");
     expect((await screen.findAllByRole("menuitem")).map((item) => item.textContent)).toEqual(["Suspend"]);
     fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
     await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
-    openMenu("Denis Opoka", "Kit keeper");
+    openMenu("Denis Opoka", "Equipment steward");
     expect((await screen.findAllByRole("menuitem")).map((item) => item.textContent)).toEqual(["Reinstate"]);
-    expect(screen.queryByRole("button", { name: menuName("Florence Akurut", "Kit keeper") })).toBeNull();
+    expect(screen.queryByRole("button", { name: menuName("Florence Akurut", "Equipment steward") })).toBeNull();
   });
 
   it("gives a viewer the lists without a change control", async () => {
@@ -342,7 +359,7 @@ describe("Staff", () => {
   it("disables the changes with the reason in a read-only tenant", async () => {
     open(readOnlyCapabilities(reads, changes));
     await loaded();
-    const menu = screen.getByRole("button", { name: menuName("Charles Mwesigwa", "Head coach") }) as HTMLButtonElement;
+    const menu = screen.getByRole("button", { name: menuName("Charles Mwesigwa", "Lead trainer") }) as HTMLButtonElement;
     expect(menu.disabled).toBe(true);
     const note = document.getElementById(menu.getAttribute("aria-describedby")!);
     expect(note?.textContent).toMatch(/read-only/i);
