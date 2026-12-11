@@ -13,6 +13,7 @@ import type { ReactNode } from "react";
 import { ConflictAlert } from "@/components/conflict-alert";
 import { ProblemAlert } from "@/components/problem-alert";
 import { isConcurrencyConflict } from "@/lib/concurrency";
+import { useReturnFocus } from "./return-focus";
 
 /**
  * A command's form in a dialog: title, what it does, its alert, its fields and its buttons. The refusal stays in the
@@ -44,14 +45,16 @@ export function CommandDialog({
   onOpenChange: (open: boolean) => void;
   /** After a concurrency conflict: read the record again and close the dialog. */
   onReload?: () => void;
-  /** Where focus goes when the dialog closes (by default, back to what opened it). */
+  /** Where focus goes when the dialog closes (by default, back to what had it when the dialog opened). */
   onCloseAutoFocus?: (event: Event) => void;
   children: ReactNode;
 }>) {
   const conflict = onReload !== undefined && isConcurrencyConflict(error);
+  // Open while mounted.
+  const closeAutoFocus = useReturnFocus(true, onCloseAutoFocus);
   return (
     <Dialog open onOpenChange={(open) => !pending && onOpenChange(open)}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto" onCloseAutoFocus={onCloseAutoFocus}>
+      <DialogContent className="max-h-[90dvh] overflow-y-auto" onCloseAutoFocus={closeAutoFocus}>
         <form
           className="grid gap-4"
           noValidate
