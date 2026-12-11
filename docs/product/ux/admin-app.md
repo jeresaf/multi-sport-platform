@@ -623,8 +623,9 @@ Members & roles (invite, assign roles with scopes) · Sports (enable within enti
   5"). Three requests, each audited. A failed profile keeps the person: the step says they stay in the registry
   without one, links to their page and offers **Try again**; a concurrency conflict or "profile exists" reads the
   person again, and a profile found there (added after all) goes on to the membership.
-  Leaving before the membership keeps the person and the profile; the search then finds them. The stages live in the
-  page: a reload starts over at the search.
+  Leaving before the membership keeps the person and the profile; the search then finds them. **Back to the search**
+  (on the name step) keeps the text searched. Choosing another person at the membership step drops the words about the
+  one quick-created. The stages live in the page: a reload starts over at the search.
 - **Status moves** (`team.status.change`, a reason required): from Active **Make inactive**, **Suspend**, **Disband**,
   **Archive**; from Inactive **Reactivate**, **Suspend**, **Disband**, **Archive**; from Suspended **Make inactive**,
   **Lift suspension**, **Disband**, **Archive**; from Disbanded **Reform**, **Archive**; from Archived **Unarchive**,
