@@ -873,6 +873,50 @@ test("screenshots of the team screens", async ({ page, request }) => {
   // The focus goes back to the row's menu (S08-T5a1, the carried-over focus fix).
   await expect(page.getByRole("button", { name: "Change John Ssekandi's membership" })).toBeFocused();
 
+  // Add player (S08-T5a2): Peter Ochieng Okot, a past player here, now plays for another team; adding him again shows
+  // that membership as a choice, and End it and add here moves him.
+  const comets = await send(
+    "/api/admin/v1/teams",
+    { variant: sport.variant, name: "Bukoto Comets FC", genderCategory: "MEN", ageGroup: "SENIOR" },
+    201,
+  );
+  await send(`/api/admin/v1/teams/${comets.id}/player-memberships`, { personId: okot.id, startDate: "2026-07-01" }, 201);
+  await page.goto(`/t/${tenant.slug}/teams/${weavers.id}?tab=players`);
+  await page.getByRole("link", { name: "Add player" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Add player" })).toBeVisible();
+  await page.getByLabel("Find a person").fill("Okot");
+  await page.getByRole("button", { name: "Choose Peter Ochieng Okot" }).click();
+  await expect(page.getByText("Plays for Bukoto Comets FC Senior Men since 1 Jul 2026.")).toBeVisible();
+  await page.getByLabel("Shirt number (optional)").fill("11");
+  await page.getByRole("button", { name: "Add player" }).click();
+  const move = page.getByRole("region", { name: "Peter Ochieng Okot plays for Bukoto Comets FC Senior Men" });
+  await expect(move).toBeVisible();
+  await move.getByLabel("Why that membership ends").selectOption("TRANSFERRED_OUT");
+  await expect(loading(page)).toHaveCount(0);
+  await shoot(page, "add-player-conflict", [phone, ...widths]);
+  await move.getByRole("button", { name: "End it and add here" }).click();
+  // He is a current player with number 11 (review #157 R6: his past row also names him, so the row is found by the
+  // number only the current list shows), and his membership of Bukoto Comets FC ended the day before.
+  await page.waitForURL(/tab=players/);
+  await expect(page.getByRole("row").filter({ hasText: "Peter Ochieng Okot" }).filter({ hasText: /^11/ })).toBeVisible();
+  const history = (await (
+    await request.get(`/api/admin/v1/people/${okot.id}/player-memberships`, { headers })
+  ).json()) as { items: Array<{ team: { id: string }; endDate: string | null; endReason: string | null }> };
+  const atComets = history.items.find((item) => item.team.id === comets.id);
+  expect(atComets?.endReason).toBe("TRANSFERRED_OUT");
+  expect(atComets?.endDate).not.toBeNull();
+  expect(history.items.some((item) => item.team.id === weavers.id && item.endDate === null)).toBe(true);
+
+  // Edit (D9): a number another member wears is said on the field.
+  await page.getByRole("button", { name: "Change John Ssekandi's membership" }).click();
+  await page.getByRole("menuitem", { name: "Edit" }).click();
+  await page.getByRole("dialog").getByLabel("Shirt number (optional)").fill("11");
+  await page.getByRole("dialog").getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByRole("dialog").getByText("Peter Ochieng Okot wears 11. Choose another number, or none.")).toBeVisible();
+  await shoot(page, "team-edit-membership-dialog", [phone, ...widths]);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
   // Add team from the club's Teams tab, the club chosen; the club's first team's name is warned of.
   await page.goto(`/t/${tenant.slug}/organisations/${club.id}?tab=teams`);
   await page.getByRole("link", { name: "Add team" }).click();

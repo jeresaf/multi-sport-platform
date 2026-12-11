@@ -588,8 +588,33 @@ Members & roles (invite, assign roles with scopes) · Sports (enable within enti
   in error**) and a note (required with Other). Each change sends the version the
   list showed; a conflict offers Reload. After ending or voiding, the focus goes to Past players; after Cancel or
   Escape, back to the row's menu. The menus wait for the tenant's time zone (the last day's default). A viewer sees the lists without
-  menus; a read-only tenant sees them disabled with the reason. **Add player**, **Edit** and quick-create come with
-  T5a2 and T5a3.
+  menus; a read-only tenant sees them disabled with the reason. An open member's menu also offers **Edit**
+  (S08-T5a2, D9; `player_membership.update`): the first day, the position (the definition's, a retired code kept until
+  changed) and the shirt number, sent with the version the list showed; a number another member wears is said on the
+  field ("Brenda Akello wears 15. Choose another number, or none.", or **Use 15 anyway** when the team rules warn), and a
+  first day that clashes with another membership is said on the day (an update can't end another membership). The tab
+  shows **Add player** to holders of `player_membership.create` and `.candidates` (disabled with the reason on a
+  read-only tenant). Quick-create comes with T5a3.
+- **Add player** (`/t/{slug}/teams/{id}/players/new`, S08-T5a2; D3, D4, D6–D8): **Player** is a search of the team's
+  candidates (`GET …/player-candidates`, debounced, at most 20): each person shows the birth year and current teams
+  ("Born 1996 · Bukoto Comets FC Senior Men since 1 Jul 2024"), and one whose athlete profile isn't active, or who isn't
+  active, is shown but can't be chosen, with the reason. The chosen person's current teams are listed under them. Then
+  the first day (today by default, not after today), the position (from the definition, starting from the athlete
+  profile's `primaryPosition`), the shirt number (one to three digits) and **On loan**. **They no longer play here**
+  records a past membership: the search finds anyone (`past=true`, archived people too), and the form adds the last
+  day, why it ended (not "Added in error") and a note (required with Other). The server's refusals come back as
+  choices: a membership in another team in the way (`PLAYER_MEMBERSHIP_CONFLICT`, open) is a section "Peter Ochieng
+  Okot plays for Bukoto Comets FC Senior Men" with why it ends, a note, **End it and add here** (sent again with
+  `endCurrent`: it ends the day before the new first day) and **Keep it**; refused because the user can't change that
+  team's players (`403`), the section says to ask someone who manages it. A membership of this team on the same days
+  (`EXISTS`), or any clash for a past membership, is explained, not offered. A taken number is said on the field, with
+  **Use 9 anyway** when the team rules warn; a move chosen stays chosen when the number is then refused, and the section
+  says so ("Chosen: that membership ends on 10 Dec 2026 (Released). Adding Peter Ochieng Okot ends it."). Changing
+  **On loan** drops the move (the conflict was for the other flag); a move the server no longer needs
+  (`PLAYER_MEMBERSHIP_END_CURRENT_INVALID`: that membership ended meanwhile) is dropped with "That membership is no
+  longer in the way". After a `403` **End it and add here** is disabled. For a disbanded or archived team, **They no
+  longer play here** is ticked and can't be changed (D3: only a past membership). Saved, the page returns to the
+  Players tab.
 - **Status moves** (`team.status.change`, a reason required): from Active **Make inactive**, **Suspend**, **Disband**,
   **Archive**; from Inactive **Reactivate**, **Suspend**, **Disband**, **Archive**; from Suspended **Make inactive**,
   **Lift suspension**, **Disband**, **Archive**; from Disbanded **Reform**, **Archive**; from Archived **Unarchive**,
