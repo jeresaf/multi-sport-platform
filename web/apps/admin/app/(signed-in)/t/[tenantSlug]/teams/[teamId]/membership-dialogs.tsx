@@ -343,13 +343,14 @@ function EditDialog({ teamId, variant, membership, today, onOpenChange, onSaved,
           const numberMessage = shirtNumberMessage(error, number);
           const clash = clashMessage(error, name);
           if (numberMessage) {
-            form.setError("shirtNumber", {
-              type: isApiProblem(error, numberReviewCode) ? "review" : "server",
-              message: numberMessage,
-            });
+            form.setError(
+              "shirtNumber",
+              { type: isApiProblem(error, numberReviewCode) ? "review" : "server", message: numberMessage },
+              { shouldFocus: true },
+            );
           } else if (clash) {
             // An update can't end another membership (D9): the first day is changed, or that membership first.
-            form.setError("startDate", { type: "server", message: clash });
+            form.setError("startDate", { type: "server", message: clash }, { shouldFocus: true });
           } else {
             applyFieldErrors(error, editFields, form.setError);
           }

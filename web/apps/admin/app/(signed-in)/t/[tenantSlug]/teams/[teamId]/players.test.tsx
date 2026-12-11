@@ -427,6 +427,21 @@ describe("Edit membership", () => {
     expect(screen.getByRole("status").textContent).toBe("John Ssekandi: membership changed.");
   });
 
+  it("keeps a position the definition no longer has as a choice, named as words", async () => {
+    open(editor, {
+      [`GET ${listPath}`]: (request) => ({
+        status: 200,
+        body: { items: request.search.includes("status=ENDED") ? [] : [{ ...ssekandi, position: "OLD_SWEEPER" }] },
+      }),
+    });
+    await loaded();
+    const dialog = await choose("John Ssekandi", "Edit");
+    const position = dialog.getByLabelText("Position (optional)") as HTMLSelectElement;
+    await waitFor(() => expect(within(position).getAllByRole("option")).toHaveLength(5));
+    expect(position.value).toBe("OLD_SWEEPER");
+    expect(within(position).getAllByRole("option")[1]!.textContent).toBe("Old sweeper");
+  });
+
   it("refuses a first day after today and a number that isn't one to three digits before sending", async () => {
     const requests = open(editor);
     await loaded();

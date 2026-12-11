@@ -191,8 +191,9 @@ export function AddPlayerForm({ team, today, playersHref }: Readonly<{ team: Tea
     name: ["past", "startDate", "endReason", "shirtNumber"],
   });
   const [chosen, setChosen] = useState<PlayerChoice | null>(null);
-  // The decisions the refusals asked for, kept until the person or the number changes: a move chosen, then a number
-  // refused, is sent again with both.
+  // The decisions the refusals asked for: a move chosen, then a number refused, is sent again with both. The move is
+  // dropped when its reason or note changes, when it is refused, or with a new person or mode; "Use it anyway" holds
+  // only for the number it was given for.
   const [move, setMove] = useState<Move | null>(null);
   const [reviewedNumber, setReviewedNumber] = useState<string | null>(null);
   const [moveReason, setMoveReason] = useState("");
@@ -203,6 +204,8 @@ export function AddPlayerForm({ team, today, playersHref }: Readonly<{ team: Tea
   // The move the last request carried: a refusal of it (the user can't end that membership) is said in its choice.
   const [movedWith, setMovedWith] = useState<Move | null>(null);
   const choiceHeading = useRef<HTMLHeadingElement>(null);
+  // Set while a create is on its way: a second click before the buttons are disabled sends nothing.
+  const sending = useRef(false);
   const ids = useId();
   const { errors } = form.formState;
 
@@ -211,7 +214,11 @@ export function AddPlayerForm({ team, today, playersHref }: Readonly<{ team: Tea
   // An open membership in another team is in the way: it can be ended here (D6). A past membership takes no endCurrent.
   const current = past ? null : inTheWay;
   const offerMove = current !== null;
-  const clash = isApiProblem(error, conflictCode) && offerMove ? undefined : clashMessage(error, person);
+  // The choice answers the conflict it was offered for; another membership in the way (an ended one on the new days,
+  // say) is explained beside it.
+  const answeredByChoice =
+    isApiProblem(error, conflictCode) && current !== null && membershipRefusal(error).current?.id === current.id;
+  const clash = answeredByChoice ? undefined : clashMessage(error, person);
   const refusedMove = movedWith !== null && isApiProblem(error, "AUTH_FORBIDDEN") ? movedWith : null;
   const answered = isApiProblem(error) && answeredCodes.includes(error.problem.code);
   const showAlert = error !== null && !answered && refusedMove === null && needsAlert(error, apiFields);
@@ -224,6 +231,10 @@ export function AddPlayerForm({ team, today, playersHref }: Readonly<{ team: Tea
   }, [offerMove]);
 
   const send = (values: AddPlayerValues, decisions: { move?: Move | null; reviewed?: boolean } = {}) => {
+    if (sending.current) {
+      return;
+    }
+    sending.current = true;
     const chosenMove = values.past ? null : (decisions.move ?? move);
     const number = values.shirtNumber.trim();
     const body: AddPlayerRequest = {
@@ -248,17 +259,28 @@ export function AddPlayerForm({ team, today, playersHref }: Readonly<{ team: Tea
     setMovedWith(chosenMove);
     add.mutate(body, {
       onSuccess: () => router.push(playersHref),
+      onSettled: () => {
+        sending.current = false;
+      },
       onError: (refusal) => {
+        if (chosenMove && isApiProblem(refusal, "AUTH_FORBIDDEN")) {
+          // The user can't end that membership: the move isn't sent again (its refusal stays explained).
+          setMove(null);
+        }
         const { current: found } = membershipRefusal(refusal);
         if (isApiProblem(refusal, conflictCode) && !values.past && found !== null && found.endDate === null) {
           setInTheWay(found);
         }
         const message = shirtNumberMessage(refusal, number);
         if (message) {
-          form.setError("shirtNumber", {
-            type: isApiProblem(refusal, "PLAYER_MEMBERSHIP_SHIRT_NUMBER_REVIEW_REQUIRED") ? "review" : "server",
-            message,
-          });
+          form.setError(
+            "shirtNumber",
+            {
+              type: isApiProblem(refusal, "PLAYER_MEMBERSHIP_SHIRT_NUMBER_REVIEW_REQUIRED") ? "review" : "server",
+              message,
+            },
+            { shouldFocus: true },
+          );
         } else if (!(isApiProblem(refusal) && answeredCodes.includes(refusal.problem.code))) {
           applyFieldErrors(refusal, apiFields, form.setError);
         }
@@ -266,7 +288,6 @@ export function AddPlayerForm({ team, today, playersHref }: Readonly<{ team: Tea
     });
   };
 
-  const submit = form.handleSubmit((values) => send(values));
   const useAnyway = () => {
     setReviewedNumber(shirtNumber.trim());
     void form.handleSubmit((values) => send(values, { reviewed: true }))();
@@ -306,7 +327,18 @@ export function AddPlayerForm({ team, today, playersHref }: Readonly<{ team: Tea
     setMoveErrors({});
     setInTheWay(null);
     setMovedWith(null);
+    setReviewedNumber(null);
+    form.clearErrors("shirtNumber");
     add.reset();
+  };
+  // The position follows the person chosen (D8) until the user picks one: their athlete profile's, if the definition
+  // has it, else none.
+  const startPosition = (candidate: PlayerChoice | null) => {
+    if (form.getFieldState("position").isDirty) {
+      return;
+    }
+    const primary = candidate?.person.primaryPosition;
+    form.setValue("position", primary && positions.some((item) => item.code === primary) ? primary : "");
   };
 
   const moveNoteHint = moveErrors.note ? `${ids}-move-note-error` : `${ids}-move-note-hint`;
@@ -314,7 +346,7 @@ export function AddPlayerForm({ team, today, playersHref }: Readonly<{ team: Tea
   const chosenTeams = chosen && !past ? chosen.current : [];
 
   return (
-    <form className="grid max-w-2xl gap-6" noValidate onSubmit={(event) => void submit(event)}>
+    <form className="grid max-w-2xl gap-6" noValidate onSubmit={(event) => void form.handleSubmit((values) => send(values))(event)}>
       {showAlert ? <ProblemAlert error={error} /> : null}
 
       <div className="flex min-h-11 items-start gap-3">
@@ -332,6 +364,7 @@ export function AddPlayerForm({ team, today, playersHref }: Readonly<{ team: Tea
                 form.setValue("personId", "");
                 setChosen(null);
                 startOver();
+                startPosition(null);
               }}
               onBlur={field.onBlur}
               aria-describedby="add-player-past-hint"
@@ -366,11 +399,7 @@ export function AddPlayerForm({ team, today, playersHref }: Readonly<{ team: Tea
                 field.onChange(id);
                 setChosen(candidate);
                 startOver();
-                // The form starts from the athlete profile's primary position when the definition has it (D8).
-                const primary = candidate?.person.primaryPosition;
-                if (primary && !form.getValues("position") && positions.some((item) => item.code === primary)) {
-                  form.setValue("position", primary);
-                }
+                startPosition(candidate);
               }}
               error={errors.personId?.message}
               canSearch
@@ -422,7 +451,10 @@ export function AddPlayerForm({ team, today, playersHref }: Readonly<{ team: Tea
             label="Why that membership ends"
             error={moveErrors.reason}
             value={moveReason}
-            onChange={(event) => setMoveReason(event.target.value)}
+            onChange={(event) => {
+              setMoveReason(event.target.value);
+              setMove(null);
+            }}
           >
             <option value="">Choose a reason</option>
             {closingReasons.map((reason) => (
@@ -439,7 +471,10 @@ export function AddPlayerForm({ team, today, playersHref }: Readonly<{ team: Tea
               value={moveNote}
               aria-invalid={moveErrors.note ? true : undefined}
               aria-describedby={moveNoteHint}
-              onChange={(event) => setMoveNote(event.target.value)}
+              onChange={(event) => {
+                setMoveNote(event.target.value);
+                setMove(null);
+              }}
             />
             {moveErrors.note ? (
               <p id={`${ids}-move-note-error`} className="text-sm text-destructive">
@@ -455,7 +490,16 @@ export function AddPlayerForm({ team, today, playersHref }: Readonly<{ team: Tea
             <Button type="button" disabled={add.isPending} onClick={endAndAdd}>
               End it and add here
             </Button>
-            <Button type="button" variant="outline" disabled={add.isPending} onClick={startOver}>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={add.isPending}
+              onClick={() => {
+                startOver();
+                // The section and its button go: the focus moves to the first day, the next thing to change.
+                document.getElementById("add-player-start")?.focus();
+              }}
+            >
               Keep it
             </Button>
           </div>

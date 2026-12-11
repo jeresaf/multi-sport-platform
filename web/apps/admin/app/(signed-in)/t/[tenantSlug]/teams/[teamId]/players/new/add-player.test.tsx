@@ -113,7 +113,7 @@ const posts = (requests: RecordedRequest[]) =>
   requests.filter((request) => request.method === "POST" && request.path === createPath);
 
 async function find(text: string) {
-  fireEvent.change(await screen.findByLabelText("Find a person"), { target: { value: text } });
+  fireEvent.change(await screen.findByLabelText(/^Find (a|another) person$/), { target: { value: text } });
 }
 
 async function choosePerson(name: string) {
@@ -166,6 +166,19 @@ describe("Add player", () => {
       "Centre ringer",
     ]);
     expect(screen.getByText("Plays for Bukoto Comets FC Senior Men since 1 Jul 2024.")).toBeTruthy();
+  });
+
+  it("moves the position to the next person's profile unless the user picked one", async () => {
+    open();
+    await choosePerson("Peter Ochieng");
+    const position = screen.getByLabelText("Position (optional)") as HTMLSelectElement;
+    await waitFor(() => expect(position.value).toBe("WING_RINGER"));
+    await choosePerson("Peter Ochieng Okot");
+    await waitFor(() => expect(position.value).toBe("CENTRE_RINGER"));
+    // Picked by the user: kept for whoever is chosen next.
+    fireEvent.change(position, { target: { value: "HOOP_GUARD" } });
+    await choosePerson("Peter Ochieng");
+    expect(position.value).toBe("HOOP_GUARD");
   });
 
   it("asks who joins before sending anything", async () => {
@@ -275,6 +288,41 @@ describe("Add player", () => {
     });
   });
 
+  it("explains another membership in the way of the move beside its choice", async () => {
+    const ended = {
+      ...atComets,
+      id: "0199a3f0-0000-7000-8000-000000000b03",
+      team: kestrels,
+      startDate: "2026-11-01",
+      endDate: "2026-11-30",
+    };
+    open({
+      [`POST ${createPath}`]: creates(
+        { status: 409, body: problem("PLAYER_MEMBERSHIP_CONFLICT", 409, { current: atComets }) },
+        { status: 409, body: problem("PLAYER_MEMBERSHIP_CONFLICT", 409, { current: ended }) },
+      ),
+    });
+    await choosePerson("Peter Ochieng Okot");
+    submit();
+    fireEvent.change(await screen.findByLabelText("Why that membership ends"), { target: { value: "RELEASED" } });
+    fireEvent.click(screen.getByRole("button", { name: "End it and add here" }));
+    expect(
+      await screen.findByText(
+        "Peter Ochieng Okot plays for Kisaasi Kestrels FC Senior Men on these days (from 1 Nov 2026 to 30 Nov 2026). Change the days, or end or correct that membership first.",
+      ),
+    ).toBeTruthy();
+  });
+
+  it("gives the focus to the first day when the user keeps the other membership", async () => {
+    open({
+      [`POST ${createPath}`]: { status: 409, body: problem("PLAYER_MEMBERSHIP_CONFLICT", 409, { current: atComets }) },
+    });
+    await choosePerson("Peter Ochieng Okot");
+    submit();
+    fireEvent.click(await screen.findByRole("button", { name: "Keep it" }));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText("First day")));
+  });
+
   it("keeps both memberships when the user keeps the other one", async () => {
     const requests = open({
       [`POST ${createPath}`]: { status: 409, body: problem("PLAYER_MEMBERSHIP_CONFLICT", 409, { current: atComets }) },
@@ -309,8 +357,8 @@ describe("Add player", () => {
     });
   });
 
-  it("says when the user can't end the membership in the way", async () => {
-    open({
+  it("says when the user can't end the membership in the way, and doesn't send that move again", async () => {
+    const requests = open({
       [`POST ${createPath}`]: creates(
         { status: 409, body: problem("PLAYER_MEMBERSHIP_CONFLICT", 409, { current: atComets }) },
         { status: 403, body: problem("AUTH_FORBIDDEN", 403) },
@@ -326,6 +374,9 @@ describe("Add player", () => {
       ),
     ).toBeTruthy();
     expect(navigation.push).not.toHaveBeenCalled();
+    submit();
+    await waitFor(() => expect(posts(requests)).toHaveLength(3));
+    expect((posts(requests)[2]!.body as { endCurrent: unknown }).endCurrent).toBeNull();
   });
 
   it("explains a membership of this team on the same days, without offering a move", async () => {
