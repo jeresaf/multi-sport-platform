@@ -15,22 +15,26 @@ import { teamCategoryLabel } from "@/lib/team-category";
 import { useTenantWorkspace } from "@/lib/tenant-workspace";
 import { tenantPath } from "@/lib/workspace";
 import { useSportVariants } from "../../sports/sports-data";
+import { playerMembershipActions } from "../players-data";
 import { useTeam, type Team } from "../teams-data";
 import { HistoryTab } from "./history-tab";
 import { TeamImageControls } from "./image-controls";
 import { NamesTab } from "./names-tab";
 import { OverviewTab } from "./overview-tab";
+import { PlayersTab } from "./players-tab";
 import { TeamActions, teamStatusId } from "./team-actions";
 
-// Players and Staff are S08's (team memberships): their tabs aren't shown until then (non-negotiable 13).
+// Staff is S08-T5b's: its tab isn't shown until then (non-negotiable 13). A tab with an action is shown to its holders.
 const teamTabs = [
   { value: "overview", label: "Overview", content: OverviewTab },
+  { value: "players", label: "Players", content: PlayersTab, action: playerMembershipActions.read },
   { value: "history", label: "History", content: HistoryTab },
   { value: "names", label: "Names & IDs", content: NamesTab },
 ] as const satisfies ReadonlyArray<{
   value: string;
   label: string;
   content: (props: { team: Team }) => ReactNode;
+  action?: string;
 }>;
 
 type TeamTab = (typeof teamTabs)[number]["value"];
@@ -38,8 +42,8 @@ type TeamTab = (typeof teamTabs)[number]["value"];
 /**
  * Registry → Teams → a team (S07 D23): the header (logo or initials, name, status, category and sport, the status
  * moves, the logo and badge controls), then the tabs Overview (category, organisation, home venue, colours, code,
- * motto, the badge), History (status and former names) and Names & IDs (aliases, external identifiers). The tab is in
- * the address (`?tab=`).
+ * motto, the badge), Players (S08 D20: current and past players), History (status and former names) and Names & IDs
+ * (aliases, external identifiers). The tab is in the address (`?tab=`); a tab the user can't read isn't shown.
  */
 export default function TeamPage() {
   const { teamId } = useParams<{ teamId: string }>();
@@ -69,7 +73,8 @@ export default function TeamPage() {
 
   const data = team.data;
   const sport = sports.data?.items.find((item) => item.variant === data.variant)?.name ?? humanizeCode(data.variant);
-  const tab: TeamTab = teamTabs.find((item) => item.value === searchParams.get("tab"))?.value ?? "overview";
+  const tabs = teamTabs.filter((item) => !("action" in item) || can(item.action));
+  const tab: TeamTab = tabs.find((item) => item.value === searchParams.get("tab"))?.value ?? "overview";
   const changeTab = (value: string) => {
     const next = new URLSearchParams(searchParams.toString());
     next.set("tab", value);
@@ -103,13 +108,13 @@ export default function TeamPage() {
 
       <Tabs value={tab} onValueChange={changeTab} className="min-w-0">
         <TabsList aria-label="Team">
-          {teamTabs.map(({ value, label }) => (
+          {tabs.map(({ value, label }) => (
             <TabsTrigger key={value} value={value}>
               {label}
             </TabsTrigger>
           ))}
         </TabsList>
-        {teamTabs.map(({ value, label, content: Content }) => (
+        {tabs.map(({ value, label, content: Content }) => (
           <TabsContent key={value} value={value} className="grid grid-cols-[minmax(0,1fr)] gap-6">
             <h2 className="sr-only">{label}</h2>
             <Content team={data} />
