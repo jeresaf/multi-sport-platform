@@ -167,7 +167,11 @@ export function AddStaffForm({
   const router = useRouter();
   const add = useAddStaff(team.id);
   const labels = useSportLabels([team.variant]);
-  const roles = labels.definition(team.variant)?.staffRoles ?? [];
+  const definition = labels.definition(team.variant);
+  const roles = definition?.staffRoles ?? [];
+  // Until the definition is read the roles aren't known: the select says so instead of looking empty (review #160 R5).
+  const rolesFailed = labels.definitionFailed(team.variant);
+  const rolesPending = definition === undefined && !rolesFailed;
   const form = useForm<AddStaffValues>({
     resolver: zodResolver(addStaffSchema(today)),
     defaultValues: {
@@ -193,6 +197,11 @@ export function AddStaffForm({
   // Set while a create is on its way: a second click before the buttons are disabled sends nothing.
   const sending = useRef(false);
   const capabilityHeading = useRef<HTMLHeadingElement>(null);
+  // The save sent again after Add capability: the section and its button are gone, so a refusal takes the focus
+  // (the field it names, else the alert), never leaving it on the page's body (review #160 R2).
+  const alertRef = useRef<HTMLDivElement>(null);
+  // Counts the refusals whose alert takes the focus: each one moves it once the alert is shown.
+  const [alertFocus, setAlertFocus] = useState(0);
   const { errors } = form.formState;
 
   const error = add.error;
@@ -209,7 +218,13 @@ export function AddStaffForm({
     }
   }, [needsCapability]);
 
-  const send = (values: AddStaffValues) => {
+  useEffect(() => {
+    if (alertFocus > 0) {
+      alertRef.current?.focus();
+    }
+  }, [alertFocus]);
+
+  const send = (values: AddStaffValues, resent = false) => {
     if (sending.current) {
       return;
     }
@@ -243,11 +258,22 @@ export function AddStaffForm({
           form.setError("role", { type: "server", message }, { shouldFocus: true });
         } else if (!isApiProblem(refusal, capabilityCode)) {
           applyFieldErrors(refusal, apiFields, form.setError);
+          if (resent) {
+            const field = (isApiProblem(refusal) ? (refusal.problem.errors ?? []) : [])
+              .map((failure) => failure.field)
+              .find((name): name is keyof typeof apiFields => Object.hasOwn(apiFields, name));
+            if (field) {
+              form.setFocus(apiFields[field]);
+            } else {
+              setAlertFocus((count) => count + 1);
+            }
+          }
         }
       },
     });
   };
-  const submit = () => void form.handleSubmit(send)();
+  /** Sends the form again once Add capability has saved the role (default 2). */
+  const resend = () => void form.handleSubmit((values) => send(values, true))();
 
   // A new person, role or mode starts over: a refusal for another choice doesn't hold.
   const startOver = () => {
@@ -268,21 +294,26 @@ export function AddStaffForm({
   );
 
   return (
-    <form className="grid max-w-2xl gap-6" noValidate onSubmit={(event) => void form.handleSubmit(send)(event)}>
-      {showAlert ? <ProblemAlert error={error} /> : null}
+    <form className="grid max-w-2xl gap-6" noValidate onSubmit={(event) => void form.handleSubmit((values) => send(values))(event)}>
+      <div ref={alertRef} tabIndex={-1} className="outline-none empty:hidden">
+        {showAlert ? <ProblemAlert error={error} /> : null}
+      </div>
 
       <SelectField
         id="add-staff-role"
         label="Role"
         hint={
-          labels.definitionFailed(team.variant)
+          rolesFailed
             ? "The sport's staff roles can't be read now. Try again later."
-            : "Named by the sport's definition. A staff role grants no access to the platform."
+            : definition && roles.length === 0
+              ? "The sport's definition has no staff roles: no one can be added to the staff."
+              : "Named by the sport's definition. A staff role grants no access to the platform."
         }
         error={errors.role?.message}
+        disabled={rolesPending}
         {...form.register("role", { onChange: startOver })}
       >
-        <option value="">Choose a role</option>
+        <option value="">{rolesPending ? "Reading the sport's staff roles…" : "Choose a role"}</option>
         {roles.map((item) => (
           <option key={item.code} value={item.code}>
             {item.label}
@@ -396,10 +427,14 @@ export function AddStaffForm({
           </h2>
           {canWiden && chosen ? (
             <>
-              <p className="text-sm">
-                {`Their staff profile needs ${roleName} for ${sport} before they can hold it here. Add it to their profile, and they are added to the staff.`}
-              </p>
-              {capabilityBlocked ? null : addCapabilityButton}
+              {capabilityBlocked ? null : (
+                <>
+                  <p className="text-sm">
+                    {`Their staff profile needs ${roleName} for ${sport} before they can hold it here. Add it to their profile, and they are added to the staff.`}
+                  </p>
+                  {addCapabilityButton}
+                </>
+              )}
               {addingCapability && chosen ? (
                 <AddCapability
                   personId={chosen.id}
@@ -412,7 +447,7 @@ export function AddStaffForm({
                     setAddingCapability(false);
                     setCapabilityAdded(announcement);
                     // The capability is held now: the assignment is saved again (owner, T5b2 plan, default 2).
-                    submit();
+                    resend();
                   }}
                 />
               ) : null}
@@ -499,7 +534,7 @@ export function AddStaffForm({
   );
 }
 
-/** "Born 1980 · Team manager, Kisaasi Kestrels Senior Men since 1 Mar 2025": what tells two people of one name apart. */
+/** "Born 1980 · Kit keeper, Kisaasi Kestrels FC Senior Men since 1 Mar 2025" (the test sport's role): what tells two people of one name apart. */
 function candidateFacts(candidate: StaffChoice, roleLabel: (code: string) => string): string {
   const born = candidate.person.birthYear ? `Born ${candidate.person.birthYear}` : "Birth year not recorded";
   const roles =

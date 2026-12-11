@@ -66,7 +66,7 @@ const ssekandi = candidate(john, []);
 const retired = candidate({ id: "0199a3f0-0000-7000-8000-0000000000c9", displayName: "Denis Okello", birthYear: 1970 }, [], "RETIRED");
 const created = { status: 201, body: { id: "0199a3f0-0000-7000-8000-000000000c21" } };
 
-function open(answers: Answers = {}, capabilities: string[] = registrar, shown = meteors) {
+function open(answers: Answers = {}, capabilities: string[] = registrar, shown = meteors, beforeRender?: () => void) {
   navigation.teamId = shown.id;
   const requests = fakeApi({
     ...teamAnswers(capabilities),
@@ -79,6 +79,7 @@ function open(answers: Answers = {}, capabilities: string[] = registrar, shown =
     },
     ...answers,
   });
+  beforeRender?.();
   renderWithQuery(
     <TenantWorkspaceLayout>
       <AddStaffPage />
@@ -210,6 +211,7 @@ describe("Add staff", () => {
         "Denis Opoka is already Lead trainer of Mutundwe Meteors FC since 1 Feb 2025. Choose another role, or end that assignment first.",
       ),
     ).toBeTruthy();
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText("Role")));
     expect(screen.queryByRole("alert", { name: /STAFF_ASSIGNMENT_EXISTS/ })).toBeNull();
   });
 
@@ -287,6 +289,8 @@ describe("Add staff", () => {
       expect(await screen.findByText(/Denis Opoka's staff profile is inactive: make it active on their page/)).toBeTruthy();
       expect(screen.queryByRole("dialog")).toBeNull();
       expect(screen.queryByRole("button", { name: "Add capability" })).toBeNull();
+      expect(screen.queryByText(/Add it to their profile, and they are added to the staff\./)).toBeNull();
+      expect(screen.getByRole("link", { name: "Open their page" }).getAttribute("href")).toBe(`/t/kmsa/people/${denis.id}`);
       expect(sent(requests, "POST", createPath)).toHaveLength(1);
     });
 
@@ -335,6 +339,37 @@ describe("Add staff", () => {
       ).toBeTruthy();
       expect(screen.getByText("The staff profile is saved.")).toBeTruthy();
       expect(navigation.push).not.toHaveBeenCalled();
+    });
+
+    it("focuses the refusal of the save that follows, once the section is gone", async () => {
+      open({
+        [`POST ${createPath}`]: inTurn(refused, { status: 500, body: problem("PLATFORM_UNEXPECTED_ERROR", 500) }),
+        [`GET /api/admin/v1/people/${denis.id}`]: { status: 200, body: denis },
+        [`PUT ${profilePath}`]: { status: 200, body: { ...denis, version: 8 } },
+      });
+      await chooseRole("Equipment steward");
+      await choosePerson("Denis Opoka");
+      submit();
+      fireEvent.click(await screen.findByRole("button", { name: "Add capability" }));
+      fireEvent.click(await within(await screen.findByRole("dialog")).findByRole("button", { name: "Save profile" }));
+      const alert = await screen.findByText(/PLATFORM_UNEXPECTED_ERROR|went wrong|unexpected/i);
+      await waitFor(() => {
+        const focused = document.activeElement!;
+        expect(focused).not.toBe(document.body);
+        expect(focused.contains(alert)).toBe(true);
+      });
+      expect(screen.getByText("The staff profile is saved.")).toBeTruthy();
+    });
+
+    it("gives neither the wider search nor Add capability without all three of its actions", async () => {
+      open({ [`POST ${createPath}`]: refused }, [...teamManager, "person.read", "staff_profile.update"]);
+      await chooseRole("Equipment steward");
+      expect(screen.queryByLabelText("Include people with another staff role in this sport")).toBeNull();
+      await choosePerson("Denis Opoka");
+      submit();
+      expect(await screen.findByText(/Ask someone who manages people to add it, then add them here\./)).toBeTruthy();
+      expect(screen.queryByRole("button", { name: "Add capability" })).toBeNull();
+      expect(screen.getByRole("link", { name: "Open their page" })).toBeTruthy();
     });
 
     it("keeps the person when the role changes, and the refusal goes", async () => {
@@ -401,6 +436,37 @@ describe("Add staff", () => {
       expect(past.hasAttribute("disabled")).toBe(true);
       expect(screen.getByText(/is disbanded: only a past assignment can be recorded\./)).toBeTruthy();
     });
+  });
+
+  it("says it reads the roles until the definition is read", async () => {
+    let release = () => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    // The definition's answer waits until released: the select says the roles are being read meanwhile.
+    open({}, registrar, meteors, () => {
+      const answer = globalThis.fetch;
+      vi.stubGlobal("fetch", async (request: Request) => {
+        if (new URL(request.url).pathname === "/api/admin/v1/sports/RINGBALL_SEVENS") {
+          await held;
+        }
+        return answer(request);
+      });
+    });
+    const role = (await screen.findByLabelText("Role")) as HTMLSelectElement;
+    expect(role.disabled).toBe(true);
+    expect(within(role).getByRole("option", { name: "Reading the sport's staff roles…" })).toBeTruthy();
+    release();
+    await waitFor(() => expect(role.disabled).toBe(false));
+    expect(within(role).getByRole("option", { name: "Equipment steward" })).toBeTruthy();
+  });
+
+  it("is the only choice on an archived team", async () => {
+    open({}, registrar, team({ status: "ARCHIVED" }));
+    const past = await screen.findByLabelText("They no longer work here");
+    expect(past.getAttribute("aria-checked")).toBe("true");
+    expect(past.hasAttribute("disabled")).toBe(true);
+    expect(screen.getByText(/is archived: only a past assignment can be recorded\./)).toBeTruthy();
   });
 
   it("is forbidden without the create", async () => {
