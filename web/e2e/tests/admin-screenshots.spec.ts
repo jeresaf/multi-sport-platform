@@ -895,8 +895,17 @@ test("screenshots of the team screens", async ({ page, request }) => {
   await expect(loading(page)).toHaveCount(0);
   await shoot(page, "add-player-conflict", [phone, ...widths]);
   await move.getByRole("button", { name: "End it and add here" }).click();
-  await expect(page.getByRole("link", { name: "Peter Ochieng Okot" }).first()).toBeVisible();
-  await expect(page.getByRole("button", { name: "Change Peter Ochieng Okot's membership" }).first()).toBeVisible();
+  // He is a current player with number 11 (review #157 R6: his past row also names him, so the row is found by the
+  // number only the current list shows), and his membership of Bukoto Comets FC ended the day before.
+  await page.waitForURL(/tab=players/);
+  await expect(page.getByRole("row").filter({ hasText: "Peter Ochieng Okot" }).filter({ hasText: /^11/ })).toBeVisible();
+  const history = (await (
+    await request.get(`/api/admin/v1/people/${okot.id}/player-memberships`, { headers })
+  ).json()) as { items: Array<{ team: { id: string }; endDate: string | null; endReason: string | null }> };
+  const atComets = history.items.find((item) => item.team.id === comets.id);
+  expect(atComets?.endReason).toBe("TRANSFERRED_OUT");
+  expect(atComets?.endDate).not.toBeNull();
+  expect(history.items.some((item) => item.team.id === weavers.id && item.endDate === null)).toBe(true);
 
   // Edit (D9): a number another member wears is said on the field.
   await page.getByRole("button", { name: "Change John Ssekandi's membership" }).click();
