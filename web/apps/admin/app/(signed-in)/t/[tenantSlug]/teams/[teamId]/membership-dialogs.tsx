@@ -6,33 +6,29 @@
 // membership recorded by mistake, "Added in error" (Q70: it keeps its last day). Each sends the version its dialog
 // opened on; a conflict offers to read the list again. The refusal stays in the dialog. Edit (D9) replaces an open
 // membership's first day, position and shirt number: a number another member wears is said on the field (and "Use it
-// anyway" when the team rules warn), a first day that clashes with another membership is said on the day.
+// anyway" when the team rules warn), a first day that clashes with another membership is said on the day. The end
+// form is shared with staff assignments (`end-dialog.tsx`).
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@msp/ui/components/button";
-import { Label } from "@msp/ui/components/label";
-import { Textarea } from "@msp/ui/components/textarea";
 import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { ActionDialog } from "@/components/action-dialog";
 import { CommandDialog } from "@/components/command-dialog";
 import { FormField } from "@/components/form-field";
 import { SelectField } from "@/components/select-field";
-import { formatDay } from "@/lib/entitlements";
 import { useState } from "react";
 import { isApiProblem } from "@/lib/api";
 import { applyFieldErrors, needsAlert } from "@/lib/form-errors";
 import { useSportLabels } from "../../people/[personId]/sport-labels";
 import {
-  endNoteMaxLength,
-  endReasonLabels,
   endReasons,
   shirtNumberPattern,
   useChangeMembershipStatus,
   useReloadTeamPlayers,
   useUpdateMembership,
-  type MembershipEndReason,
   type PlayerMembership,
 } from "../players-data";
+import { EndDialog, keptHint, recordDays } from "./end-dialog";
 import { answeredCodes, clashMessage, numberReviewCode, shirtNumberMessage } from "./membership-refusals";
 
 export type MembershipDialogKind = "edit" | "suspend" | "reinstate" | "end" | "void";
@@ -49,7 +45,7 @@ type DialogProps = Readonly<{
   onCloseAutoFocus: (event: Event) => void;
 }>;
 
-const keptHint = "Kept in the membership's history and the audit trail with your name. Don't include personal details.";
+const membershipHint = keptHint("membership");
 
 export function MembershipDialog({ kind, ...props }: DialogProps & { kind: MembershipDialogKind }) {
   switch (kind) {
@@ -60,7 +56,7 @@ export function MembershipDialog({ kind, ...props }: DialogProps & { kind: Membe
     case "reinstate":
       return <ReinstateDialog {...props} />;
     case "end":
-      return <EndDialog {...props} />;
+      return <EndMembershipDialog {...props} />;
     case "void":
       return <VoidDialog {...props} />;
   }
@@ -79,7 +75,7 @@ function SuspendDialog({ teamId, membership, onOpenChange, onSaved, onCloseAutoF
       confirmLabel="Suspend"
       destructive
       withReason
-      reasonHint={keptHint}
+      reasonHint={membershipHint}
       pending={change.isPending}
       error={change.error}
       onConfirm={(reason) =>
@@ -106,7 +102,7 @@ function ReinstateDialog({ teamId, membership, onOpenChange, onSaved, onCloseAut
       description="The membership is active again."
       confirmLabel="Reinstate"
       withReason="optional"
-      reasonHint={keptHint}
+      reasonHint={membershipHint}
       pending={change.isPending}
       error={change.error}
       onConfirm={(reason) =>
@@ -135,7 +131,7 @@ function VoidDialog({ teamId, membership, onOpenChange, onSaved, onCloseAutoFocu
       destructive
       withReason="optional"
       reasonLabel="Note"
-      reasonHint={`A note replaces the membership's note. ${keptHint}`}
+      reasonHint={`A note replaces the membership's note. ${membershipHint}`}
       pending={change.isPending}
       error={change.error}
       onConfirm={(note) =>
@@ -154,135 +150,36 @@ function VoidDialog({ teamId, membership, onOpenChange, onSaved, onCloseAutoFocu
 }
 
 /** "1 Mar 2025 to 30 Jun 2026", or "Since 1 Mar 2025" for an open membership. */
-export function membershipDays(membership: Pick<PlayerMembership, "startDate" | "endDate">): string {
-  return membership.endDate
-    ? `${formatDay(membership.startDate)} to ${formatDay(membership.endDate)}`
-    : `Since ${formatDay(membership.startDate)}`;
-}
+export const membershipDays = recordDays;
 
-type EndValues = { endReason: string; endDate: string; note: string };
-const endFields = { endReason: "endReason", endDate: "endDate", note: "note" } as const;
+const endWords = {
+  noun: "membership",
+  lastDay: "as a member",
+  pastList: "past players",
+  voidEffect: "counts in no membership rule and makes no one a member, on any day",
+} as const;
 
-function endSchema(startDate: string, today: string) {
-  return z
-    .object({ endReason: z.string(), endDate: z.string(), note: z.string() })
-    .superRefine((values, context) => {
-      if (!values.endReason) {
-        context.addIssue({ code: "custom", path: ["endReason"], message: "Choose why the membership ends." });
-      }
-      const note = values.note.trim();
-      if (values.endReason === "OTHER" && !note) {
-        context.addIssue({ code: "custom", path: ["note"], message: "Say why: \"Other\" needs a note." });
-      }
-      if (note.length > endNoteMaxLength) {
-        context.addIssue({ code: "custom", path: ["note"], message: `Keep the note under ${endNoteMaxLength} characters.` });
-      }
-      // A membership added in error is void whatever its last day: the form doesn't ask for one.
-      if (values.endReason === "ADDED_IN_ERROR") {
-        return;
-      }
-      if (!values.endDate) {
-        context.addIssue({ code: "custom", path: ["endDate"], message: "Give their last day as a member." });
-      } else if (values.endDate < startDate) {
-        context.addIssue({
-          code: "custom",
-          path: ["endDate"],
-          message: `The last day can't be before the membership started (${formatDay(startDate)}).`,
-        });
-      } else if (values.endDate > today) {
-        context.addIssue({ code: "custom", path: ["endDate"], message: "The last day can't be after today." });
-      }
-    });
-}
-
-function EndDialog({ teamId, membership, today, onOpenChange, onSaved, onCloseAutoFocus }: DialogProps) {
+function EndMembershipDialog({ teamId, membership, today, onOpenChange, onSaved, onCloseAutoFocus }: DialogProps) {
   const change = useChangeMembershipStatus(teamId, membership);
   const reload = useReloadTeamPlayers(teamId);
-  const name = membership.person.displayName;
-  const form = useForm<EndValues>({
-    resolver: zodResolver(endSchema(membership.startDate, today)),
-    defaultValues: { endReason: "", endDate: today, note: "" },
-  });
-  const endReason = useWatch({ control: form.control, name: "endReason" });
-  const voids = endReason === "ADDED_IN_ERROR";
-  const { errors } = form.formState;
-  const noteError = errors.note?.message;
-
-  const submit = form.handleSubmit((values) => {
-    const reason = values.endReason as MembershipEndReason;
-    const note = values.note.trim() || undefined;
-    change.mutate(
-      { kind: "end", endReason: reason, endDate: reason === "ADDED_IN_ERROR" ? undefined : values.endDate, note },
-      {
-        onSuccess: () =>
-          onSaved(reason === "ADDED_IN_ERROR" ? `${name}: marked as added in error.` : `${name}: membership ended.`),
-        onError: (error) => applyFieldErrors(error, endFields, form.setError),
-      },
-    );
-  });
-
   return (
-    <CommandDialog
-      // Choosing "Added in error" voids the membership: the dialog says so (review #156 R3).
-      title={voids ? `Added in error: ${name}` : `End membership: ${name}`}
-      description={`${membershipDays(membership)}. They move to the team's past players; the membership and its history are kept.`}
-      submitLabel={voids ? "Mark as added in error" : "End membership"}
+    <EndDialog
+      words={endWords}
+      name={membership.person.displayName}
+      record={membership}
+      today={today}
+      reasons={endReasons}
       pending={change.isPending}
       error={change.error}
-      showAlert={change.error !== null && needsAlert(change.error, endFields)}
-      onSubmit={() => void submit()}
+      onEnd={(end, handlers) => change.mutate({ kind: "end", ...end }, handlers)}
+      onSaved={onSaved}
       onOpenChange={onOpenChange}
       onReload={() => {
         void reload();
         onOpenChange(false);
       }}
       onCloseAutoFocus={onCloseAutoFocus}
-    >
-      <SelectField id="end-reason" label="Why it ends" error={errors.endReason?.message} {...form.register("endReason")}>
-        <option value="">Choose a reason</option>
-        {endReasons.map((reason) => (
-          <option key={reason} value={reason}>
-            {endReasonLabels[reason]}
-          </option>
-        ))}
-      </SelectField>
-      {voids ? (
-        <p className="text-sm text-muted-foreground">
-          The membership was recorded by mistake: it stays in the history but counts in no membership rule and makes no
-          one a member, on any day.
-        </p>
-      ) : (
-        <FormField
-          id="end-date"
-          label="Last day as a member"
-          type="date"
-          min={membership.startDate}
-          max={today}
-          hint={`From ${formatDay(membership.startDate)} to today.`}
-          error={errors.endDate?.message}
-          {...form.register("endDate")}
-        />
-      )}
-      <div className="grid gap-2">
-        <Label htmlFor="end-note">{endReason === "OTHER" ? "Note" : "Note (optional)"}</Label>
-        <Textarea
-          id="end-note"
-          maxLength={endNoteMaxLength}
-          aria-invalid={noteError ? true : undefined}
-          aria-describedby={noteError ? "end-note-error" : "end-note-hint"}
-          {...form.register("note")}
-        />
-        {noteError ? (
-          <p id="end-note-error" className="text-sm text-destructive">
-            {noteError}
-          </p>
-        ) : (
-          <p id="end-note-hint" className="text-sm text-muted-foreground">
-            {keptHint}
-          </p>
-        )}
-      </div>
-    </CommandDialog>
+    />
   );
 }
 

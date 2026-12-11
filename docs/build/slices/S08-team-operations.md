@@ -516,3 +516,8 @@ The rest of S07's tech debt keeps its trigger in PROGRESS.md ("From S07").
   the membership, otherwise the retry sends the current version (pre-review). **Back to the search** keeps the text
   searched (`RecordSearchField` `initialSearch`), and the membership step's words about the person quick-created go once
   another person is chosen (review #158). No backend change.
+- **S08-T5b plan (owner, 2026-12-11):** T5b is two PRs: T5b1 the Staff tab (current and past staff, suspend,
+  reinstate, end, added in error; the end form shared with Players) and T5b2 **Add staff** (a page: the role first,
+  candidates holding it; a registrar can widen the search to anyone with a staff role in the sport, and
+  `STAFF_ASSIGNMENT_CAPABILITY_REQUIRED` offers **Add capability**, the person's capability dialog with the role filled
+  in, then the save again; a past assignment, "They no longer work here", as Add player).
