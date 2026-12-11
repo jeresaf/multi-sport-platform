@@ -475,4 +475,8 @@ The rest of S07's tech debt keeps its trigger in PROGRESS.md ("From S07").
   are tenant-wide only; an unknown person is `404 PLAYER_MEMBERSHIP_PERSON_NOT_FOUND` or
   `STAFF_ASSIGNMENT_PERSON_NOT_FOUND` (owner, plan).
   The searches answer for a team of any status (a disbanded or archived team's create then refuses with
-  `…_TEAM_UNAVAILABLE`); staff candidates' `isLoan` is null (staff have no loan flag).
+  `…_TEAM_UNAVAILABLE`); staff candidates' `isLoan` is null (staff have no loan flag). Review #155: each candidate has
+  `profileStatus` (the athlete profile, or the staff profile holding the capability; a current add needs it `ACTIVE`),
+  the answer has `hasMore` (more than 20 matched), and `past=true` drops the profile filter and keeps archived people
+  for the add of a past membership, which only needs the person to exist (D3; owner, Q1). OpenAPI marks `q` required
+  text of 1–100 characters (`DocumentsQueryText`).

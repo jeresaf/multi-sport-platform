@@ -63,36 +63,88 @@ public sealed class PeopleDirectory(RegistryDbContext context, TenantToday tenan
             [.. staff[id].OrderBy(c => c.Role, StringComparer.Ordinal).Select(c => new StaffCapabilitySummary(c.Role, Map(c.Status)))]))];
     }
 
-    public async Task<IReadOnlyList<PersonCandidate>> SearchAsync(
+    public async Task<PeopleSearchResult> SearchAsync(
         string text, PeopleSearchFilter filter, int limit, CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(text);
         ArgumentNullException.ThrowIfNull(filter);
         ArgumentOutOfRangeException.ThrowIfLessThan(limit, 1);
 
-        var people = context.Set<Person>().AsNoTracking().Where(p => p.Status != DomainStatus.Archived);
+        var people = context.Set<Person>().AsNoTracking();
+        if (!filter.Past)
+        {
+            people = people.Where(p => p.Status != DomainStatus.Archived);
+        }
+
+        people = PeopleSearch.Matching(context, people, text.Trim());
+
+        // The status of the profile the filter names: the open athlete profile for the variant (one at most, S06 D12),
+        // or the open staff profile (one at most) holding the capability. Null without one.
+        IQueryable<SearchRow> rows;
         if (filter.AthleteVariant is { } athleteVariant)
         {
-            people = people.Where(p => context.Set<AthleteProfile>().Any(a =>
-                a.PersonId == p.Id && a.Variant == athleteVariant && a.Status != ProfileStatus.Archived));
+            rows = people.Select(p => new SearchRow
+            {
+                Person = p,
+                ProfileStatus = context.Set<AthleteProfile>()
+                    .Where(a => a.PersonId == p.Id && a.Variant == athleteVariant && a.Status != ProfileStatus.Archived)
+                    .Select(a => (ProfileStatus?)a.Status)
+                    .FirstOrDefault(),
+            });
         }
-
-        if (filter.StaffVariant is { } staffVariant)
+        else if (filter.StaffVariant is { } staffVariant)
         {
             var role = filter.StaffRole;
-            people = people.Where(p => context.Set<StaffProfile>().Any(s =>
-                s.PersonId == p.Id && s.Status != ProfileStatus.Archived
-                && s.Capabilities.Any(c => c.Variant == staffVariant && (role == null || c.Role == role))));
+            rows = people.Select(p => new SearchRow
+            {
+                Person = p,
+                ProfileStatus = context.Set<StaffProfile>()
+                    .Where(s => s.PersonId == p.Id && s.Status != ProfileStatus.Archived
+                        && s.Capabilities.Any(c => c.Variant == staffVariant && (role == null || c.Role == role)))
+                    .Select(s => (ProfileStatus?)s.Status)
+                    .FirstOrDefault(),
+            });
+        }
+        else
+        {
+            rows = people.Select(p => new SearchRow { Person = p, ProfileStatus = null });
         }
 
-        var rows = await PeopleSearch.Matching(context, people, text.Trim())
-            .OrderBy(p => p.LastNameKey).ThenBy(p => p.FirstNameKey).ThenBy(p => p.Id)
-            .Take(limit)
-            .Select(p => new { p.Id, p.DisplayName, p.Status, p.DateOfBirth })
+        if (!filter.Past && (filter.AthleteVariant is not null || filter.StaffVariant is not null))
+        {
+            rows = rows.Where(row => row.ProfileStatus != null);
+        }
+
+        var found = await rows
+            .OrderBy(row => row.Person.LastNameKey).ThenBy(row => row.Person.FirstNameKey).ThenBy(row => row.Person.Id)
+            .Take(limit + 1)
+            .Select(row => new
+            {
+                row.Person.Id,
+                row.Person.DisplayName,
+                row.Person.Status,
+                row.Person.DateOfBirth,
+                row.ProfileStatus,
+            })
             .ToListAsync(cancellationToken);
         var today = await tenantToday.GetAsync(cancellationToken);
-        return [.. rows.Select(row => new PersonCandidate(
-            row.Id, row.DisplayName, row.DateOfBirth?.Year, Age.StatusOn(row.DateOfBirth, today), Map(row.Status)))];
+        return new PeopleSearchResult(
+            [.. found.Take(limit).Select(row => new PersonCandidate(
+                row.Id,
+                row.DisplayName,
+                row.DateOfBirth?.Year,
+                Age.StatusOn(row.DateOfBirth, today),
+                Map(row.Status),
+                row.ProfileStatus is { } status ? Map(status) : null))],
+            HasMore: found.Count > limit);
+    }
+
+    /// <summary>A person and the status of the profile a search's filter names (S08 D15).</summary>
+    private sealed class SearchRow
+    {
+        public required Person Person { get; init; }
+
+        public ProfileStatus? ProfileStatus { get; init; }
     }
 
     private static RoleProfileStatus Map(ProfileStatus status) => status switch

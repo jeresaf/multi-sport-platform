@@ -2303,7 +2303,7 @@ export interface paths {
         };
         /**
          * Search people who could join a team as players
-         * @description People matching `q` (a name or an alias by prefix or similarity, an external identifier exactly) who hold an athlete profile for the team's sport variant; archived people are left out. At most 20, sorted by last name, first name. Each with the birth year, age status and status, and the person's open memberships in the variant (team, since when, loan flag), so two people of one name can be told apart.
+         * @description People matching `q` (a name or an alias by prefix or similarity, an external identifier exactly) who hold an athlete profile for the team's sport variant; archived people are left out. `q` is required, 1–100 characters. With `past=true` (the add of a past membership, which only needs the person to exist) no profile is required and archived people are found too. At most 20, sorted by last name, first name; `hasMore` says more people matched, so the user types more. Each with the birth year, age status, status and the status of the profile for the variant (null without one; a current add needs it `ACTIVE`). Each also with the person's open memberships in the variant (team, since when, loan flag), so two people of one name can be told apart.
          */
         get: operations["ListPlayerCandidates"];
         put?: never;
@@ -2323,7 +2323,7 @@ export interface paths {
         };
         /**
          * Search people who could join a team's staff
-         * @description People matching `q` (a name or an alias by prefix or similarity, an external identifier exactly) whose staff profile holds a capability for the team's sport variant, and for `role` (a staff role code of the sport) when given; archived people are left out. At most 20, sorted by last name, first name. Each with the birth year, age status and status, and the person's open staff assignments in the variant (team, role, since when).
+         * @description People matching `q` (a name or an alias by prefix or similarity, an external identifier exactly) whose staff profile holds a capability for the team's sport variant, and for `role` (a staff role code of the sport, at most 50 characters) when given; archived people are left out. `q` is required, 1–100 characters. With `past=true` (the add of a past membership, which only needs the person to exist) no profile is required and archived people are found too. At most 20, sorted by last name, first name; `hasMore` says more people matched, so the user types more. Each with the birth year, age status, status and the status of the profile for the variant (null without one; a current add needs it `ACTIVE`). Each also with the person's open staff assignments in the variant (team, role, since when).
          */
         get: operations["ListStaffCandidates"];
         put?: never;
@@ -3330,7 +3330,11 @@ export interface components {
             isLoan: null | boolean;
             role: null | string;
         };
-        /** @description A person a search found (S08 D17): who, born when (the year only) and whether active. */
+        /**
+         * @description A person a search found (S08 D17): who, born when (the year only), whether active, and the status of their profile
+         *     for the team's variant (the athlete profile for players, the staff profile holding the capability for staff; null
+         *     without one).
+         */
         CandidatePersonResponse: {
             /** Format: uuid */
             id: string;
@@ -3339,14 +3343,17 @@ export interface components {
             birthYear: null | number;
             ageStatus: components["schemas"]["AgeStatus"];
             status: components["schemas"]["PersonStatus"];
+            profileStatus: null | components["schemas"]["RoleProfileStatus"];
         };
         /** @description A candidate with the open memberships (players) or assignments (staff) in the team's sport variant. */
         CandidateResponse: {
             person: components["schemas"]["CandidatePersonResponse"];
             current: components["schemas"]["CandidateMembershipResponse"][];
         };
+        /** @description The people found (at most int CandidatesEndpoints.Limit) and whether more matched. */
         CandidatesResponse: {
             items: components["schemas"]["CandidateResponse"][];
+            hasMore: boolean;
         };
         /**
          * @description The platform action codes the caller may perform, in ordinal order; Scope is always null (kept so
@@ -5302,6 +5309,8 @@ export interface components {
             /** Format: uint32 */
             version?: null | number;
         };
+        /** @enum {unknown} */
+        RoleProfileStatus: "ACTIVE" | "INACTIVE" | "RETIRED" | null;
         /**
          * @description When a roster locks; Competitions (S07/S09) adds others with a schema change.
          * @enum {unknown}
@@ -15232,8 +15241,9 @@ export interface operations {
     };
     ListPlayerCandidates: {
         parameters: {
-            query?: {
-                q?: string;
+            query: {
+                q: string;
+                past?: "true" | "false";
             };
             header?: never;
             path: {
@@ -15292,9 +15302,10 @@ export interface operations {
     };
     ListStaffCandidates: {
         parameters: {
-            query?: {
-                q?: string;
+            query: {
+                q: string;
                 role?: string;
+                past?: "true" | "false";
             };
             header?: never;
             path: {

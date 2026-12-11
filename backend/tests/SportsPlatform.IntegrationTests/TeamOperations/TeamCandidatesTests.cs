@@ -1,5 +1,7 @@
 using System.Net;
+using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
 using SportsPlatform.BuildingBlocks.Actors;
 using SportsPlatform.IntegrationTests.Api;
 using SportsPlatform.IntegrationTests.Infrastructure;
@@ -47,6 +49,10 @@ public sealed class TeamCandidatesTests(PostgresFixture fixture) : DatabaseTest(
         await ChangeStatusAsync(App.Services, kmsa.TenantId, archived.Id, PersonTransition.Archive, Ct);
 
         var atComets = await AddPlayerAsync(kmsa.Client, comets.Id, new { personId = senior.Id, startDate = "2025-03-01" });
+        // Suspended is still a member (S08 D5): it stays in current.
+        using var suspended = await kmsa.Client.PostAsJsonAsync(
+            MembershipPath(comets.Id, atComets.GetProperty("id").GetGuid()) + "/suspend", new { reason = "Registration fee unpaid" }, Ct);
+        suspended.StatusCode.ShouldBe(HttpStatusCode.OK, await suspended.Content.ReadAsStringAsync(Ct));
         await AddPlayerAsync(kmsa.Client, hoopers.Id, new { personId = senior.Id, startDate = "2025-03-01" });
         var past = await AddPlayerAsync(kmsa.Client, kestrels.Id, new
         {
@@ -58,15 +64,18 @@ public sealed class TeamCandidatesTests(PostgresFixture fixture) : DatabaseTest(
 
         var found = await kmsa.Client.ReadJsonAsync(PlayerCandidatesPath(kestrels.Id, "?q=peter"), Ct);
 
+        found.EnumerateObject().Select(p => p.Name).ShouldBe(["items", "hasMore"]);
+        found.GetProperty("hasMore").GetBoolean().ShouldBeFalse();
         var items = found.GetProperty("items").EnumerateArray().ToList();
         items.Select(i => i.GetProperty("person").GetProperty("id").GetGuid()).ShouldBe([senior.Id, junior.Id], ignoreOrder: true);
         var seniorRow = items.Single(i => i.GetProperty("person").GetProperty("id").GetGuid() == senior.Id);
         seniorRow.GetProperty("person").EnumerateObject().Select(p => p.Name)
-            .ShouldBe(["id", "displayName", "birthYear", "ageStatus", "status"]);
+            .ShouldBe(["id", "displayName", "birthYear", "ageStatus", "status", "profileStatus"]);
         seniorRow.GetProperty("person").GetProperty("displayName").GetString().ShouldBe("Peter Ochieng");
         seniorRow.GetProperty("person").GetProperty("birthYear").GetInt32().ShouldBe(1998);
         seniorRow.GetProperty("person").GetProperty("ageStatus").GetString().ShouldBe("ADULT");
         seniorRow.GetProperty("person").GetProperty("status").GetString().ShouldBe("ACTIVE");
+        seniorRow.GetProperty("person").GetProperty("profileStatus").GetString().ShouldBe("ACTIVE");
         // Only the testball membership, its team as named now.
         var current = seniorRow.GetProperty("current").EnumerateArray().ShouldHaveSingleItem();
         current.GetProperty("id").GetGuid().ShouldBe(atComets.GetProperty("id").GetGuid());
@@ -111,10 +120,12 @@ public sealed class TeamCandidatesTests(PostgresFixture fixture) : DatabaseTest(
 
         many.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("person").GetProperty("displayName").GetString())
             .ShouldBe([.. firstNames.Take(20).Select(first => $"{first} Nakato")]);
+        many.GetProperty("hasMore").GetBoolean().ShouldBeTrue("Yusuf Nakato, the 21st, was left out.");
         misspelt.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("person").GetProperty("displayName").GetString())
             .ShouldBe(["Agnes Akiror"]);
         agnes.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("person").GetProperty("displayName").GetString())
             .ShouldBe(["Agnes Akiror", "Agnes Nakabugo"]);
+        agnes.GetProperty("hasMore").GetBoolean().ShouldBeFalse();
     }
 
     [Fact]
@@ -132,6 +143,15 @@ public sealed class TeamCandidatesTests(PostgresFixture fixture) : DatabaseTest(
         await SavePlayerAsync(App.Services, kmsa.TenantId, new PersonBiodata("Charlotte", "Mutesi"));
 
         var coaching = await AddStaffAsync(kmsa.Client, swifts.Id, new { personId = charles.Id, role = "TB_COACH", startDate = "2026-01-01" });
+        // An ended assignment is not current.
+        await AddStaffAsync(kmsa.Client, kestrels.Id, new
+        {
+            personId = charles.Id,
+            role = "TB_COACH",
+            startDate = "2025-01-01",
+            endDate = "2025-06-30",
+            endReason = "RELEASED",
+        });
         await AddStaffAsync(kmsa.Client, hoopers.Id, new { personId = physio.Id, role = "TH_COACH", startDate = "2026-02-01" });
 
         var all = await kmsa.Client.ReadJsonAsync(StaffCandidatesPath(kestrels.Id, "?q=char"), Ct);
@@ -149,6 +169,7 @@ public sealed class TeamCandidatesTests(PostgresFixture fixture) : DatabaseTest(
         current.GetProperty("role").GetString().ShouldBe("TB_COACH");
         current.GetProperty("startDate").GetString().ShouldBe("2026-01-01");
         current.GetProperty("isLoan").ValueKind.ShouldBe(JsonValueKind.Null, "Staff assignments have no loan flag.");
+        coaches.GetProperty("items")[0].GetProperty("person").GetProperty("profileStatus").GetString().ShouldBe("ACTIVE");
     }
 
     [Fact]
@@ -194,6 +215,47 @@ public sealed class TeamCandidatesTests(PostgresFixture fixture) : DatabaseTest(
         }
     }
 
+    // Review #155 R1 and Q1 (owner): a candidate shows the profile's status, a current add needs it ACTIVE; with past=true
+    // (a past membership only needs the person to exist, D3) people without the profile and archived people are found too.
+    [Fact]
+    public async Task A_candidate_shows_the_profiles_status_and_past_finds_people_without_one_and_archived_people()
+    {
+        await using var kmsa = await MembershipTenant.CreateAsync(App, "kmsa", IdentityRoles.Registrar);
+        var kestrels = await SaveTeamAsync(App.Services, kmsa.TenantId, "Kisaasi Kestrels FC");
+        var retired = await SavePlayerAsync(App.Services, kmsa.TenantId, new PersonBiodata("Sarah", "Bukenya"));
+        await using (var scope = ScopeFor(App.Services, kmsa.TenantId, out var context))
+        {
+            var person = await context.Set<Person>().Include(p => p.AthleteProfiles).SingleAsync(p => p.Id == retired.Id, Ct);
+            person.ChangeAthleteProfileStatus(person.AthleteProfiles.Single().Id, ProfileStatus.Retired, "Stopped playing", SystemActor.Instance, Now)
+                .IsSuccess.ShouldBeTrue();
+            await context.SaveChangesAsync(Ct);
+        }
+
+        await SavePersonAsync(App.Services, kmsa.TenantId, new PersonBiodata("Sarah", "Okello"), Ct);
+        var archived = await SavePlayerAsync(App.Services, kmsa.TenantId, new PersonBiodata("Sarah", "Obua"));
+        await ChangeStatusAsync(App.Services, kmsa.TenantId, archived.Id, PersonTransition.Archive, Ct);
+
+        static IEnumerable<(string?, string?, string?)> Rows(JsonElement list) => list.GetProperty("items").EnumerateArray()
+            .Select(i => i.GetProperty("person"))
+            .Select(p => (p.GetProperty("displayName").GetString(), p.GetProperty("status").GetString(), p.GetProperty("profileStatus").GetString()));
+
+        var current = await kmsa.Client.ReadJsonAsync(PlayerCandidatesPath(kestrels.Id, "?q=sarah"), Ct);
+        var past = await kmsa.Client.ReadJsonAsync(PlayerCandidatesPath(kestrels.Id, "?q=sarah&past=true"), Ct);
+        var notPast = await kmsa.Client.ReadJsonAsync(PlayerCandidatesPath(kestrels.Id, "?q=sarah&past=false"), Ct);
+        var pastStaff = await kmsa.Client.ReadJsonAsync(StaffCandidatesPath(kestrels.Id, "?q=sarah&past=true"), Ct);
+
+        Rows(current).ShouldBe([("Sarah Bukenya", "ACTIVE", "RETIRED")]);
+        Rows(notPast).ShouldBe(Rows(current));
+        Rows(past).ShouldBe(
+        [
+            ("Sarah Bukenya", "ACTIVE", "RETIRED"), ("Sarah Obua", "ARCHIVED", "ACTIVE"), ("Sarah Okello", "ACTIVE", null),
+        ]);
+        Rows(pastStaff).ShouldBe(
+        [
+            ("Sarah Bukenya", "ACTIVE", null), ("Sarah Obua", "ARCHIVED", null), ("Sarah Okello", "ACTIVE", null),
+        ]);
+    }
+
     [Fact]
     public async Task A_role_outside_the_teams_variant_is_unknown()
     {
@@ -212,6 +274,8 @@ public sealed class TeamCandidatesTests(PostgresFixture fixture) : DatabaseTest(
     [InlineData("player", "?q=Peter%00")]
     [InlineData("staff", "")]
     [InlineData("staff", "?q=char&role=")]
+    [InlineData("player", "?q=peter&past=yes")]
+    [InlineData("staff", "?q=peter&past=TRUE")]
     public async Task A_missing_or_bad_query_is_invalid(string search, string query)
     {
         await using var kmsa = await MembershipTenant.CreateAsync(App, "kmsa", IdentityRoles.Registrar);

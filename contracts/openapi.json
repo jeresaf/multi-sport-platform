@@ -14854,7 +14854,7 @@
           "Team candidates"
         ],
         "summary": "Search people who could join a team as players",
-        "description": "People matching `q` (a name or an alias by prefix or similarity, an external identifier exactly) who hold an athlete profile for the team's sport variant; archived people are left out. At most 20, sorted by last name, first name. Each with the birth year, age status and status, and the person's open memberships in the variant (team, since when, loan flag), so two people of one name can be told apart.",
+        "description": "People matching `q` (a name or an alias by prefix or similarity, an external identifier exactly) who hold an athlete profile for the team's sport variant; archived people are left out. `q` is required, 1–100 characters. With `past=true` (the add of a past membership, which only needs the person to exist) no profile is required and archived people are found too. At most 20, sorted by last name, first name; `hasMore` says more people matched, so the user types more. Each with the birth year, age status, status and the status of the profile for the variant (null without one; a current add needs it `ACTIVE`). Each also with the person's open memberships in the variant (team, since when, loan flag), so two people of one name can be told apart.",
         "operationId": "ListPlayerCandidates",
         "parameters": [
           {
@@ -14869,7 +14869,21 @@
           {
             "name": "q",
             "in": "query",
+            "required": true,
             "schema": {
+              "maxLength": 100,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "name": "past",
+            "in": "query",
+            "schema": {
+              "enum": [
+                "true",
+                "false"
+              ],
               "type": "string"
             }
           }
@@ -14950,7 +14964,7 @@
           "Team candidates"
         ],
         "summary": "Search people who could join a team's staff",
-        "description": "People matching `q` (a name or an alias by prefix or similarity, an external identifier exactly) whose staff profile holds a capability for the team's sport variant, and for `role` (a staff role code of the sport) when given; archived people are left out. At most 20, sorted by last name, first name. Each with the birth year, age status and status, and the person's open staff assignments in the variant (team, role, since when).",
+        "description": "People matching `q` (a name or an alias by prefix or similarity, an external identifier exactly) whose staff profile holds a capability for the team's sport variant, and for `role` (a staff role code of the sport, at most 50 characters) when given; archived people are left out. `q` is required, 1–100 characters. With `past=true` (the add of a past membership, which only needs the person to exist) no profile is required and archived people are found too. At most 20, sorted by last name, first name; `hasMore` says more people matched, so the user types more. Each with the birth year, age status, status and the status of the profile for the variant (null without one; a current add needs it `ACTIVE`). Each also with the person's open staff assignments in the variant (team, role, since when).",
         "operationId": "ListStaffCandidates",
         "parameters": [
           {
@@ -14965,7 +14979,10 @@
           {
             "name": "q",
             "in": "query",
+            "required": true,
             "schema": {
+              "maxLength": 100,
+              "minLength": 1,
               "type": "string"
             }
           },
@@ -14973,6 +14990,19 @@
             "name": "role",
             "in": "query",
             "schema": {
+              "maxLength": 50,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "name": "past",
+            "in": "query",
+            "schema": {
+              "enum": [
+                "true",
+                "false"
+              ],
               "type": "string"
             }
           }
@@ -19464,7 +19494,8 @@
           "displayName",
           "birthYear",
           "ageStatus",
-          "status"
+          "status",
+          "profileStatus"
         ],
         "type": "object",
         "properties": {
@@ -19487,9 +19518,19 @@
           },
           "status": {
             "$ref": "#/components/schemas/PersonStatus"
+          },
+          "profileStatus": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RoleProfileStatus"
+              }
+            ]
           }
         },
-        "description": "A person a search found (S08 D17): who, born when (the year only) and whether active."
+        "description": "A person a search found (S08 D17): who, born when (the year only), whether active, and the status of their profile\nfor the team's variant (the athlete profile for players, the staff profile holding the capability for staff; null\nwithout one)."
       },
       "CandidateResponse": {
         "required": [
@@ -19512,7 +19553,8 @@
       },
       "CandidatesResponse": {
         "required": [
-          "items"
+          "items",
+          "hasMore"
         ],
         "type": "object",
         "properties": {
@@ -19521,8 +19563,12 @@
             "items": {
               "$ref": "#/components/schemas/CandidateResponse"
             }
+          },
+          "hasMore": {
+            "type": "boolean"
           }
-        }
+        },
+        "description": "The people found (at most int CandidatesEndpoints.Limit) and whether more matched."
       },
       "CapabilitiesResponse": {
         "required": [
@@ -26064,6 +26110,14 @@
         },
         "additionalProperties": false,
         "description": "The optional body of `revoke`: `version`, when sent, must be the membership's current one."
+      },
+      "RoleProfileStatus": {
+        "enum": [
+          "ACTIVE",
+          "INACTIVE",
+          "RETIRED",
+          null
+        ]
       },
       "RosterLockPolicy": {
         "enum": [

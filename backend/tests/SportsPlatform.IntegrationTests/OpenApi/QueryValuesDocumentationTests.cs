@@ -95,4 +95,36 @@ public sealed class QueryValuesDocumentationTests(HostOnlyApp factory) : IClassF
         variant["in"]!.GetValue<string>().ShouldBe("path");
         variant["schema"]!["enum"]!.AsArray().Select(value => value!.GetValue<string>()).ShouldBe(["thumbnail", "medium"]);
     }
+
+    // Review #155 R2: the candidate searches' q is required text of 1–100 characters, past lists its values, and the
+    // staff search's role is optional text of at most 50, so the client types them.
+    [Theory]
+    [InlineData("/api/admin/v1/teams/{teamId}/player-candidates")]
+    [InlineData("/api/admin/v1/teams/{teamId}/staff-candidates")]
+    public async Task A_candidate_searchs_q_is_required_text_and_past_lists_true_and_false(string path)
+    {
+        var document = JsonNode.Parse(await ApiDocumentation.ExportAsync(factory.Services, TestContext.Current.CancellationToken))!;
+
+        var parameters = document["paths"]![path]!["get"]!["parameters"]!.AsArray();
+        var q = parameters.Single(parameter => parameter!["name"]!.GetValue<string>() == "q")!;
+        var past = parameters.Single(parameter => parameter!["name"]!.GetValue<string>() == "past")!;
+
+        q["required"]!.GetValue<bool>().ShouldBeTrue();
+        (q["schema"]!["type"]!.GetValue<string>(), q["schema"]!["minLength"]!.GetValue<int>(), q["schema"]!["maxLength"]!.GetValue<int>())
+            .ShouldBe(("string", 1, 100));
+        (past["required"]?.GetValue<bool>() ?? false).ShouldBeFalse();
+        past["schema"]!["enum"]!.AsArray().Select(value => value!.GetValue<string>()).ShouldBe(["true", "false"]);
+    }
+
+    [Fact]
+    public async Task The_staff_searchs_role_is_optional_text_of_at_most_50()
+    {
+        var document = JsonNode.Parse(await ApiDocumentation.ExportAsync(factory.Services, TestContext.Current.CancellationToken))!;
+
+        var parameters = document["paths"]!["/api/admin/v1/teams/{teamId}/staff-candidates"]!["get"]!["parameters"]!.AsArray();
+        var role = parameters.Single(parameter => parameter!["name"]!.GetValue<string>() == "role")!;
+
+        (role["required"]?.GetValue<bool>() ?? false).ShouldBeFalse();
+        (role["schema"]!["minLength"]!.GetValue<int>(), role["schema"]!["maxLength"]!.GetValue<int>()).ShouldBe((1, 50));
+    }
 }

@@ -41,6 +41,7 @@ public static class ApiDocumentation
             options.AddOperationTransformer(DescribeQueryValues);
             options.AddOperationTransformer(DescribeQueryIntegers);
             options.AddOperationTransformer(DescribeQueryUuids);
+            options.AddOperationTransformer(DescribeQueryTexts);
         });
         return services;
     }
@@ -352,6 +353,27 @@ public static class ApiDocumentation
                 .SingleOrDefault(p => p.In == ParameterLocation.Query && p.Name == declared.Name)
                 ?? throw new InvalidOperationException($"{context.Description.RelativePath} has no query parameter {declared.Name}.");
             parameter.Schema = new OpenApiSchema { Type = JsonSchemaType.String, Format = "uuid" };
+        }
+
+        return Task.CompletedTask;
+    }
+
+    // QueryValues: a query parameter bound as text that takes free text of a length, required or not.
+    private static Task DescribeQueryTexts(
+        OpenApiOperation operation, OpenApiOperationTransformerContext context, CancellationToken cancellationToken)
+    {
+        foreach (var declared in context.Description.ActionDescriptor.EndpointMetadata.OfType<QueryTextMetadata>())
+        {
+            var parameter = operation.Parameters?.OfType<OpenApiParameter>()
+                .SingleOrDefault(p => p.In == ParameterLocation.Query && p.Name == declared.Name)
+                ?? throw new InvalidOperationException($"{context.Description.RelativePath} has no query parameter {declared.Name}.");
+            parameter.Required = declared.Required;
+            parameter.Schema = new OpenApiSchema
+            {
+                Type = JsonSchemaType.String,
+                MinLength = declared.MinLength,
+                MaxLength = declared.MaxLength,
+            };
         }
 
         return Task.CompletedTask;
