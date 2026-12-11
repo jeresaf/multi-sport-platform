@@ -521,3 +521,9 @@ The rest of S07's tech debt keeps its trigger in PROGRESS.md ("From S07").
   candidates holding it; a registrar can widen the search to anyone with a staff role in the sport, and
   `STAFF_ASSIGNMENT_CAPABILITY_REQUIRED` offers **Add capability**, the person's capability dialog with the role filled
   in, then the save again; a past assignment, "They no longer work here", as Add player).
+- **S08-T5b1:** the team page's **Staff** tab (`staff_assignment.read`), after Players: current staff in the API's
+  order (the definition's staff-role order, then name), one row per role a person holds, and **Past staff** (role, days
+  served, why it ended); row menus by status (suspend, reinstate, end; **Mark as added in error** for a past
+  assignment, Q70) with the version the list showed, no Edit (D13). The end form is `end-dialog.tsx`, shared with
+  Players (words per record; staff leave out `LOAN_RETURNED`, which the API refuses). Dialogs name the person with the
+  role ("Suspend: Charles Mwesigwa (Head coach)"). No backend change.
