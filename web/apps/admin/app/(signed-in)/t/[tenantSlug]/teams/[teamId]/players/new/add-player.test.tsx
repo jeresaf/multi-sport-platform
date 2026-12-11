@@ -266,9 +266,11 @@ describe("Add player", () => {
     // The reason is asked for; "Other" needs a note.
     fireEvent.click(choice.getByRole("button", { name: "End it and add here" }));
     expect(await choice.findByText("Choose why that membership ends.")).toBeTruthy();
+    expect(document.activeElement).toBe(choice.getByLabelText("Why that membership ends"));
     fireEvent.change(choice.getByLabelText("Why that membership ends"), { target: { value: "OTHER" } });
     fireEvent.click(choice.getByRole("button", { name: "End it and add here" }));
     expect(await choice.findByText('Say why: "Other" needs a note.')).toBeTruthy();
+    expect(document.activeElement).toBe(choice.getByLabelText("Note"));
     expect(posts(requests)).toHaveLength(1);
     expect(within(choice.getByLabelText("Why that membership ends")).getAllByRole("option").map((o) => o.textContent)).not.toContain(
       "Added in error",
@@ -308,7 +310,7 @@ describe("Add player", () => {
     fireEvent.click(screen.getByRole("button", { name: "End it and add here" }));
     expect(
       await screen.findByText(
-        "Peter Ochieng Okot plays for Kisaasi Kestrels FC Senior Men on these days (from 1 Nov 2026 to 30 Nov 2026). Change the days, or end or correct that membership first.",
+        "Peter Ochieng Okot played for Kisaasi Kestrels FC Senior Men on these days (from 1 Nov 2026 to 30 Nov 2026). Change the days, or end or correct that membership first.",
       ),
     ).toBeTruthy();
   });
@@ -321,6 +323,96 @@ describe("Add player", () => {
     submit();
     fireEvent.click(await screen.findByRole("button", { name: "Keep it" }));
     await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText("First day")));
+  });
+
+  it("drops a move that no longer applies and says so, so the next save adds without it", async () => {
+    const holder = { membershipId: "0199a3f0-0000-7000-8000-000000000a01", displayName: "John Ssekandi" };
+    const requests = open({
+      [`POST ${createPath}`]: creates(
+        { status: 409, body: problem("PLAYER_MEMBERSHIP_CONFLICT", 409, { current: atComets }) },
+        { status: 409, body: problem("PLAYER_MEMBERSHIP_SHIRT_NUMBER_TAKEN", 409, { heldBy: holder }) },
+        {
+          status: 422,
+          body: problem("PLAYER_MEMBERSHIP_END_CURRENT_INVALID", 422, {
+            detail: "endCurrent names no membership in the way of this one: send it only with the membership a conflict named.",
+            errors: [{ field: "endCurrent.membershipId", code: "PLAYER_MEMBERSHIP_END_CURRENT_INVALID" }],
+          }),
+        },
+        created,
+      ),
+    });
+    await choosePerson("Peter Ochieng Okot");
+    fireEvent.change(screen.getByLabelText("Shirt number (optional)"), { target: { value: "9" } });
+    submit();
+    fireEvent.change(await screen.findByLabelText("Why that membership ends"), { target: { value: "RELEASED" } });
+    fireEvent.click(screen.getByRole("button", { name: "End it and add here" }));
+    expect(await screen.findByText("John Ssekandi wears 9. Choose another number, or none.")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Shirt number (optional)"), { target: { value: "15" } });
+    submit();
+    expect(await screen.findByText("That membership is no longer in the way")).toBeTruthy();
+    expect(screen.queryByText(/endCurrent names no membership/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "End it and add here" })).toBeNull();
+    submit();
+    await waitFor(() => expect(navigation.push).toHaveBeenCalledWith(playersHref));
+    expect(posts(requests).map((request) => (request.body as { endCurrent: unknown }).endCurrent)).toEqual([
+      null,
+      { membershipId: atComets.id, endReason: "RELEASED", note: null },
+      { membershipId: atComets.id, endReason: "RELEASED", note: null },
+      null,
+    ]);
+  });
+
+  it("drops the move when the loan flag changes: the conflict was for the other flag", async () => {
+    const requests = open({
+      [`POST ${createPath}`]: creates(
+        { status: 409, body: problem("PLAYER_MEMBERSHIP_CONFLICT", 409, { current: atComets }) },
+        created,
+      ),
+    });
+    await choosePerson("Peter Ochieng Okot");
+    submit();
+    fireEvent.change(await screen.findByLabelText("Why that membership ends"), { target: { value: "RELEASED" } });
+    fireEvent.click(screen.getByLabelText("On loan"));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "End it and add here" })).toBeNull());
+    submit();
+    await waitFor(() => expect(navigation.push).toHaveBeenCalledWith(playersHref));
+    expect(posts(requests)[1]!.body).toMatchObject({ isLoan: true, endCurrent: null });
+  });
+
+  it("sends one request when Add player is pressed twice", async () => {
+    let answer: ((value: Response) => void) | undefined;
+    let sent = 0;
+    open({ [`POST ${createPath}`]: created });
+    await choosePerson("Peter Ochieng");
+    // The create waits until the test answers it, so the second press comes while it is on its way.
+    const fetch = globalThis.fetch;
+    vi.stubGlobal("fetch", (request: Request) => {
+      if (request.method !== "POST") {
+        return fetch(request);
+      }
+      sent++;
+      return new Promise<Response>((resolve) => (answer = resolve));
+    });
+    submit();
+    submit();
+    await waitFor(() => expect(answer).toBeDefined());
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    answer!(new Response(JSON.stringify(created.body), { status: 201, headers: { "Content-Type": "application/json" } }));
+    await waitFor(() => expect(navigation.push).toHaveBeenCalledTimes(1));
+    expect(sent).toBe(1);
+  });
+
+  it("records only past players for a disbanded team", async () => {
+    const requests = open({ [`GET /api/admin/v1/teams/${meteors.id}`]: { status: 200, body: { ...meteors, status: "DISBANDED" } } });
+    const pastOnly = (await screen.findByLabelText("They no longer play here")) as HTMLButtonElement;
+    expect(pastOnly.getAttribute("aria-checked") ?? pastOnly.getAttribute("data-state")).toMatch(/true|checked/);
+    expect(pastOnly.disabled).toBe(true);
+    expect(screen.getByText("Mutundwe Meteors FC is disbanded: only a past membership can be recorded.")).toBeTruthy();
+    expect(screen.getByLabelText("Last day as a member")).toBeTruthy();
+    await find("Peter");
+    await screen.findByRole("button", { name: "Choose Peter Ocen" });
+    const search = requests.filter((request) => request.path === candidatesPath).at(-1)!;
+    expect(new URLSearchParams(search.search).get("past")).toBe("true");
   });
 
   it("keeps both memberships when the user keeps the other one", async () => {
@@ -349,6 +441,10 @@ describe("Add player", () => {
     submit();
     fireEvent.change(await screen.findByLabelText("Why that membership ends"), { target: { value: "RELEASED" } });
     fireEvent.click(screen.getByRole("button", { name: "End it and add here" }));
+    // The move chosen is said: the next save ends that membership (review #157 R2).
+    expect(
+      await screen.findByText("Chosen: that membership ends on 10 Dec 2026 (Released). Adding Peter Ochieng Okot ends it."),
+    ).toBeTruthy();
     fireEvent.click(await screen.findByRole("button", { name: "Use 9 anyway" }));
     await waitFor(() => expect(navigation.push).toHaveBeenCalledWith(playersHref));
     expect(posts(requests)[2]!.body).toMatchObject({
@@ -374,6 +470,8 @@ describe("Add player", () => {
       ),
     ).toBeTruthy();
     expect(navigation.push).not.toHaveBeenCalled();
+    // Neither button sends the refused move again (review #157 R3).
+    expect((screen.getByRole("button", { name: "End it and add here" }) as HTMLButtonElement).disabled).toBe(true);
     submit();
     await waitFor(() => expect(posts(requests)).toHaveLength(3));
     expect((posts(requests)[2]!.body as { endCurrent: unknown }).endCurrent).toBeNull();
@@ -444,7 +542,7 @@ describe("Add player", () => {
       submit();
       expect(
         await screen.findByText(
-          "Peter Ochieng Okot plays for Bukoto Comets FC Senior Men on these days (from 1 Jul 2024 to 30 Jun 2025). Change the days, or end or correct that membership first.",
+          "Peter Ochieng Okot played for Bukoto Comets FC Senior Men on these days (from 1 Jul 2024 to 30 Jun 2025). Change the days, or end or correct that membership first.",
         ),
       ).toBeTruthy();
       expect(screen.queryByRole("button", { name: "End it and add here" })).toBeNull();

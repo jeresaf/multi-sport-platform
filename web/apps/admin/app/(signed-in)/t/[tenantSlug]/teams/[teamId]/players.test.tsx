@@ -504,7 +504,7 @@ describe("Edit membership", () => {
     fireEvent.click(dialog.getByRole("button", { name: "Save changes" }));
     expect(
       await dialog.findByText(
-        "John Ssekandi plays for Kisaasi Kestrels FC Senior Men on these days (from 1 Jan 2025 to 31 Jan 2026). Change the days, or end or correct that membership first.",
+        "John Ssekandi played for Kisaasi Kestrels FC Senior Men on these days (from 1 Jan 2025 to 31 Jan 2026). Change the days, or end or correct that membership first.",
       ),
     ).toBeTruthy();
   });

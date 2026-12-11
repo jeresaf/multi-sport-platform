@@ -52,11 +52,12 @@ export function clashMessage(error: unknown, person: string): string | undefined
     return undefined;
   }
   const team = teamWithCategory(current.team);
+  const ended = current.endDate !== null;
   if (isApiProblem(error, existsCode)) {
-    return `${person} is already a member of ${team} on these days (${membershipSpan(current)}). Change the days, or end or correct that membership first.`;
+    return `${person} ${ended ? "was" : "is already"} a member of ${team} on these days (${membershipSpan(current)}). Change the days, or end or correct that membership first.`;
   }
   if (isApiProblem(error, conflictCode)) {
-    return `${person} plays for ${team} on these days (${membershipSpan(current)}). Change the days, or end or correct that membership first.`;
+    return `${person} ${ended ? "played" : "plays"} for ${team} on these days (${membershipSpan(current)}). Change the days, or end or correct that membership first.`;
   }
   return undefined;
 }

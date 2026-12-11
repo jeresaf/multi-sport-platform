@@ -167,7 +167,17 @@ function candidateRefusal(candidate: PlayerChoice, past: boolean): string | null
   return null;
 }
 
+/** "1 Dec 2026" → the day before, as `YYYY-MM-DD` (the last day of a membership a move ends, D6). */
+function dayBefore(day: string): string {
+  const [year, month, date] = day.split("-").map(Number);
+  return new Date(Date.UTC(year!, month! - 1, date! - 1)).toISOString().slice(0, 10);
+}
+
+const endCurrentGoneCode = "PLAYER_MEMBERSHIP_END_CURRENT_INVALID";
+
 export function AddPlayerForm({ team, today, playersHref }: Readonly<{ team: Team; today: string; playersHref: string }>) {
+  // A disbanded or archived team takes no new current member (D3): only a past membership can be recorded.
+  const pastOnly = team.status === "DISBANDED" || team.status === "ARCHIVED";
   const router = useRouter();
   const add = useAddPlayer(team.id);
   const labels = useSportLabels([team.variant]);
@@ -176,7 +186,7 @@ export function AddPlayerForm({ team, today, playersHref }: Readonly<{ team: Tea
     resolver: zodResolver(addPlayerSchema(today)),
     defaultValues: {
       personId: "",
-      past: false,
+      past: pastOnly,
       startDate: today,
       endDate: "",
       endReason: "",
@@ -220,8 +230,12 @@ export function AddPlayerForm({ team, today, playersHref }: Readonly<{ team: Tea
     isApiProblem(error, conflictCode) && current !== null && membershipRefusal(error).current?.id === current.id;
   const clash = answeredByChoice ? undefined : clashMessage(error, person);
   const refusedMove = movedWith !== null && isApiProblem(error, "AUTH_FORBIDDEN") ? movedWith : null;
+  // The membership the move named is no longer in the way (ended meanwhile, or the loan flag changed): said in words,
+  // and the move is dropped, so the next save adds without it.
+  const endCurrentGone = isApiProblem(error, endCurrentGoneCode);
   const answered = isApiProblem(error) && answeredCodes.includes(error.problem.code);
-  const showAlert = error !== null && !answered && refusedMove === null && needsAlert(error, apiFields);
+  const showAlert =
+    error !== null && !answered && !endCurrentGone && refusedMove === null && needsAlert(error, apiFields);
   const reviewOffered = errors.shirtNumber?.type === "review";
 
   useEffect(() => {
@@ -267,6 +281,10 @@ export function AddPlayerForm({ team, today, playersHref }: Readonly<{ team: Tea
           // The user can't end that membership: the move isn't sent again (its refusal stays explained).
           setMove(null);
         }
+        if (isApiProblem(refusal, endCurrentGoneCode)) {
+          dropMove();
+          return;
+        }
         const { current: found } = membershipRefusal(refusal);
         if (isApiProblem(refusal, conflictCode) && !values.past && found !== null && found.endDate === null) {
           setInTheWay(found);
@@ -308,6 +326,7 @@ export function AddPlayerForm({ team, today, playersHref }: Readonly<{ team: Tea
     }
     setMoveErrors(found);
     if (found.reason || found.note) {
+      document.getElementById(found.reason ? `${ids}-move-reason` : `${ids}-move-note`)?.focus();
       return;
     }
     const chosenMove: Move = {
@@ -318,6 +337,16 @@ export function AddPlayerForm({ team, today, playersHref }: Readonly<{ team: Tea
     };
     setMove(chosenMove);
     void form.handleSubmit((values) => send(values, { move: chosenMove }))();
+  };
+  // The move answers one conflict: when the loan flag changes (the conflict was for the other flag) or the server says
+  // that membership is no longer in the way, the choice goes; the number's decisions stay.
+  const dropMove = () => {
+    setMove(null);
+    setMoveReason("");
+    setMoveNote("");
+    setMoveErrors({});
+    setInTheWay(null);
+    setMovedWith(null);
   };
   // A new person or mode starts over: the decisions made for another person don't carry.
   const startOver = () => {
@@ -341,6 +370,16 @@ export function AddPlayerForm({ team, today, playersHref }: Readonly<{ team: Tea
     form.setValue("position", primary && positions.some((item) => item.code === primary) ? primary : "");
   };
 
+  // The definition may arrive after the person is chosen: the position then starts from their profile (D8).
+  const positionsRead = positions.length > 0;
+  useEffect(() => {
+    if (positionsRead && chosen) {
+      startPosition(chosen);
+    }
+    // Only when the positions first arrive: a later choice sets the position itself.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [positionsRead]);
+
   const moveNoteHint = moveErrors.note ? `${ids}-move-note-error` : `${ids}-move-note-hint`;
   const startedBefore = current ? formatDay(current.startDate) : "";
   const chosenTeams = chosen && !past ? chosen.current : [];
@@ -358,6 +397,7 @@ export function AddPlayerForm({ team, today, playersHref }: Readonly<{ team: Tea
               id="add-player-past"
               className="mt-0.5"
               checked={field.value}
+              disabled={pastOnly}
               onCheckedChange={(checked) => {
                 field.onChange(checked === true);
                 // The past search finds other people (D3): the person chosen is chosen again.
@@ -374,7 +414,9 @@ export function AddPlayerForm({ team, today, playersHref }: Readonly<{ team: Tea
         <div className="grid gap-1">
           <Label htmlFor="add-player-past">They no longer play here</Label>
           <p id="add-player-past-hint" className="text-sm text-muted-foreground">
-            Records a past membership: the days they were a member and why it ended.
+            {pastOnly
+              ? `${team.name} is ${team.status === "ARCHIVED" ? "archived" : "disbanded"}: only a past membership can be recorded.`
+              : "Records a past membership: the days they were a member and why it ended."}
           </p>
         </div>
       </div>
@@ -437,6 +479,11 @@ export function AddPlayerForm({ team, today, playersHref }: Readonly<{ team: Tea
           <p className="text-sm">
             {`A member ${membershipSpan(current)}. Unless your team rules allow more, a person is a member of one team at a time in a sport (and of one more on loan). End that membership the day before ${startDate ? formatDay(startDate) : "their first day here"} and add them here?`}
           </p>
+          {move && !refusedMove ? (
+            <p role="status" className="rounded-md border bg-muted p-3 text-sm">
+              {`Chosen: that membership ends on ${startDate ? formatDay(dayBefore(startDate)) : "the day before their first day here"} (${endReasonLabels[move.endReason]}). Adding ${person} ends it.`}
+            </p>
+          ) : null}
           {refusedMove ? (
             <Alert variant="destructive">
               <TriangleAlert aria-hidden="true" />
@@ -487,7 +534,12 @@ export function AddPlayerForm({ team, today, playersHref }: Readonly<{ team: Tea
             )}
           </div>
           <div className="flex flex-wrap gap-3">
-            <Button type="button" disabled={add.isPending} onClick={endAndAdd}>
+            <Button
+              type="button"
+              // Refused for this user (403): sending the same move again would be refused again.
+              disabled={add.isPending || refusedMove?.membershipId === current.id}
+              onClick={endAndAdd}
+            >
               End it and add here
             </Button>
             <Button
@@ -507,6 +559,16 @@ export function AddPlayerForm({ team, today, playersHref }: Readonly<{ team: Tea
             {`The new first day must be after ${startedBefore}, when that membership started.`}
           </p>
         </section>
+      ) : null}
+
+      {endCurrentGone ? (
+        <Alert>
+          <TriangleAlert aria-hidden="true" />
+          <AlertTitle>That membership is no longer in the way</AlertTitle>
+          <AlertDescription>
+            It may have been ended meanwhile, or it doesn&apos;t clash with these details. Nothing was changed: add again.
+          </AlertDescription>
+        </Alert>
       ) : null}
 
       {clash ? (
@@ -615,7 +677,14 @@ export function AddPlayerForm({ team, today, playersHref }: Readonly<{ team: Tea
               id="add-player-loan"
               className="mt-0.5"
               checked={field.value}
-              onCheckedChange={(checked) => field.onChange(checked === true)}
+              onCheckedChange={(checked) => {
+                field.onChange(checked === true);
+                // A conflict is for one loan flag (D6): its choice and its refusal don't hold for the other.
+                if (inTheWay !== null || move !== null) {
+                  dropMove();
+                  add.reset();
+                }
+              }}
               onBlur={field.onBlur}
               aria-describedby="add-player-loan-hint"
             />
