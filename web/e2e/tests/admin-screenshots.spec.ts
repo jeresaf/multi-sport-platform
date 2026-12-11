@@ -917,6 +917,23 @@ test("screenshots of the team screens", async ({ page, request }) => {
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
 
+  // Quick-create (S08-T5a3, D19): someone not in the registry is added from the search, with their athlete profile.
+  await page.getByRole("link", { name: "Add player" }).click();
+  await page.getByLabel("Find a person").fill("Hassan Wasswa");
+  await page.getByRole("button", { name: "Add “Hassan Wasswa” as a new person" }).click();
+  await expect(page.getByRole("heading", { name: "Who are you adding?" })).toBeVisible();
+  await expect(page.getByLabel("Last name")).toHaveValue("Wasswa");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("button", { name: "Check and add" }).click();
+  await expect(page.getByRole("heading", { name: "Their athlete profile" })).toBeVisible();
+  await expect(loading(page)).toHaveCount(0);
+  await shoot(page, "add-player-quick-create-profile", [phone, ...widths]);
+  await page.getByRole("button", { name: "Add profile and continue" }).click();
+  await expect(page.getByText(/Hassan Wasswa is in the registry with an athlete profile/)).toBeVisible();
+  await page.getByRole("button", { name: "Add player" }).click();
+  await page.waitForURL(/tab=players/);
+  await expect(page.getByRole("row").filter({ hasText: "Hassan Wasswa" })).toBeVisible();
+
   // Add team from the club's Teams tab, the club chosen; the club's first team's name is warned of.
   await page.goto(`/t/${tenant.slug}/organisations/${club.id}?tab=teams`);
   await page.getByRole("link", { name: "Add team" }).click();

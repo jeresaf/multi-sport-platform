@@ -505,3 +505,11 @@ The rest of S07's tech debt keeps its trigger in PROGRESS.md ("From S07").
   `PLAYER_MEMBERSHIP_END_CURRENT_INVALID` (that membership ended meanwhile, or no longer clashes: said in words, the
   next save adds without it); a move chosen is said in its section ("Chosen: that membership ends on …"); after a `403`
   **End it and add here** is disabled; a disbanded or archived team's Add player records past players only (D3).
+- **S08-T5a3:** quick-create (D19) on Add player: `RecordSearchField` gains a `footer` with the text searched, which
+  offers "Add “…” as a new person" to holders of `person.create` and `athlete_profile.create`, for a current membership
+  only (owner, plan Q1). Add person's steps are `AddPersonFlow` (`people/new/add-person-flow.tsx`), shared by Add person
+  and quick-create, which opens it with the search text split into first and last name (the last word). Then the
+  athlete profile for the team's variant (primary position and dominant side only, plan Q2), then the membership form
+  with the person chosen. The stages are kept in the page, not the URL (plan Q3). A failed profile keeps the person and
+  says what is left (their page, **Try again**); a concurrency conflict reads the person again so the retry sends the
+  current version. No backend change.
