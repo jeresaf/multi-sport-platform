@@ -572,7 +572,7 @@ Members & roles (invite, assign roles with scopes) · Sports (enable within enti
   sport; the status moves), then the tabs in `?tab=`: **Overview** (Team: name, short name, name since, sport, age
   group, gender, level, code, motto, founded; Organisation and ground: the organisation and the home venue, links with
   their read actions; Colours: each a swatch with its hex) and **History** (the status changes, newest first, then the
-  former names with the dates each was used, its short name and code). Staff is S08-T5b's and isn't shown yet;
+  former names with the dates each was used, its short name and code). Staff came with S08-T5b1 (below);
   Names & IDs and the logo and badge came with T6c-2b (below); Players with S08-T5a1 (below).
 - **Players** (S08 D20, as built in T5a1; `player_membership.read`, the tab isn't shown without it), after Overview:
   **Current players** (`ACTIVE` and `SUSPENDED`, in the API's order: shirt number as a number, then name) with the
@@ -626,6 +626,18 @@ Members & roles (invite, assign roles with scopes) · Sports (enable within enti
   Leaving before the membership keeps the person and the profile; the search then finds them. **Back to the search**
   (on the name step) keeps the text searched. Choosing another person at the membership step drops the words about the
   one quick-created. The stages live in the page: a reload starts over at the search.
+- **Staff** (S08 D20, as built in T5b1; `staff_assignment.read`, the tab isn't shown without it), after Players:
+  **Current staff** (`ACTIVE` and `SUSPENDED`, in the API's order: the definition's staff-role order, then name) with
+  the name (a link with `person.read`; "Minor" or "Age unknown" beside it), the role named from the team's variant's
+  definition, since when and the status; one person holding two roles has a row for each. Then **Past staff**
+  (`ENDED`) with the role, the days served and why each ended, a void one "Added in error". A disbanded team's tab says
+  its staff stay assigned until each assignment is ended. The row menus ("Change Charles Mwesigwa's assignment as Head
+  coach") work as Players' without **Edit** (D13 has no update): **Suspend**, **Reinstate**, **End assignment** and,
+  on a past one, **Mark as added in error**; the dialogs name the person with the role ("Suspend: Charles Mwesigwa
+  (Head coach)"). **End assignment** is Players' end form (shared) with "Last day on the staff" and without "Loan
+  returned" (the API refuses it for staff). Each change sends the version the list showed; a conflict offers Reload;
+  after ending or voiding the focus goes to Past staff. A viewer sees the lists without menus; a read-only tenant sees
+  them disabled with the reason. **Add staff** comes with T5b2.
 - **Status moves** (`team.status.change`, a reason required): from Active **Make inactive**, **Suspend**, **Disband**,
   **Archive**; from Inactive **Reactivate**, **Suspend**, **Disband**, **Archive**; from Suspended **Make inactive**,
   **Lift suspension**, **Disband**, **Archive**; from Disbanded **Reform**, **Archive**; from Archived **Unarchive**,

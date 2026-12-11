@@ -12,10 +12,19 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import { call, isApiProblem } from "@/lib/api";
 import { ifMatch } from "@/lib/concurrency";
 import { useTenantWorkspace } from "@/lib/tenant-workspace";
+import type { MembershipEndReason } from "./end-reasons";
+
+// The end reasons are shared with staff assignments (`end-reasons.ts`); re-exported for the Players screens.
+export {
+  closingReasons,
+  endNoteMaxLength,
+  endReasonLabels,
+  endReasons,
+  type MembershipEndReason,
+} from "./end-reasons";
 
 type Schemas = components["schemas"];
 export type PlayerMembership = Schemas["PlayerMembershipSummaryResponse"];
-export type MembershipEndReason = NonNullable<PlayerMembership["endReason"]>;
 export type PlayerCandidate = Schemas["CandidateResponse"];
 export type CurrentMembership = Schemas["CurrentMembershipResponse"];
 export type ShirtNumberHolder = Schemas["ShirtNumberHolderResponse"];
@@ -35,35 +44,8 @@ export const playerMembershipActions = {
 /** Adding a player needs the create and the candidate search (granted together, D13, D17). */
 export const addPlayerActions: readonly string[] = [playerMembershipActions.create, playerMembershipActions.candidates];
 
-/** The end reasons in the order the End membership form offers them (D5, Q68). */
-export const endReasons: readonly MembershipEndReason[] = [
-  "RELEASED",
-  "TRANSFERRED_OUT",
-  "CONTRACT_EXPIRED",
-  "RETIRED",
-  "LOAN_RETURNED",
-  "OTHER",
-  "ADDED_IN_ERROR",
-];
-
-export const endReasonLabels: Readonly<Record<MembershipEndReason, string>> = {
-  RELEASED: "Released",
-  TRANSFERRED_OUT: "Transferred out",
-  CONTRACT_EXPIRED: "Contract expired",
-  RETIRED: "Retired",
-  LOAN_RETURNED: "Loan returned",
-  OTHER: "Other",
-  ADDED_IN_ERROR: "Added in error",
-};
-
-/** The reasons a move or a past membership may give (a past membership and `endCurrent` can't be "added in error", Q68). */
-export const closingReasons: readonly MembershipEndReason[] = endReasons.filter((reason) => reason !== "ADDED_IN_ERROR");
-
 /** A shirt number as the API takes it (D7): one to three digits, compared exactly ("0" and "00" differ). */
 export const shirtNumberPattern = /^[0-9]{1,3}$/;
-
-/** The end note's limit (the API's `EndNoteMaxLength`). */
-export const endNoteMaxLength = 500;
 
 export function playerMembershipsQueryKey(tenantId: string, teamId: string) {
   return ["player-memberships", tenantId, teamId] as const;

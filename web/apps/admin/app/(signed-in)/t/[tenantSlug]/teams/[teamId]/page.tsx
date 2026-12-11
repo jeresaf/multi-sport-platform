@@ -16,18 +16,21 @@ import { useTenantWorkspace } from "@/lib/tenant-workspace";
 import { tenantPath } from "@/lib/workspace";
 import { useSportVariants } from "../../sports/sports-data";
 import { playerMembershipActions } from "../players-data";
+import { staffAssignmentActions } from "../staff-data";
 import { useTeam, type Team } from "../teams-data";
 import { HistoryTab } from "./history-tab";
 import { TeamImageControls } from "./image-controls";
 import { NamesTab } from "./names-tab";
 import { OverviewTab } from "./overview-tab";
 import { PlayersTab } from "./players-tab";
+import { StaffTab } from "./staff-tab";
 import { TeamActions, teamStatusId } from "./team-actions";
 
-// Staff is S08-T5b's: its tab isn't shown until then (non-negotiable 13). A tab with an action is shown to its holders.
+// A tab with an action is shown to its holders.
 const teamTabs = [
   { value: "overview", label: "Overview", content: OverviewTab },
   { value: "players", label: "Players", content: PlayersTab, action: playerMembershipActions.read },
+  { value: "staff", label: "Staff", content: StaffTab, action: staffAssignmentActions.read },
   { value: "history", label: "History", content: HistoryTab },
   { value: "names", label: "Names & IDs", content: NamesTab },
 ] as const satisfies ReadonlyArray<{
@@ -42,8 +45,9 @@ type TeamTab = (typeof teamTabs)[number]["value"];
 /**
  * Registry → Teams → a team (S07 D23): the header (logo or initials, name, status, category and sport, the status
  * moves, the logo and badge controls), then the tabs Overview (category, organisation, home venue, colours, code,
- * motto, the badge), Players (S08 D20: current and past players), History (status and former names) and Names & IDs
- * (aliases, external identifiers). The tab is in the address (`?tab=`); a tab the user can't read isn't shown.
+ * motto, the badge), Players (S08 D20: current and past players), Staff (current and past staff), History (status
+ * and former names) and Names & IDs (aliases, external identifiers). The tab is in the address (`?tab=`); a tab the
+ * user can't read isn't shown.
  */
 export default function TeamPage() {
   const { teamId } = useParams<{ teamId: string }>();

@@ -934,6 +934,36 @@ test("screenshots of the team screens", async ({ page, request }) => {
   await page.waitForURL(/tab=players/);
   await expect(page.getByRole("row").filter({ hasText: "Hassan Wasswa" })).toBeVisible();
 
+  // Staff (S08-T5b1): a current head coach and a past one, added through the API; then the End assignment dialog.
+  const staffer = async (person: Parameters<typeof createPerson>[2]) =>
+    changePerson(request, member, await createPerson(request, member, person), "staff-profiles", {
+      capabilities: [{ variant: sport.variant, role: sport.staffRole }],
+    });
+  const staff = `/api/admin/v1/teams/${weavers.id}/staff-assignments`;
+  const charles = await staffer({ firstName: "Charles", lastName: "Mwesigwa", gender: "MALE", dateOfBirth: "1978-03-09" });
+  await send(staff, { personId: charles.id, role: sport.staffRole, startDate: "2026-01-15" }, 201);
+  const florence = await staffer({ firstName: "Florence", lastName: "Akurut", gender: "FEMALE", dateOfBirth: "1985-10-21" });
+  await send(
+    staff,
+    { personId: florence.id, role: sport.staffRole, startDate: "2025-01-10", endDate: "2025-12-31", endReason: "CONTRACT_EXPIRED" },
+    201,
+  );
+  await page.goto(`/t/${tenant.slug}/teams/${weavers.id}?tab=staff`);
+  await expect(page.getByRole("link", { name: "Florence Akurut" })).toBeVisible();
+  // The row's menu is there (its name gives the role; the Vitest tests show it comes from the definition, AR-29).
+  const coachMenu = page.getByRole("button", { name: `Change Charles Mwesigwa's assignment as ${sport.labels.staffRole}` });
+  await expect(coachMenu).toBeVisible();
+  await expect(loading(page)).toHaveCount(0);
+  await shoot(page, "team-staff", [phone, ...widths]);
+  await coachMenu.click();
+  await page.getByRole("menuitem", { name: "End assignment" }).click();
+  await page.getByRole("dialog").getByLabel("Why it ends").selectOption("CONTRACT_EXPIRED");
+  await expect(page.getByRole("dialog").getByLabel("Last day on the staff")).toBeVisible();
+  await shoot(page, "team-end-assignment-dialog", [phone, ...widths]);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(coachMenu).toBeFocused();
+
   // Add team from the club's Teams tab, the club chosen; the club's first team's name is warned of.
   await page.goto(`/t/${tenant.slug}/organisations/${club.id}?tab=teams`);
   await page.getByRole("link", { name: "Add team" }).click();

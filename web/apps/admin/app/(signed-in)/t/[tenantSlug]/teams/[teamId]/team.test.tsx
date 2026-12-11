@@ -1,7 +1,7 @@
 // Registry → Teams → a team (S07 T6c-1): Overview with its category, organisation, home venue and colours, the
 // status and former-name history, the status moves the machine allows, each with a required reason and the version
 // its dialog opened on; reforming at the plan's team limit shows the limit; a conflict offers Reload; a viewer sees
-// everything without a change control. Players is shown only with its read (S08-T5a1), Staff not yet (T5b). Names & IDs
+// everything without a change control. Players and Staff are shown only with their reads (S08-T5a1, T5b1). Names & IDs
 // is T6c-2b's.
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -176,20 +176,22 @@ describe("Team page", () => {
     expect(screen.getByText("Seeta Sparrows FC Under-17 has had no other name.")).toBeTruthy();
   });
 
-  it("shows Players to a holder of player_membership.read; Staff comes with S08-T5b", async () => {
-    open(meteors, [...registrar, "player_membership.read"], {
+  it("shows Players and Staff to holders of player_membership.read and staff_assignment.read", async () => {
+    open(meteors, [...registrar, "player_membership.read", "staff_assignment.read"], {
       [`GET /api/admin/v1/teams/${meteors.id}/player-memberships`]: { status: 200, body: { items: [] } },
+      [`GET /api/admin/v1/teams/${meteors.id}/staff-assignments`]: { status: 200, body: { items: [] } },
     });
     await loaded();
     expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
       "Overview",
       "Players",
+      "Staff",
       "History",
       "Names & IDs",
     ]);
   });
 
-  it("doesn't show Players without player_membership.read", async () => {
+  it("doesn't show Players or Staff without their reads", async () => {
     open();
     await loaded();
     expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Overview", "History", "Names & IDs"]);
