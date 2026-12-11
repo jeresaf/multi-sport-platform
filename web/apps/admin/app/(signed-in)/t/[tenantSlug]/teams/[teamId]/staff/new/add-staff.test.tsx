@@ -162,6 +162,16 @@ describe("Add staff", () => {
     });
   });
 
+  it("sends one create for two quick clicks", async () => {
+    const requests = open({ [`POST ${createPath}`]: created });
+    await chooseRole("Lead trainer");
+    await choosePerson("Denis Opoka");
+    submit();
+    submit();
+    await waitFor(() => expect(navigation.push).toHaveBeenCalledWith(staffHref));
+    expect(sent(requests, "POST", createPath)).toHaveLength(1);
+  });
+
   it("asks for the role and the person before sending", async () => {
     const requests = open();
     await screen.findByLabelText("Role");
@@ -276,7 +286,69 @@ describe("Add staff", () => {
       fireEvent.click(await screen.findByRole("button", { name: "Add capability" }));
       expect(await screen.findByText(/Denis Opoka's staff profile is inactive: make it active on their page/)).toBeTruthy();
       expect(screen.queryByRole("dialog")).toBeNull();
+      expect(screen.queryByRole("button", { name: "Add capability" })).toBeNull();
       expect(sent(requests, "POST", createPath)).toHaveLength(1);
+    });
+
+    it("focuses the refusal, and a cancelled dialog changes nothing and gives the focus back", async () => {
+      const requests = open({
+        [`POST ${createPath}`]: refused,
+        [`GET /api/admin/v1/people/${denis.id}`]: { status: 200, body: denis },
+      });
+      await chooseRole("Equipment steward");
+      await choosePerson("Denis Opoka");
+      submit();
+      const heading = await screen.findByRole("heading", { name: /doesn't hold Equipment steward/ });
+      await waitFor(() => expect(document.activeElement).toBe(heading));
+      const add = screen.getByRole("button", { name: "Add capability" });
+      add.focus();
+      fireEvent.click(add);
+      const dialog = within(await screen.findByRole("dialog"));
+      fireEvent.click(await dialog.findByRole("button", { name: "Cancel" }));
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Add capability" })));
+      expect(sent(requests, "PUT", profilePath)).toHaveLength(0);
+      expect(sent(requests, "POST", createPath)).toHaveLength(1);
+    });
+
+    it("keeps saying the capability was added when the save that follows is refused", async () => {
+      open({
+        [`POST ${createPath}`]: inTurn(refused, {
+          status: 409,
+          body: problem("STAFF_ASSIGNMENT_EXISTS", 409, {
+            errors: [{ field: "role", code: "STAFF_ASSIGNMENT_EXISTS" }],
+            current: { id: "0199a3f0-0000-7000-8000-000000000c12", role: "KIT_KEEPER", startDate: "2026-03-01", endDate: "2026-12-10" },
+          }),
+        }),
+        [`GET /api/admin/v1/people/${denis.id}`]: { status: 200, body: denis },
+        [`PUT ${profilePath}`]: { status: 200, body: { ...denis, version: 8 } },
+      });
+      await chooseRole("Equipment steward");
+      await choosePerson("Denis Opoka");
+      submit();
+      fireEvent.click(await screen.findByRole("button", { name: "Add capability" }));
+      fireEvent.click(await within(await screen.findByRole("dialog")).findByRole("button", { name: "Save profile" }));
+      expect(
+        await screen.findByText(
+          "Denis Opoka was Equipment steward of Mutundwe Meteors FC from 1 Mar 2026 to 10 Dec 2026. Change the days, or mark that assignment as added in error first.",
+        ),
+      ).toBeTruthy();
+      expect(screen.getByText("The staff profile is saved.")).toBeTruthy();
+      expect(navigation.push).not.toHaveBeenCalled();
+    });
+
+    it("keeps the person when the role changes, and the refusal goes", async () => {
+      const requests = open({ [`POST ${createPath}`]: inTurn(refused, created) });
+      await chooseRole("Equipment steward");
+      await choosePerson("Denis Opoka");
+      submit();
+      await screen.findByRole("button", { name: "Add capability" });
+      await chooseRole("Lead trainer");
+      expect(screen.queryByRole("button", { name: "Add capability" })).toBeNull();
+      submit();
+      await waitFor(() => expect(navigation.push).toHaveBeenCalledWith(staffHref));
+      const [first, second] = sent(requests, "POST", createPath);
+      expect(second!.body).toEqual({ ...(first!.body as object), role: "HEAD_COACH" });
     });
 
     it("gives a team manager neither the wider search nor Add capability", async () => {

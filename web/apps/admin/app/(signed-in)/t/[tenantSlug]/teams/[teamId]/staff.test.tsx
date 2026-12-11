@@ -371,6 +371,13 @@ describe("Staff", () => {
     expect(screen.getByRole("link", { name: "Add staff" }).getAttribute("href")).toBe(`/t/kmsa/teams/${meteors.id}/staff/new`);
   });
 
+  it("says a disbanded team's Add staff records past staff only", async () => {
+    open([...registrar, "staff_assignment.create", "staff_assignment.candidates"], {}, team({ status: "DISBANDED" }));
+    await loaded();
+    expect(screen.getByRole("link", { name: "Add staff" })).toBeTruthy();
+    expect(screen.getByText("Only past staff can be added.")).toBeTruthy();
+  });
+
   it("offers no Add staff without the create", async () => {
     open([...registrar, "staff_assignment.candidates"]);
     await loaded();

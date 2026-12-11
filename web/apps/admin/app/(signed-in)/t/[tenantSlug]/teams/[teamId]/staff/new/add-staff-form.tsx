@@ -14,7 +14,7 @@ import { Label } from "@msp/ui/components/label";
 import { Textarea } from "@msp/ui/components/textarea";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { FormField } from "@/components/form-field";
@@ -185,6 +185,11 @@ export function AddStaffForm({
   const [chosen, setChosen] = useState<StaffChoice | null>(null);
   // The capability the last refusal asked for, while it is answered: the dialog that adds it is open.
   const [addingCapability, setAddingCapability] = useState(false);
+  // Said once Add capability saved: a refusal of the save that follows mustn't hide that the profile changed.
+  const [capabilityAdded, setCapabilityAdded] = useState("");
+  // Add capability found the staff profile inactive: its button goes, the reason stays (default 3).
+  const [capabilityBlocked, setCapabilityBlocked] = useState(false);
+  const blockCapability = useCallback(() => setCapabilityBlocked(true), []);
   // Set while a create is on its way: a second click before the buttons are disabled sends nothing.
   const sending = useRef(false);
   const capabilityHeading = useRef<HTMLHeadingElement>(null);
@@ -247,247 +252,254 @@ export function AddStaffForm({
   // A new person, role or mode starts over: a refusal for another choice doesn't hold.
   const startOver = () => {
     setAddingCapability(false);
+    setCapabilityAdded("");
+    setCapabilityBlocked(false);
     form.clearErrors("role");
     add.reset();
   };
 
   const capabilityLink = chosen ? personHref(chosen.id) : null;
+  const addCapabilityButton = (
+    <div>
+      <Button type="button" disabled={add.isPending} onClick={() => setAddingCapability(true)}>
+        Add capability
+      </Button>
+    </div>
+  );
 
   return (
-    <>
-      <form className="grid max-w-2xl gap-6" noValidate onSubmit={(event) => void form.handleSubmit(send)(event)}>
-        {showAlert ? <ProblemAlert error={error} /> : null}
+    <form className="grid max-w-2xl gap-6" noValidate onSubmit={(event) => void form.handleSubmit(send)(event)}>
+      {showAlert ? <ProblemAlert error={error} /> : null}
 
-        <SelectField
-          id="add-staff-role"
-          label="Role"
-          hint={
-            labels.definitionFailed(team.variant)
-              ? "The sport's staff roles can't be read now. Try again later."
-              : "Named by the sport's definition. A staff role grants no access to the platform."
-          }
-          error={errors.role?.message}
-          {...form.register("role", { onChange: startOver })}
-        >
-          <option value="">Choose a role</option>
-          {roles.map((item) => (
-            <option key={item.code} value={item.code}>
-              {item.label}
-            </option>
-          ))}
-        </SelectField>
+      <SelectField
+        id="add-staff-role"
+        label="Role"
+        hint={
+          labels.definitionFailed(team.variant)
+            ? "The sport's staff roles can't be read now. Try again later."
+            : "Named by the sport's definition. A staff role grants no access to the platform."
+        }
+        error={errors.role?.message}
+        {...form.register("role", { onChange: startOver })}
+      >
+        <option value="">Choose a role</option>
+        {roles.map((item) => (
+          <option key={item.code} value={item.code}>
+            {item.label}
+          </option>
+        ))}
+      </SelectField>
 
+      <div className="flex min-h-11 items-start gap-3">
+        <Controller
+          control={form.control}
+          name="past"
+          render={({ field }) => (
+            <Checkbox
+              id="add-staff-past"
+              className="mt-0.5"
+              checked={field.value}
+              disabled={pastOnly}
+              onCheckedChange={(checked) => {
+                field.onChange(checked === true);
+                // The past search finds other people (D3): the person is chosen again.
+                form.setValue("personId", "");
+                setChosen(null);
+                startOver();
+              }}
+              onBlur={field.onBlur}
+              aria-describedby="add-staff-past-hint"
+            />
+          )}
+        />
+        <div className="grid gap-1">
+          <Label htmlFor="add-staff-past">They no longer work here</Label>
+          <p id="add-staff-past-hint" className="text-sm text-muted-foreground">
+            {pastOnly
+              ? `${team.name} is ${team.status === "ARCHIVED" ? "archived" : "disbanded"}: only a past assignment can be recorded.`
+              : "Records a past assignment: the days they held the role and why it ended."}
+          </p>
+        </div>
+      </div>
+
+      {canWiden && !past ? (
         <div className="flex min-h-11 items-start gap-3">
           <Controller
             control={form.control}
-            name="past"
+            name="wide"
             render={({ field }) => (
               <Checkbox
-                id="add-staff-past"
+                id="add-staff-wide"
                 className="mt-0.5"
                 checked={field.value}
-                disabled={pastOnly}
                 onCheckedChange={(checked) => {
                   field.onChange(checked === true);
-                  // The past search finds other people (D3): the person is chosen again.
-                  form.setValue("personId", "");
-                  setChosen(null);
                   startOver();
                 }}
                 onBlur={field.onBlur}
-                aria-describedby="add-staff-past-hint"
+                aria-describedby="add-staff-wide-hint"
               />
             )}
           />
           <div className="grid gap-1">
-            <Label htmlFor="add-staff-past">They no longer work here</Label>
-            <p id="add-staff-past-hint" className="text-sm text-muted-foreground">
-              {pastOnly
-                ? `${team.name} is ${team.status === "ARCHIVED" ? "archived" : "disbanded"}: only a past assignment can be recorded.`
-                : "Records a past assignment: the days they held the role and why it ended."}
+            <Label htmlFor="add-staff-wide">Include people with another staff role in this sport</Label>
+            <p id="add-staff-wide-hint" className="text-sm text-muted-foreground">
+              Someone who doesn&apos;t hold the role yet can be given it on the way.
             </p>
           </div>
         </div>
-
-        {canWiden && !past ? (
-          <div className="flex min-h-11 items-start gap-3">
-            <Controller
-              control={form.control}
-              name="wide"
-              render={({ field }) => (
-                <Checkbox
-                  id="add-staff-wide"
-                  className="mt-0.5"
-                  checked={field.value}
-                  onCheckedChange={(checked) => {
-                    field.onChange(checked === true);
-                    startOver();
-                  }}
-                  onBlur={field.onBlur}
-                  aria-describedby="add-staff-wide-hint"
-                />
-              )}
-            />
-            <div className="grid gap-1">
-              <Label htmlFor="add-staff-wide">Include people with another staff role in this sport</Label>
-              <p id="add-staff-wide-hint" className="text-sm text-muted-foreground">
-                Someone who doesn&apos;t hold the role yet can be given it on the way.
-              </p>
-            </div>
-          </div>
-        ) : null}
-
-        <CandidateSearch.Provider value={{ teamId: team.id, role: wide || past ? null : role || null, past }}>
-          <Controller
-            control={form.control}
-            name="personId"
-            render={({ field }) => (
-              <RecordSearchField<StaffChoice>
-                key={past ? "past" : "current"}
-                id="add-staff-person"
-                noun="person"
-                legend="Person"
-                hint={
-                  past
-                    ? "Anyone in the registry, archived people included."
-                    : wide
-                      ? `People with a staff role in ${sport}. At most 20 are listed: type more of the name to find others.`
-                      : `People whose staff profile holds the role chosen. At most 20 are listed: type more of the name to find others.`
-                }
-                value={field.value}
-                onChange={(id, candidate) => {
-                  field.onChange(id);
-                  setChosen(candidate);
-                  startOver();
-                }}
-                error={errors.personId?.message}
-                canSearch={past || wide || role !== ""}
-                noAccess="Choose the role first: the search lists the people who hold it."
-                useChoices={useCandidateChoices}
-                nameOf={(candidate) => candidate.person.displayName}
-                describe={(candidate) => ({
-                  facts: candidateFacts(candidate, (code) => labels.staffRole(team.variant, code)),
-                  unavailable: candidateRefusal(candidate, past),
-                })}
-                clearLabel="No one"
-                chosenMessage={(name) => `${name} chosen.`}
-              />
-            )}
-          />
-        </CandidateSearch.Provider>
-
-        {needsCapability ? (
-          <section aria-labelledby="add-staff-capability" className="grid gap-3 rounded-md border p-4">
-            <h2 id="add-staff-capability" ref={capabilityHeading} tabIndex={-1} className="text-lg font-semibold outline-none">
-              {`${person} doesn't hold ${roleName} for ${sport}`}
-            </h2>
-            {canWiden && chosen ? (
-              <>
-                <p className="text-sm">
-                  {`Their staff profile needs ${roleName} for ${sport} before they can hold it here. Add it to their profile, and they are added to the staff.`}
-                </p>
-                <div>
-                  <Button type="button" disabled={add.isPending} onClick={() => setAddingCapability(true)}>
-                    Add capability
-                  </Button>
-                </div>
-              </>
-            ) : (
-              <p className="text-sm">
-                {`Their staff profile needs ${roleName} for ${sport}. Ask someone who manages people to add it, then add them here.`}
-                {capabilityLink ? (
-                  <>
-                    {" "}
-                    <Link href={capabilityLink} className="text-primary underline-offset-4 hover:underline">
-                      Open their page
-                    </Link>
-                  </>
-                ) : null}
-              </p>
-            )}
-          </section>
-        ) : null}
-
-
-        <FormField
-          id="add-staff-start"
-          label={past ? "First day in the role" : "First day"}
-          type="date"
-          max={today}
-          hint="Today or earlier."
-          error={errors.startDate?.message}
-          {...form.register("startDate")}
-        />
-
-        {past ? (
-          <>
-            <FormField
-              id="add-staff-end"
-              label="Last day in the role"
-              type="date"
-              max={today}
-              error={errors.endDate?.message}
-              {...form.register("endDate")}
-            />
-            <SelectField id="add-staff-end-reason" label="Why it ended" error={errors.endReason?.message} {...form.register("endReason")}>
-              <option value="">Choose a reason</option>
-              {pastReasons.map((reason) => (
-                <option key={reason} value={reason}>
-                  {endReasonLabels[reason]}
-                </option>
-              ))}
-            </SelectField>
-            <div className="grid gap-2">
-              <Label htmlFor="add-staff-end-note">{endReason === "OTHER" ? "Note" : "Note (optional)"}</Label>
-              <Textarea
-                id="add-staff-end-note"
-                maxLength={endNoteMaxLength}
-                aria-invalid={errors.endNote ? true : undefined}
-                aria-describedby={errors.endNote ? "add-staff-end-note-error" : "add-staff-end-note-hint"}
-                {...form.register("endNote")}
-              />
-              {errors.endNote ? (
-                <p id="add-staff-end-note-error" className="text-sm text-destructive">
-                  {errors.endNote.message}
-                </p>
-              ) : (
-                <p id="add-staff-end-note-hint" className="text-sm text-muted-foreground">
-                  {keptHint}
-                </p>
-              )}
-            </div>
-          </>
-        ) : null}
-
-        <div className="flex flex-wrap gap-3">
-          <Button type="submit" disabled={add.isPending}>
-            {add.isPending ? "Adding…" : "Add staff"}
-          </Button>
-          <Button asChild variant="outline">
-            <Link href={staffHref}>Cancel</Link>
-          </Button>
-        </div>
-      </form>
-      {/* Outside the form: the dialog's submit would reach the form's through React's tree, portal or not. */}
-      {addingCapability && chosen ? (
-        <AddCapability
-          personId={chosen.id}
-          variant={team.variant}
-          role={role}
-          personHref={capabilityLink}
-          onClose={() => setAddingCapability(false)}
-          onAdded={() => {
-            setAddingCapability(false);
-            // The capability is held now: the assignment is saved again (owner, T5b2 plan, default 2).
-            submit();
-          }}
-        />
       ) : null}
-    </>
+
+      <CandidateSearch.Provider value={{ teamId: team.id, role: wide || past ? null : role || null, past }}>
+        <Controller
+          control={form.control}
+          name="personId"
+          render={({ field }) => (
+            <RecordSearchField<StaffChoice>
+              key={past ? "past" : "current"}
+              id="add-staff-person"
+              noun="person"
+              legend="Person"
+              hint={
+                past
+                  ? "Anyone in the registry, archived people included."
+                  : wide
+                    ? `People with a staff role in ${sport}. At most 20 are listed: type more of the name to find others.`
+                    : `People whose staff profile holds the role chosen. At most 20 are listed: type more of the name to find others.`
+              }
+              value={field.value}
+              onChange={(id, candidate) => {
+                field.onChange(id);
+                setChosen(candidate);
+                startOver();
+              }}
+              error={errors.personId?.message}
+              canSearch={past || wide || role !== ""}
+              noAccess="Choose the role first: the search lists the people who hold it."
+              useChoices={useCandidateChoices}
+              nameOf={(candidate) => candidate.person.displayName}
+              describe={(candidate) => ({
+                facts: candidateFacts(candidate, (code) => labels.staffRole(team.variant, code)),
+                unavailable: candidateRefusal(candidate, past),
+              })}
+              clearLabel="No one"
+              chosenMessage={(name) => `${name} chosen.`}
+            />
+          )}
+        />
+      </CandidateSearch.Provider>
+
+      {needsCapability ? (
+        <section aria-labelledby="add-staff-capability" className="grid gap-3 rounded-md border p-4">
+          <h2 id="add-staff-capability" ref={capabilityHeading} tabIndex={-1} className="text-lg font-semibold outline-none">
+            {`${person} doesn't hold ${roleName} for ${sport}`}
+          </h2>
+          {canWiden && chosen ? (
+            <>
+              <p className="text-sm">
+                {`Their staff profile needs ${roleName} for ${sport} before they can hold it here. Add it to their profile, and they are added to the staff.`}
+              </p>
+              {capabilityBlocked ? null : addCapabilityButton}
+              {addingCapability && chosen ? (
+                <AddCapability
+                  personId={chosen.id}
+                  variant={team.variant}
+                  role={role}
+                  personHref={capabilityLink}
+                  onUnavailable={blockCapability}
+                  onClose={() => setAddingCapability(false)}
+                  onAdded={(announcement) => {
+                    setAddingCapability(false);
+                    setCapabilityAdded(announcement);
+                    // The capability is held now: the assignment is saved again (owner, T5b2 plan, default 2).
+                    submit();
+                  }}
+                />
+              ) : null}
+            </>
+          ) : (
+            <p className="text-sm">
+              {`Their staff profile needs ${roleName} for ${sport}. Ask someone who manages people to add it, then add them here.`}
+              {capabilityLink ? (
+                <>
+                  {" "}
+                  <Link href={capabilityLink} className="text-primary underline-offset-4 hover:underline">
+                    Open their page
+                  </Link>
+                </>
+              ) : null}
+            </p>
+          )}
+        </section>
+      ) : null}
+
+      <FormField
+        id="add-staff-start"
+        label={past ? "First day in the role" : "First day"}
+        type="date"
+        max={today}
+        hint="Today or earlier."
+        error={errors.startDate?.message}
+        {...form.register("startDate")}
+      />
+
+      {past ? (
+        <>
+          <FormField
+            id="add-staff-end"
+            label="Last day in the role"
+            type="date"
+            max={today}
+            error={errors.endDate?.message}
+            {...form.register("endDate")}
+          />
+          <SelectField id="add-staff-end-reason" label="Why it ended" error={errors.endReason?.message} {...form.register("endReason")}>
+            <option value="">Choose a reason</option>
+            {pastReasons.map((reason) => (
+              <option key={reason} value={reason}>
+                {endReasonLabels[reason]}
+              </option>
+            ))}
+          </SelectField>
+          <div className="grid gap-2">
+            <Label htmlFor="add-staff-end-note">{endReason === "OTHER" ? "Note" : "Note (optional)"}</Label>
+            <Textarea
+              id="add-staff-end-note"
+              maxLength={endNoteMaxLength}
+              aria-invalid={errors.endNote ? true : undefined}
+              aria-describedby={errors.endNote ? "add-staff-end-note-error" : "add-staff-end-note-hint"}
+              {...form.register("endNote")}
+            />
+            {errors.endNote ? (
+              <p id="add-staff-end-note-error" className="text-sm text-destructive">
+                {errors.endNote.message}
+              </p>
+            ) : (
+              <p id="add-staff-end-note-hint" className="text-sm text-muted-foreground">
+                {keptHint}
+              </p>
+            )}
+          </div>
+        </>
+      ) : null}
+
+      <p role="status" className="text-sm">
+        {capabilityAdded}
+      </p>
+
+      <div className="flex flex-wrap gap-3">
+        <Button type="submit" disabled={add.isPending}>
+          {add.isPending ? "Adding…" : "Add staff"}
+        </Button>
+        <Button asChild variant="outline">
+          <Link href={staffHref}>Cancel</Link>
+        </Button>
+      </div>
+    </form>
   );
 }
 
-/** "Born 1980 · Head coach, Kisaasi Kestrels FC Senior Men since 1 Mar 2025": what tells two people of one name apart. */
+/** "Born 1980 · Team manager, Kisaasi Kestrels Senior Men since 1 Mar 2025": what tells two people of one name apart. */
 function candidateFacts(candidate: StaffChoice, roleLabel: (code: string) => string): string {
   const born = candidate.person.birthYear ? `Born ${candidate.person.birthYear}` : "Birth year not recorded";
   const roles =

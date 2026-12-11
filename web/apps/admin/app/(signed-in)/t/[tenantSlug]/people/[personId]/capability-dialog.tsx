@@ -137,15 +137,15 @@ export function CapabilityDialog({
       capabilities: profile
         ? [
             ...profile.capabilities.map((capability) => ({
-            ...emptyRow(capability.variant),
-            role: capability.role,
-            qualification: "qualification" in capability ? (capability.qualification ?? "") : "",
-            grade: "grade" in capability ? (capability.grade ?? "") : "",
-            licenceNumber: "licenceNumber" in capability ? (capability.licenceNumber ?? "") : "",
-            licenceValidUntil: "licenceValidUntil" in capability ? (capability.licenceValidUntil ?? "") : "",
-            held: true,
-            heldVariant: capability.variant,
-            heldRole: capability.role,
+              ...emptyRow(capability.variant),
+              role: capability.role,
+              qualification: "qualification" in capability ? (capability.qualification ?? "") : "",
+              grade: "grade" in capability ? (capability.grade ?? "") : "",
+              licenceNumber: "licenceNumber" in capability ? (capability.licenceNumber ?? "") : "",
+              licenceValidUntil: "licenceValidUntil" in capability ? (capability.licenceValidUntil ?? "") : "",
+              held: true,
+              heldVariant: capability.variant,
+              heldRole: capability.role,
             })),
             ...added,
           ]
@@ -242,8 +242,8 @@ export function CapabilityDialog({
         addRole
           ? `Adds ${roleLabel(addRole.variant, addRole.role)} for ${labels.variant(addRole.variant)}, so ${person.displayName} can hold it on a team's staff. Add a qualification if you have one.`
           : closed
-          ? `${person.displayName} is ${person.status === "DECEASED" ? "deceased" : "archived"}: the roles held can be kept, changed in their details or removed, but none added.`
-          : `Each role is for one sport, named by the sport's definition. Up to ${maxCapabilities} roles.`
+            ? `${person.displayName} is ${person.status === "DECEASED" ? "deceased" : "archived"}: the roles held can be kept, changed in their details or removed, but none added.`
+            : `Each role is for one sport, named by the sport's definition. Up to ${maxCapabilities} roles.`
       }
       submitLabel={profile ? "Save profile" : "Add profile"}
       pending={save.isPending}

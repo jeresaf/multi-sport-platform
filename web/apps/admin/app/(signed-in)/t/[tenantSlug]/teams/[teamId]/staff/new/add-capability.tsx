@@ -4,15 +4,18 @@
 // refused role filled in. The person is read first, so the change is based on their current version: their active
 // staff profile gains the role, or, without a staff profile, a new one holds it. A staff profile that isn't active
 // (inactive or retired) isn't changed here: adding a role wouldn't let them hold it (default 3), so its page is named.
+// Shown in Add staff's capability section, after the button that opened it (kept, so the dialog gives the focus back
+// to it); when the person can't be given the role here, `onUnavailable` lets the section drop the button.
 import { Button } from "@msp/ui/components/button";
 import Link from "next/link";
+import { useEffect } from "react";
 import { Loading } from "@/components/loading";
 import { ProblemAlert } from "@/components/problem-alert";
 import { humanizeCode } from "@/lib/codes";
 import { CapabilityDialog } from "../../../../people/[personId]/capability-dialog";
 import { isOpen } from "../../../../people/[personId]/profile-data";
 import { useSportLabels } from "../../../../people/[personId]/sport-labels";
-import { usePerson } from "../../../../people/people-data";
+import { usePerson, type Person } from "../../../../people/people-data";
 import { useTenantSports } from "../../../../settings/sports/sports-settings-data";
 
 export function AddCapability({
@@ -20,6 +23,7 @@ export function AddCapability({
   variant,
   role,
   personHref,
+  onUnavailable,
   onClose,
   onAdded,
 }: Readonly<{
@@ -27,9 +31,11 @@ export function AddCapability({
   variant: string;
   role: string;
   personHref: string | null;
+  /** The person's staff profile isn't active: the role can't be added here (default 3). */
+  onUnavailable: () => void;
   onClose: () => void;
-  /** The capability is saved: the caller saves the assignment again. */
-  onAdded: () => void;
+  /** The capability is saved (its announcement and the person it answered): the caller saves the assignment again. */
+  onAdded: (announcement: string, saved: Person) => void;
 }>) {
   const person = usePerson(personId, true);
   const tenantSports = useTenantSports();
@@ -37,6 +43,12 @@ export function AddCapability({
     .filter((sport) => sport.enabled)
     .map(({ variant: code, name }) => ({ variant: code, name }));
   const profile = person.data?.staffProfiles.find(isOpen);
+  const inactive = profile !== undefined && profile.status !== "ACTIVE";
+  useEffect(() => {
+    if (inactive) {
+      onUnavailable();
+    }
+  }, [inactive, onUnavailable]);
   const labels = useSportLabels([
     variant,
     ...(profile?.capabilities.map((capability) => capability.variant) ?? []),
@@ -58,9 +70,9 @@ export function AddCapability({
   if (!person.data || !tenantSports.data) {
     return <Loading />;
   }
-  if (profile && profile.status !== "ACTIVE") {
+  if (profile && inactive) {
     return (
-      <p role="alert" className="rounded-md border bg-muted p-3 text-sm">
+      <p role="alert" className="text-sm">
         {`${person.data.displayName}'s staff profile is ${humanizeCode(profile.status).toLowerCase()}: make it active on their page, then add them here.`}
         {personHref ? (
           <>
@@ -74,15 +86,20 @@ export function AddCapability({
     );
   }
   return (
-    <CapabilityDialog
-      kind="STAFF"
-      person={person.data}
-      profile={profile}
-      sports={sports}
-      labels={labels}
-      addRole={{ variant, role }}
-      onOpenChange={(open) => !open && onClose()}
-      onSaved={onAdded}
-    />
+    <>
+      {/* The dialog's own submit stops here: through React's tree it would also submit Add staff's form, portal or not. */}
+      <div onSubmit={(event) => event.stopPropagation()}>
+        <CapabilityDialog
+          kind="STAFF"
+          person={person.data}
+          profile={profile}
+          sports={sports}
+          labels={labels}
+          addRole={{ variant, role }}
+          onOpenChange={(open) => !open && onClose()}
+          onSaved={onAdded}
+        />
+      </div>
+    </>
   );
 }
