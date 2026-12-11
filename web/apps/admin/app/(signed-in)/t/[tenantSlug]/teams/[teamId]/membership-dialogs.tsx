@@ -210,9 +210,10 @@ function EndDialog({ teamId, membership, today, onOpenChange, onSaved, onCloseAu
 
   return (
     <CommandDialog
-      title={`End membership: ${name}`}
+      // Choosing "Added in error" voids the membership: the dialog says so (review #156 R3).
+      title={voids ? `Added in error: ${name}` : `End membership: ${name}`}
       description={`${membershipDays(membership)}. They move to the team's past players; the membership and its history are kept.`}
-      submitLabel="End membership"
+      submitLabel={voids ? "Mark as added in error" : "End membership"}
       pending={change.isPending}
       error={change.error}
       showAlert={change.error !== null && needsAlert(change.error, endFields)}

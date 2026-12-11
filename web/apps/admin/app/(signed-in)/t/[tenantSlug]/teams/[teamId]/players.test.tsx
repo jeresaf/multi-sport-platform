@@ -263,7 +263,9 @@ describe("Players", () => {
     const dialog = await choose("Peter Ochieng", "End membership");
     fireEvent.change(dialog.getByLabelText("Why it ends"), { target: { value: "ADDED_IN_ERROR" } });
     expect(dialog.queryByLabelText("Last day as a member")).toBeNull();
-    fireEvent.click(dialog.getByRole("button", { name: "End membership" }));
+    // The dialog names what it does now (review #156 R3).
+    expect(dialog.getByRole("heading", { name: "Added in error: Peter Ochieng" })).toBeTruthy();
+    fireEvent.click(dialog.getByRole("button", { name: "Mark as added in error" }));
     const sent = await posted(requests, membershipPath(ochieng.id, "end"));
     expect(sent.body).toEqual({ endReason: "ADDED_IN_ERROR", endDate: null, note: null });
   });
@@ -318,6 +320,19 @@ describe("Players", () => {
     fireEvent.click(reload);
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     await waitFor(() => expect(listReads(requests)).toBeGreaterThan(readsBefore));
+  });
+
+  it("offers only the moves whose action the user holds", async () => {
+    // Suspend and reinstate without end (review #156 R1): no End membership item, and no menu on past rows.
+    open([...reads, "player_membership.suspend", "player_membership.reinstate"]);
+    await loaded();
+    openMenu("John Ssekandi");
+    expect((await screen.findAllByRole("menuitem")).map((item) => item.textContent)).toEqual(["Suspend"]);
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+    openMenu("Peter Ochieng");
+    expect((await screen.findAllByRole("menuitem")).map((item) => item.textContent)).toEqual(["Reinstate"]);
+    expect(screen.queryByRole("button", { name: "Change Peter Ochieng Okot's membership" })).toBeNull();
   });
 
   it("gives a viewer the lists without a change control", async () => {
