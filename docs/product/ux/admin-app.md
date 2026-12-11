@@ -615,6 +615,17 @@ Members & roles (invite, assign roles with scopes) · Sports (enable within enti
   longer in the way". After a `403` **End it and add here** is disabled. For a disbanded or archived team, **They no
   longer play here** is ticked and can't be changed (D3: only a past membership). Saved, the page returns to the
   Players tab.
+- **Quick-create** (S08-T5a3, D19): under the search's answer, "Not in the list? **Add “Shamim Nankya” as a new
+  person**", for holders of `person.create` and `athlete_profile.create` (not the team manager, Q65), and not for a
+  past membership. It opens Add person's steps (name, details, duplicate check and review) with the text split into
+  first name and last name (the last word), then **Their athlete profile** for the team's sport (primary position and
+  dominant side, both optional), then Add player with the person chosen and the position from the profile ("Step 5 of
+  5"). Three requests, each audited. A failed profile keeps the person: the step says they stay in the registry
+  without one, links to their page and offers **Try again**; a concurrency conflict or "profile exists" reads the
+  person again, and a profile found there (added after all) goes on to the membership.
+  Leaving before the membership keeps the person and the profile; the search then finds them. **Back to the search**
+  (on the name step) keeps the text searched. Choosing another person at the membership step drops the words about the
+  one quick-created. The stages live in the page: a reload starts over at the search.
 - **Status moves** (`team.status.change`, a reason required): from Active **Make inactive**, **Suspend**, **Disband**,
   **Archive**; from Inactive **Reactivate**, **Suspend**, **Disband**, **Archive**; from Suspended **Make inactive**,
   **Lift suspension**, **Disband**, **Archive**; from Disbanded **Reform**, **Archive**; from Archived **Unarchive**,

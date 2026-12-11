@@ -34,6 +34,10 @@ export type RecordSearchFieldProps<T extends Found> = Readonly<{
   value: string;
   /** A choice or its removal, with the record chosen from the search (null when removed). */
   onChange: (id: string, chosen: T | null) => void;
+  /** The search's text on arrival (Add player's search, kept while quick-create was open). */
+  initialSearch?: string;
+  /** The name of the record chosen on arrival (`value` set by the caller, not by a search). */
+  initialName?: string;
   /** The record saved before (Edit), kept as a choice whatever its status. */
   saved?: { id: string; name: string } | null;
   error?: string;
@@ -54,6 +58,8 @@ export type RecordSearchFieldProps<T extends Found> = Readonly<{
   chosenMessage: (name: string) => string;
   /** Said under the record chosen (the team's home venue notes a venue that doesn't list its sport). */
   note?: ReactNode;
+  /** Shown under a search's answer, with the text searched for (Add player offers to add someone not found). */
+  footer?: (q: string) => ReactNode;
 }>;
 
 export function RecordSearchField<T extends Found>({
@@ -63,6 +69,8 @@ export function RecordSearchField<T extends Found>({
   hint,
   value,
   onChange,
+  initialSearch,
+  initialName,
   saved,
   error,
   canSearch,
@@ -73,10 +81,11 @@ export function RecordSearchField<T extends Found>({
   clearLabel,
   chosenMessage,
   note,
+  footer,
 }: RecordSearchFieldProps<T>) {
-  const [typed, setTyped] = useState("");
+  const [typed, setTyped] = useState(initialSearch ?? "");
   const [q, setQ] = useState("");
-  const [chosenName, setChosenName] = useState<string | null>(null);
+  const [chosenName, setChosenName] = useState<string | null>(initialName ?? null);
   // A choice removes the button that made it: the focus goes back to the search (or, without one, to the choice
   // shown), and the choice is announced, not the search it ended (#140 pre-review 1, 2).
   const [said, setSaid] = useState("");
@@ -188,6 +197,7 @@ export function RecordSearchField<T extends Found>({
               })}
             </ul>
           ) : null}
+          {footer && answered ? footer(q) : null}
         </div>
       ) : (
         <p className="text-sm text-muted-foreground">{noAccess}</p>
