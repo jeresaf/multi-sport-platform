@@ -364,4 +364,25 @@ describe("Staff", () => {
     const note = document.getElementById(menu.getAttribute("aria-describedby")!);
     expect(note?.textContent).toMatch(/read-only/i);
   });
+
+  it("links Add staff for holders of the create and the candidate search", async () => {
+    open([...registrar, "staff_assignment.create", "staff_assignment.candidates"]);
+    await loaded();
+    expect(screen.getByRole("link", { name: "Add staff" }).getAttribute("href")).toBe(`/t/kmsa/teams/${meteors.id}/staff/new`);
+  });
+
+  it("offers no Add staff without the create", async () => {
+    open([...registrar, "staff_assignment.candidates"]);
+    await loaded();
+    expect(screen.queryByRole("link", { name: "Add staff" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Add staff" })).toBeNull();
+  });
+
+  it("disables Add staff with the reason in a read-only tenant", async () => {
+    open(readOnlyCapabilities(reads, ["staff_assignment.create", "staff_assignment.candidates"]));
+    await loaded();
+    const add = screen.getByRole("button", { name: "Add staff" }) as HTMLButtonElement;
+    expect(add.disabled).toBe(true);
+    expect(document.getElementById(add.getAttribute("aria-describedby")!)?.textContent).toMatch(/read-only/i);
+  });
 });
