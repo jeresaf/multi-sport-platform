@@ -608,8 +608,13 @@ Members & roles (invite, assign roles with scopes) · Sports (enable within enti
   `endCurrent`: it ends the day before the new first day) and **Keep it**; refused because the user can't change that
   team's players (`403`), the section says to ask someone who manages it. A membership of this team on the same days
   (`EXISTS`), or any clash for a past membership, is explained, not offered. A taken number is said on the field, with
-  **Use 9 anyway** when the team rules warn; a move chosen stays chosen when the number is then refused. Saved, the
-  page returns to the Players tab.
+  **Use 9 anyway** when the team rules warn; a move chosen stays chosen when the number is then refused, and the section
+  says so ("Chosen: that membership ends on 10 Dec 2026 (Released). Adding Peter Ochieng Okot ends it."). Changing
+  **On loan** drops the move (the conflict was for the other flag); a move the server no longer needs
+  (`PLAYER_MEMBERSHIP_END_CURRENT_INVALID`: that membership ended meanwhile) is dropped with "That membership is no
+  longer in the way". After a `403` **End it and add here** is disabled. For a disbanded or archived team, **They no
+  longer play here** is ticked and can't be changed (D3: only a past membership). Saved, the page returns to the
+  Players tab.
 - **Status moves** (`team.status.change`, a reason required): from Active **Make inactive**, **Suspend**, **Disband**,
   **Archive**; from Inactive **Reactivate**, **Suspend**, **Disband**, **Archive**; from Suspended **Make inactive**,
   **Lift suspension**, **Disband**, **Archive**; from Disbanded **Reform**, **Archive**; from Archived **Unarchive**,

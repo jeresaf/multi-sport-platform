@@ -501,4 +501,7 @@ The rest of S07's tech debt keeps its trigger in PROGRESS.md ("From S07").
   **Use it anyway** (`shirtNumberReviewed`) under `WARN`; the web doesn't read the team rules, it answers the code. A
   move chosen is kept when the number is then refused. **Edit** (D9) is in an open member's menu; a clashing first day is
   said on the field. A save returns to the Players tab without an announcement of its own (the list shows the change).
-
+  Review #157: a move is dropped when the loan flag changes, and when the server answers
+  `PLAYER_MEMBERSHIP_END_CURRENT_INVALID` (that membership ended meanwhile, or no longer clashes: said in words, the
+  next save adds without it); a move chosen is said in its section ("Chosen: that membership ends on …"); after a `403`
+  **End it and add here** is disabled; a disbanded or archived team's Add player records past players only (D3).
