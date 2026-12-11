@@ -167,7 +167,7 @@ function candidateRefusal(candidate: PlayerChoice, past: boolean): string | null
   return null;
 }
 
-/** "1 Dec 2026" → the day before, as `YYYY-MM-DD` (the last day of a membership a move ends, D6). */
+/** `2026-12-01` → `2026-11-30`: the day before, as `YYYY-MM-DD` (the last day of a membership a move ends, D6). */
 function dayBefore(day: string): string {
   const [year, month, date] = day.split("-").map(Number);
   return new Date(Date.UTC(year!, month! - 1, date! - 1)).toISOString().slice(0, 10);

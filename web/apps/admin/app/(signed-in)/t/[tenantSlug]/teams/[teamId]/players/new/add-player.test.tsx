@@ -181,6 +181,24 @@ describe("Add player", () => {
     expect(position.value).toBe("HOOP_GUARD");
   });
 
+  it("starts the position from the profile when the sport's positions arrive after the choice", async () => {
+    let release: (() => void) | undefined;
+    open();
+    // The definition waits until the test lets it through, so the person is chosen before the positions are read.
+    const fetch = globalThis.fetch;
+    vi.stubGlobal("fetch", (request: Request) =>
+      new URL(request.url).pathname === "/api/admin/v1/sports/RINGBALL_SEVENS"
+        ? new Promise<Response>((resolve) => (release = () => void fetch(request).then(resolve)))
+        : fetch(request),
+    );
+    await choosePerson("Peter Ochieng Okot");
+    const position = screen.getByLabelText("Position (optional)") as HTMLSelectElement;
+    await waitFor(() => expect(release).toBeDefined());
+    expect(position.value).toBe("");
+    release!();
+    await waitFor(() => expect(position.value).toBe("CENTRE_RINGER"));
+  });
+
   it("asks who joins before sending anything", async () => {
     const requests = open();
     await screen.findByLabelText("Find a person");
@@ -396,7 +414,8 @@ describe("Add player", () => {
     submit();
     submit();
     await waitFor(() => expect(answer).toBeDefined());
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    // Validation is promise work only, so a task later both presses have reached the send, while the create waits.
+    await new Promise((resolve) => setTimeout(resolve, 0));
     answer!(new Response(JSON.stringify(created.body), { status: 201, headers: { "Content-Type": "application/json" } }));
     await waitFor(() => expect(navigation.push).toHaveBeenCalledTimes(1));
     expect(sent).toBe(1);
