@@ -572,8 +572,22 @@ Members & roles (invite, assign roles with scopes) · Sports (enable within enti
   sport; the status moves), then the tabs in `?tab=`: **Overview** (Team: name, short name, name since, sport, age
   group, gender, level, code, motto, founded; Organisation and ground: the organisation and the home venue, links with
   their read actions; Colours: each a swatch with its hex) and **History** (the status changes, newest first, then the
-  former names with the dates each was used, its short name and code). Players and Staff are S08's and aren't shown;
-  Names & IDs and the logo and badge came with T6c-2b (below).
+  former names with the dates each was used, its short name and code). Staff is S08-T5b's and isn't shown yet;
+  Names & IDs and the logo and badge came with T6c-2b (below); Players with S08-T5a1 (below).
+- **Players** (S08 D20, as built in T5a1; `player_membership.read`, the tab isn't shown without it), after Overview:
+  **Current players** (`ACTIVE` and `SUSPENDED`, in the API's order: shirt number as a number, then name) with the
+  number, the name (a link with `person.read`; "Minor" or "Age unknown" beside it), the position named from the team's
+  variant's definition, since when, the status and "On loan"; then **Past players** (`ENDED`) with their days ("1 Feb
+  2025 to 30 Jun 2026") and why each ended, a void one "Added in error". A disbanded team's tab says its players stay
+  members until each membership is ended (D5). Each row's menu offers what its status allows: an active member
+  **Suspend** (a reason, kept in the history) and **End membership**; a suspended one **Reinstate** (an optional
+  reason) and **End membership**; a past one **Mark as added in error** (Q70: it keeps its last day; an optional note
+  replaces its note); a void one nothing. **End membership** asks why (Released, Transferred out, Contract expired,
+  Retired, Loan returned for a loan only, Other, Added in error), the last day as a member (today by default, from the
+  start to today; not asked for "Added in error") and a note (required with Other). Each change sends the version the
+  list showed; a conflict offers Reload. After ending, the focus goes to Past players. A viewer sees the lists without
+  menus; a read-only tenant sees them disabled with the reason. **Add player**, **Edit** and quick-create come with
+  T5a2 and T5a3.
 - **Status moves** (`team.status.change`, a reason required): from Active **Make inactive**, **Suspend**, **Disband**,
   **Archive**; from Inactive **Reactivate**, **Suspend**, **Disband**, **Archive**; from Suspended **Make inactive**,
   **Lift suspension**, **Disband**, **Archive**; from Disbanded **Reform**, **Archive**; from Archived **Unarchive**,

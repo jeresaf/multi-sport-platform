@@ -827,6 +827,52 @@ test("screenshots of the team screens", async ({ page, request }) => {
   await expect(loading(page)).toHaveCount(0);
   await shoot(page, "team-names", [phone, ...widths]);
 
+  // Players (S08-T5a1): three current players (a number and position, a suspended loan, a minor without either) and
+  // a past one, added through the API; then the End membership dialog.
+  const member = { tenantId: tenant.id };
+  const athlete = async (person: Parameters<typeof createPerson>[2]) => {
+    const created = await createPerson(request, member, person);
+    return changePerson(request, member, created, "athlete-profiles", {
+      variant: sport.variant,
+      primaryPosition: sport.positions[0] ?? null,
+    });
+  };
+  const players = `/api/admin/v1/teams/${weavers.id}/player-memberships`;
+  const john = await athlete({ firstName: "John", lastName: "Ssekandi", gender: "MALE", dateOfBirth: "1999-05-14" });
+  await send(players, { personId: john.id, startDate: "2026-03-01", position: sport.positions[0] ?? null, shirtNumber: "9" }, 201);
+  const peter = await athlete({ firstName: "Peter", lastName: "Ochieng", gender: "MALE", dateOfBirth: "2001-08-02" });
+  const loan = await send(players, { personId: peter.id, startDate: "2026-07-15", shirtNumber: "15", isLoan: true }, 201);
+  await send(`${players}/${loan.id}/suspend`, { reason: "Registration fee unpaid" }, 200, loan.version);
+  const brenda = await athlete({ firstName: "Brenda", lastName: "Akello", gender: "FEMALE", dateOfBirth: "2011-04-12" });
+  await send(players, { personId: brenda.id }, 201);
+  const okot = await athlete({
+    firstName: "Peter",
+    middleName: "Ochieng",
+    lastName: "Okot",
+    displayName: "Peter Ochieng Okot",
+    gender: "MALE",
+    dateOfBirth: "2000-11-23",
+  });
+  await send(
+    players,
+    { personId: okot.id, startDate: "2025-02-01", endDate: "2026-06-30", endReason: "RELEASED", shirtNumber: "4" },
+    201,
+  );
+  await page.goto(`/t/${tenant.slug}/teams/${weavers.id}?tab=players`);
+  await expect(page.getByRole("link", { name: "Brenda Akello" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Peter Ochieng Okot" })).toBeVisible();
+  await expect(loading(page)).toHaveCount(0);
+  await shoot(page, "team-players", [phone, ...widths]);
+  await page.getByRole("button", { name: "Change John Ssekandi's membership" }).click();
+  await page.getByRole("menuitem", { name: "End membership" }).click();
+  await page.getByRole("dialog").getByLabel("Why it ends").selectOption("TRANSFERRED_OUT");
+  await expect(page.getByRole("dialog").getByLabel("Last day as a member")).toBeVisible();
+  await shoot(page, "team-end-membership-dialog", [phone, ...widths]);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  // The focus goes back to the row's menu (S08-T5a1, the carried-over focus fix).
+  await expect(page.getByRole("button", { name: "Change John Ssekandi's membership" })).toBeFocused();
+
   // Add team from the club's Teams tab, the club chosen; the club's first team's name is warned of.
   await page.goto(`/t/${tenant.slug}/organisations/${club.id}?tab=teams`);
   await page.getByRole("link", { name: "Add team" }).click();

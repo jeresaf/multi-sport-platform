@@ -485,3 +485,9 @@ The rest of S07's tech debt keeps its trigger in PROGRESS.md ("From S07").
   quick-create (D19). The player candidates gain `primaryPosition` (the athlete profile's), so Add player starts from
   it for a team manager too, who can't read people (D8, Q65; T5a2). Add player offers a past membership ("They no
   longer play here": end date and reason, candidates with `past=true`; T5a2).
+- **S08-T5a1:** the team page's **Players** tab (`player_membership.read`): current and past players, row menus by
+  status (suspend, reinstate, end; **Mark as added in error** for a past membership, Q70), each with the version the
+  list showed. "Loan returned" is offered only for a loan (the API accepts it for any membership); "Added in error"
+  asks for no last day (the API's default, today, is kept but makes no one a member). The carried-over focus fix is
+  `useReturnFocus` in `ActionDialog` and `CommandDialog`. The team manager sees the tab once T5d reads the team's
+  capabilities.
