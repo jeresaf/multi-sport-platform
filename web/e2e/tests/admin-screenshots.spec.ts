@@ -950,10 +950,11 @@ test("screenshots of the team screens", async ({ page, request }) => {
   );
   await page.goto(`/t/${tenant.slug}/teams/${weavers.id}?tab=staff`);
   await expect(page.getByRole("link", { name: "Florence Akurut" })).toBeVisible();
-  await expect(page.getByText(sport.labels.staffRole).first()).toBeVisible();
+  // The menu's name holds the role as the definition names it: the definition has been read.
+  const coachMenu = page.getByRole("button", { name: `Change Charles Mwesigwa's assignment as ${sport.labels.staffRole}` });
+  await expect(coachMenu).toBeVisible();
   await expect(loading(page)).toHaveCount(0);
   await shoot(page, "team-staff", [phone, ...widths]);
-  const coachMenu = page.getByRole("button", { name: `Change Charles Mwesigwa's assignment as ${sport.labels.staffRole}` });
   await coachMenu.click();
   await page.getByRole("menuitem", { name: "End assignment" }).click();
   await page.getByRole("dialog").getByLabel("Why it ends").selectOption("CONTRACT_EXPIRED");
