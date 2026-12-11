@@ -19537,7 +19537,7 @@
             ]
           }
         },
-        "description": "A person a search found (S08 D17): who, born when (the year only), whether active, and the status of their profile\nfor the team's variant (the athlete profile for players, the staff profile holding the capability for staff; null\nwithout one). `PrimaryPosition` is the athlete profile's primary position (a position code of the variant), so\nAdd player starts from it for a team manager too, who can't read people (S08 D8, Q65); null for staff."
+        "description": "A person a search found (S08 D17): who, born when (the year only), whether active, and the status of their profile\nfor the team's variant (the athlete profile for players, the staff profile holding the capability for staff; null\nwithout one). `primaryPosition` is the athlete profile's primary position (a position code of the variant), so\nAdd player starts from it for a team manager too, who can't read people (S08 D8, Q65); null for staff."
       },
       "CandidateResponse": {
         "required": [

@@ -41,7 +41,7 @@ internal static class CandidatesEndpoints
 /// <summary>
 /// A person a search found (S08 D17): who, born when (the year only), whether active, and the status of their profile
 /// for the team's variant (the athlete profile for players, the staff profile holding the capability for staff; null
-/// without one). <c>PrimaryPosition</c> is the athlete profile's primary position (a position code of the variant), so
+/// without one). <c>primaryPosition</c> is the athlete profile's primary position (a position code of the variant), so
 /// Add player starts from it for a team manager too, who can't read people (S08 D8, Q65); null for staff.
 /// </summary>
 public sealed record CandidatePersonResponse(
