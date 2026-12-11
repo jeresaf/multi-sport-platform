@@ -539,5 +539,7 @@ The rest of S07's tech debt keeps its trigger in PROGRESS.md ("From S07").
   A changed role keeps the person chosen; the server decides (default 4). `STAFF_ASSIGNMENT_EXISTS` is said on the role
   with the assignment in the way. A past assignment ("They no longer work here") searches with `past=true`, takes its
   last day, reason (without "Loan returned" and "Added in error") and note; a disbanded or archived team records past
-  staff only. `CapabilityDialog` gains `addRole`. The dialog is rendered outside Add staff's `<form>`: its submit
-  reaches an enclosing form through React's tree, portal or not. No backend change.
+  staff only. `CapabilityDialog` gains `addRole`. Inside Add staff's `<form>`, the dialog sits in a wrapper that stops
+  its submit event: through React's tree it would also submit the enclosing form, portal or not (pre-review). The **Add
+  capability** button stays mounted beside it, so the focus goes back to it when the dialog closes; once the capability
+  is saved, the page says so while the save that follows runs. No backend change.
