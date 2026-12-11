@@ -266,6 +266,11 @@ read-only) for every role holding `team.read`; `player_membership.create`, `.upd
 `staff_assignment.create`, `.reinstate`, `.end` (audit `REQUIRED`), and both `.suspend`s (`REQUIRED_WITH_REASON`), for
 `TENANT_OWNER`, `TENANT_ADMIN` and `REGISTRAR`. All of them are scopable by `TENANT` and `TEAM`. `team_policy.read`
 (every role holding `team.read`) and `team_policy.update` (owner and admin) are `TENANT` only.
+`player_membership.candidates` and `staff_assignment.candidates` (S08-T4b; audit `NONE`, not available while read-only,
+scopable by `TENANT` and `TEAM`) are the add forms' person searches: each role granting a create action grants its
+candidates action too (`grantedWith`). A person's memberships across teams (`GET /people/{personId}/player-memberships`,
+`…/staff-assignments`) need `player_membership.read` or `staff_assignment.read` with no team scope, so a team manager
+gets `403 AUTH_FORBIDDEN`.
 
 The team manager (S08-T3a, Q65): `TEAM_MANAGER`, held at a team only, grants there `team.read`, the team's logo and badge
 (`team.logo.set|remove`, `team.badge.set|remove`) and every player-membership and staff-assignment action. Not

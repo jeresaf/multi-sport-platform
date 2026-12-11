@@ -2294,6 +2294,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/v1/teams/{teamId}/player-candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search people who could join a team as players
+         * @description People matching `q` (a name or an alias by prefix or similarity, an external identifier exactly). Without `past=true`, only those who hold an athlete profile for the team's sport variant, archived people left out. `q` is required, 1–100 characters. With `past=true` (the add of a past membership, which only needs the person to exist) no profile is required and archived people are found too. At most 20, sorted by last name, first name; `hasMore` says more people matched, so the user types more. Each with the birth year, age status, status and the status of the profile for the variant (null without one; a current add needs it `ACTIVE`). Each also with the person's open memberships in the variant (team, since when, loan flag), so two people of one name can be told apart.
+         */
+        get: operations["ListPlayerCandidates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/v1/teams/{teamId}/staff-candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search people who could join a team's staff
+         * @description People matching `q` (a name or an alias by prefix or similarity, an external identifier exactly). Without `past=true`, only those whose staff profile holds a capability for the team's sport variant, and for `role` (a staff role code of the sport, at most 50 characters) when given, archived people left out. `q` is required, 1–100 characters. With `past=true` (the add of a past membership, which only needs the person to exist) no profile is required and archived people are found too. At most 20, sorted by last name, first name; `hasMore` says more people matched, so the user types more. Each with the birth year, age status, status and the status of the profile for the variant (null without one; a current add needs it `ACTIVE`). Each also with the person's open staff assignments in the variant (team, role, since when).
+         */
+        get: operations["ListStaffCandidates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/v1/people/{personId}/player-memberships": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List a person's player memberships
+         * @description The person's memberships in every team of the tenant, open and ended (one ended as ADDED_IN_ERROR too, with its end reason), newest first by start date, not paged. Each with the team as it was named on the membership's start date (id, name, slug, category), the variant, dates, status, end reason, position, shirt number, loan flag and `version`. Tenant-wide only: a team manager can't read it.
+         */
+        get: operations["ListPersonPlayerMemberships"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/v1/people/{personId}/staff-assignments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List a person's staff assignments
+         * @description The person's staff assignments in every team of the tenant, open and ended (one ended as ADDED_IN_ERROR too), newest first by start date, not paged. Each with the team as it was named on the assignment's start date, the variant, role, dates, status, end reason and `version`. Tenant-wide only.
+         */
+        get: operations["ListPersonStaffAssignments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/v1/team-policies": {
         parameters: {
             query?: never;
@@ -3236,6 +3316,44 @@ export interface components {
         CandidateIdentifier: {
             authority: null | string;
             value: null | string;
+        };
+        /**
+         * @description A team a candidate is in now (S08 D17): the team as it is now and since when; the loan flag for players (null for
+         *     staff, who have none) and the role for staff (null for players).
+         */
+        CandidateMembershipResponse: {
+            /** Format: uuid */
+            id: string;
+            team: components["schemas"]["MembershipTeamResponse"];
+            /** Format: date */
+            startDate: string;
+            isLoan: null | boolean;
+            role: null | string;
+        };
+        /**
+         * @description A person a search found (S08 D17): who, born when (the year only), whether active, and the status of their profile
+         *     for the team's variant (the athlete profile for players, the staff profile holding the capability for staff; null
+         *     without one).
+         */
+        CandidatePersonResponse: {
+            /** Format: uuid */
+            id: string;
+            displayName: string;
+            /** Format: int32 */
+            birthYear: null | number;
+            ageStatus: components["schemas"]["AgeStatus"];
+            status: components["schemas"]["PersonStatus"];
+            profileStatus: null | components["schemas"]["RoleProfileStatus"];
+        };
+        /** @description A candidate with the open memberships (players) or assignments (staff) in the team's sport variant. */
+        CandidateResponse: {
+            person: components["schemas"]["CandidatePersonResponse"];
+            current: components["schemas"]["CandidateMembershipResponse"][];
+        };
+        /** @description The people found (at most 20) and whether more matched. */
+        CandidatesResponse: {
+            items: components["schemas"]["CandidateResponse"][];
+            hasMore: boolean;
         };
         /**
          * @description The platform action codes the caller may perform, in ordinal order; Scope is always null (kept so
@@ -4610,6 +4728,30 @@ export interface components {
             expiresAt: string;
         };
         /**
+         * @description A person's player membership (S08 D17, D18): the team named as it was on the membership's start date, the dates,
+         *     status, position, shirt number and loan flag (`PUBLIC`); the end reason and the version (`INTERNAL`).
+         */
+        PersonPlayerMembershipResponse: {
+            /** Format: uuid */
+            id: string;
+            team: components["schemas"]["MembershipTeamResponse"];
+            variant: string;
+            /** Format: date */
+            startDate: string;
+            /** Format: date */
+            endDate: null | string;
+            status: components["schemas"]["PlayerMembershipStatus"];
+            endReason: null | components["schemas"]["MembershipEndReason"];
+            position: null | string;
+            shirtNumber: null | string;
+            isLoan: boolean;
+            /** Format: uint32 */
+            version: number;
+        };
+        PersonPlayerMembershipsResponse: {
+            items: components["schemas"]["PersonPlayerMembershipResponse"][];
+        };
+        /**
          * @description A person's `PRIVATE` data, for `person.read_private` (S06 D3): the full date of birth, and the guardian
          *     and the evidence of every consent, withdrawn ones included (matched to `consents` of the person read by ID).
          */
@@ -4665,6 +4807,25 @@ export interface components {
          * @enum {unknown}
          */
         PersonSource: "MANUAL" | "SEED";
+        /** @description A person's staff assignment (S08 D17, D18), as PersonPlayerMembershipResponse with the role. */
+        PersonStaffAssignmentResponse: {
+            /** Format: uuid */
+            id: string;
+            team: components["schemas"]["MembershipTeamResponse"];
+            variant: string;
+            role: string;
+            /** Format: date */
+            startDate: string;
+            /** Format: date */
+            endDate: null | string;
+            status: components["schemas"]["StaffAssignmentStatus"];
+            endReason: null | components["schemas"]["MembershipEndReason"];
+            /** Format: uint32 */
+            version: number;
+        };
+        PersonStaffAssignmentsResponse: {
+            items: components["schemas"]["PersonStaffAssignmentResponse"][];
+        };
         /**
          * @description A person's stored states in S06 (docs/domain/state-machines.md, Registry; `MERGED` comes with merges, S25).
          * @enum {unknown}
@@ -5148,6 +5309,8 @@ export interface components {
             /** Format: uint32 */
             version?: null | number;
         };
+        /** @enum {unknown} */
+        RoleProfileStatus: "ACTIVE" | "INACTIVE" | "RETIRED" | null;
         /**
          * @description When a roster locks; Competitions (S07/S09) adds others with a schema change.
          * @enum {unknown}
@@ -15067,6 +15230,236 @@ export interface operations {
             };
             /** @description Problem Details; `code`: `STAFF_ASSIGNMENT_DATES_INVALID` */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ListPlayerCandidates: {
+        parameters: {
+            query: {
+                q: string;
+                past?: "true" | "false";
+            };
+            header?: never;
+            path: {
+                teamId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CandidatesResponse"];
+                };
+            };
+            /** @description Problem Details; `code`: `VALIDATION_INVALID_QUERY` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`, `TENANT_READ_ONLY` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `PLAYER_MEMBERSHIP_TEAM_NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ListStaffCandidates: {
+        parameters: {
+            query: {
+                q: string;
+                role?: string;
+                past?: "true" | "false";
+            };
+            header?: never;
+            path: {
+                teamId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CandidatesResponse"];
+                };
+            };
+            /** @description Problem Details; `code`: `VALIDATION_INVALID_QUERY` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`, `TENANT_READ_ONLY` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `STAFF_ASSIGNMENT_TEAM_NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `STAFF_ASSIGNMENT_ROLE_UNKNOWN` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ListPersonPlayerMemberships: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                personId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonPlayerMembershipsResponse"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `PLAYER_MEMBERSHIP_PERSON_NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ListPersonStaffAssignments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                personId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonStaffAssignmentsResponse"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `STAFF_ASSIGNMENT_PERSON_NOT_FOUND` */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

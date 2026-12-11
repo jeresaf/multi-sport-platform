@@ -7,7 +7,12 @@ using SportsPlatform.BuildingBlocks.Persistence.Messaging;
 using SportsPlatform.Modules.TeamOperations.Contracts.Members;
 using SportsPlatform.Modules.TeamOperations.Domain;
 using SportsPlatform.Modules.TeamOperations.Features;
+using SportsPlatform.Modules.TeamOperations.Features.Candidates;
+using SportsPlatform.Modules.TeamOperations.Features.Candidates.ListPlayerCandidates;
+using SportsPlatform.Modules.TeamOperations.Features.Candidates.ListStaffCandidates;
 using SportsPlatform.Modules.TeamOperations.Features.Members;
+using SportsPlatform.Modules.TeamOperations.Features.PersonMemberships;
+using SportsPlatform.Modules.TeamOperations.Features.PersonMemberships.ListPersonMemberships;
 using SportsPlatform.Modules.TeamOperations.Features.PlayerMemberships;
 using SportsPlatform.Modules.TeamOperations.Features.PlayerMemberships.ChangePlayerMembershipStatus;
 using SportsPlatform.Modules.TeamOperations.Features.PlayerMemberships.CreatePlayerMembership;
@@ -28,7 +33,7 @@ namespace SportsPlatform.Modules.TeamOperations;
 
 /// <summary>
 /// Team Operations: who plays and works for which team, over time (docs/architecture/modules.md; S08). Every table is
-/// tenant-owned. S08-T1a: player memberships (create, current or past, with the move; a team's list and one membership); S08-T1b: suspend, reinstate, end and update; the team rules (<c>team_policies</c>); S08-T2: staff assignments; S08-T4a: <c>ITeamMembers</c> and <c>TeamMembershipChanged</c>.
+/// tenant-owned. S08-T1a: player memberships (create, current or past, with the move; a team's list and one membership); S08-T1b: suspend, reinstate, end and update; the team rules (<c>team_policies</c>); S08-T2: staff assignments; S08-T4a: <c>ITeamMembers</c> and <c>TeamMembershipChanged</c>; S08-T4b: the candidate searches and a person's memberships.
 /// </summary>
 public sealed class TeamOperationsModule : IModule
 {
@@ -45,6 +50,11 @@ public sealed class TeamOperationsModule : IModule
         services.AddScoped<TenantToday>();
         services.AddScoped<ITeamMembers, TeamMembers>();
         services.AddDomainEventSubscriber<MembershipChangedDomainEvent, PublishTeamMembershipChanged>();
+        services.AddScoped<PlayerCandidatesHandler>();
+        services.AddScoped<StaffCandidatesHandler>();
+        services.AddScoped<PersonMembershipsHandler>();
+        services.AddSingleton<IValidator<PlayerCandidatesRequest>, PlayerCandidatesRequestValidator>();
+        services.AddSingleton<IValidator<StaffCandidatesRequest>, StaffCandidatesRequestValidator>();
         services.AddScoped<MembershipRules>();
         services.AddScoped<CreatePlayerMembershipHandler>();
         services.AddScoped<UpdatePlayerMembershipHandler>();
@@ -87,6 +97,12 @@ public sealed class TeamOperationsModule : IModule
         ListStaffAssignmentsEndpoint.Map(staff);
         GetStaffAssignmentEndpoint.Map(staff);
         ChangeStaffAssignmentStatusEndpoints.Map(staff);
+
+        var candidates = CandidatesEndpoints.Group(groups.Admin);
+        PlayerCandidatesEndpoint.Map(candidates);
+        StaffCandidatesEndpoint.Map(candidates);
+
+        PersonMembershipsEndpoint.Map(PersonMembershipsEndpoints.Group(groups.Admin));
 
         var policies = TeamPoliciesEndpoints.Group(groups.Admin);
         GetTeamPolicyEndpoint.Map(policies);

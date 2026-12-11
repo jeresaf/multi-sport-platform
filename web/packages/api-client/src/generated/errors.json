@@ -613,6 +613,12 @@
       "owner": "Team Operations"
     },
     {
+      "code": "PLAYER_MEMBERSHIP_PERSON_NOT_FOUND",
+      "status": 404,
+      "message": "The person was not found.",
+      "owner": "Team Operations"
+    },
+    {
       "code": "PLAYER_MEMBERSHIP_PERSON_UNAVAILABLE",
       "status": 422,
       "message": "The person isn't in the registry, or isn't active: only an active person joins a team.",
@@ -736,6 +742,12 @@
       "code": "STAFF_ASSIGNMENT_NOT_FOUND",
       "status": 404,
       "message": "The team has no such staff assignment.",
+      "owner": "Team Operations"
+    },
+    {
+      "code": "STAFF_ASSIGNMENT_PERSON_NOT_FOUND",
+      "status": 404,
+      "message": "The person was not found.",
       "owner": "Team Operations"
     },
     {

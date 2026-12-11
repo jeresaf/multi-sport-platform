@@ -29,7 +29,16 @@ public static class TeamOperationsActions
         AuditRequirement.Required,
         since: "S08",
         scopableBy: [AssignmentScope.Tenant, AssignmentScope.Team],
-        grantedWith: ["player_membership.read", "team.read"]);
+        grantedWith: ["player_membership.candidates", "player_membership.read", "team.read"]);
+
+    /// <summary>The create form's person search (S08 D17): granted with <c>player_membership.create</c>.</summary>
+    public static readonly ActionDefinition PlayerMembershipCandidates = new(
+        "player_membership.candidates",
+        "Search the registry for people who could join a team as players: those with an athlete profile for the team's sport, each with their birth year and the teams they play for now.",
+        ActionScope.Tenant,
+        AuditRequirement.None,
+        since: "S08",
+        scopableBy: [AssignmentScope.Tenant, AssignmentScope.Team]);
 
     /// <summary>The changed membership is answered as <c>player_membership.read</c> does: the reads are granted with it.</summary>
     public static readonly ActionDefinition PlayerMembershipUpdate = new(
@@ -86,7 +95,16 @@ public static class TeamOperationsActions
         AuditRequirement.Required,
         since: "S08",
         scopableBy: [AssignmentScope.Tenant, AssignmentScope.Team],
-        grantedWith: ["staff_assignment.read", "team.read"]);
+        grantedWith: ["staff_assignment.candidates", "staff_assignment.read", "team.read"]);
+
+    /// <summary>The create form's person search (S08 D17): granted with <c>staff_assignment.create</c>.</summary>
+    public static readonly ActionDefinition StaffAssignmentCandidates = new(
+        "staff_assignment.candidates",
+        "Search the registry for people who could join a team's staff: those with a staff capability in the team's sport (and the role, when given), each with their birth year and the teams they work for now.",
+        ActionScope.Tenant,
+        AuditRequirement.None,
+        since: "S08",
+        scopableBy: [AssignmentScope.Tenant, AssignmentScope.Team]);
 
     public static readonly ActionDefinition StaffAssignmentSuspend = new(
         "staff_assignment.suspend",

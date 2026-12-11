@@ -14,6 +14,9 @@ public static class TeamOperationsErrors
     public static readonly Error PlayerMembershipTeamNotFound = new(
         "PLAYER_MEMBERSHIP_TEAM_NOT_FOUND", "The team was not found.", ErrorKind.NotFound);
 
+    public static readonly Error PlayerMembershipPersonNotFound = new(
+        "PLAYER_MEMBERSHIP_PERSON_NOT_FOUND", "The person was not found.", ErrorKind.NotFound);
+
     public static readonly Error PlayerMembershipTeamUnavailable = new(
         "PLAYER_MEMBERSHIP_TEAM_UNAVAILABLE", "The team is disbanded or archived: it takes no new members.", ErrorKind.Conflict);
 
@@ -72,6 +75,9 @@ public static class TeamOperationsErrors
 
     public static readonly Error StaffAssignmentTeamNotFound = new(
         "STAFF_ASSIGNMENT_TEAM_NOT_FOUND", "The team was not found.", ErrorKind.NotFound);
+
+    public static readonly Error StaffAssignmentPersonNotFound = new(
+        "STAFF_ASSIGNMENT_PERSON_NOT_FOUND", "The person was not found.", ErrorKind.NotFound);
 
     public static readonly Error StaffAssignmentTeamUnavailable = new(
         "STAFF_ASSIGNMENT_TEAM_UNAVAILABLE", "The team is disbanded or archived: it takes no new staff.", ErrorKind.Conflict);

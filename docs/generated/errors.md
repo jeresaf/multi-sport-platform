@@ -108,6 +108,7 @@ the message is the default title and may change.
 | `PLAYER_MEMBERSHIP_END_CURRENT_INVALID` | 422 | endCurrent names no membership in the way of this one: send it only with the membership a conflict named. | Team Operations |
 | `PLAYER_MEMBERSHIP_EXISTS` | 409 | The person is, or was over these dates, a member of this team: one person's memberships in one team never share a day. | Team Operations |
 | `PLAYER_MEMBERSHIP_NOT_FOUND` | 404 | The team has no such membership. | Team Operations |
+| `PLAYER_MEMBERSHIP_PERSON_NOT_FOUND` | 404 | The person was not found. | Team Operations |
 | `PLAYER_MEMBERSHIP_PERSON_UNAVAILABLE` | 422 | The person isn't in the registry, or isn't active: only an active person joins a team. | Team Operations |
 | `PLAYER_MEMBERSHIP_POSITION_UNKNOWN` | 422 | The position isn't one of the team's sport. | Team Operations |
 | `PLAYER_MEMBERSHIP_SHIRT_NUMBER_REVIEW_REQUIRED` | 422 | Another member of the team wears this number (see heldBy): the tenant's team rules allow it once you confirm with shirtNumberReviewed. | Team Operations |
@@ -129,6 +130,7 @@ the message is the default title and may change.
 | `STAFF_ASSIGNMENT_DATES_INVALID` | 422 | The dates are out of order: an assignment ends on or after its start and not after today. | Team Operations |
 | `STAFF_ASSIGNMENT_EXISTS` | 409 | The person holds, or held over these dates, this role in this team (see current): one person's assignments to one role in one team never share a day. | Team Operations |
 | `STAFF_ASSIGNMENT_NOT_FOUND` | 404 | The team has no such staff assignment. | Team Operations |
+| `STAFF_ASSIGNMENT_PERSON_NOT_FOUND` | 404 | The person was not found. | Team Operations |
 | `STAFF_ASSIGNMENT_PERSON_UNAVAILABLE` | 422 | The person isn't in the registry, or isn't active: only an active person joins a team's staff. | Team Operations |
 | `STAFF_ASSIGNMENT_ROLE_UNKNOWN` | 422 | The role isn't a staff role of the team's sport. | Team Operations |
 | `STAFF_ASSIGNMENT_START_IN_FUTURE` | 422 | An assignment can't start after today (the tenant's date). | Team Operations |
