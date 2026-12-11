@@ -175,7 +175,21 @@ function dayBefore(day: string): string {
 
 const endCurrentGoneCode = "PLAYER_MEMBERSHIP_END_CURRENT_INVALID";
 
-export function AddPlayerForm({ team, today, playersHref }: Readonly<{ team: Team; today: string; playersHref: string }>) {
+export function AddPlayerForm({
+  team,
+  today,
+  playersHref,
+  initialChoice = null,
+  onAddNew,
+}: Readonly<{
+  team: Team;
+  today: string;
+  playersHref: string;
+  /** The person to start with (a person quick-created with their athlete profile, D19). */
+  initialChoice?: PlayerChoice | null;
+  /** Quick-create (D19), offered under the search's answer with its text; only for a current membership. */
+  onAddNew?: (text: string) => void;
+}>) {
   // A disbanded or archived team takes no new current member (D3): only a past membership can be recorded.
   const pastOnly = team.status === "DISBANDED" || team.status === "ARCHIVED";
   const router = useRouter();
@@ -185,7 +199,7 @@ export function AddPlayerForm({ team, today, playersHref }: Readonly<{ team: Tea
   const form = useForm<AddPlayerValues>({
     resolver: zodResolver(addPlayerSchema(today)),
     defaultValues: {
-      personId: "",
+      personId: initialChoice?.id ?? "",
       past: pastOnly,
       startDate: today,
       endDate: "",
@@ -200,7 +214,7 @@ export function AddPlayerForm({ team, today, playersHref }: Readonly<{ team: Tea
     control: form.control,
     name: ["past", "startDate", "endReason", "shirtNumber"],
   });
-  const [chosen, setChosen] = useState<PlayerChoice | null>(null);
+  const [chosen, setChosen] = useState<PlayerChoice | null>(initialChoice);
   // The decisions the refusals asked for: a move chosen, then a number refused, is sent again with both. The move is
   // dropped when its reason or note changes, when it is refused, or with a new person or mode; "Use it anyway" holds
   // only for the number it was given for.
@@ -437,6 +451,7 @@ export function AddPlayerForm({ team, today, playersHref }: Readonly<{ team: Tea
                   : "People with an athlete profile for this sport. At most 20 are listed: type more of the name to find others."
               }
               value={field.value}
+              saved={initialChoice ? { id: initialChoice.id, name: initialChoice.person.displayName } : null}
               onChange={(id, candidate) => {
                 field.onChange(id);
                 setChosen(candidate);
@@ -451,6 +466,18 @@ export function AddPlayerForm({ team, today, playersHref }: Readonly<{ team: Tea
               describe={(candidate) => ({ facts: candidateFacts(candidate), unavailable: candidateRefusal(candidate, past) })}
               clearLabel="No one"
               chosenMessage={(name) => `${name} chosen.`}
+              footer={
+                onAddNew && !past
+                  ? (text) => (
+                      <p className="text-sm">
+                        Not in the list?{" "}
+                        <Button type="button" variant="link" className="h-auto min-h-11 p-0 whitespace-normal" onClick={() => onAddNew(text)}>
+                          {`Add “${text}” as a new person`}
+                        </Button>
+                      </p>
+                    )
+                  : undefined
+              }
               note={
                 chosenTeams.length > 0 ? (
                   <ul className="grid gap-1">

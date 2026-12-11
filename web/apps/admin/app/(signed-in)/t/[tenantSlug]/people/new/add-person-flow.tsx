@@ -76,6 +76,7 @@ export function splitName(text: string): { firstName: string; lastName: string }
  */
 export function AddPersonFlow({
   title,
+  stepCount = 3,
   initialName,
   focusOnOpen = false,
   onCreated,
@@ -83,6 +84,8 @@ export function AddPersonFlow({
 }: Readonly<{
   /** What the steps are part of ("Add person"), said above each step's heading. */
   title: string;
+  /** How many steps the whole task has (quick-create adds the athlete profile and the membership after these). */
+  stepCount?: number;
   /** The name to start from (quick-create's search text). */
   initialName?: { firstName: string; lastName: string };
   /** Whether the first step's heading takes the focus when the flow opens (it replaced another view). */
@@ -194,7 +197,7 @@ export function AddPersonFlow({
     <>
       <header className="grid gap-1">
         <p className="text-sm text-muted-foreground">
-          {title} · Step {steps[step].number} of 3
+          {title} · Step {steps[step].number} of {stepCount}
         </p>
         <h1 ref={heading} tabIndex={-1} className="text-2xl font-semibold outline-none">
           {steps[step].title}

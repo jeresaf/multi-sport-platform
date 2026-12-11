@@ -1,0 +1,288 @@
+// Add player's quick-create (S08-T5a3, D19): someone not in the registry is added from the search with the name typed,
+// through Add person's duplicate check and review, then their athlete profile for the team's sport, then the
+// membership: three requests. A failure after the person exists keeps them and says what is left. Not offered to a
+// user who can't create people (the team manager, Q65) or athlete profiles, nor for a past membership (plan Q1).
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { person } from "@/test/people";
+import { fakeApi, problem, renderWithQuery, type Answer, type Answers, type RecordedRequest } from "@/test/render";
+import { ringball } from "@/test/sport-definitions";
+import { meteors, teamAnswers } from "@/test/teams";
+import TenantWorkspaceLayout from "../../../../layout";
+import AddPlayerPage from "./page";
+
+const navigation = vi.hoisted(() => ({ push: vi.fn() }));
+
+vi.mock("next/navigation", () => ({
+  useParams: () => ({ tenantSlug: "kmsa", teamId: "0199a3f0-0000-7000-8000-0000000000f1" }),
+  usePathname: () => "/t/kmsa/teams/0199a3f0-0000-7000-8000-0000000000f1/players/new",
+  useSearchParams: () => new URLSearchParams(),
+  useRouter: () => ({ replace: vi.fn(), push: navigation.push }),
+}));
+
+const registrar = [
+  "team.read",
+  "sport.read",
+  "tenant.settings.read",
+  "person.read",
+  "person.create",
+  "athlete_profile.create",
+  "player_membership.read",
+  "player_membership.create",
+  "player_membership.candidates",
+];
+const candidatesPath = `/api/admin/v1/teams/${meteors.id}/player-candidates`;
+const createPath = `/api/admin/v1/teams/${meteors.id}/player-memberships`;
+const playersHref = `/t/kmsa/teams/${meteors.id}?tab=players`;
+
+/** Shamim Nankya once added (pilot-customer.md: the demo's quick-create), without a profile yet. */
+const shamim = person({
+  id: "0199a3f0-0000-7000-8000-0000000000a7",
+  firstName: "Shamim",
+  lastName: "Nankya",
+  displayName: "Shamim Nankya",
+  gender: "FEMALE",
+  birthYear: 2009,
+  ageStatus: "MINOR",
+  version: 1,
+});
+const profilePath = `/api/admin/v1/people/${shamim.id}/athlete-profiles`;
+const withProfile = person({
+  ...shamim,
+  version: 2,
+  athleteProfiles: [
+    {
+      id: "0199a3f0-0000-7000-8000-0000000000a8",
+      variant: "RINGBALL_SEVENS",
+      primaryPosition: "CENTRE_RINGER",
+      otherPositions: [],
+      dominantSide: "RIGHT",
+      publicName: null,
+      status: "ACTIVE",
+    },
+  ],
+});
+
+/** Her twin, already registered: the duplicate check names her. */
+const mariam = {
+  personId: "0199a3f0-0000-7000-8000-0000000000a6",
+  displayName: "Mariam Nankya",
+  birthYear: 2009,
+  status: "ACTIVE",
+  confidence: "POSSIBLE",
+  evidence: [
+    { code: "SAME_LAST_NAME", value: null },
+    { code: "BIRTH_YEAR_WITHIN_ONE", value: null },
+  ],
+  athleteVariants: ["RINGBALL_SEVENS"],
+};
+
+const listPage = (items: unknown[]) => ({ status: 200, body: { items, page: { nextCursor: null, hasMore: false } } });
+
+function open(answers: Answers = {}, capabilities: string[] = registrar) {
+  const requests = fakeApi({
+    ...teamAnswers(capabilities),
+    [`GET /api/admin/v1/teams/${meteors.id}`]: { status: 200, body: meteors },
+    "GET /api/admin/v1/sports/RINGBALL_SEVENS": { status: 200, body: ringball },
+    [`GET ${candidatesPath}`]: { status: 200, body: { items: [], hasMore: false } },
+    "GET /api/public/v1/reference/countries": listPage([{ code: "UG", alpha3Code: "UGA", numericCode: "800", name: "Uganda" }]),
+    "GET /api/admin/v1/people": listPage([]),
+    "POST /api/admin/v1/people/duplicate-check": { status: 200, body: { candidates: [mariam], checkToken: "token-1" } },
+    "POST /api/admin/v1/people": { status: 201, body: shamim },
+    [`POST ${profilePath}`]: { status: 201, body: withProfile },
+    [`POST ${createPath}`]: { status: 201, body: { id: "0199a3f0-0000-7000-8000-000000000a09" } },
+    ...answers,
+  });
+  renderWithQuery(
+    <TenantWorkspaceLayout>
+      <AddPlayerPage />
+    </TenantWorkspaceLayout>,
+  );
+  return requests;
+}
+
+const sent = (requests: RecordedRequest[], method: string, path: string) =>
+  requests.filter((request) => request.method === method && request.path === path);
+
+async function find(text: string) {
+  fireEvent.change(await screen.findByLabelText(/^Find (a|another) person$/), { target: { value: text } });
+}
+
+/** From the search to the review of Mariam Nankya, then past it with the reason. */
+async function createShamim() {
+  await find("Shamim Nankya");
+  fireEvent.click(await screen.findByRole("button", { name: "Add “Shamim Nankya” as a new person" }));
+  await screen.findByRole("heading", { name: "Who are you adding?" });
+  fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+  await screen.findByRole("heading", { name: "Their details" });
+  fireEvent.click(screen.getByRole("button", { name: "Check and add" }));
+  await screen.findByRole("heading", { name: "Is this someone you already have?" });
+  fireEvent.change(screen.getByLabelText("Why is Shamim Nankya a different person?"), {
+    target: { value: "Twin sister, different first name" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Add as a new person" }));
+  await screen.findByRole("heading", { name: "Their athlete profile" });
+}
+
+beforeEach(() => {
+  vi.useFakeTimers({ shouldAdvanceTime: true, now: new Date("2026-12-11T06:00:00Z") });
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  navigation.push.mockReset();
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+describe("Add player: quick-create", () => {
+  it("adds a new person past the duplicate review, their athlete profile, then the membership", async () => {
+    const requests = open();
+    await find("Shamim Nankya");
+    fireEvent.click(await screen.findByRole("button", { name: "Add “Shamim Nankya” as a new person" }));
+
+    // Add person's steps, with the name typed in the search.
+    expect(await screen.findByText(/Add player to Mutundwe Meteors FC · New person · Step 1 of 5/)).toBeTruthy();
+    expect((screen.getByLabelText("First name") as HTMLInputElement).value).toBe("Shamim");
+    expect((screen.getByLabelText("Last name") as HTMLInputElement).value).toBe("Nankya");
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    await screen.findByRole("heading", { name: "Their details" });
+    fireEvent.click(screen.getByRole("button", { name: "Check and add" }));
+
+    const review = await screen.findByRole("list", { name: "People who may match" });
+    expect(within(review).getByText("Mariam Nankya")).toBeTruthy();
+    expect(within(review).getAllByText("Possibly the same person").length).toBeGreaterThan(0);
+    fireEvent.change(screen.getByLabelText("Why is Shamim Nankya a different person?"), {
+      target: { value: "Twin sister, different first name" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Add as a new person" }));
+
+    // The profile, for the team's sport, its positions from the definition.
+    const heading = await screen.findByRole("heading", { name: "Their athlete profile" });
+    await waitFor(() => expect(document.activeElement).toBe(heading));
+    expect(sent(requests, "POST", "/api/admin/v1/people")[0]!.body).toMatchObject({
+      firstName: "Shamim",
+      lastName: "Nankya",
+      checkToken: "token-1",
+      overrideReason: "Twin sister, different first name",
+    });
+    expect(navigation.push).not.toHaveBeenCalled();
+    fireEvent.change(await screen.findByLabelText("Primary position (optional)"), { target: { value: "CENTRE_RINGER" } });
+    fireEvent.change(screen.getByLabelText("Dominant side (optional)"), { target: { value: "RIGHT" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add profile and continue" }));
+
+    // The membership, the person chosen and the position from the profile.
+    expect(await screen.findByText(/Shamim Nankya is in the registry with an athlete profile/)).toBeTruthy();
+    const profile = sent(requests, "POST", profilePath)[0]!;
+    expect(profile.body).toEqual({
+      variant: "RINGBALL_SEVENS",
+      primaryPosition: "CENTRE_RINGER",
+      otherPositions: [],
+      dominantSide: "RIGHT",
+      publicName: null,
+    });
+    expect(profile.headers.get("If-Match")).toBe('"1"');
+    expect(screen.getByText("Shamim Nankya")).toBeTruthy();
+    await waitFor(() => expect((screen.getByLabelText("Position (optional)") as HTMLSelectElement).value).toBe("CENTRE_RINGER"));
+    fireEvent.change(screen.getByLabelText(/^Shirt number/), { target: { value: "15" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add player" }));
+
+    await waitFor(() => expect(navigation.push).toHaveBeenCalledWith(playersHref));
+    expect(sent(requests, "POST", createPath)[0]!.body).toMatchObject({
+      personId: shamim.id,
+      startDate: "2026-12-11",
+      position: "CENTRE_RINGER",
+      shirtNumber: "15",
+      isLoan: false,
+    });
+  });
+
+  it("splits a single word as a first name, and goes back to the search", async () => {
+    open();
+    await find("Shamim");
+    fireEvent.click(await screen.findByRole("button", { name: "Add “Shamim” as a new person" }));
+    await screen.findByRole("heading", { name: "Who are you adding?" });
+    expect((screen.getByLabelText("First name") as HTMLInputElement).value).toBe("Shamim");
+    expect((screen.getByLabelText("Last name") as HTMLInputElement).value).toBe("");
+
+    fireEvent.click(screen.getByRole("button", { name: "Back to the search" }));
+    const heading = await screen.findByRole("heading", { name: "Add player" });
+    await waitFor(() => expect(document.activeElement).toBe(heading));
+  });
+
+  it("keeps the person when the profile fails, says what is left, and tries again", async () => {
+    let round = 0;
+    const requests = open({
+      [`POST ${profilePath}`]: (): Answer =>
+        ++round === 1 ? { status: 503, body: problem("PLATFORM_SERVICE_UNAVAILABLE", 503) } : { status: 201, body: withProfile },
+    });
+    await createShamim();
+    fireEvent.click(screen.getByRole("button", { name: "Add profile and continue" }));
+
+    expect(await screen.findByText(/Shamim Nankya stays in the registry without one/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Open Shamim Nankya's page" }).getAttribute("href")).toBe(
+      `/t/kmsa/people/${shamim.id}`,
+    );
+    expect(sent(requests, "POST", "/api/admin/v1/people")).toHaveLength(1);
+
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText(/Shamim Nankya is in the registry with an athlete profile/)).toBeTruthy();
+    // Never created twice.
+    expect(sent(requests, "POST", "/api/admin/v1/people")).toHaveLength(1);
+    expect(sent(requests, "POST", profilePath)).toHaveLength(2);
+  });
+
+  it("reads the person again after a concurrency conflict, so the next try sends their version", async () => {
+    let round = 0;
+    const requests = open({
+      [`POST ${profilePath}`]: (): Answer =>
+        ++round === 1 ? { status: 409, body: problem("PERSON_CONCURRENCY_CONFLICT", 409) } : { status: 201, body: withProfile },
+      [`GET /api/admin/v1/people/${shamim.id}`]: { status: 200, body: { ...shamim, version: 3 } },
+    });
+    await createShamim();
+    fireEvent.click(screen.getByRole("button", { name: "Add profile and continue" }));
+    await screen.findByText(/Shamim Nankya stays in the registry without one/);
+    await waitFor(() => expect(sent(requests, "GET", `/api/admin/v1/people/${shamim.id}`)).toHaveLength(1));
+
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await screen.findByText(/Shamim Nankya is in the registry with an athlete profile/);
+    expect(sent(requests, "POST", profilePath)[1]!.headers.get("If-Match")).toBe('"3"');
+  });
+
+  it("still answers a taken number with its choice after quick-create", async () => {
+    open({
+      [`POST ${createPath}`]: {
+        status: 409,
+        body: problem("PLAYER_MEMBERSHIP_SHIRT_NUMBER_TAKEN", 409, {
+          errors: [{ field: "shirtNumber", code: "PLAYER_MEMBERSHIP_SHIRT_NUMBER_TAKEN" }],
+          heldBy: { membershipId: "0199a3f0-0000-7000-8000-000000000b09", displayName: "John Ssekandi" },
+        }),
+      },
+    });
+    await createShamim();
+    fireEvent.click(screen.getByRole("button", { name: "Add profile and continue" }));
+    await screen.findByText(/Shamim Nankya is in the registry with an athlete profile/);
+    fireEvent.change(screen.getByLabelText(/^Shirt number/), { target: { value: "9" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add player" }));
+    expect(await screen.findByText(/John Ssekandi wears 9/)).toBeTruthy();
+    expect(navigation.push).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["without person.create (the team manager)", registrar.filter((action) => action !== "person.create")],
+    ["without athlete_profile.create", registrar.filter((action) => action !== "athlete_profile.create")],
+  ])("isn't offered %s", async (_, capabilities) => {
+    open({}, capabilities);
+    await find("Shamim Nankya");
+    expect(await screen.findByText(/No person found for/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /as a new person/ })).toBeNull();
+  });
+
+  it("isn't offered for a past membership", async () => {
+    open();
+    fireEvent.click(await screen.findByLabelText("They no longer play here"));
+    await find("Shamim Nankya");
+    expect(await screen.findByText(/No person found for/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /as a new person/ })).toBeNull();
+  });
+});

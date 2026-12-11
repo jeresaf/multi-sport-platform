@@ -54,6 +54,8 @@ export type RecordSearchFieldProps<T extends Found> = Readonly<{
   chosenMessage: (name: string) => string;
   /** Said under the record chosen (the team's home venue notes a venue that doesn't list its sport). */
   note?: ReactNode;
+  /** Shown under a search's answer, with the text searched for (Add player offers to add someone not found). */
+  footer?: (q: string) => ReactNode;
 }>;
 
 export function RecordSearchField<T extends Found>({
@@ -73,6 +75,7 @@ export function RecordSearchField<T extends Found>({
   clearLabel,
   chosenMessage,
   note,
+  footer,
 }: RecordSearchFieldProps<T>) {
   const [typed, setTyped] = useState("");
   const [q, setQ] = useState("");
@@ -188,6 +191,7 @@ export function RecordSearchField<T extends Found>({
               })}
             </ul>
           ) : null}
+          {footer && answered ? footer(q) : null}
         </div>
       ) : (
         <p className="text-sm text-muted-foreground">{noAccess}</p>
