@@ -33,7 +33,8 @@ const assignmentHint = keptHint("assignment");
 const endWords = {
   noun: "assignment",
   lastDay: "on the staff",
-  pastList: "past staff",
+  // A person may hold another role here: the assignment moves, not the person.
+  moves: "The assignment moves to the team's past staff",
   voidEffect: "puts no one on the staff, on any day",
 } as const;
 
@@ -50,7 +51,7 @@ export function StaffDialog({ kind, ...props }: DialogProps & { kind: StaffDialo
   }
 }
 
-/** "John Ssekandi (Head coach)": a person may hold several roles in one team. */
+/** "Charles Mwesigwa (Head coach)": a person may hold several roles in one team. */
 const who = (assignment: StaffAssignment, role: string) => `${assignment.person.displayName} (${role})`;
 
 function useDialogChange(teamId: string, assignment: StaffAssignment, onOpenChange: (open: boolean) => void) {

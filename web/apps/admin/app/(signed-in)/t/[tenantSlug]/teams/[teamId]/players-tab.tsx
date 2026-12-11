@@ -33,7 +33,8 @@ import {
   type PlayerMembership,
 } from "../players-data";
 import type { Team } from "../teams-data";
-import { MembershipDialog, membershipDays, type MembershipDialogKind } from "./membership-dialogs";
+import { recordDays } from "./end-dialog";
+import { MembershipDialog, type MembershipDialogKind } from "./membership-dialogs";
 
 const menuLabels: Readonly<Record<MembershipDialogKind, string>> = {
   edit: "Edit",
@@ -256,7 +257,7 @@ export function PlayersTab({ team }: Readonly<{ team: Team }>) {
             </TableHeader>
             <TableBody>
               {pastItems.map((membership) => {
-                const days = membershipDays(membership);
+                const days = recordDays(membership);
                 const reason = membership.endReason ? endReasonLabels[membership.endReason] : "None";
                 return (
                   <TableRow key={membership.id}>

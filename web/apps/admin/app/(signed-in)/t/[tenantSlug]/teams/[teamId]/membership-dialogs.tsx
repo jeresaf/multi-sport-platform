@@ -126,7 +126,7 @@ function VoidDialog({ teamId, membership, onOpenChange, onSaved, onCloseAutoFocu
       open
       onOpenChange={onOpenChange}
       title={`Added in error: ${name}`}
-      description={`This past membership (${membershipDays(membership)}) was recorded by mistake. It stays in the history but counts in no membership rule and makes no one a member. This can't be undone.`}
+      description={`This past membership (${recordDays(membership)}) was recorded by mistake. It stays in the history but counts in no membership rule and makes no one a member. This can't be undone.`}
       confirmLabel="Mark as added in error"
       destructive
       withReason="optional"
@@ -149,13 +149,10 @@ function VoidDialog({ teamId, membership, onOpenChange, onSaved, onCloseAutoFocu
   );
 }
 
-/** "1 Mar 2025 to 30 Jun 2026", or "Since 1 Mar 2025" for an open membership. */
-export const membershipDays = recordDays;
-
 const endWords = {
   noun: "membership",
   lastDay: "as a member",
-  pastList: "past players",
+  moves: "They move to the team's past players",
   voidEffect: "counts in no membership rule and makes no one a member, on any day",
 } as const;
 
@@ -261,7 +258,7 @@ function EditDialog({ teamId, variant, membership, today, onOpenChange, onSaved,
   return (
     <CommandDialog
       title={`Edit membership: ${name}`}
-      description={`${membershipDays(membership)}. Corrects the first day, the position and the shirt number; the loan flag doesn't change (end the membership and add another).`}
+      description={`${recordDays(membership)}. Corrects the first day, the position and the shirt number; the loan flag doesn't change (end the membership and add another).`}
       submitLabel="Save changes"
       pending={update.isPending}
       error={update.error}

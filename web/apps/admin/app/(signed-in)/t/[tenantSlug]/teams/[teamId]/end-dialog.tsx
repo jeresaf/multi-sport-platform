@@ -29,8 +29,8 @@ export type EndWords = Readonly<{
   noun: string;
   /** After "Last day": "as a member", "on the staff". */
   lastDay: string;
-  /** Where an ended one is listed: "past players". */
-  pastList: string;
+  /** Where an ended one goes, a sentence's start: "They move to the team's past players". */
+  moves: string;
   /** What a void record no longer does, after "it stays in the history but". */
   voidEffect: string;
 }>;
@@ -136,7 +136,7 @@ export function EndDialog({
     <CommandDialog
       // Choosing "Added in error" voids the record: the dialog says so (review #156 R3).
       title={voids ? `Added in error: ${name}` : `${ended}: ${name}`}
-      description={`${recordDays(record)}. They move to the team's ${words.pastList}; the ${words.noun} and its history are kept.`}
+      description={`${recordDays(record)}. ${words.moves}; the ${words.noun} and its history are kept.`}
       submitLabel={voids ? "Mark as added in error" : ended}
       pending={pending}
       error={error}

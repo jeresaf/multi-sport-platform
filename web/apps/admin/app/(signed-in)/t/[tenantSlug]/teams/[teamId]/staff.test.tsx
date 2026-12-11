@@ -209,6 +209,8 @@ describe("Staff", () => {
     });
     await loaded();
     const dialog = await choose("Charles Mwesigwa", "Head coach", "End assignment");
+    // He also holds another role here: the assignment moves, not the person (pre-review).
+    expect(dialog.getByText(/Since 15 Jan 2026\. The assignment moves to the team's past staff/)).toBeTruthy();
     // Today in the tenant's zone by default.
     const lastDay = dialog.getByLabelText("Last day on the staff") as HTMLInputElement;
     expect(lastDay.value).toBe("2026-12-11");
