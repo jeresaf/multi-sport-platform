@@ -41,7 +41,8 @@ internal static class CandidatesEndpoints
 /// <summary>
 /// A person a search found (S08 D17): who, born when (the year only), whether active, and the status of their profile
 /// for the team's variant (the athlete profile for players, the staff profile holding the capability for staff; null
-/// without one).
+/// without one). <c>PrimaryPosition</c> is the athlete profile's primary position (a position code of the variant), so
+/// Add player starts from it for a team manager too, who can't read people (S08 D8, Q65); null for staff.
 /// </summary>
 public sealed record CandidatePersonResponse(
     [property: PersonalData(PersonalDataClass.Public)] Guid Id,
@@ -49,12 +50,14 @@ public sealed record CandidatePersonResponse(
     [property: PersonalData(PersonalDataClass.Internal)] int? BirthYear,
     [property: PersonalData(PersonalDataClass.Internal)] AgeStatus AgeStatus,
     [property: PersonalData(PersonalDataClass.Internal)] PersonStatus Status,
-    [property: PersonalData(PersonalDataClass.Internal)] RoleProfileStatus? ProfileStatus)
+    [property: PersonalData(PersonalDataClass.Internal)] RoleProfileStatus? ProfileStatus,
+    [property: PersonalData(PersonalDataClass.Public)] string? PrimaryPosition)
 {
-    public static CandidatePersonResponse From(PersonCandidate person)
+    public static CandidatePersonResponse From(PersonCandidate person, string? primaryPosition = null)
     {
         ArgumentNullException.ThrowIfNull(person);
-        return new(person.Id, person.DisplayName, person.BirthYear, person.AgeStatus, person.Status, person.ProfileStatus);
+        return new(
+            person.Id, person.DisplayName, person.BirthYear, person.AgeStatus, person.Status, person.ProfileStatus, primaryPosition);
     }
 }
 

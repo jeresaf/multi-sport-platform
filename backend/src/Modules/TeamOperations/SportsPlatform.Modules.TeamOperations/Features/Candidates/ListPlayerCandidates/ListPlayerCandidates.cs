@@ -30,7 +30,8 @@ public sealed class PlayerCandidatesRequestValidator : AbstractValidator<PlayerC
 /// The people who could join a team as players (S08 D15, D17): <c>q</c> matched as the People directory does among those
 /// with an open athlete profile for the team's variant (with <c>past=true</c>, anyone, archived people included: a past
 /// membership only needs the person to exist, D3), at most <see cref="CandidatesEndpoints.Limit"/>, each with the
-/// profile's status and their open memberships in that variant (so two people of one name can be told apart).
+/// profile's status and primary position and their open memberships in that variant (so two people of one name can be
+/// told apart).
 /// </summary>
 public sealed class PlayerCandidatesHandler(TeamOperationsDbContext context, ITeamDirectory teams, IPeopleDirectory people)
 {
@@ -53,10 +54,14 @@ public sealed class PlayerCandidatesHandler(TeamOperationsDbContext context, ITe
             .Where(m => ids.Contains(m.PersonId) && m.Variant == team.Variant && m.EndDate == null)
             .ToListAsync(cancellationToken);
         var teamsById = await CandidateTeams.ByIdAsync(teams, open.Select(m => m.TeamId), cancellationToken);
+        var positions = ids.Length == 0
+            ? new Dictionary<Guid, string?>()
+            : (await people.GetRoleProfilesAsync(ids, team.Variant, cancellationToken))
+                .ToDictionary(p => p.PersonId, p => p.Athlete?.PrimaryPosition);
         var byPerson = open.ToLookup(m => m.PersonId);
         return Result.Success(new CandidatesResponse(
             [.. found.Items.Select(person => new CandidateResponse(
-                CandidatePersonResponse.From(person),
+                CandidatePersonResponse.From(person, positions.GetValueOrDefault(person.Id)),
                 [.. byPerson[person.Id]
                     .OrderBy(m => m.StartDate).ThenBy(m => m.Id)
                     .Select(m => new CandidateMembershipResponse(m.Id, teamsById[m.TeamId], m.StartDate, m.IsLoan, null))]))],

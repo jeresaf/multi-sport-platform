@@ -70,12 +70,14 @@ public sealed class TeamCandidatesTests(PostgresFixture fixture) : DatabaseTest(
         items.Select(i => i.GetProperty("person").GetProperty("id").GetGuid()).ShouldBe([senior.Id, junior.Id], ignoreOrder: true);
         var seniorRow = items.Single(i => i.GetProperty("person").GetProperty("id").GetGuid() == senior.Id);
         seniorRow.GetProperty("person").EnumerateObject().Select(p => p.Name)
-            .ShouldBe(["id", "displayName", "birthYear", "ageStatus", "status", "profileStatus"]);
+            .ShouldBe(["id", "displayName", "birthYear", "ageStatus", "status", "profileStatus", "primaryPosition"]);
         seniorRow.GetProperty("person").GetProperty("displayName").GetString().ShouldBe("Peter Ochieng");
         seniorRow.GetProperty("person").GetProperty("birthYear").GetInt32().ShouldBe(1998);
         seniorRow.GetProperty("person").GetProperty("ageStatus").GetString().ShouldBe("ADULT");
         seniorRow.GetProperty("person").GetProperty("status").GetString().ShouldBe("ACTIVE");
         seniorRow.GetProperty("person").GetProperty("profileStatus").GetString().ShouldBe("ACTIVE");
+        // The athlete profile's primary position for the team's variant, so Add player starts from it (S08 D8).
+        seniorRow.GetProperty("person").GetProperty("primaryPosition").GetString().ShouldBe("TB_STRIKER");
         // Only the testball membership, its team as named now.
         var current = seniorRow.GetProperty("current").EnumerateArray().ShouldHaveSingleItem();
         current.GetProperty("id").GetGuid().ShouldBe(atComets.GetProperty("id").GetGuid());
@@ -94,6 +96,8 @@ public sealed class TeamCandidatesTests(PostgresFixture fixture) : DatabaseTest(
         var hoop = await kmsa.Client.ReadJsonAsync(PlayerCandidatesPath(hoopers.Id, "?q=peter"), Ct);
         hoop.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("person").GetProperty("displayName").GetString())
             .ShouldBe(["Peter Ochieng", "Peter Ochola"], ignoreOrder: true);
+        hoop.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("person").GetProperty("primaryPosition").GetString())
+            .ShouldBe(["TH_FORWARD", "TH_FORWARD"], "Each the testhoop profile's position.");
     }
 
     [Fact]
@@ -170,6 +174,8 @@ public sealed class TeamCandidatesTests(PostgresFixture fixture) : DatabaseTest(
         current.GetProperty("startDate").GetString().ShouldBe("2026-01-01");
         current.GetProperty("isLoan").ValueKind.ShouldBe(JsonValueKind.Null, "Staff assignments have no loan flag.");
         coaches.GetProperty("items")[0].GetProperty("person").GetProperty("profileStatus").GetString().ShouldBe("ACTIVE");
+        coaches.GetProperty("items")[0].GetProperty("person").GetProperty("primaryPosition").ValueKind
+            .ShouldBe(JsonValueKind.Null, "Staff candidates have no position.");
     }
 
     [Fact]
@@ -250,6 +256,9 @@ public sealed class TeamCandidatesTests(PostgresFixture fixture) : DatabaseTest(
         [
             ("Sarah Bukenya", "ACTIVE", "RETIRED"), ("Sarah Obua", "ARCHIVED", "ACTIVE"), ("Sarah Okello", "ACTIVE", null),
         ]);
+        // A retired profile still names its position; without a profile there is none.
+        past.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("person").GetProperty("primaryPosition").GetString())
+            .ShouldBe(["TB_STRIKER", "TB_STRIKER", null]);
         Rows(pastStaff).ShouldBe(
         [
             ("Sarah Bukenya", "ACTIVE", null), ("Sarah Obua", "ARCHIVED", null), ("Sarah Okello", "ACTIVE", null),

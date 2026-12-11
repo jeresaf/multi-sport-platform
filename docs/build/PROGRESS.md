@@ -7,8 +7,9 @@ at the start of every review.
 
 - **Current slice:** S08 — Team operations (docs/build/slices/S08-team-operations.md, written by the S07 slice review).
   S00–S07 are done
-- **Current task:** — (S08-T5a1 in review, #156)
-- **Next:** S08-T5a2 — Add player and Edit
+- **Current task:** S08-T5a2 — Add player and Edit (the conflict and number choices, past membership, `primaryPosition`
+  on candidates)
+- **Next:** S08-T5a3 — Quick-create (D19)
 - **Blocked on:** —
 
 ## Next up
