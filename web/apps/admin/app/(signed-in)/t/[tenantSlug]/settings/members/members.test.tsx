@@ -5,7 +5,7 @@ import { errorMessage } from "@msp/api-client/errors";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { readOnlyCapabilities, tenantCapabilities } from "@/test/capabilities";
 import { fakeApi, problem, renderWithQuery, type Answer } from "@/test/render";
-import { kingfishers, listItem, meteors, sparrows, team } from "@/test/teams";
+import { kingfishers, listItem, meteors, sparrows } from "@/test/teams";
 import TenantWorkspaceLayout from "../../layout";
 import MembersPage from "./page";
 import { teamWithCategory } from "../../teams/membership-words";
@@ -592,7 +592,6 @@ describe("members & roles: team roles (S08 D20)", () => {
     [`GET /api/admin/v1/teams/${meteors.id}`]: { status: 200, body: meteors },
     [`GET /api/admin/v1/teams/${sparrows.id}`]: { status: 200, body: sparrows },
   };
-  const archived = team({ id: "0199a3f0-0000-7000-8000-0000000000f8", name: "Ntinda Herons FC", status: "ARCHIVED" });
   const search = (items: unknown[]): Answer => ({ status: 200, body: { items, page: { nextCursor: null, hasMore: false } } });
 
   const openRoles = async () => {
@@ -639,6 +638,10 @@ describe("members & roles: team roles (S08 D20)", () => {
     // The Add button is gone with the choice: the focus goes back to the search, and the addition is announced.
     await waitFor(() => expect(document.activeElement).toBe(dialog.getByLabelText("Find a team")));
     expect(dialog.getByText(`Team manager — ${meteorsName} added.`)).toBeTruthy();
+    // A team already chosen for the role is found again but can't be chosen twice.
+    fireEvent.change(dialog.getByLabelText("Find a team"), { target: { value: "Meteors" } });
+    expect((await dialog.findByRole("button", { name: `Choose ${meteorsName}` })).hasAttribute("disabled")).toBe(true);
+    expect(dialog.getByText("Already chosen as Team manager.")).toBeTruthy();
     fireEvent.click(dialog.getByRole("button", { name: "Save roles" }));
 
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
@@ -669,19 +672,16 @@ describe("members & roles: team roles (S08 D20)", () => {
     ]);
   });
 
-  it("shows an archived team without letting it be chosen, and a team the server can't find in the dialog", async () => {
+  it("says in the dialog when the server can't find the team (archived or gone meanwhile)", async () => {
     open(["TENANT_OWNER"], withTeamRead, {
       ...teamReads,
-      "GET /api/admin/v1/teams": search([listItem(archived), listItem(meteors)]),
+      "GET /api/admin/v1/teams": search([listItem(meteors)]),
       [`POST ${memberPath}/roles`]: { status: 422, body: problem("AUTH_SCOPE_NOT_FOUND", 422) },
     });
 
     const dialog = await openRoles();
-    fireEvent.change(dialog.getByLabelText("Find a team"), { target: { value: "FC" } });
-    const herons = await dialog.findByRole("button", { name: "Choose Ntinda Herons FC Senior Men" });
-    expect(herons.hasAttribute("disabled")).toBe(true);
-    expect(dialog.getByText("Archived: it can't be given a role.")).toBeTruthy();
-    fireEvent.click(dialog.getByRole("button", { name: `Choose ${meteorsName}` }));
+    fireEvent.change(dialog.getByLabelText("Find a team"), { target: { value: "Meteors" } });
+    fireEvent.click(await dialog.findByRole("button", { name: `Choose ${meteorsName}` }));
     fireEvent.click(dialog.getByRole("button", { name: `Add Team manager — ${meteorsName}` }));
     fireEvent.click(dialog.getByRole("button", { name: "Save roles" }));
 
@@ -793,6 +793,31 @@ describe("members & roles: team roles (S08 D20)", () => {
     expect(dialog.getByRole("button", { name: `Remove Team manager — ${meteorsName}` }).getAttribute("aria-describedby")).toBe(
       teamError.id,
     );
+    expect(dialog.queryByText("That didn't work")).toBeNull();
+  });
+
+  it("says every distinct refusal of the organisation-wide roles under them, not only the first", async () => {
+    open(["TENANT_OWNER"], withTeamRead, {
+      "POST /api/admin/v1/invitations": {
+        status: 400,
+        body: problem("AUTH_ROLE_NOT_ASSIGNABLE", 400, {
+          errors: [
+            { field: "roles[0].code", code: "AUTH_ROLE_NOT_ASSIGNABLE" },
+            { field: "roles[1].code", code: "AUTH_OWNER_REQUIRED" },
+          ],
+        }),
+      },
+    });
+
+    fireEvent.click(await screen.findByRole("button", { name: "Invite someone" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    fireEvent.change(dialog.getByLabelText("Email"), { target: { value: "ivan.mugisha@kmsa.example" } });
+    fireEvent.click(dialog.getByRole("checkbox", { name: "Registrar" }));
+    fireEvent.click(dialog.getByRole("checkbox", { name: "Viewer" }));
+    fireEvent.click(dialog.getByRole("button", { name: "Send invitation" }));
+
+    const said = await dialog.findByText(errorMessage("AUTH_ROLE_NOT_ASSIGNABLE")!, { exact: false });
+    expect(said.textContent).toContain(errorMessage("AUTH_OWNER_REQUIRED"));
     expect(dialog.queryByText("That didn't work")).toBeNull();
   });
 });

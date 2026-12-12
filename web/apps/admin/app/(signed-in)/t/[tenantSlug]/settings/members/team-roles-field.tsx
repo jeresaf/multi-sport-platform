@@ -149,7 +149,8 @@ export function TeamRolesField({
         id={`${id}-team`}
         noun="team"
         legend="Team"
-        hint="Archived teams can't be chosen."
+        // The directory leaves archived teams out (no `status` asked); the server refuses one anyway (`ExistsAsync`).
+        hint="Archived teams aren't listed."
         value={team?.id ?? ""}
         onChange={(_, chosen) => setTeam(chosen)}
         canSearch={can("team.read")}
@@ -158,12 +159,9 @@ export function TeamRolesField({
         nameOf={teamWithCategory}
         describe={(item) => ({
           facts: item.organisation?.displayName ?? "Independent team",
-          unavailable:
-            item.status === "ARCHIVED"
-              ? "Archived: it can't be given a role."
-              : value.some((role) => sameTeamRole(role, { roleCode, teamId: item.id }))
-                ? `Already chosen as ${humanizeCode(roleCode)}.`
-                : null,
+          unavailable: value.some((role) => sameTeamRole(role, { roleCode, teamId: item.id }))
+            ? `Already chosen as ${humanizeCode(roleCode)}.`
+            : null,
         })}
         clearLabel="No team"
         chosenMessage={(name) => `${name} chosen.`}

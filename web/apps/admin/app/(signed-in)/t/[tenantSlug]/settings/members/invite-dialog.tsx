@@ -60,7 +60,7 @@ export function invitationRoles(values: Pick<Values, "roleCodes" | "teamRoles">)
 function roleFailures(error: unknown, tenantWideCount: number) {
   const teamErrors: Record<number, string> = {};
   const shown: string[] = [];
-  let tenantWide: string | undefined;
+  const tenantWideMessages = new Set<string>();
   for (const failure of isApiProblem(error) ? (error.problem.errors ?? []) : []) {
     const match = /^roles\[(\d+)\]\./.exec(failure.field);
     if (!match) {
@@ -70,11 +70,13 @@ function roleFailures(error: unknown, tenantWideCount: number) {
     const index = Number(match[1]);
     const message = errorMessage(failure.code) ?? invalidValueMessage;
     if (index < tenantWideCount) {
-      tenantWide ??= message;
+      tenantWideMessages.add(message);
     } else {
       teamErrors[index - tenantWideCount] = message;
     }
   }
+  // Every distinct refusal of a tenant-wide role is said under those roles (PR 163, review R5).
+  const tenantWide = tenantWideMessages.size > 0 ? [...tenantWideMessages].join(" ") : undefined;
   return { tenantWide, teamErrors, shown };
 }
 
