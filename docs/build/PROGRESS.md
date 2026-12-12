@@ -7,9 +7,10 @@ at the start of every review.
 
 - **Current slice:** S08 — Team operations (docs/build/slices/S08-team-operations.md, written by the S07 slice review).
   S00–S07 are done
-- **Current task:** — (S08-T6a in review, #165; T6 is two PRs: T6a the seeder, T6b the slice demo e2e, docs and
-  slice close; owner, plan 2026-12-12)
-- **Next:** S08-T6b — Slice demo e2e, docs and slice close
+- **Current task:** S08-T6b — Slice demo e2e (`admin-teams-demo`), D24 docs and slice close (plan approved by the
+  owner 2026-12-12: the demo follows the as-built order, the conflict before the number; Joan is invited in Members &
+  roles and accepts by the emailed link)
+- **Next:** S08 slice review
 - **Blocked on:** —
 
 ## Next up
