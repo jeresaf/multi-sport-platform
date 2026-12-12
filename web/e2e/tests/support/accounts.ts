@@ -124,11 +124,13 @@ export async function suspendTenant(request: APIRequestContext, id: string, reas
   expect(suspended.status(), "suspend tenant").toBe(200);
 }
 
-/** A member who can invite (signed in as `inviter`) invites `email` with `roleCodes`; returns the email's accept link. */
 /** A role an invitation grants at a team (S08 D14): `TEAM_MANAGER` and the team's ID. */
 export type TeamRole = { code: string; scopeType: "TEAM"; scopeId: string };
 
-/** Invites `email` with tenant-wide role codes, or with roles at a team; returns the accept link. */
+/**
+ * A member who can invite (signed in as `inviter`) invites `email` with tenant-wide role codes, or with roles at a team;
+ * returns the email's accept link.
+ */
 export async function inviteMember(
   request: APIRequestContext,
   inviter: { email: string; password: string; tenantId: string },

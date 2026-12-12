@@ -1034,7 +1034,7 @@ test("screenshots of the team screens", async ({ page, request }) => {
   await page.context().clearCookies();
   await signIn(page, joan.email, joan.password);
   const myTeams = page.getByRole("navigation", { name: "Workspace" }).getByRole("list", { name: "My teams" });
-  await expect(myTeams.getByRole("link", { name: "Mutundwe Meteors FC" }).first()).toBeVisible();
+  await expect(myTeams.getByRole("link", { name: "Mutundwe Meteors FC" })).toBeVisible();
   await expect(page.getByText("Team manager —")).toBeVisible();
   await shoot(page, "team-manager-overview", [phone, ...widths]);
   await page.goto(`/t/${tenant.slug}/teams/${weavers.id}?tab=players`);

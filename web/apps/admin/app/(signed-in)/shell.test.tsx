@@ -207,8 +207,9 @@ describe("tenant workspace", () => {
       );
 
       const roles = within(await screen.findByRole("list", { name: "Your roles for part of the organisation" }));
-      expect((await roles.findByRole("listitem")).textContent).toBe(`Team manager — ${kestrels.name}`);
-      expect(roles.getByRole("link", { name: kestrels.name }).getAttribute("href")).toBe(`/t/kmsa/teams/${kestrels.id}`);
+      const link = await roles.findByRole("link", { name: kestrels.name });
+      expect(link.getAttribute("href")).toBe(`/t/kmsa/teams/${kestrels.id}`);
+      expect(roles.getByRole("listitem").textContent).toBe(`Team manager — ${kestrels.name}`);
       expect(screen.getByText("Your roles:")).toBeTruthy();
     });
   });

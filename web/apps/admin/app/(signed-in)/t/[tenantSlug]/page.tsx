@@ -14,7 +14,7 @@ import { useMyTeams } from "./teams/teams-data";
 export default function TenantOverviewPage() {
   const { tenant } = useTenantWorkspace();
   const teams = useMyTeams(tenant.tenantId, teamScopes(tenant));
-  const teamName = (id: string) => teams.find((team) => team.id === id)?.name ?? "Team";
+  const teamName = (id: string) => teams.find((team) => team.id === id)?.name;
 
   const tenantWide = tenant.assignments.filter((assignment) => assignment.scopeType === "TENANT");
   const elsewhere = tenant.assignments.filter((assignment) => assignment.scopeType !== "TENANT");
@@ -34,8 +34,9 @@ export default function TenantOverviewPage() {
       </p>
       {elsewhere.length > 0 ? (
         <ul aria-label="Your roles for part of the organisation" className="grid gap-1">
-          {elsewhere.map((role) => (
-            <li key={`${role.roleCode}-${role.scopeType}-${role.scopeId ?? ""}`}>
+          {elsewhere.map((role, index) => (
+            // `me` lists each assignment once; the index keeps keys apart if it ever didn't.
+            <li key={`${role.roleCode}-${role.scopeType}-${role.scopeId ?? ""}-${index}`}>
               {humanizeCode(role.roleCode)}
               {" — "}
               {role.scopeType === "TEAM" && role.scopeId !== null ? (

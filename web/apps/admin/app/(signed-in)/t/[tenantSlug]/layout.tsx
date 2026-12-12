@@ -20,8 +20,8 @@ import { useMyTeams } from "./teams/teams-data";
 
 /**
  * A tenant's workspace (`/t/{slug}`): one of the user's tenants from `/me`, its navigation filtered by the user's
- * capabilities there, with My teams for the teams they hold a role at (S08 D20). An unknown slug is a 404; a suspended or archived tenant says why; a refusal says why. Every
- * member sees the banner for an ending subscription or a read-only workspace (S04 D19).
+ * capabilities there, with My teams for the teams they hold a role at (S08 D20). An unknown slug is a 404; a suspended
+ * or archived tenant says why; a refusal says why. Every member sees the banner for an ending subscription or a read-only workspace (S04 D19).
  */
 export default function TenantWorkspaceLayout({ children }: Readonly<{ children: ReactNode }>) {
   const { tenantSlug } = useParams<{ tenantSlug: string }>();
