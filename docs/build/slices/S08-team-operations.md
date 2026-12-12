@@ -344,7 +344,7 @@ Deliver:
 Acceptance:
 - [x] `seed --category DEMO` twice gives KMSA's and ELSSC's teams their players and staff, with no change on the second
       run (test: `DemoMembershipSeederTests.Seeding_DEMO_twice_…`, S08-T6a).
-- [ ] The slice demo runs in CI.
+- [x] The slice demo runs in CI. (T6b e2e `admin-teams-demo`, green in #166's E2E job.)
 
 ## Carried over from S07 (slice review 2026-12-02)
 
@@ -376,9 +376,9 @@ The rest of S07's tech debt keeps its trigger in PROGRESS.md ("From S07").
 
 ## Slice acceptance
 
-- [ ] The owner's flow works: open a team, add staff, add players (existing or quick-created with the duplicate
+- [x] The owner's flow works: open a team, add staff, add players (existing or quick-created with the duplicate
       check), with dated history on the team and the person. (T1–T2 create and lifecycle tests, `PersonMembershipsTests`;
-      T5's Vitest tests (`add-player`, `quick-create`, `add-staff`, `teams-history`); the e2e `admin-teams-demo`.)
+      T5's Vitest tests (`add-player`, `quick-create`, `add-staff`, `teams-history`); the e2e `admin-teams-demo`, green in #166's E2E job.)
 - [x] Moving a player to another team ends the old membership and keeps its history; the concurrency and
       shirt-number policies behave as D6, D7 and D11 say. (`CreatePlayerMembershipTests` (the move with `endCurrent`,
       `ONE_PER_VARIANT` with a loan, `REFUSE`), `TeamPolicyTests` (`ANY`, `WARN`), `UpdatePlayerMembershipTests`,
@@ -392,12 +392,12 @@ The rest of S07's tech debt keeps its trigger in PROGRESS.md ("From S07").
       `tenant_domains` only; `AUTH_FORBIDDEN` cases in each endpoint's test class and `AuthorizationMatrixTests`.)
 - [x] `ITeamMembers` and `TeamMembershipChanged` are ready for S09. (`TeamMembersContractsTests`; the event in
       docs/generated/events.md; `DemoMembershipSeederTests` counts the seed's events.)
-- [ ] No sport code in generic backend or web code; the DEMO seed and the slice demo run. (`SportLiteralTests`, the
-      web ESLint rule; `DemoMembershipSeederTests`; `admin-teams-demo`, which names no sport.)
+- [x] No sport code in generic backend or web code; the DEMO seed and the slice demo run. (`SportLiteralTests`, the
+      web ESLint rule; `DemoMembershipSeederTests`; `admin-teams-demo`, which names no sport, green in #166's E2E job.)
 - [x] Docs updated (D24); the S07 carry-overs above are done or moved, and PROGRESS.md says where. (modules.md,
       authorization.md, state-machines.md, events-and-jobs.md and admin-app.md with their tasks; data-conventions.md,
       pilot-customer.md, glossary.md and admin-app.md's e2e in T6b; the roadmap when the slice demo is green in CI; each
-      carry-over above says where it was done.)
+      carry-over above says where it was done; the roadmap once #166's E2E job was green.)
 
 ## Implementation notes
 

@@ -800,9 +800,9 @@ Members & roles (invite, assign roles with scopes) · Sports (enable within enti
   and his **Teams & history** shows both. On a women's team he quick-creates a twin past the duplicate review ("Possibly
   the same person", with a reason) and her athlete profile. The owner invites a **Team manager** for one team in
   Members & roles; she accepts by the emailed link, sees only **My teams** with that team, adds a staff member in a
-  role from the definition, suspends a player with a reason, and another team's page tells her "You can't open this page". The second tenant's
-  owner sees no team, and the first's team, players and staff aren't found by ID. The audit trail keeps the move, her
-  staff add, the duplicate decision's reason and the suspension's reason.
+  role from the definition, suspends a player with a reason, and another team's page tells her "You can't open this
+  page". The second tenant's owner sees no team, and the first's team, players and staff aren't found by ID. The audit
+  trail keeps the move, her staff add, the duplicate decision's reason and the suspension's reason.
 
 ### Competitions
 - **Competition list** and **competition detail** (Overview · Editions · History).
