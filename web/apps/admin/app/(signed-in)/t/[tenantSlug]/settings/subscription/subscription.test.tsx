@@ -25,7 +25,14 @@ const me: Answer = {
     email: "daniel.kato@kmsa.example",
     platformRoles: [],
     tenants: [
-      { tenantId, slug: "kmsa", displayName: "Kampala Metro Sports Association", status: "ACTIVE", roles: ["VIEWER"] },
+      {
+        tenantId,
+        slug: "kmsa",
+        displayName: "Kampala Metro Sports Association",
+        status: "ACTIVE",
+        roles: ["VIEWER"],
+        assignments: [{ roleCode: "VIEWER", scopeType: "TENANT", scopeId: null }],
+      },
     ],
   },
 };

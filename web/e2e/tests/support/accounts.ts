@@ -125,15 +125,19 @@ export async function suspendTenant(request: APIRequestContext, id: string, reas
 }
 
 /** A member who can invite (signed in as `inviter`) invites `email` with `roleCodes`; returns the email's accept link. */
+/** A role an invitation grants at a team (S08 D14): `TEAM_MANAGER` and the team's ID. */
+export type TeamRole = { code: string; scopeType: "TEAM"; scopeId: string };
+
+/** Invites `email` with tenant-wide role codes, or with roles at a team; returns the accept link. */
 export async function inviteMember(
   request: APIRequestContext,
   inviter: { email: string; password: string; tenantId: string },
   email: string,
-  roleCodes: string[],
+  roles: string[] | TeamRole[],
 ): Promise<string> {
   await signInByApi(request, inviter.email, inviter.password);
   const invited = await request.post("/api/admin/v1/invitations", {
-    data: { email, roleCodes },
+    data: roles.every((role) => typeof role === "string") ? { email, roleCodes: roles } : { email, roles },
     headers: { ...csrf, "X-Tenant-Id": inviter.tenantId },
   });
   expect(invited.status(), "member invitation").toBe(201);

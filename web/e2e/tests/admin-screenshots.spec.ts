@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import {
   acceptByApi,
   createTenant,
+  inviteMember,
   inviteOwnerOf,
   newPassword,
   ownTenant,
@@ -1019,4 +1020,28 @@ test("screenshots of the team screens", async ({ page, request }) => {
   await expect(warning.getByRole("link", { name: "Open Mutundwe Meteors FC" })).toBeVisible();
   await warning.scrollIntoViewIfNeeded();
   await shoot(page, "add-team-duplicates", [phone, ...widths]);
+
+  // A team manager (S08-T5d1, D20): Joan Nansubuga, invited as Team manager of Mutundwe Meteors FC only, sees My teams
+  // and her team's page with what her role there allows; the Teams directory isn't hers.
+  const joan = { email: personEmail("joan.nansubuga", tenant.slug), password: newPassword() };
+  await acceptByApi(
+    request,
+    await inviteMember(request, { ...owner, tenantId: tenant.id }, joan.email, [
+      { code: "TEAM_MANAGER", scopeType: "TEAM", scopeId: weavers.id },
+    ]),
+    joan.password,
+  );
+  await page.context().clearCookies();
+  await signIn(page, joan.email, joan.password);
+  const myTeams = page.getByRole("navigation", { name: "Workspace" }).getByRole("list", { name: "My teams" });
+  await expect(myTeams.getByRole("link", { name: "Mutundwe Meteors FC" }).first()).toBeVisible();
+  await expect(page.getByText("Team manager —")).toBeVisible();
+  await shoot(page, "team-manager-overview", [phone, ...widths]);
+  await page.goto(`/t/${tenant.slug}/teams/${weavers.id}?tab=players`);
+  await expect(page.getByRole("link", { name: "Add player" })).toBeVisible();
+  await expect(page.getByText("Rename", { exact: true })).toHaveCount(0);
+  await expect(loading(page)).toHaveCount(0);
+  await shoot(page, "team-manager-players", [phone, ...widths]);
+  await page.goto(`/t/${tenant.slug}/teams`);
+  await expect(page.getByText("You can't open this page")).toBeVisible();
 });

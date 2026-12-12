@@ -14,12 +14,13 @@ import { isApiProblem, isUnauthenticated } from "@/lib/api";
 import { useTenantCapabilities } from "@/lib/capabilities";
 import { tenantNavigation, visibleNavigation } from "@/lib/navigation";
 import { TenantProvider } from "@/lib/tenant-workspace";
-import { findTenant, forgetWorkspace, isBlocked, rememberWorkspace, tenantPath } from "@/lib/workspace";
+import { findTenant, forgetWorkspace, isBlocked, rememberWorkspace, teamScopes, tenantPath } from "@/lib/workspace";
 import { WorkspaceProvider } from "@/lib/workspace-context";
+import { useMyTeams } from "./teams/teams-data";
 
 /**
  * A tenant's workspace (`/t/{slug}`): one of the user's tenants from `/me`, its navigation filtered by the user's
- * capabilities there. An unknown slug is a 404; a suspended or archived tenant says why; a refusal says why. Every
+ * capabilities there, with My teams for the teams they hold a role at (S08 D20). An unknown slug is a 404; a suspended or archived tenant says why; a refusal says why. Every
  * member sees the banner for an ending subscription or a read-only workspace (S04 D19).
  */
 export default function TenantWorkspaceLayout({ children }: Readonly<{ children: ReactNode }>) {
@@ -28,7 +29,9 @@ export default function TenantWorkspaceLayout({ children }: Readonly<{ children:
   const tenant = me.data ? findTenant(me.data, tenantSlug) : undefined;
   const blocked = tenant ? isBlocked(tenant) : false;
   const capabilities = useTenantCapabilities(tenant?.tenantId ?? "", tenant !== undefined && !blocked);
-  const items = useMemo(() => tenantNavigation(tenantSlug), [tenantSlug]);
+  const teamIds = useMemo(() => (tenant ? teamScopes(tenant) : []), [tenant]);
+  const myTeams = useMyTeams(tenant?.tenantId ?? "", capabilities.isSuccess ? teamIds : []);
+  const items = tenantNavigation(tenantSlug, myTeams);
 
   const queryClient = useQueryClient();
   const refusal = !blocked && isApiProblem(capabilities.error) && capabilities.error.status === 403 ? capabilities.error : null;

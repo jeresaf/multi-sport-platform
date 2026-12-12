@@ -5,10 +5,18 @@
 // team read answers is public or internal; none is personal. Names & IDs (aliases and external identifiers) and the
 // logo and badge (T6c-2b) change the team as children of it.
 import type { components } from "@msp/api-client";
-import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useMutation,
+  useQueries,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import { useMemo } from "react";
 import type { RecordImageApi } from "@/components/registry/image-control";
 import type { NamesAndIdsApi } from "@/components/registry/names-and-ids/names-and-ids-data";
-import { call, isApiProblem } from "@/lib/api";
+import { call, isApiProblem, tenantApi } from "@/lib/api";
 import { humanizeCode } from "@/lib/codes";
 import { ifMatch } from "@/lib/concurrency";
 import { formatDay } from "@/lib/entitlements";
@@ -20,6 +28,7 @@ import {
   type GenderCategory,
   type TeamLevel,
 } from "@/lib/team-category";
+import type { MyTeam } from "@/lib/navigation";
 import { useTenantWorkspace } from "@/lib/tenant-workspace";
 import { organisationQueryKey } from "../organisations/organisations-data";
 
@@ -88,6 +97,26 @@ export function useTeam(teamId: string, fresh = false) {
     queryFn: () => call(client.GET("/api/admin/v1/teams/{teamId}", { params: { path: { teamId } } })),
     refetchOnMount: fresh ? "always" : true,
     enabled: can("team.read"),
+  });
+}
+
+/**
+ * The teams the user holds a role at, named for the navigation's My teams (S08 D20), read with the team's own read
+ * (which a team manager may perform at their team) under the same key as the team page, so one read serves both. Asked
+ * by the workspace layout, outside the pages' context, hence its own client. A name not read yet, or that can't be,
+ * is said so.
+ */
+export function useMyTeams(tenantId: string, teamIds: readonly string[]): MyTeam[] {
+  const client = useMemo(() => tenantApi(tenantId), [tenantId]);
+  const teams = useQueries({
+    queries: teamIds.map((teamId) => ({
+      queryKey: teamQueryKey(tenantId, teamId),
+      queryFn: () => call(client.GET("/api/admin/v1/teams/{teamId}", { params: { path: { teamId } } })),
+    })),
+  });
+  return teamIds.map((id, index) => {
+    const team = teams[index];
+    return { id, name: team?.data?.name ?? (team?.isError ? "Team (name not available)" : "Loading team…") };
   });
 }
 
