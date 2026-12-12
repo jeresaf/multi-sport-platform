@@ -264,6 +264,15 @@ identifier actions join with S07-T3d. Images (S07-T4b, D15): `organisation.logo.
 `team.logo.remove`, `team.badge.remove` (audit `REQUIRED`, any status), granted with the area's read, for the same
 three roles. The four team image actions are scopable by `TEAM` (S08-T3a).
 
+Competitions (S09 D14; S09-T1a): `competition.read` (the record, the directory and the status history; audit `NONE`,
+available while read-only) for every tenant-wide role but `TEAM_MANAGER`: `TENANT_OWNER`, `TENANT_ADMIN`,
+`COMPETITION_MANAGER`, `REGISTRAR`, `RESULTS_OFFICER`, `DATA_ENTRY`, `VIEWER` and `SCORER`. `competition.create`
+(audit `REQUIRED`, scopable by `TENANT` only), `competition.update` (`REQUIRED`), `competition.status.change`
+(`REQUIRED_WITH_REASON` for every move, owner on the plan) and `competition.logo.set` / `.logo.remove` (`REQUIRED`;
+the set names `STORAGE_GB`) for `TENANT_OWNER`, `TENANT_ADMIN` and `COMPETITION_MANAGER`, each `grantedWith:
+competition.read` and not available while read-only. All but the create are scopable by `TENANT` and `COMPETITION`,
+and their endpoints are scoped by the route's `competitionId`; assigning a role at a competition comes with S09-T1b.
+
 Team operations (S08 D11, D13): `player_membership.read` and `staff_assignment.read` (audit `NONE`, available while
 read-only) for every role holding `team.read`; `player_membership.create`, `.update`, `.reinstate`, `.end` and
 `staff_assignment.create`, `.reinstate`, `.end` (audit `REQUIRED`), and both `.suspend`s (`REQUIRED_WITH_REASON`), for

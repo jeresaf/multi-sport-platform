@@ -185,7 +185,7 @@ at the start of every review.
 ## Deviations from spec (agreed)
 
 - **S09-T1a (owner, plan 2026-12-12):** `competition.status.change` always needs a reason (D2 named one only for
-  archiving and unarchiving). Builder: `COMPETITION_NAME_INVALID` is added and `COMPETITION_SLUG_INVALID` dropped (D22's
+  archiving and unarchiving). Builder: `COMPETITION_NAME_INVALID` is added and `COMPETITION_SLUG_INVALID` dropped (the plan's
   list), since the slug is proposed and never sent.
 
 - **S08-T6b (owner, plan 2026-12-12; review #166 R1):** the slice demo e2e follows the as-built order (the membership
