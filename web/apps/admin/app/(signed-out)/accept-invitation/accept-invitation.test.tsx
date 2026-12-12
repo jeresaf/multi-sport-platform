@@ -1,14 +1,20 @@
+import type { components } from "@msp/api-client";
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fakeApi, problem, renderWithQuery, type Answer } from "@/test/render";
 import { AcceptInvitation } from "./accept-invitation";
 
-const invitation = (accountExists: boolean): Answer => ({
+type InvitedRole = components["schemas"]["LookupInvitationRoleResponse"];
+
+const registrar: InvitedRole = { code: "REGISTRAR", scopeType: "TENANT", scopeId: null, scopeName: null };
+
+const invitation = (accountExists: boolean, roles: InvitedRole[] = [registrar]): Answer => ({
   status: 200,
   body: {
     tenantDisplayName: "Kampala Metro Sports Association",
     email: "brian.ssemakula@kmsa.example",
-    roleCodes: ["REGISTRAR"],
+    roleCodes: [...new Set(roles.map((role) => role.code))],
+    roles,
     expiresAt: "2026-10-27T09:00:00Z",
     accountExists,
   },
@@ -44,7 +50,11 @@ describe("AcceptInvitation", () => {
     openLink();
 
     expect(await screen.findByRole("heading", { name: "Join Kampala Metro Sports Association" })).toBeTruthy();
-    expect(screen.getByText(/invited as Registrar/)).toBeTruthy();
+    expect(
+      screen.getByText(
+        "You're invited as Registrar. The invitation is for brian.ssemakula@kmsa.example and works until 27 October 2026.",
+      ),
+    ).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Choose a password"), { target: { value: "a long enough passphrase" } });
     fireEvent.change(screen.getByLabelText("Type it again"), { target: { value: "a long enough passphrase" } });
     fireEvent.click(screen.getByRole("button", { name: "Create account and accept" }));
@@ -160,5 +170,32 @@ describe("AcceptInvitation", () => {
 
     expect(await screen.findByText("The invitation has expired. Ask for a new invitation.")).toBeTruthy();
     await waitFor(() => expect(screen.queryByRole("button", { name: /accept/i })).toBeNull());
+  });
+
+  // S08-T5d3: a team role reads with its team's name and category from the lookup; a name the lookup can't give is
+  // said to be unavailable, never shown as an ID.
+  it("names each team role with its team, and says when a team's name isn't available", async () => {
+    fakeApi({
+      "POST /api/account/v1/invitations/lookup": invitation(false, [
+        registrar,
+        {
+          code: "TEAM_MANAGER",
+          scopeType: "TEAM",
+          scopeId: "0199a3f0-0000-7000-8000-0000000000c1",
+          scopeName: "Kisaasi Kestrels FC Senior Men",
+        },
+        { code: "TEAM_MANAGER", scopeType: "TEAM", scopeId: "0199a3f0-0000-7000-8000-0000000000c2", scopeName: null },
+      ]),
+      "GET /api/account/v1/me": signedOut,
+    });
+    openLink();
+
+    expect(
+      await screen.findByText(
+        "You're invited as Registrar, Team manager for Kisaasi Kestrels FC Senior Men, Team manager for a team whose " +
+          "name isn't available. The invitation is for brian.ssemakula@kmsa.example and works until 27 October 2026.",
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText(/0199a3f0/)).toBeNull();
   });
 });

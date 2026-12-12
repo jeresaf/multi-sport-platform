@@ -48,6 +48,24 @@ public sealed class ScopeChainsTests
     }
 
     [Fact]
+    public async Task Resources_are_named_by_their_types_provider_and_unknown_ones_or_types_without_a_provider_are_left_out()
+    {
+        var team = new ScopeRef(AssignmentScope.Team, _ntindaSwifts);
+        var chains = new ScopeChains(
+        [
+            new FakeScopeChain(AssignmentScope.Contest, _metroFootballLeagueOpener) { Name = "Metro Football League opener" },
+            new FakeScopeChain(AssignmentScope.Team, _ntindaSwifts) { Name = "Ntinda Swifts FC Senior Men" },
+        ]);
+
+        var names = await chains.NamesAsync(
+            [_contest, team, team, new ScopeRef(AssignmentScope.Contest, _ntindaSwifts), _competition], TestContext.Current.CancellationToken);
+
+        names.ShouldBe(
+            new Dictionary<ScopeRef, string> { [_contest] = "Metro Football League opener", [team] = "Ntinda Swifts FC Senior Men" },
+            ignoreOrder: true);
+    }
+
+    [Fact]
     public void Two_providers_for_one_resource_type_stop_the_Host_at_startup()
     {
         using var app = new HostOnlyApp().WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>

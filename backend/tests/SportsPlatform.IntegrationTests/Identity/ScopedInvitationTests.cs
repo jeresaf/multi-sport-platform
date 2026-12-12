@@ -69,7 +69,11 @@ public sealed class ScopedInvitationTests(PostgresFixture fixture) : DatabaseTes
         var token = TokenOf(App.Emails.Sent[^1]);
         using var anonymous = App.CreateClient();
         using var lookup = await anonymous.LookupInvitationAsync(token, Ct);
-        (await lookup.Content.ReadFromJsonAsync<LookupInvitationResponse>(Json, Ct)).ShouldNotBeNull().Roles.ShouldBe(invited);
+        (await lookup.Content.ReadFromJsonAsync<LookupInvitationResponse>(Json, Ct)).ShouldNotBeNull().Roles.ShouldBe(
+        [
+            new(IdentityRoles.TeamManager, AssignmentScope.Team, kestrels.Id, "Kisaasi Kestrels FC Senior Men"),
+            new(IdentityRoles.TeamManager, AssignmentScope.Team, comets.Id, "Kawempe Comets FC Senior Men"),
+        ]);
 
         var password = TestPasswords.New();
         using var accept = await anonymous.AcceptInvitationAsync(token, password, Ct);
@@ -193,8 +197,45 @@ public sealed class ScopedInvitationTests(PostgresFixture fixture) : DatabaseTes
         (await CountAsync("SELECT count(*) FROM identity.invitations")).ShouldBe(0);
     }
 
+    // S08-T5d3: the invitee reads each team role with its team's current name and category, so two teams of one club
+    // read apart; a tenant-wide role has no scope to name.
+    [Fact]
+    public async Task The_lookup_names_each_team_role_with_its_teams_name_and_category()
+    {
+        var (kmsa, _, owner) = await KmsaWithOwnerAsync();
+        var senior = await SaveTeamAsync(App.Services, kmsa, "Kisaasi Kestrels FC");
+        var youth = await SaveTeamAsync(
+            App.Services, kmsa, "Kisaasi Kestrels FC", category: new TeamCategory(GenderCategory.Men, AgeGroup.U17, TeamLevel.Reserve));
+        using var invited = await owner.PostAsJsonAsync(
+            InvitationsPath,
+            new
+            {
+                email = _joanEmail,
+                roles = new object[]
+                {
+                    new { code = IdentityRoles.Viewer },
+                    new { code = IdentityRoles.TeamManager, scopeType = "TEAM", scopeId = youth.Id },
+                    new { code = IdentityRoles.TeamManager, scopeType = "TEAM", scopeId = senior.Id },
+                },
+            },
+            Ct);
+        invited.StatusCode.ShouldBe(HttpStatusCode.Created, await invited.Content.ReadAsStringAsync(Ct));
+        await AccountTestData.DeliverOutboxAsync(App.Services, Ct);
+        using var anonymous = App.CreateClient();
+
+        using var lookup = await anonymous.LookupInvitationAsync(TokenOf(App.Emails.Sent[^1]), Ct);
+
+        lookup.StatusCode.ShouldBe(HttpStatusCode.OK, await lookup.Content.ReadAsStringAsync(Ct));
+        (await lookup.Content.ReadFromJsonAsync<LookupInvitationResponse>(Json, Ct)).ShouldNotBeNull().Roles.ShouldBe(
+        [
+            new(IdentityRoles.Viewer, AssignmentScope.Tenant, null, null),
+            new(IdentityRoles.TeamManager, AssignmentScope.Team, youth.Id, "Kisaasi Kestrels FC Under-17 Boys · Reserve"),
+            new(IdentityRoles.TeamManager, AssignmentScope.Team, senior.Id, "Kisaasi Kestrels FC Senior Men"),
+        ]);
+    }
+
     // Owner (S08-T3b plan): accepting grants each role as invited, at a team archived since as well, as an assignment
-    // stays when its team is archived later (D14).
+    // stays when its team is archived later (D14). The lookup still names the archived team (S08-T5d3).
     [Fact]
     public async Task A_team_archived_after_the_invitation_is_still_granted_on_acceptance()
     {
@@ -210,6 +251,9 @@ public sealed class ScopedInvitationTests(PostgresFixture fixture) : DatabaseTes
             DatabaseRoles.Migrator,
             $"SELECT set_config('app.tenant_id', '{kmsa}', false); UPDATE registry.teams SET status = 'ARCHIVED' WHERE id = '{kestrels.Id}'");
         using var anonymous = App.CreateClient();
+        using var lookup = await anonymous.LookupInvitationAsync(TokenOf(App.Emails.Sent[^1]), Ct);
+        (await lookup.Content.ReadFromJsonAsync<LookupInvitationResponse>(Json, Ct)).ShouldNotBeNull().Roles
+            .ShouldHaveSingleItem().ScopeName.ShouldBe("Kisaasi Kestrels FC Senior Men");
 
         using var accept = await anonymous.AcceptInvitationAsync(TokenOf(App.Emails.Sent[^1]), TestPasswords.New(), Ct);
 

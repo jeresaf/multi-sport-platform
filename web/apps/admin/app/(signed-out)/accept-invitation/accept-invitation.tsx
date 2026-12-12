@@ -17,6 +17,7 @@ import { useLinkToken } from "@/lib/link-token";
 import { NewAccountForm } from "./new-account-form";
 
 type Invitation = components["schemas"]["LookupInvitationResponse"];
+type InvitedRole = components["schemas"]["LookupInvitationRoleResponse"];
 
 // The new-account form shows these API fields under its inputs.
 const newAccountFields = { password: "password" } as const;
@@ -122,12 +123,20 @@ export function AcceptInvitation() {
   );
 }
 
+// A tenant-wide role by its name; a team role with its team, named by the lookup with its category so two teams of one
+// club read apart (S08-T5d3): "Team manager for Kisaasi Kestrels FC Senior Men".
+function invitedRole(role: InvitedRole): string {
+  const name = humanizeCode(role.code);
+  if (role.scopeName) return `${name} for ${role.scopeName}`;
+  return role.scopeType === "TEAM" ? `${name} for a team whose name isn't available` : name;
+}
+
 function InvitationSummary({ invitation }: Readonly<{ invitation: Invitation }>) {
-  const roles = invitation.roleCodes.map(humanizeCode).join(", ");
+  const roles = invitation.roles.map(invitedRole).join(", ");
   const expires = new Intl.DateTimeFormat("en-GB", { dateStyle: "long" }).format(new Date(invitation.expiresAt));
   return (
     <>
-      You&apos;re invited as {roles} for {invitation.email}. The invitation works until {expires}.
+      You&apos;re invited as {roles}. The invitation is for {invitation.email} and works until {expires}.
     </>
   );
 }

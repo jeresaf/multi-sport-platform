@@ -4091,8 +4091,9 @@ export interface components {
         /** @enum {unknown} */
         Gender: "FEMALE" | "MALE" | null;
         /**
-         * @description The gender part of a team's category (S07 D7, Q53). Generic codes: the web app labels them ("Men", or "Boys" with an
-         *     age group up to AgeGroup.U17), never a definition.
+         * @description The gender part of a team's category (S07 D7, Q53). Generic codes: the web app and Registry's
+         *     `TeamCategoryWords` (S08-T5d3) label them ("Men", or "Boys" with an age group up to AgeGroup.U17),
+         *     never a definition.
          * @enum {unknown}
          */
         GenderCategory: "MEN" | "WOMEN" | "MIXED";
@@ -4285,17 +4286,29 @@ export interface components {
         };
         /**
          * @description A pending invitation as its invitee sees it: the tenant's display name, the invited email (the token proves the
-         *     invitee holds it), the roles' codes and the roles with their scopes (S08 D14), when it expires, and whether the email has an account: if it does, the
+         *     invitee holds it), the roles' codes and the roles with their scopes and the scopes' names (S08 D14, S08-T5d3), when it expires, and whether the email has an account: if it does, the
          *     invitee signs in with it before accepting; if not, they choose a password when accepting.
          */
         LookupInvitationResponse: {
             tenantDisplayName: string;
             email: string;
             roleCodes: string[];
-            roles: components["schemas"]["InvitationRoleResponse"][];
+            roles: components["schemas"]["LookupInvitationRoleResponse"][];
             /** Format: date-time */
             expiresAt: string;
             accountExists: boolean;
+        };
+        /**
+         * @description A role the invitation grants, as its invitee reads it: its code and scope (`TENANT` without `scopeId`, or
+         *     `TEAM` and the team) and the scope's name ("Kisaasi Kestrels FC Senior Men", S08-T5d3); `scopeName` is null
+         *     for a tenant-wide role or a scope whose module can't name it.
+         */
+        LookupInvitationRoleResponse: {
+            code: string;
+            scopeType: components["schemas"]["AssignmentScope"];
+            /** Format: uuid */
+            scopeId: null | string;
+            scopeName: null | string;
         };
         /** @description A role the user holds in the tenant and where. */
         MeAssignmentResponse: {

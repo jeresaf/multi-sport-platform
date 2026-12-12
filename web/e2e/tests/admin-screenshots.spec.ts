@@ -672,7 +672,7 @@ test("screenshots of the organisation screens", async ({ page, request }) => {
   await shoot(page, "add-organisation-duplicates", [phone, ...widths]);
 });
 
-test("screenshots of the team screens", async ({ page, request }) => {
+test("screenshots of the team screens", async ({ browser, page, request }) => {
   // A club (pilot-customer.md: its first team has its name), its ground and three teams made through the API on a tenant of this run's own (the demo data is S07-T7's):
   // a renamed team with every field and a status change, a youth team with only what is required, a disbanded reserve
   // side of another club and an independent team.
@@ -1024,13 +1024,21 @@ test("screenshots of the team screens", async ({ page, request }) => {
   // A team manager (S08-T5d1, D20): Joan Nansubuga, invited as Team manager of Mutundwe Meteors FC only, sees My teams
   // and her team's page with what her role there allows; the Teams directory isn't hers.
   const joan = { email: personEmail("joan.nansubuga", tenant.slug), password: newPassword() };
-  await acceptByApi(
-    request,
-    await inviteMember(request, { ...owner, tenantId: tenant.id }, joan.email, [
-      { code: "TEAM_MANAGER", scopeType: "TEAM", scopeId: weavers.id },
-    ]),
-    joan.password,
-  );
+  const joanLink = await inviteMember(request, { ...owner, tenantId: tenant.id }, joan.email, [
+    { code: "TEAM_MANAGER", scopeType: "TEAM", scopeId: weavers.id },
+  ]);
+  // The accept page names her team with its category, read by the anonymous lookup (S08-T5d3); signed out, in a
+  // context of its own, as she opens the email.
+  const invitee = await browser.newContext();
+  const inviteePage = await invitee.newPage();
+  await inviteePage.goto(joanLink);
+  await expect(
+    inviteePage.getByText(`You're invited as Team manager for Mutundwe Meteors FC Senior Men. The invitation is for ${joan.email}`),
+  ).toBeVisible();
+  await expect(inviteePage.getByLabel("Choose a password")).toBeVisible();
+  await shoot(inviteePage, "accept-invitation-team-role", [phone, ...widths]);
+  await invitee.close();
+  await acceptByApi(request, joanLink, joan.password);
 
   // Members & roles (S08-T5d2): Joan's team role is named with its team and category, read from the API; the owner
   // gives her Team manager of the club's Under-17 team as well, through Change roles.

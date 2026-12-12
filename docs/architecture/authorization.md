@@ -183,8 +183,11 @@ A **role** = set of action codes. A **role assignment** = (membership, role, sco
 Owning modules implement `IScopeChainProvider` in their Contracts: given a resource (e.g. contest ID) they return
 its chain (`contest → edition → competition → tenant`, and the participating team IDs). The evaluator grants an
 action if any assignment's scope appears in the chain and the role includes the action. As built: the interface is in
-BuildingBlocks (`GetAncestorsAsync`, and `ExistsAsync` for assigning, S08-T3a); Registry's `TeamScopeChain` is the first
-provider (no ancestors; a team exists when it is in the tenant and not archived).
+BuildingBlocks (`GetAncestorsAsync`, `ExistsAsync` for assigning, S08-T3a, and `GetNamesAsync`, S08-T5d3, through
+`ScopeChains.NamesAsync`); Registry's `TeamScopeChain` is the first provider (no ancestors; a team exists when it is in
+the tenant and not archived; a team of any status is named with its current name and category, "Kisaasi Kestrels FC
+Senior Men"). The anonymous invitation lookup names each scoped role that way (`roles[].scopeName`, null for a
+tenant-wide role or a scope its module can't name), so Identity names teams without referencing Registry.
 
 ### System roles (defined in code; tenant-custom roles later)
 

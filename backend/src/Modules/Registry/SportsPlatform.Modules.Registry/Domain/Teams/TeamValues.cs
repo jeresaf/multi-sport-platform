@@ -1,8 +1,9 @@
 namespace SportsPlatform.Modules.Registry.Domain.Teams;
 
 /// <summary>
-/// The gender part of a team's category (S07 D7, Q53). Generic codes: the web app labels them ("Men", or "Boys" with an
-/// age group up to <see cref="AgeGroup.U17"/>), never a definition.
+/// The gender part of a team's category (S07 D7, Q53). Generic codes: the web app and Registry's
+/// <c>TeamCategoryWords</c> (S08-T5d3) label them ("Men", or "Boys" with an age group up to <see cref="AgeGroup.U17"/>),
+/// never a definition.
 /// </summary>
 public enum GenderCategory
 {

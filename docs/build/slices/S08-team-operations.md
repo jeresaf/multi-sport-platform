@@ -569,5 +569,12 @@ The rest of S07's tech debt keeps its trigger in PROGRESS.md ("From S07").
   by the directory), the roles from the catalogue's `TEAM` roles, each removable; grants send `scopeType: TEAM` with `scopeId`
   in the same chain as tenant roles; invitations always send `roles`, a team role alone allowed, a refused role under
   where it is shown. `useTeamNames` (My teams and Members & roles); #161 R1's formatters moved to
-  `teams/membership-words.ts`. The invitee's accept page and the anonymous lookup naming the team (#153 R2's rest) are
-  S08-T5d3 (owner, finish 2026-12-12). No backend change.
+  `teams/membership-words.ts`. No backend change. The invitee's accept page and the anonymous lookup naming the team
+  (#153 R2's rest) are S08-T5d3 (owner, finish 2026-12-12).
+- **S08-T5d3:** the anonymous lookup (`POST /api/account/v1/invitations/lookup`) names each scoped role:
+  `roles[].scopeName` ("Kisaasi Kestrels FC Senior Men"; null tenant-wide or unnamed). Identity reads it through
+  `ScopeChains.NamesAsync` over `IScopeChainProvider.GetNamesAsync` (BuildingBlocks), not a Registry reference (owner,
+  plan 2026-12-12); Registry's `TeamScopeChain` names a team of any status with its current name and category
+  (`TeamCategoryWords`, the words of the admin web's `lib/team-category.ts`). The accept page reads `roles`: "You're
+  invited as Team manager for Kisaasi Kestrels FC Senior Men. The invitation is for … and works until …"; a team it
+  can't name is "a team whose name isn't available".
