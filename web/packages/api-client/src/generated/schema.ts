@@ -4091,8 +4091,9 @@ export interface components {
         /** @enum {unknown} */
         Gender: "FEMALE" | "MALE" | null;
         /**
-         * @description The gender part of a team's category (S07 D7, Q53). Generic codes: the web app labels them ("Men", or "Boys" with an
-         *     age group up to AgeGroup.U17), never a definition.
+         * @description The gender part of a team's category (S07 D7, Q53). Generic codes: the web app and Registry's
+         *     `TeamCategoryWords` (S08-T5d3) label them ("Men", or "Boys" with an age group up to AgeGroup.U17),
+         *     never a definition.
          * @enum {unknown}
          */
         GenderCategory: "MEN" | "WOMEN" | "MIXED";
