@@ -5,8 +5,10 @@ import { errorMessage } from "@msp/api-client/errors";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { readOnlyCapabilities, tenantCapabilities } from "@/test/capabilities";
 import { fakeApi, problem, renderWithQuery, type Answer } from "@/test/render";
+import { kingfishers, listItem, meteors, sparrows, team } from "@/test/teams";
 import TenantWorkspaceLayout from "../../layout";
 import MembersPage from "./page";
+import { teamDisplayName } from "../../teams/teams-data";
 import { roleChanges } from "./roles-dialog";
 
 vi.mock("next/navigation", () => ({
@@ -41,6 +43,8 @@ const role = (roleCode: string, n: number) => ({
   scopeId: null,
   grantedAt: "2026-10-18T09:00:00Z",
 });
+/** Team manager of one team (S08 D14). */
+const teamRole = (teamId: string, n: number) => ({ ...role("TEAM_MANAGER", n), scopeType: "TEAM", scopeId: teamId });
 const brian = {
   membershipId: "0199a3f0-0000-7000-8000-000000000101",
   userId: "0199a3f0-0000-7000-8000-000000000011",
@@ -58,6 +62,7 @@ const ownerInvitation = {
   invitationId: "0199a3f0-0000-7000-8000-000000000301",
   email: "moses.okello@kmsa.example",
   roleCodes: ["TENANT_OWNER"],
+  roles: [{ code: "TENANT_OWNER", scopeType: "TENANT", scopeId: null }],
   status: "PENDING",
   invitedBy: "0199a3f0-0000-7000-8000-000000000001",
   invitedAt: "2026-10-19T09:00:00Z",
@@ -71,6 +76,7 @@ const viewerInvitation = {
   invitationId: "0199a3f0-0000-7000-8000-000000000302",
   email: "esther.nabirye@kmsa.example",
   roleCodes: ["VIEWER"],
+  roles: [{ code: "VIEWER", scopeType: "TENANT", scopeId: null }],
 };
 
 const ownerActions = [
@@ -275,7 +281,7 @@ describe("members & roles", () => {
     await waitFor(() => expect(dialog.getByLabelText("Email").getAttribute("aria-invalid")).toBe("true"));
     expect(requests.find((request) => request.method === "POST")!.body).toEqual({
       email: brian.email,
-      roleCodes: ["VIEWER"],
+      roles: [{ code: "VIEWER", scopeType: "TENANT" }],
     });
     expect(dialog.queryByText("That didn't work")).toBeNull();
   });
@@ -548,8 +554,170 @@ describe("roleChanges", () => {
     } as Parameters<typeof roleChanges>[0];
 
     expect(roleChanges(member, new Set(["VIEWER"]))).toEqual({
-      assign: ["VIEWER"],
-      revoke: [{ roleCode: "REGISTRAR", assignmentId: role("REGISTRAR", 1).assignmentId }],
+      assign: [{ roleCode: "VIEWER", teamId: null, label: "Viewer" }],
+      revoke: [{ roleCode: "REGISTRAR", assignmentId: role("REGISTRAR", 1).assignmentId, label: "Registrar" }],
     });
+  });
+
+  it("grants a team role not held and takes away one no longer chosen, leaving the others", () => {
+    const member = {
+      ...brian,
+      roles: [role("REGISTRAR", 1), teamRole(meteors.id, 6), teamRole(kingfishers.id, 7)],
+    } as Parameters<typeof roleChanges>[0];
+    const chosen = [
+      { roleCode: "TEAM_MANAGER", teamId: meteors.id, name: "Mutundwe Meteors FC Senior Men" },
+      { roleCode: "TEAM_MANAGER", teamId: sparrows.id, name: "Seeta Sparrows FC Under-17" },
+    ];
+
+    expect(roleChanges(member, new Set(["REGISTRAR"]), chosen, () => "Kireka Kingfishers FC Senior Men")).toEqual({
+      assign: [
+        { roleCode: "TEAM_MANAGER", teamId: sparrows.id, label: "Team manager — Seeta Sparrows FC Under-17" },
+      ],
+      revoke: [
+        {
+          roleCode: "TEAM_MANAGER",
+          assignmentId: teamRole(kingfishers.id, 7).assignmentId,
+          label: "Team manager — Kireka Kingfishers FC Senior Men",
+        },
+      ],
+    });
+  });
+});
+
+describe("members & roles: team roles (S08 D20)", () => {
+  const meteorsName = "Mutundwe Meteors FC Senior Men";
+  const memberPath = "/api/admin/v1/members/0199a3f0-0000-7000-8000-000000000101";
+  const withTeamRead = [...ownerActions, "team.read"];
+  const teamReads = {
+    [`GET /api/admin/v1/teams/${meteors.id}`]: { status: 200, body: meteors },
+    [`GET /api/admin/v1/teams/${sparrows.id}`]: { status: 200, body: sparrows },
+  };
+  const archived = team({ id: "0199a3f0-0000-7000-8000-0000000000f8", name: "Ntinda Herons FC", status: "ARCHIVED" });
+  const search = (items: unknown[]): Answer => ({ status: 200, body: { items, page: { nextCursor: null, hasMore: false } } });
+
+  const openRoles = async () => {
+    await screen.findByText(brian.email);
+    openMenu(`Change ${brian.email}`);
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Change roles" }));
+    return within(await screen.findByRole("dialog"));
+  };
+  const addTeam = async (dialog: ReturnType<typeof within>, typed: string, name: string) => {
+    fireEvent.change(dialog.getByLabelText("Find a team"), { target: { value: typed } });
+    fireEvent.click(await dialog.findByRole("button", { name: `Choose ${name}` }));
+    fireEvent.click(dialog.getByRole("button", { name: `Add Team manager — ${name}` }));
+  };
+
+  it("names each team role with its team and category, with a link to the team", async () => {
+    const manager = { ...brian, roles: [role("REGISTRAR", 1), teamRole(meteors.id, 6)] };
+    const invited = {
+      ...viewerInvitation,
+      roleCodes: ["TEAM_MANAGER"],
+      roles: [{ code: "TEAM_MANAGER", scopeType: "TEAM", scopeId: sparrows.id }],
+    };
+    open(["TENANT_OWNER"], withTeamRead, {
+      ...teamReads,
+      "GET /api/admin/v1/members": members([manager]),
+      "GET /api/admin/v1/invitations": members([invited]),
+    });
+
+    const links = await screen.findAllByRole("link", { name: meteorsName });
+    expect(links[0]!.getAttribute("href")).toBe(`/t/kmsa/teams/${meteors.id}`);
+    expect(screen.getAllByText("Team manager —", { exact: false }).length).toBeGreaterThan(0);
+    expect((await screen.findAllByRole("link", { name: teamDisplayName(sparrows) })).length).toBeGreaterThan(0);
+  });
+
+  it("gives a member Team manager for the team chosen, with the team as the scope", async () => {
+    const requests = open(["TENANT_OWNER"], withTeamRead, {
+      ...teamReads,
+      "GET /api/admin/v1/teams": search([listItem(meteors)]),
+      [`POST ${memberPath}/roles`]: { status: 201, body: { ...brian, roles: [role("REGISTRAR", 1), teamRole(meteors.id, 6)], version: 6 } },
+    });
+
+    const dialog = await openRoles();
+    await addTeam(dialog, "Meteors", meteorsName);
+    expect(dialog.getByText(`Team manager — ${meteorsName}`)).toBeTruthy();
+    fireEvent.click(dialog.getByRole("button", { name: "Save roles" }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    const post = requests.find((request) => request.method === "POST")!;
+    expect(post.headers.get("If-Match")).toBe('"5"');
+    expect(post.body).toEqual({ roleCode: "TEAM_MANAGER", scopeType: "TEAM", scopeId: meteors.id });
+  });
+
+  it("takes a team role away with its assignment", async () => {
+    const manager = { ...brian, roles: [role("REGISTRAR", 1), teamRole(meteors.id, 6)] };
+    const revoke = `POST ${memberPath}/roles/${teamRole(meteors.id, 6).assignmentId}/revoke`;
+    const requests = open(["TENANT_OWNER"], withTeamRead, {
+      ...teamReads,
+      "GET /api/admin/v1/members": members([manager]),
+      [revoke]: { status: 200, body: { ...brian, version: 6 } },
+    });
+
+    const dialog = await openRoles();
+    fireEvent.click(await dialog.findByRole("button", { name: `Remove Team manager — ${meteorsName}` }));
+    expect(dialog.getByText("No team roles.")).toBeTruthy();
+    fireEvent.click(dialog.getByRole("button", { name: "Save roles" }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(requests.filter((request) => request.method === "POST").map((request) => request.path)).toEqual([
+      revoke.replace("POST ", ""),
+    ]);
+  });
+
+  it("shows an archived team without letting it be chosen, and a team the server can't find in the dialog", async () => {
+    open(["TENANT_OWNER"], withTeamRead, {
+      ...teamReads,
+      "GET /api/admin/v1/teams": search([listItem(archived), listItem(meteors)]),
+      [`POST ${memberPath}/roles`]: { status: 422, body: problem("AUTH_SCOPE_NOT_FOUND", 422) },
+    });
+
+    const dialog = await openRoles();
+    fireEvent.change(dialog.getByLabelText("Find a team"), { target: { value: "FC" } });
+    const herons = await dialog.findByRole("button", { name: "Choose Ntinda Herons FC Senior Men" });
+    expect(herons.hasAttribute("disabled")).toBe(true);
+    expect(dialog.getByText("Archived: it can't be given a role.")).toBeTruthy();
+    fireEvent.click(dialog.getByRole("button", { name: `Choose ${meteorsName}` }));
+    fireEvent.click(dialog.getByRole("button", { name: `Add Team manager — ${meteorsName}` }));
+    fireEvent.click(dialog.getByRole("button", { name: "Save roles" }));
+
+    expect(await dialog.findByText(errorMessage("AUTH_SCOPE_NOT_FOUND")!)).toBeTruthy();
+  });
+
+  it("says choosing a team needs the teams when the user can't read them", async () => {
+    open(["TENANT_OWNER"], ownerActions);
+
+    const dialog = await openRoles();
+    expect(dialog.getByText("Choosing a team needs access to the teams.")).toBeTruthy();
+    expect(dialog.queryByLabelText("Find a team")).toBeNull();
+  });
+
+  it("invites with a team role alone, and puts the server's refusal of that team under it", async () => {
+    const requests = open(["TENANT_OWNER"], withTeamRead, {
+      ...teamReads,
+      "GET /api/admin/v1/teams": search([listItem(meteors)]),
+      "POST /api/admin/v1/invitations": {
+        status: 422,
+        body: problem("AUTH_SCOPE_NOT_FOUND", 422, {
+          errors: [{ field: "roles[0].scopeId", code: "AUTH_SCOPE_NOT_FOUND" }],
+        }),
+      },
+    });
+
+    fireEvent.click(await screen.findByRole("button", { name: "Invite someone" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    fireEvent.change(dialog.getByLabelText("Email"), { target: { value: "ivan.mugisha@kmsa.example" } });
+    fireEvent.click(dialog.getByRole("button", { name: "Send invitation" }));
+    expect(await dialog.findByText("Choose at least one role.")).toBeTruthy();
+
+    await addTeam(dialog, "Meteors", meteorsName);
+    fireEvent.click(dialog.getByRole("button", { name: "Send invitation" }));
+
+    expect(await dialog.findByRole("alert")).toBeTruthy();
+    expect(dialog.getByRole("alert").textContent).toBe(errorMessage("AUTH_SCOPE_NOT_FOUND"));
+    expect(requests.find((request) => request.method === "POST")!.body).toEqual({
+      email: "ivan.mugisha@kmsa.example",
+      roles: [{ code: "TEAM_MANAGER", scopeType: "TEAM", scopeId: meteors.id }],
+    });
+    expect(dialog.queryByText("That didn't work")).toBeNull();
   });
 });

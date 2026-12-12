@@ -20,26 +20,72 @@ import { call } from "@/lib/api";
 import { humanizeCode } from "@/lib/codes";
 import { ifMatch, isConcurrencyConflict } from "@/lib/concurrency";
 import { useTenantWorkspace } from "@/lib/tenant-workspace";
+import { useTeamNames } from "../../teams/teams-data";
 import { ownerRole, useRefreshMembership, type Member } from "./members-data";
+import { sameTeamRole, TeamRolesField, teamRoleLabel, type TeamRole } from "./team-roles-field";
 
 const tenantRoles = rolesAssignableAt("TENANT");
 
-export type RoleChanges = { assign: string[]; revoke: { roleCode: string; assignmentId: string }[] };
+/** A grant: tenant-wide when `teamId` is null, else at that team; `label` names it as the dialog shows it. */
+export type RoleGrant = { roleCode: string; teamId: string | null; label: string };
+export type RoleRevoke = { roleCode: string; assignmentId: string; label: string };
+export type RoleChanges = { assign: RoleGrant[]; revoke: RoleRevoke[] };
 
-/** The tenant-wide roles to grant and to take away to go from the member's roles to the ones chosen. */
-export function roleChanges(member: Member, chosen: ReadonlySet<string>): RoleChanges {
-  const held = member.roles.filter((role) => role.scopeType === "TENANT");
-  const heldCodes = new Set(held.map((role) => role.roleCode));
+/** The member's roles held at a team (S08 D14), each team named by `teamName`. */
+export function heldTeamRoles(member: Member, teamName: (teamId: string) => string): TeamRole[] {
+  return member.roles.flatMap((role) =>
+    role.scopeType === "TEAM" && role.scopeId !== null
+      ? [{ roleCode: role.roleCode, teamId: role.scopeId, name: teamName(role.scopeId) }]
+      : [],
+  );
+}
+
+/**
+ * The roles to grant and to take away to go from the member's roles to the ones chosen: tenant-wide roles by code,
+ * team roles by role and team (unchanged when `chosenTeamRoles` is left out). Roles at other scopes stay as they are.
+ */
+export function roleChanges(
+  member: Member,
+  chosen: ReadonlySet<string>,
+  chosenTeamRoles?: readonly TeamRole[],
+  teamName: (teamId: string) => string = () => "a team",
+): RoleChanges {
+  const heldTenantWide = member.roles.filter((role) => role.scopeType === "TENANT");
+  const heldCodes = new Set(heldTenantWide.map((role) => role.roleCode));
+  const heldAtTeams = heldTeamRoles(member, teamName);
+  const keptAtTeams = chosenTeamRoles ?? heldAtTeams;
+  const teamAssignment = (role: TeamRole) =>
+    member.roles.find(
+      (held) => held.scopeType === "TEAM" && held.roleCode === role.roleCode && held.scopeId === role.teamId,
+    );
   return {
-    assign: tenantRoles.map((role) => role.code).filter((code) => chosen.has(code) && !heldCodes.has(code)),
-    revoke: held
-      .filter((role) => !chosen.has(role.roleCode))
-      .map(({ roleCode, assignmentId }) => ({ roleCode, assignmentId })),
+    assign: [
+      ...tenantRoles
+        .map((role) => role.code)
+        .filter((code) => chosen.has(code) && !heldCodes.has(code))
+        .map((roleCode) => ({ roleCode, teamId: null, label: humanizeCode(roleCode) })),
+      ...keptAtTeams
+        .filter((role) => !heldAtTeams.some((held) => sameTeamRole(held, role)))
+        .map((role) => ({ roleCode: role.roleCode, teamId: role.teamId, label: teamRoleLabel(role.roleCode, role.name) })),
+    ],
+    revoke: [
+      ...heldTenantWide
+        .filter((role) => !chosen.has(role.roleCode))
+        .map(({ roleCode, assignmentId }) => ({ roleCode, assignmentId, label: humanizeCode(roleCode) })),
+      ...heldAtTeams
+        .filter((held) => !keptAtTeams.some((role) => sameTeamRole(held, role)))
+        .flatMap((held) => {
+          const assignment = teamAssignment(held);
+          return assignment
+            ? [{ roleCode: held.roleCode, assignmentId: assignment.assignmentId, label: teamRoleLabel(held.roleCode, held.name) }]
+            : [];
+        }),
+    ],
   };
 }
 
 /**
- * Changes a member's tenant-wide roles. Each grant or removal is its own request, sent one after another with the
+ * Changes a member's roles, tenant-wide and at teams (S08 D20). Each grant or removal is its own request, sent one after another with the
  * version the previous one returned; if one is refused, the ones before it stay and the dialog says which.
  */
 export function RolesDialog({
@@ -48,14 +94,22 @@ export function RolesDialog({
   isSelf,
   onOpenChange,
 }: Readonly<{ member: Member; isOwner: boolean; isSelf: boolean; onOpenChange: (open: boolean) => void }>) {
-  const { client } = useTenantWorkspace();
+  const { tenant, client } = useTenantWorkspace();
   const refresh = useRefreshMembership();
   const [chosen, setChosen] = useState(
     () => new Set(member.roles.filter((role) => role.scopeType === "TENANT").map((role) => role.roleCode)),
   );
   const [applied, setApplied] = useState<string[]>([]);
-  const otherScopes = member.roles.filter((role) => role.scopeType !== "TENANT");
-  const changes = roleChanges(member, chosen);
+  // Team roles are kept by role and team; their names follow the team reads.
+  const heldTeamIds = [...new Set(heldTeamRoles(member, () => "").map((role) => role.teamId))];
+  const heldTeams = useTeamNames(tenant.tenantId, heldTeamIds);
+  const teamName = (teamId: string) => heldTeams.find((team) => team.id === teamId)?.name ?? "Loading team…";
+  const [chosenAtTeams, setChosenAtTeams] = useState<{ roleCode: string; teamId: string; name?: string }[]>(() =>
+    heldTeamRoles(member, () => "").map(({ roleCode, teamId }) => ({ roleCode, teamId })),
+  );
+  const chosenTeamRoles: TeamRole[] = chosenAtTeams.map((role) => ({ ...role, name: role.name ?? teamName(role.teamId) }));
+  const otherScopes = member.roles.filter((role) => role.scopeType !== "TENANT" && role.scopeType !== "TEAM");
+  const changes = roleChanges(member, chosen, chosenTeamRoles, teamName);
   const unchanged = changes.assign.length === 0 && changes.revoke.length === 0;
 
   const save = useMutation({
@@ -66,24 +120,24 @@ export function RolesDialog({
       const path = { membershipId: member.membershipId };
       try {
         // Grants first: taking the last owner role away before another owner exists would be refused.
-        for (const roleCode of assign) {
+        for (const { roleCode, teamId, label } of assign) {
           const updated = await call(
             client.POST("/api/admin/v1/members/{membershipId}/roles", {
               params: { path, header: ifMatch(version) },
-              body: { roleCode },
+              body: teamId === null ? { roleCode } : { roleCode, scopeType: "TEAM", scopeId: teamId },
             }),
           );
           version = updated.version;
-          done.push(`${humanizeCode(roleCode)} granted`);
+          done.push(`${label} granted`);
         }
-        for (const { roleCode, assignmentId } of revoke) {
+        for (const { assignmentId, label } of revoke) {
           const updated = await call(
             client.POST("/api/admin/v1/members/{membershipId}/roles/{assignmentId}/revoke", {
               params: { path: { ...path, assignmentId }, header: ifMatch(version) },
             }),
           );
           version = updated.version;
-          done.push(`${humanizeCode(roleCode)} taken away`);
+          done.push(`${label} taken away`);
         }
       } finally {
         setApplied([...done]);
@@ -119,7 +173,7 @@ export function RolesDialog({
           <DialogHeader>
             <DialogTitle>Roles of {member.email}</DialogTitle>
             <DialogDescription>
-              Roles given here apply across the whole organisation.
+              Organisation-wide roles apply across the whole organisation; a team role applies to that team only.
               {isSelf ? (
                 <>
                   {" "}
@@ -158,6 +212,13 @@ export function RolesDialog({
               );
             })}
           </fieldset>
+          <TeamRolesField
+            id="roles-team"
+            value={chosenTeamRoles}
+            disabled={save.isPending || save.isError}
+            onAdd={(role) => setChosenAtTeams((current) => [...current, role])}
+            onRemove={(role) => setChosenAtTeams((current) => current.filter((kept) => !sameTeamRole(kept, role)))}
+          />
           {otherScopes.length > 0 ? (
             <p className="text-sm text-muted-foreground">
               Also holds {otherScopes.map((role) => humanizeCode(role.roleCode)).join(", ")} for part of the
