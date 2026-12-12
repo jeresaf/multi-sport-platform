@@ -611,3 +611,20 @@ The rest of S07's tech debt keeps its trigger in PROGRESS.md ("From S07").
   isn't shown by name (owner, review #166 R1). D24: data-conventions.md (effective-dated relationships
   as built; the as-built date column names), pilot-customer.md (S08's test tenants; the Under-17 Cup is the boys',
   Q60), glossary.md (a staff assignment is a person in a staff role), admin-app.md (the e2e).
+
+**Slice review (2026-12-12).** All acceptance items are met on main (5789e78, #166; #167 updated PROGRESS.md's Now):
+each item's evidence is named above and the tests exist. CI on #166's head (a6755b9) ran 4,567 backend tests and 50
+e2e tests with `admin-teams-demo`, all passing; CI on the merge commit is green (backend, web, e2e, contracts, infra).
+(The builder's container has no .NET SDK, so nothing was run locally.) The RLS exception list is unchanged
+(`outbox_messages`, `tenant_domains`); each new table (`teamops.player_memberships`, `staff_assignments`, both status
+histories, `team_policies`; `identity.invitation_roles`) has its RLS policy in its migration and an isolation sample,
+and both status histories are append-only. Team Operations references only the Contracts of Registry, Sports
+Configuration and Tenancy, and `ModuleDependencyTests` now checks modules.md's arrows. No `IgnoreQueryFilters`, no
+clock call outside `TimeProvider`, no row deleted (a mistake is voided with `ADDED_IN_ERROR`, Q68, Q70), no sport word
+in generic code (`SportLiteralTests`, the ESLint rule; a search of Team Operations, Identity and the admin app found
+only a comment in `web/apps/admin/lib/rulesets.ts` that names positions as an example). No new dependency (.NET and EF
+Core patch updates only); no ADR changed. D1–D24 are built, with the agreed deviations in PROGRESS.md (S08-T1a …
+T6b). The owner's manual demo is not recorded. The only drift is the comment above (no code changed).
+S09's spec is written (docs/build/slices/S09-competitions-editions.md, Q73–Q78); the items whose trigger is S09 are in
+its "Carried over from S08", the rest keep their triggers in PROGRESS.md. Run in the builder's session at the owner's
+request (the reviewer's role, as the S06 and S07 slice reviews were).

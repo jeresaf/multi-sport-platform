@@ -1,32 +1,501 @@
-# S09 — Competitions and editions (outline)
+# S09 — Competitions and editions
 
-> **Status: outline.** The reviewer writes the detailed spec before this slice starts.
+> Written by the S08 slice review (2026-12-12) against what S01–S08 actually built. It replaces the outline. Changes
+> from the outline: the decisions below (D1–D26) are written out as reviewer defaults; the owner confirms or changes
+> them in each task's plan. The module's schema is `competition` (ADR-0001). Registrations and rosters have two sets
+> of routes: the competition's, scoped by `COMPETITION`, and the team's, scoped by `TEAM` (D15, Q77), so the team page
+> calls the Competitions API as ADR-0008 says. Age limits and a per-edition consent rule need new template versions
+> with a `date` parameter type and optional whole numbers (Q73). Rosters lock by hand in S09; the first-contest lock
+> comes with contests (S11) and a deadline lock with scheduled jobs (Q75). The edition's lifecycle stops at
+> `IN_PROGRESS` and `CANCELLED`: completing, closing and archiving need results (S13). Task sizes are estimated and the
+> likely PR splits named. The owner accepted Q73–Q78's defaults (2026-12-12, #168).
 
-**Goal:** a competition manager sets up a football league season: competition, edition with frozen rules,
-entrants, rosters and the league structure.
-**Modules:** Competitions (new), Sports Configuration (resolver, generators), Team Operations, Registry,
-Identity (COMPETITION scope).
-**Reference:** pack specs 16, 18–22; ADR-0006, ADR-0008; docs/domain/rulesets.md, formats.md, state-machines.md;
-docs/product/ux/admin-app.md (wizard and edition dashboard).
+**Goal:** a competition manager sets up a football league season — competition, edition with frozen rules, entrants,
+rosters and the league structure — so S10 can generate fixtures from a published structure.
+**Modules touched:** Competitions (new: competitions, editions, rules snapshots, registrations and entrants, rosters,
+eligibility, stages and draws, `ICompetitionStructure`, `IRosters`, the `COMPETITION` scope provider), Sports
+Configuration (new template versions with eligibility parameters, the `date` and optional-integer parameter types, the
+snapshot reader), Registry (Contracts: team search, eligibility facts of people), Team Operations (none: `ITeamMembers`
+and `TeamMembershipChanged` are used as built), Tenancy (Contracts: the tenant's minor-consent setting; the
+`MAX_ACTIVE_EDITIONS` count), Identity (competition-scoped assignments and invitations, the configuration reads for
+every member), Platform (the competition logo's media purpose), Host, admin web.
+**Depends on:** S08.
+**Demo:** Grace Nakato, KMSA's owner, opens **Competitions** → **New competition**: Basics ("Metro Football League",
+edition "2027", 6 February – 27 November 2027) → Sport (Football) → Format (League, two cycles) → Rules (Football
+league; she changes the bench from 9 to 7 and the smallest squad from 18 to 11 and sees the preview) → Entry
+(registration window) → Review → **Create**. The edition dashboard shows `DRAFT` and its checklist. She invites Moses
+Okello as **Competition manager — Metro Football League**. Moses signs in and sees **My competitions**; he opens
+registration (the Rules tab now shows version 1, frozen, with its hash) and enters five Senior Men teams directly. Joan
+Nansubuga, team manager of Kisaasi Kestrels FC Senior Men, opens her team's **Competitions & Rosters** tab, sees "Metro
+Football League 2027 — registration open", registers and submits; Moses approves: six entrants. Joan builds the roster
+from the team's current players (shirt numbers from the memberships; she gives Peter Ochieng 10 for this competition),
+submits it; Moses approves it and the five other rosters, which their teams have submitted. He closes registration and
+amends the bench back to 9 with the reason "Board decision, 12 January": version 2, version 1 kept. **Structure** →
+**Run the draw** (random; the seed is shown) → ten rounds of three pairings → **Publish**. Metro Women's League's
+address tells Moses "You can't open this page"; ELSSC's owner, Agnes Namutebi, sees none of it. Age limits, the minors'
+consent rule, overrides, a withdrawn entrant and a membership ended after the roster was approved are shown by their
+tests. The story uses KMSA's people; the slice demo e2e (T7) plays it on a test tenant of its own (KMSA's seed already
+has a Metro Football League, D23), whose six teams each get at least 11 players through the API helpers; its setup
+builds and submits the five other rosters through the API, and creates the other competition Moses can't open.
 
-## Scope
+Read first: ADR-0001, ADR-0004, ADR-0006 (snapshots), ADR-0007, ADR-0008 (rosters are Competitions'), ADR-0009, ADR-0015
+(minors' consent before registration), docs/architecture/modules.md (Competitions; Team Operations and Registry as
+built), rules.md (AR-02, AR-04–AR-07, AR-11, AR-13–AR-16, AR-18–AR-22, AR-24, AR-27, AR-29–AR-31), authorization.md
+(Roles and scopes, the `TEAM` scope as built, entitlements: `MAX_ACTIVE_EDITIONS`), data-conventions.md (Standard
+columns; Uniqueness and references; Serializing changes; Aggregate versions and child rows; Deleting, archiving,
+history; Seeding), multi-tenancy.md, events-and-jobs.md, docs/domain/state-machines.md (Competitions), formats.md
+(Instantiation; generators as built), rulesets.md (the snapshot; as built), glossary.md (Competitions),
+docs/product/pilot-customer.md (competitions, people and roles), docs/product/ux/admin-app.md (Competitions; Teams),
+docs/reference/chatgpt-pack/specifications/16, 18–22 (background only; the ADRs and this spec win).
 
-- **Competition** identity (sport variant, optional governing organisation, slug, logo, lifecycle).
-- **Edition wizard** (6 steps) using the S05 resolver; effective-rules snapshot frozen when the edition leaves
-  `DRAFT` or fixtures are first generated; `edition.rules.amend` (reason, new snapshot version, future contests
-  only); edition lifecycle; quota `MAX_ACTIVE_EDITIONS`.
-- **Registrations → entrants:** team entries (direct entry by a competition manager, or submit/approve flow).
-- **Rosters** per entrant (ADR-0008): add players from the team's active memberships within edition dates,
-  competition shirt numbers, limits from the snapshot, submit/approve (policy), lock (first contest or deadline),
-  reopen with reason. Team page tab "Competitions & Rosters".
-- **Eligibility v1:** active membership on date, roster limits, age limits with reference date, minors' consent
-  per tenant policy; overrides with reason; re-evaluated when inputs change.
-- **Structure:** instantiate stages/groups/rounds/slots from the format; draws with stored seed; publish.
-- Scope chain provider for `COMPETITION`; edition dashboard with the next-actions checklist.
+## What S01–S08 give you (use it, don't rebuild it)
 
-## Key acceptance
+- **Sports Configuration (S05):** `ISportDefinitions`, `IFormatDefinitions`, `IFormatGenerators` (pure; ordered entrant
+  keys, parameters and a `ulong` seed → stages, rounds and pairings with `OutputHash`), `IRulesetTemplates`,
+  `IRulesetResolver` (template, format and its parameters, overrides → `RulesSnapshot` with `CanonicalJson` and `Hash`,
+  or one problem per field), the preview endpoint `POST /ruleset-templates/{code}/preview`, the templates
+  `FOOTBALL_LEAGUE@1` (`ROUND_ROBIN`, `SINGLE_CONTEST`) and `FOOTBALL_CUP@1` (`KNOCKOUT`, `SINGLE_CONTEST`), the formats
+  `SINGLE_CONTEST`, `ROUND_ROBIN` (2–40) and `KNOCKOUT` (2–256), the admin Formats and Rules templates pages and
+  `RulesetTemplateView`.
+- **Registry (S06–S07):** `IPeopleDirectory` (`GetSummariesAsync`, `GetRoleProfilesAsync`, `SearchAsync`),
+  `ITeamDirectory` (`GetSummariesAsync(ids, onDate)` with the name on a day, `FindBySlugsAsync`),
+  `IOrganisationDirectory`, guardian consents with scopes (`DATA_PROCESSING`, `PUBLIC_PROFILE`, `PHOTO`), `AgeStatus` on
+  the tenant's date, the logo and badge pattern (S07-T4: Platform media purposes, `PUT`/`DELETE …/logo`, public paths).
+  Its `Slugs`, name keys, `IdOrSlug`, `TeamCategoryWords` and `TenantToday` are internal to Registry: Competitions has
+  its own copies, as Team Operations has its own `TenantToday` (AR-02).
+- **Team Operations (S08):** `ITeamMembers.GetPlayersAsync(teamId, onDate)` (void memberships left out),
+  `GetStaffAsync`, `GetHistoryAsync`; `TeamMembershipChanged.V1` (`CREATED`, `UPDATED`, `SUSPENDED`, `REINSTATED`,
+  `ENDED`, `VOIDED`), published and catalogued with no consumer yet.
+- **Authorization (S03, S08):** `.RequireAction(…).ScopedBy(AssignmentScope.X, "routeValue")`, the startup checks,
+  `IScopeChainProvider` (`GetAncestorsAsync`, `ExistsAsync`, `GetNamesAsync`) and `ScopeChains`, Registry's
+  `TeamScopeChain` as the model, scoped role assignments and invitations (`roles: [{ code, scopeType, scopeId }]`), `me`
+  with `assignments`, `grantedToEveryMember`, `AuthorizationMatrixTests` with the team pass, `422 AUTH_SCOPE_NOT_FOUND`
+  for every `COMPETITION` and `CONTEST` scope until a module provides it.
+- **Tenancy:** `ITenantAccess` (time zone, mode), `IEnabledSports`, `IEntitlements.CheckQuotaAsync`, `IQuotaUsage` +
+  `AddQuotaUsage<TCounter>(code)` (Registry's `TeamCount` is the model); `MAX_ACTIVE_EDITIONS` is declared (STANDARD 8,
+  PRO 60; ELSSC's event pass overrides it to 1) and measured by no module yet. The tenant setting
+  `minor_registration_consent` (`REQUIRED`, `RECOMMENDED`, `OFF`; default `RECOMMENDED`, Q11) exists but isn't in
+  Contracts.
+- **Persistence, messaging, API, web, e2e:** as listed in S08's spec, plus `TenantToday` per module, the
+  `ModuleDependencyTests` allow-list, `IsolationSamples`, `RlsCoverageTests`, `DocumentsQueryText`, the admin web's team
+  page with tabs, `RecordSearchField`, `team-roles-field.tsx`, `useTeamNames`, My teams and
+  `ScopedCapabilitiesProvider`, `web/e2e/tests/support/teamops.ts`.
 
-- Create "Metro Football League — 2027" (double round robin, FOOTBALL_LEAGUE with an edited bench size);
-  6 entrants; rosters approved; snapshot immutable afterwards (test); amendment creates a new version.
-- A competition manager scoped to this competition cannot manage another (test).
-- Isolation tests for all new entities.
+## Decisions (reviewer defaults; confirm or change in each task's plan)
+
+- **D1 — The module.** `SportsPlatform.Modules.Competitions` and `.Contracts`, schema `competition` (ADR-0001),
+  `CompetitionsDbContext`, `CompetitionsActions`, `CompetitionsErrors`. It references the Contracts of Platform,
+  Tenancy, Sports Configuration, Registry and Team Operations (modules.md's arrow already names them, and
+  `ModuleDependencyTests` already checks it); only the Host references it (Match Operations will, in S10). Every table
+  is tenant-owned (`tenant_id`, RLS in its migration, an isolation sample, a table policy); keys inside `competition`
+  are composite; team, person, organisation and membership IDs point outside and are checked through Contracts. Status
+  histories are append-only. Error areas `COMPETITION_`, `EDITION_`, `REGISTRATION_`, `ROSTER_`, `ELIGIBILITY_`,
+  `STAGE_` (api-conventions.md), each conflict its own `…_CONCURRENCY_CONFLICT` through `ConcurrencyConflictErrorFor`.
+- **D2 — The competition.** `competition.competitions`: `name` (≤ 100), `short_name` (≤ 30, optional), `slug` (unique
+  per tenant, made as S07 D9's slugs with Competitions' own helper), `variant` (an enabled variant when created; never
+  changes, as a team's, RULE-CMP-002), `governing_organisation_id` (optional; an organisation of the tenant that isn't
+  archived, through `IOrganisationDirectory`), `description` (≤ 1,000), `logo` (D20), `status`, `name_key` (normalised
+  as Registry's, with Competitions' own copy). Two competitions of one variant whose name keys match and neither
+  archived are `409 COMPETITION_NAME_TAKEN` (a tenant has a handful of competitions: no duplicate review). Lifecycle
+  (state-machines.md): created `ACTIVE` (`DRAFT` isn't built: a competition is only a name until it has an edition;
+  state-machines.md says "as built"), `ACTIVE ⇄ INACTIVE`, `ACTIVE | INACTIVE → ARCHIVED` (reason), `ARCHIVED →
+  INACTIVE` (unarchive, reason; not in the canonical machine, Q76). An inactive or archived competition takes no new
+  edition (`409 COMPETITION_UNAVAILABLE`); its editions keep running. Nothing is deleted.
+- **D3 — The edition.** `competition.editions`: `competition_id`, `label` (≤ 50, "2027"; unique per competition among
+  editions not cancelled), `slug` (from the label, unique per competition among all its editions: a label reused after a
+  cancellation gets the next free slug, `2027-2`), `start_date`, `end_date` (end on or after start; `422
+  EDITION_DATES_INVALID`), `registration_opens_on`, `registration_closes_on` (optional, informative: no job opens or
+  closes anything, Q75; within the edition's dates or before its start), `entry_mode` (`REGISTRATION` or `DIRECT`),
+  `status`, the rules (D5–D7), `structure_status` (D13). Created `DRAFT` under the competition's variant.
+- **D4 — Edition lifecycle as built in S09 (state-machines.md).** `DRAFT → REGISTRATION_OPEN`
+  (`edition.registration.open`; only `entry_mode: REGISTRATION`), `REGISTRATION_OPEN → REGISTRATION_CLOSED`
+  (`edition.registration.close`), `DRAFT → IN_PROGRESS` (`entry_mode: DIRECT` only, as state-machines.md's "start
+  (direct entry)") and `REGISTRATION_CLOSED → IN_PROGRESS` (`edition.start`: needs at least two approved entrants and
+  the structure `PUBLISHED`, `422 EDITION_NOT_READY` naming what is missing), any of these `→ CANCELLED`
+  (`edition.cancel`, reason). `COMPLETED`, `CLOSED`, `ARCHIVED` and reopening need results (S13); the automatic start on
+  the first live contest is S12's. Leaving `DRAFT` freezes the rules (D6). `DRAFT`, `REGISTRATION_OPEN`,
+  `REGISTRATION_CLOSED` and `IN_PROGRESS` count toward `MAX_ACTIVE_EDITIONS`: `edition.create` names the entitlement and
+  the handler counts under `competition.editions:<tenantId>` (Competitions registers the quota usage, as Registry's
+  teams); cancelling frees a place. A cancelled edition keeps everything it had.
+- **D5 — Rules while `DRAFT`.** The edition stores what it asked the resolver (`ruleset_template_code` and version,
+  `format_code` and version, the format's parameters, the overrides, all as JSON) and the snapshot the resolver answered
+  (`CanonicalJson`, `Hash`), resolved again whenever the request changes. Create and `PUT …/editions/{editionId}`
+  (`edition.update`) take `{ template: { code, version? }, format: { code, version?, parameters? }, overrides? }` and
+  pin the versions the resolver used (a later template version never changes a draft). The template must be for the
+  competition's variant (`422 EDITION_TEMPLATE_VARIANT_MISMATCH`); every resolver problem is a `422` on its field under
+  `rules.` (`rules.overrides.lineup.bench_max`), as the preview answers.
+- **D6 — Freezing (ADR-0006, AR-14).** When the edition first leaves `DRAFT` (S10 adds "or fixtures are first
+  generated"), its snapshot becomes version 1 of `competition.edition_rules` (append-only: `edition_id`, `version`, the
+  resolver inputs, `canonical_json`, `hash`, `reason` (null for version 1), `effective_from` (the instant the version
+  was stored: ADR-0006's effective-from point), `created_at`, `created_by`); the edition points at its current version;
+  `EditionRulesFrozen.V1` is published. After that `edition.update` changes the label, dates and registration days only;
+  a rules change is `409 EDITION_RULES_FROZEN`. Publishing the structure (D13) also freezes the rules of an edition
+  still in `DRAFT` (a direct-entry edition), as generating fixtures will in S10: a published structure never sits on
+  rules that can still change.
+- **D7 — Amending (`edition.rules.amend`, audit `REQUIRED_WITH_REASON`, `If-Match`).** Allowed in `REGISTRATION_OPEN`,
+  `REGISTRATION_CLOSED` and `IN_PROGRESS`. It takes new `overrides` only (the template, format, their versions and the
+  format's parameters stay: the structure depends on them; `400` on any other member), resolves them against the pinned
+  versions, and stores version n+1 with the reason; the same hash as the current version is `422
+  EDITION_RULES_UNCHANGED`. Its `effective_from` is the time it is stored (no back-dating, no future date: a later
+  change is another amendment), and `EditionRulesAmended.V1` carries it. Earlier versions stay readable. A contest that
+  starts at or after a version's `effective_from` plays under it and keeps it (S11 reads the field and records the
+  version at the start); rosters read the current one (D10).
+- **D8 — Registrations and entrants (state-machines.md).** `competition.registrations`: `edition_id`, `team_id`,
+  `status`, `submitted_at`, `decided_at`, `decision_reason`, `note` (≤ 500), `source` (`DIRECT`, `APPLIED`), with
+  `registration_status_changes`. Built: `DRAFT → SUBMITTED → APPROVED | REJECTED (reason) | WAITLISTED`, `WAITLISTED →
+  APPROVED | WITHDRAWN`, `DRAFT | SUBMITTED | APPROVED → WITHDRAWN` (the first two not in the canonical machine, Q76),
+  `APPROVED → DISQUALIFIED (reason)`; a direct entry is created `APPROVED`. An **entrant** is an approved registration
+  (no table of its own: `ICompetitionStructure` and the reads say "entrant" for it, glossary.md). Rules: the team is in
+  the tenant, of the competition's variant (`422 REGISTRATION_TEAM_VARIANT_MISMATCH`), and `ACTIVE` or `INACTIVE` (`409
+  REGISTRATION_TEAM_UNAVAILABLE` otherwise); one registration per team and edition that isn't `WITHDRAWN` or `REJECTED`
+  (`409 REGISTRATION_EXISTS` with `current`); applying and submitting need `REGISTRATION_OPEN` (`409
+  EDITION_REGISTRATION_CLOSED`: a draft not submitted in time stays a draft; a late entry is the competition manager's
+  direct entry); a direct entry needs `DRAFT`, `REGISTRATION_OPEN` or `REGISTRATION_CLOSED`; approving needs fewer
+  approved entrants than the format's `participants.max` (`409 EDITION_ENTRANTS_FULL`). Withdrawing or disqualifying an
+  entrant once the structure is published leaves the structure as it is (its pairings show the entrant as withdrawn;
+  S10/S13 decide forfeits); before that the draw goes stale (D13). Category and age group of a team aren't checked (S07
+  D7: descriptive; a player's age is eligibility's). `RegistrationApproved.V1` on approval or direct entry,
+  `EntrantRemoved.V1` on withdrawal or disqualification of an approved one (IDs and codes, ADR-0015).
+- **D9 — Rosters (ADR-0008).** One roster per approved registration, created with it (`DRAFT`). `competition.rosters`
+  (`registration_id`, `status`, the rules version it was last checked against) with `roster_status_changes`, and
+  `competition.roster_entries`: `person_id`, `membership_id` (the S08 membership it came from), `shirt_number` (text as
+  S08 D7; optional; unique among the roster's active entries, `409 ROSTER_SHIRT_NUMBER_TAKEN` with `heldBy`), `position`
+  (optional; a position code of the snapshot's sport version), `status` (`ACTIVE`, `REMOVED` with date and reason;
+  `TRANSFERRED_OUT` is S24's), `added_on`. Built: `DRAFT → SUBMITTED → APPROVED` (`SUBMITTED → APPROVED` happens at
+  submit when the snapshot's `roster.requires_approval` is false), `SUBMITTED → DRAFT` (return, notes), `APPROVED →
+  LOCKED` (`roster.lock`, by hand; `edition.rosters.lock` locks every approved roster of the edition), `LOCKED →
+  REOPENED` (reason) `→ SUBMITTED`. Entries change only in `DRAFT` and `REOPENED` (`409 ROSTER_STATUS_INVALID`). A
+  removed entry stays (AR-18); adding the person again makes a new entry.
+- **D10 — Building a roster.** Candidates are the team's players on the roster's day (`ITeamMembers.GetPlayersAsync`:
+  the later of the edition's start and the tenant's today, and not after the edition's end), each with the membership's
+  shirt number and position as the entry's defaults (RULE-ROS-004: the roster's number may differ). Adding takes
+  `personId` (must be among the candidates: `422 ROSTER_PERSON_NOT_A_MEMBER`, unless the snapshot's
+  `eligibility.membership_required` is false, when any `ACTIVE` person with an athlete profile for the variant may be
+  added; no template sets it false in v1), and refuses a person already active on another roster of the same edition
+  (`409 ROSTER_PERSON_ON_ANOTHER_ROSTER`, RULE-REG-001's spirit for players). `roster.max` counts active entries (`409
+  ROSTER_FULL`); `roster.min` is checked at submit (`422 ROSTER_TOO_SMALL`). Limits come from the edition's current
+  rules version.
+- **D11 — Eligibility v1.** An evaluation per active roster entry: `competition.eligibility_evaluations` (append-only:
+  entry, `result` `ELIGIBLE | CONDITIONAL | INELIGIBLE`, `reasons` as codes, the rules version and the day evaluated on,
+  `evaluated_at`); the latest is current. Checks, on the roster's day (D10): **membership** — an `ACTIVE` membership in
+  the team (`MEMBERSHIP_MISSING` → `INELIGIBLE`; `SUSPENDED` → `CONDITIONAL`, `MEMBERSHIP_SUSPENDED`; a loan counts);
+  **age** — with `min_age` or `max_age` set, the person's age in whole years on `age_reference_date` (or the edition's
+  start when null) within the limits (`AGE_OUT_OF_RANGE` → `INELIGIBLE`; no date of birth → `INELIGIBLE`, `AGE_UNKNOWN`,
+  Q38); **minors' consent** — for a person not known to be an adult on the roster's day, the stricter of the tenant's
+  setting (`minor_registration_consent`, ADR-0015: the tenant decides) and the snapshot's `minor_consent_required`
+  (`TENANT_DEFAULT` is the tenant's setting; an edition can tighten the rule, never loosen it; Q73, Q74): `REQUIRED` and
+  no active consent with `DATA_PROCESSING` → `INELIGIBLE` (`CONSENT_MISSING`), `RECOMMENDED` → `CONDITIONAL`, `OFF` →
+  nothing. The facts come from Registry (D16) and Team Operations; nothing about the person is copied but the result and
+  its codes (ADR-0015).
+  - **When.** On add, on submit, approve and lock (each re-evaluates the whole roster), on `roster.eligibility.recheck`,
+    and when `TeamMembershipChanged.V1` arrives for a person on an active entry (the consumer re-evaluates that entry;
+    inbox-deduplicated, AR-16). Registry publishes nothing for a changed date of birth or consent in S09 (Q78): recheck
+    and the next submit catch it. The roster's day is worked out again at each evaluation, so a membership whose last
+    day was yesterday fails the next one; with no jobs, nothing re-evaluates by itself when a day passes. Reads show an
+    override past its `expiresOn` as the result it overrode.
+  - **Effect.** Submit refuses a roster with an `INELIGIBLE` entry that isn't overridden (`422
+    ROSTER_INELIGIBLE_ENTRIES` listing them); `CONDITIONAL` passes and is shown. An entry that becomes `INELIGIBLE`
+    after approval stays on the roster, flagged (RULE-ROS-005: never silently rewritten); S11's lineups refuse it.
+  - **Overrides** (`roster.eligibility.override`, `REQUIRED_WITH_REASON`; competition manager only): the entry's
+    evaluation is `OVERRIDDEN` until an optional `expiresOn` or the next evaluation whose result differs from the one
+    overridden. `CONSENT_MISSING` under `REQUIRED` can't be overridden (`422 ELIGIBILITY_OVERRIDE_NOT_ALLOWED`: a legal
+    requirement, ADR-0015).
+- **D12 — Eligibility parameters (Q73).** `FOOTBALL_LEAGUE@2` and `FOOTBALL_CUP@2` (new files; `@1` unchanged, AR-13)
+  make `eligibility.min_age` and `eligibility.max_age` (optional whole numbers 5–99: a new `nullable` flag on `int`),
+  `eligibility.age_reference_date` (a new `date` parameter type: an ISO day, optional) and
+  `eligibility.minor_consent_required` (`TENANT_DEFAULT`, `REQUIRED`, `RECOMMENDED`, `OFF`; the enum gains three values
+  with a schema change; D11 applies the stricter of it and the tenant's setting) editable. The resolver and preview
+  accept a day as `"2027-01-01"` and `null` for an optional value; `min_age ≤ max_age` is a rule between values. The
+  wizard offers the latest versions. Seeds and tests that pinned `@1` keep working.
+- **D13 — Structure and draws (formats.md, Instantiation).** One structure per edition from its format (stages, rounds,
+  pairings as `IFormatGenerators` answers them); groups come with `GROUPS_THEN_KNOCKOUT` (S15).
+  - **The draw** (`stage.draw.run`, audit `REQUIRED`): the approved entrants in the order the request gives (`SEEDED`,
+    `MANUAL`) or registration order (`RANDOM`), the format's parameters from the current rules version, and a seed: the
+    server draws a random `ulong` for `RANDOM` (stored and shown), `0` otherwise. `competition.draws` (append-only:
+    inputs as entrant registration IDs, parameters, seed, format code and version, `output_hash`, the generated
+    structure as JSON, reason, actor, time) and `competition.stages`, `rounds`, `pairings` (side kinds and references as
+    the generator answers: an entrant's registration, `WINNER_OF`/`LOSER_OF` a pairing code, or a bye) for the current
+    draw. In `DRAFT` (a direct-entry edition) the draw reads the draft rules, and a change to the template, the format
+    or its parameters makes an unpublished draw stale; publishing freezes the rules (D6), so a published structure's
+    rules change only by amendment, which can't touch the format (D7), and `stage.reopen` doesn't unfreeze them. A draw
+    needs the edition's entrants within the format's participants (`422 FORMAT_PARTICIPANT_COUNT_INVALID` from the
+    generator, said on the entrants).
+  - **States:** `structure_status` `NONE → DRAFT` (a draw ran) `→ PUBLISHED` (`stage.publish`;
+    `StageStructurePublished.V1`) and `PUBLISHED → DRAFT` (`stage.reopen`, reason; while no contest has started: S09 has
+    none, S10/S12 add the check). Running the draw again in `DRAFT` replaces the current structure; every draw stays in
+    `draws`. `stage.draw.override` (`REQUIRED_WITH_REASON`) is a draw with `MANUAL` order given by hand when the
+    format's `seeding` isn't `MANUAL`. A change to the approved entrants while `DRAFT` marks the draw stale (the
+    dashboard says so; publish refuses with `409 STAGE_DRAW_STALE`); while `PUBLISHED` it changes nothing (D8).
+  - **Reproducible (Q34).** A test re-runs every stored draw's inputs and seed and compares `output_hash`; a format
+    version's output never changes (Q34's default).
+- **D14 — Actions and roles.** Reads (audit `NONE`, available while read-only): `competition.read`, `edition.read`,
+  `registration.read`, `roster.read` (with eligibility), `stage.read`, for `TENANT_OWNER`, `TENANT_ADMIN`, `REGISTRAR`,
+  `VIEWER`, `COMPETITION_MANAGER`, `RESULTS_OFFICER`, `SCORER` and `DATA_ENTRY` (the team manager's reads are below).
+  Changes (audit `REQUIRED` unless said): `competition.create` (tenant only), `competition.update`,
+  `competition.status.change` (`REQUIRED_WITH_REASON` for archive and unarchive), `competition.logo.set`, `.remove`;
+  `edition.create` (`MAX_ACTIVE_EDITIONS`), `edition.update`, `edition.registration.open`, `.close`, `edition.start`,
+  `edition.cancel` (reason), `edition.rules.amend` (reason); `registration.enter` (direct entry),
+  `registration.approve`, `.reject` (reason), `.waitlist`, `.disqualify` (reason); `registration.create`, `.submit`,
+  `.withdraw` (applying); `roster.entry.add`, `.update` (number, position), `.remove` (reason), `roster.submit`,
+  `roster.approve`, `roster.return` (notes), `roster.lock`, `edition.rosters.lock`, `roster.reopen` (reason),
+  `roster.eligibility.recheck` (audit `NONE`: it decides nothing, it records computed facts with their time),
+  `roster.eligibility.override` (reason); `stage.draw.run`, `stage.draw.override` (reason), `stage.publish`,
+  `stage.reopen` (reason). `TENANT_OWNER`, `TENANT_ADMIN` and `COMPETITION_MANAGER` hold them all; the competition ones
+  are `scopableBy: [TENANT, COMPETITION]` except `competition.create`. `TEAM_MANAGER` holds `registration.read`,
+  `.create`, `.submit`, `.withdraw`, `roster.read`, `roster.entry.*`, `roster.submit` and `roster.eligibility.recheck`,
+  `scopableBy` `TEAM` too (authorization.md's table; Q65's spirit: the team's side, never approval). `REGISTRAR` and
+  `VIEWER` read. `format.read` and `ruleset.read` become `grantedToEveryMember` (global configuration, as `sport.read`),
+  so a competition-only manager can amend rules and read the wizard's choices. Names follow docs/generated/actions.md;
+  each task's plan confirms them.
+- **D15 — Two doors (Q77).** The competition's routes are under `/api/admin/v1/competitions/{competitionId}/…`
+  (editions, registrations, rosters, structure), `.ScopedBy(AssignmentScope.Competition, "competitionId")`; the team's
+  are under `/api/admin/v1/teams/{teamId}/…` (`competition-entries`: the team's registrations with their editions and
+  rosters; `open-editions`: editions of the team's variant in `REGISTRATION_OPEN`; registration create, submit,
+  withdraw; the roster, its candidates (D10, under `roster.entry.add`), its entries, submit and recheck),
+  `.ScopedBy(AssignmentScope.Team, "teamId")`. Each handler checks that the IDs in its route belong together (`404`
+  otherwise, as S08 D12). The middleware stays one scope per route: no multi-scope chain in S09.
+- **D16 — Contracts used and added.** Registry: `ITeamDirectory.SearchAsync(text, variant, limit)` (teams of the tenant
+  not archived, matched as the Teams directory's `q`, with name, category and status: the entrant candidates) and
+  `IPeopleDirectory.GetEligibilityFactsAsync(personIds, onDate, ageReferenceDate)` → per person: status, age status on
+  `onDate`, age in whole years on the reference date (null without a date of birth), active consent scopes on `onDate`;
+  never the date of birth. Tenancy: `ITenantSettings.GetMinorRegistrationConsentAsync(tenantId)`. Sports Configuration:
+  `IRulesSnapshots.Read(canonicalJson)` → `RulesSnapshot` (the S05 carry-over: a stored snapshot read through
+  Contracts). Team Operations: `ITeamMembers` as built. No action is checked by these; the caller checks its own.
+- **D17 — Competitions Contracts.** `ICompetitionStructure`: an edition (competition, variant, dates, status, current
+  rules version with its `RulesSnapshot` and every earlier one), its approved entrants (registration ID, team ID), its
+  published stages, rounds and pairings, for S10. `IRosters.GetRosterAsync(editionId, teamId, onDate)`: active entries
+  with the current eligibility and shirt numbers, for S11's lineups. Events (ADR-0009, IDs and codes only):
+  `EditionRulesFrozen.V1`, `EditionRulesAmended.V1`, `RegistrationApproved.V1`, `EntrantRemoved.V1`, `RosterLocked.V1`,
+  `StageStructurePublished.V1`; no consumer in S09. The `COMPETITION` scope provider (`CompetitionScopeChain`: no
+  ancestors; exists = in the tenant and not archived; named by its name) is registered, so assigning and inviting at
+  `COMPETITION` work and `AUTH_SCOPE_NOT_FOUND` applies only to unknown, another tenant's and archived competitions.
+- **D18 — Reads (admin).** `GET /competitions` (`competition.read`: `q`, `variant`, `status` default all but `ARCHIVED`,
+  cursor and `limit` as S07's directories), `GET /competitions/{competitionId}` (an ID only: the route is scoped, and
+  the middleware takes a UUID; slugs are for S14's public routes) with its editions, `…/status-changes`; `GET
+  …/editions/{editionId}` (dates, status, entry mode, rules summary, the checklist's facts: entrants approved and
+  waiting, rosters by status, structure status), `…/rules` (every version: hash, reason, who and when, the snapshot in
+  the API's names), `…/registrations` (`status` filter; each with the team named on the edition's start),
+  `…/registrations/{registrationId}` with history, `…/rosters` (each with counts by eligibility), `…/rosters/{rosterId}`
+  (entries with the person from `IPeopleDirectory.GetSummariesAsync`, number, position, the current evaluation and its
+  reasons; removed entries listed apart), `…/entrant-candidates?q=` (D16's team search, each with its registration if
+  any), `…/rosters/{rosterId}/candidates` (D10), `…/structure` (stages, rounds, pairings with entrants named; the
+  current draw's seed and hash) and `…/draws` (history).
+- **D19 — Classification.** `PUBLIC`: the competition's name, short name, slug, variant, logo, status, governing
+  organisation; the edition's label, slug, dates, status; entrants; the published structure; roster entries' person,
+  number and position (S14 shows them with the minors' rule, ADR-0015). `INTERNAL`: descriptions, registration notes and
+  reasons, rules versions' reasons, draws' seeds and inputs, eligibility results, reasons and overrides, roster status
+  and histories, `source`. No `PRIVATE` field; no public endpoint in S09 (S14).
+- **D20 — The competition logo.** As S07-T4's team logo: a Platform media purpose `COMPETITION_LOGO` (JPEG, PNG, WebP,
+  SVG as the team logo allows; the same size limit and variants), `PUT`/`DELETE …/competitions/{competitionId}/logo`
+  (`competition.logo.set`, `.remove`), the public path ready for S14. The wizard's Basics doesn't upload: the logo is
+  set on the competition page (one request per screen, no half-created state).
+- **D21 — Screens.** Navigation **Competitions** (for `competition.read`).
+  - **Competitions** list (name, sport, current edition and its status) and the competition page (header with logo,
+    status and its actions; tabs Overview, Editions, History).
+  - **New competition** (a page, six steps, state in the page): Basics (an existing competition or a new one: name,
+    short name, governing organisation; the edition's label and dates), Sport (the tenant's enabled variants; fixed for
+    an existing competition), Format (the variant's formats via the templates for it, with their parameters), Rules (the
+    template for that sport and format, its editable parameters with plain help, the preview from the resolver on each
+    change, problems on their fields), Entry (registration window and its days, or direct entry; the roster rules from
+    the snapshot, read-only here), Review (everything, then **Create**: the competition, then the edition; a failure
+    after the competition exists says so and keeps it, as S08 D19). **New edition** on a competition opens the wizard at
+    Basics with the competition chosen.
+  - **Edition dashboard** (`/competitions/{competitionId}/editions/{editionId}`): status and its actions, the
+    **next-actions checklist** (open registration or enter teams → approve entrants → rosters approved → run the draw
+    and publish; the steps S10–S11 build are not listed until they exist, AR-30), tabs **Entrants & registrations**
+    (enter a team, approve, reject, waitlist, withdraw, disqualify), **Rosters** (by entrant with counts; a roster page
+    with entries, eligibility with reasons in words, override, return, approve, lock, reopen), **Structure** (run the
+    draw, override with a manual order, the rounds and pairings, publish, reopen), **Rules** (the current version read
+    with `RulesetTemplateView`'s pieces, earlier versions, **Amend** with reason).
+  - The team page's **Competitions & Rosters** tab (`registration.read` for the team): the team's entries by edition
+    with status, **Register** for an open edition, the roster editor (add from current players with numbers, positions,
+    remove with reason, submit, recheck), read-only once submitted.
+  - Members & roles: **Roles for one competition** beside S08's team roles (`team-roles-field.tsx` generalised); a
+    member's scoped role reads "Competition manager — Metro Football League". **My competitions** in a competition-only
+    member's navigation, as My teams.
+
+  Labels from definitions and the snapshot (AR-29), no sport word in web code (the ESLint rule). Phone, tablet and
+  desktop, light and dark.
+- **D22 — Locks.** One key per rule and tenant, never two at once: `competition.editions:<tenantId>` (the quota on
+  create; slugs), `competition.registrations:<tenantId>` (one registration per team and edition; the entrant limit),
+  `competition.rosters:<tenantId>` (shirt numbers, one roster per person per edition, `roster.max`),
+  `competition.structure:<tenantId>` (draw, publish, reopen). Reads and evaluations take none.
+- **D23 — Seeds.** `competition.demo.competitions` (order 50), from `demo-competitions.json` in Competitions, through
+  its commands as the system. KMSA: **Metro Football League** (no governing organisation: KMSA isn't one of its own
+  seeded organisations) with edition **2027** (6 February – 27 November 2027, `FOOTBALL_LEAGUE@2`, `ROUND_ROBIN` with
+  two cycles, `roster.min` 11), the ten Senior Men teams entered directly, rosters in `DRAFT` from each team's seeded
+  players (no submit: the seeded squads are smaller than the minimum), registration closed, the structure drawn in
+  `SEEDED` order (the file's order, so no random seed is needed and the seed goes through the command as any caller's
+  would) and published, so S10's demo starts from it; **Metro Under-17 Cup** with edition **2027** (`FOOTBALL_CUP@2`,
+  `KNOCKOUT`, `max_age` 16 on 1 January 2027, `minor_consent_required: REQUIRED`), registration open, three under-17
+  teams registered (two `SUBMITTED`, one `APPROVED`); **Metro Women's League** with edition **2027** in `DRAFT`. ELSSC:
+  **Inter-Schools Football Festival** with one edition (its event pass allows one). Competition managers aren't seeded
+  (an invitation needs a competition ID, as S08's team managers): the demo invites Moses Okello. Idempotent by slug; a
+  tenant that isn't `ACTIVE` is skipped. Tests use API helpers (`CompetitionRequests`, `EditionRequests`,
+  `RegistrationRequests`, `RosterRequests`) and `TestSportDefinitions`.
+- **D24 — Isolation and authorization tests.** A sample for every new table; `RlsCoverageTests`' exception list
+  unchanged. `AuthorizationMatrixTests` gains the competition pass: every route scoped by `COMPETITION` passes for its
+  competition's manager and is `403` for another competition's; every team-door route passes for the team's manager and
+  is `403` for another team's; every other admin route is `403` for a competition-only member.
+- **D25 — No sport words.** Competitions reads every sport fact from the snapshot and definitions (AR-11):
+  `SportLiteralTests` covers the module, and the web ESLint rule its screens.
+- **D26 — Docs.** modules.md (Competitions as built; Registry's and Tenancy's new Contracts), authorization.md (the
+  `COMPETITION` scope, the two doors, the new actions, `grantedToEveryMember` on `format.read` and `ruleset.read`),
+  state-machines.md (competition, edition, registration, roster, eligibility and structure as built), rulesets.md (the
+  `@2` templates, the new parameter types, the snapshot reader), formats.md (Instantiation as built), events-and-jobs.md
+  and the events catalogue, glossary.md (entrant, roster entry, draw), admin-app.md (Competitions, the wizard, the
+  edition dashboard, the team tab, My competitions), pilot-customer.md (the seeded competitions, S09's test tenants),
+  roadmap.
+
+## Out of scope
+
+Fixtures, dates, venues and contests (S10); lineups, readiness and the first-contest roster lock (S11); results,
+completing, closing, archiving and reopening an edition (S13); public competition pages (S14); groups and multi-stage
+formats (S15); athlete (individual) entrants and `FIELD` contests (later sports); a team category on the competition and
+checking teams against it; registration fees, documents and forms; deadlines that act by themselves (Q75); transfers and
+`TRANSFERRED_OUT` (S24); a quick match (later); imports (Data Exchange); merges (S25).
+
+## Tasks
+
+### T1 — Module, competitions and the `COMPETITION` scope (~2 PRs, about 1,200 lines)
+Deliver:
+- D1, D2, D20: the module, first migration with RLS and table policies, actions, errors, catalogue entries,
+  `ModuleDependencyTests`; competitions with create, update, lifecycle, logo, the reads (D18's competition part);
+  isolation samples.
+- D17's `CompetitionScopeChain` (exists, names); assigning and inviting at `COMPETITION`; D14's `grantedToEveryMember`
+  for `format.read` and `ruleset.read`; `AuthorizationMatrixTests`' competition pass (D24).
+- Likely T1a (module, competitions, reads, logo) and T1b (the scope provider, scoped assignment and invitations, the
+  matrix).
+
+Acceptance:
+- [ ] A competition of a variant the tenant hasn't enabled and a second one with the same name key are refused with
+      their codes (tests).
+- [ ] Assigning or inviting a Competition manager at an unknown, another tenant's or an archived competition is
+      `AUTH_SCOPE_NOT_FOUND`; at an existing one it works (tests).
+- [ ] Every new table has RLS and an isolation sample; the exception list is unchanged.
+
+### T2 — Editions and rules (~3 PRs, about 1,700 lines)
+Deliver:
+- D12 in Sports Configuration: the `date` type, `nullable` integers, `FOOTBALL_LEAGUE@2` and `FOOTBALL_CUP@2`, the
+  preview's handling; D16's `IRulesSnapshots.Read` (the carried-over item).
+- D3–D7: editions with create (quota), update, lifecycle, freeze, amend, the rules reads; `EditionRulesFrozen`,
+  `EditionRulesAmended`; Tenancy's `MAX_ACTIVE_EDITIONS` usage.
+- Likely T2a (Sports Configuration's templates and types, the reader), T2b (editions, draft rules, quota, the reads),
+  T2c (lifecycle, freeze, amend, events).
+
+Acceptance:
+- [ ] An edition is created with `FOOTBALL_LEAGUE` and a changed bench size; the stored snapshot equals the preview's
+      for the same request (hash compared) (test).
+- [ ] Leaving `DRAFT` freezes version 1: a rules change is `EDITION_RULES_FROZEN`; an amendment stores version 2 with
+      its reason and keeps version 1 unchanged (tests, including the row's bytes).
+- [ ] `MAX_ACTIVE_EDITIONS` refuses the ninth active edition on STANDARD and the second under ELSSC's override;
+      cancelling frees a place (tests).
+- [ ] `@1` templates still resolve as before; `@2` takes an age limit with its reference date (tests).
+- [ ] A new edition of an inactive or archived competition is `COMPETITION_UNAVAILABLE` (test).
+
+### T3 — Registrations and entrants (~2 PRs, about 1,200 lines)
+Deliver:
+- D8, D15: direct entry, applying through the team's door, approve, reject, waitlist, withdraw, disqualify; the
+  registration reads and the team's `competition-entries` and `open-editions`; D16's `ITeamDirectory.SearchAsync` and
+  the entrant candidates; `RegistrationApproved`, `EntrantRemoved`; rosters created with approval (empty, `DRAFT`).
+- Likely T3a (direct entry, the competition's door, decisions) and T3b (the team's door, candidates, events).
+
+Acceptance:
+- [ ] A team of another variant, a disbanded team, a second registration of one team and an application while
+      registration is closed are refused with their codes (tests).
+- [ ] A team manager registers and submits their team and gets `403` on another team's door and on approval; a
+      competition manager approves (authorization tests).
+- [ ] Approving beyond the format's participants is `EDITION_ENTRANTS_FULL` (test).
+
+### T4 — Rosters and eligibility (~3 PRs, about 1,800 lines)
+Deliver:
+- D9–D11: rosters and entries, candidates, numbers, limits, the lifecycle with return, lock, lock all and reopen;
+  evaluations with membership, age and consent checks, recheck, overrides; the `TeamMembershipChanged` consumer; D16's
+  `GetEligibilityFactsAsync` and `ITenantSettings`; D17's `IRosters`, `RosterLocked`.
+- Likely T4a (rosters, entries, limits, numbers, lifecycle), T4b (eligibility and overrides), T4c (the consumer,
+  `IRosters`, lock all).
+
+Acceptance:
+- [ ] Only the team's current players can be added; a person on another roster of the edition, a taken number and a full
+      roster are refused; submit refuses a roster below `roster.min` (tests).
+- [ ] An over-age player, one without a date of birth under an age limit and a minor without consent under `REQUIRED`
+      are `INELIGIBLE` with their reasons; `RECOMMENDED` is `CONDITIONAL`; an override with a reason passes submit, a
+      consent refusal can't be overridden (tests).
+- [ ] A membership ended after approval makes the entry `INELIGIBLE` through the consumer and leaves the roster as it is
+      (test with the outbox).
+- [ ] A roster without required approval goes from submit to `APPROVED`; a locked roster takes no change until reopened
+      with a reason (tests).
+
+### T5 — Structure and draws (~2 PRs, about 1,100 lines)
+Deliver:
+- D13: the draw (random seed, seeded and manual orders, override), stages, rounds and pairings, publish and reopen,
+  staleness; the reads; D4's `edition.start`; D17's `ICompetitionStructure`, `StageStructurePublished`; the
+  reproducibility test (Q34).
+- Likely T5a (draws, structure, reads) and T5b (publish, reopen, start, the contract, events).
+
+Acceptance:
+- [ ] Six entrants in a double round robin give ten rounds of three pairings; every stored draw re-runs to its
+      `output_hash` (tests).
+- [ ] A change to the entrants after a draw makes publish refuse with `STAGE_DRAW_STALE`; after publishing it changes
+      nothing (tests).
+- [ ] `edition.start` needs the published structure and two entrants (test).
+
+### T6 — Screens (~5 PRs, about 3,000 lines)
+Deliver:
+- D21: the Competitions list and page (T6a), the wizard (T6b), the edition dashboard with Entrants and the checklist
+  (T6c), Rosters on both sides with eligibility (T6d), Structure, Rules and Members & roles with competition scopes and
+  My competitions (T6e); Vitest for the wizard's steps and preview, the checklist, the roster editor and overrides;
+  screenshots.
+
+Acceptance:
+- [ ] The wizard shows the resolver's problems on their fields and creates the competition and edition; a failure after
+      the competition exists is said (Vitest).
+- [ ] A team manager sees **Competitions & Rosters** with **Register** and the roster editor for their team only; a
+      competition manager sees **My competitions** and only that competition's controls (Vitest).
+- [ ] Labels come from definitions and the snapshot; no sport word in web code (ESLint rule).
+
+### T7 — Demo data and slice close (~2 PRs, about 1,000 lines)
+Deliver:
+- D23's seeder and data; the slice demo e2e (`admin-competitions-demo`, the Demo above with at least 11 players per team
+  from the API helpers) on two test tenants of its own (for example Oxpecker Sports Association and Waxbill Schools
+  Sports Circle, added to pilot-customer.md's test-only names); docs (D26); slice acceptance with its evidence.
+
+Acceptance:
+- [ ] `seed --category DEMO` twice gives KMSA its three competitions and ELSSC its festival, with no change on the
+      second run (test).
+- [ ] The slice demo runs in CI.
+
+## Carried over from S08 (slice review 2026-12-12)
+
+- A Contracts-level reader of a stored snapshot (`CanonicalJson` → `RulesSnapshot`) for Competitions and Contest
+  Operations; today only Sports Configuration's `RulesetTemplateContent.ReadValues` reads the values (review #85 Q1;
+  PROGRESS tech debt "From S05"). T2a (D16's `IRulesSnapshots.Read`).
+- Q34 (does a generator change need a new format version?): S09 stores draws with their hash and re-runs them (D13).
+  T5a: the reproducibility test; the owner confirms Q34's default in T5a's plan.
+- `TeamMembershipChanged.V1` has no consumer (S08 D16): T4c's eligibility consumer is the first.
+- Assigning at `COMPETITION` is `AUTH_SCOPE_NOT_FOUND` for every competition (S08-T3a): T1b registers the provider.
+- `RosterLockPolicy` holds only `FIRST_CONTEST` and `MinorConsentRequirement` only `TENANT_DEFAULT` (S05-T4a: "the
+  slices that use them add more with a schema change"): T2a adds the consent values (D12); the lock policy stays until
+  S11 (Q75).
+
+The rest of S08's tech debt keeps its trigger in PROGRESS.md ("From S08").
+
+## Slice acceptance
+
+- [ ] "Metro Football League — 2027" is set up end to end: a double round robin on `FOOTBALL_LEAGUE` with an edited
+      bench size, six entrants, rosters approved, the structure drawn and published; the snapshot is immutable after
+      freezing and an amendment creates a new version (tests and the e2e).
+- [ ] A competition manager scoped to one competition can't manage another; a team manager works only through their
+      team's door (authorization tests for every scoped endpoint).
+- [ ] Eligibility v1 judges membership, age and minors' consent, with overrides by reason, and reacts to membership
+      changes (tests).
+- [ ] Competitions, editions, rules versions, registrations, rosters, entries, evaluations, draws and structure are
+      covered by the isolation harness; the RLS exception list is unchanged; every new endpoint has allowed and denied
+      authorization tests.
+- [ ] `ICompetitionStructure`, `IRosters` and the events are ready for S10 and S11.
+- [ ] No sport code in generic backend or web code; the DEMO seed and the slice demo run.
+- [ ] Docs updated (D26); the S08 carry-overs above are done or moved, and PROGRESS.md says where.
+
+## Implementation notes
+
+(The builder adds notes here as tasks merge.)
