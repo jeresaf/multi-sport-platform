@@ -22,13 +22,13 @@ user's capabilities (docs/architecture/authorization.md); the server still enfor
   organisation yet.
 - **Navigation follows the capabilities.** Each entry names the action its screen needs (tenant workspace: People
   `person.read`, Organisation `tenant.settings.read`, Members & roles `membership.read`, Enabled sports
-  `tenant.sport.read`, Subscription `tenant.subscription.read`; console: Tenants `tenant.read`, Plans `plan.read`,
+  `tenant.sport.read`, Team rules `team_policy.read`, Subscription `tenant.subscription.read`; console: Tenants `tenant.read`, Plans `plan.read`,
   Sports, Formats and Rules templates `platform.sport.read`, Diagnostics `platform.outbox.read`, Audit
   `platform.audit.read`); entries the user's capabilities (`GET /api/admin/v1/me/capabilities`, `GET
   /api/platform/v1/me/capabilities`) don't allow are hidden, and their addresses answer "You can't open this page".
   Entries whose screens don't exist yet open "This screen isn't available yet" (never a made-up screen). A tenant
   workspace's entries are grouped (S06-T7a): Overview, then **Registry** (People), **Sports configuration** (Sports,
-  Formats, Rules templates) and **Settings** (Organisation, Members & roles, Enabled sports, Subscription); a group with
+  Formats, Rules templates) and **Settings** (Organisation, Members & roles, Enabled sports, Team rules, Subscription); a group with
   no entry the user may open isn't shown. On the tablet rail a group starts after a rule and its heading is for screen
   readers only. The console's entries aren't grouped.
 - **Widths.** Desktop (≥ 1200 px): a sidebar with labels. Tablet: an icon rail (the label is the tooltip and the
@@ -667,6 +667,26 @@ Members & roles (invite, assign roles with scopes) · Sports (enable within enti
   read-only tenant the moves are disabled with the reason.
 - Team names in a venue's and an organisation's Teams tabs open the team.
 - Screenshots `teams`, `team-overview`, `team-history`, `team-status-dialog`, `team-youth`.
+
+#### As built (S08-T5c, Teams & history and Team rules)
+
+- **Teams & history** (S08 D17, D20), the person page's tab after Roles (`?tab=teams`), shown with
+  `player_membership.read` or `staff_assignment.read` (tenant-wide reads: the team manager, without `person.read`, never
+  opens a person). Two sections, each with its own read and its own answer: **As a player** and **As staff**, each newest
+  first as the API sorts them. A row names the team as it was on the record's first day, with its category ("Bukoto Comets FC Senior Men"; a link to the team for holders
+  of `team.read`) with its sport under it, the days ("Since 20 Nov 2026" or "1 Feb 2025 to 19 Nov 2026"), the position
+  and shirt number ("Wing ringer, No. 15") or the role, in the definition's words, and the status with "On loan" and why
+  it ended. A record added in error stays listed (owner, T5c plan): "Added in error" in place of its status, its days
+  struck through. An empty section says so ("… hasn't played for a team."). Read-only: changes are made on the team's
+  Players and Staff tabs. On a phone the columns stack under the team's name.
+- **Team rules** (`/t/{slug}/settings/team-rules`, S08 D11; navigation entry after Enabled sports, `team_policy.read`:
+  every role with `team.read` but the team manager). Two sets of choices, each explained: **Players in more than one
+  team** ("One team at a time in each sport", the default, or "Several teams at once") and **Shirt numbers** ("Refuse a
+  number already worn", the default, or "Warn, then allow"). Owners and admins (`team_policy.update`) save both together
+  with the version read (0 for the defaults); a conflict offers **Reload**; on a read-only tenant the form is disabled
+  with the reason; others see the rules without controls. The page says a change applies from then on and memberships
+  a stricter rule wouldn't allow stay as they are.
+- Screenshots `person-teams-history`, `team-rules`.
 
 #### As built (S07-T6b-2b, Names & IDs and the logo)
 

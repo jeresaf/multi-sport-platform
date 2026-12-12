@@ -544,3 +544,11 @@ The rest of S07's tech debt keeps its trigger in PROGRESS.md ("From S07").
   capability** button stays mounted beside it, so the focus goes back to it when the dialog closes; once the capability
   is saved, the page says so while the save that follows runs, and a refusal of that save takes the focus (review #160
   R2). The role select says it is reading the roles until the definition is read (R5). No backend change.
+- **S08-T5c:** the person page's **Teams & history** tab (after Roles, `?tab=teams`), for holders of
+  `player_membership.read` or `staff_assignment.read`: **As a player** and **As staff** (owner, plan), each with its own
+  read and answer, newest first; the team named on the record's first day with its category (a link with `team.read`) and its sport, the
+  days, position and number or role from the definition, status, "On loan" and the end reason. A record added in error
+  stays listed, marked "Added in error" with its days struck through (owner, plan). Settings → **Team rules**
+  (`settings/team-rules`, `team_policy.read`; editable with `team_policy.update`): both rules as explained radio
+  choices, sent whole with `If-Match` (0 for the defaults), a conflict offering **Reload**. One PR (owner, plan). No
+  backend change.
