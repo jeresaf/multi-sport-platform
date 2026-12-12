@@ -7,8 +7,8 @@ at the start of every review.
 
 - **Current slice:** S08 — Team operations (docs/build/slices/S08-team-operations.md, written by the S07 slice review).
   S00–S07 are done
-- **Current task:** — (S08-T5d1 in review, #162)
-- **Next:** S08-T5d2 — Members & roles with team scopes
+- **Current task:** S08-T5d2 — Members & roles with team scopes (branch `s08/t5d2-members-team-scopes`)
+- **Next:** S08-T6 — Demo data and slice close
 - **Blocked on:** —
 
 ## Next up
