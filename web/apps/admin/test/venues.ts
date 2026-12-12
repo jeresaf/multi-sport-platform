@@ -19,7 +19,14 @@ export const me: Answer = {
     email: "brian.ssemakula@kmsa.example",
     platformRoles: [],
     tenants: [
-      { tenantId, slug: "kmsa", displayName: "Kampala Metro Sports Association", status: "ACTIVE", roles: ["REGISTRAR"] },
+      {
+        tenantId,
+        slug: "kmsa",
+        displayName: "Kampala Metro Sports Association",
+        status: "ACTIVE",
+        roles: ["REGISTRAR"],
+        assignments: [{ roleCode: "REGISTRAR", scopeType: "TENANT", scopeId: null }],
+      },
     ],
   },
 };

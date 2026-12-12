@@ -124,7 +124,7 @@ export default function RenameTeamPage() {
 }
 
 function RenameForm({ team, teamHref, onReload }: Readonly<{ team: Team; teamHref: string; onReload: () => void }>) {
-  const { tenant, can } = useTenantWorkspace();
+  const { tenant, canTenantWide } = useTenantWorkspace();
   const router = useRouter();
   const today = todayIn(useTenantTimeZone());
   const published = useSportVariants();
@@ -273,7 +273,7 @@ function RenameForm({ team, teamHref, onReload }: Readonly<{ team: Team; teamHre
             )}
             decision={decision}
             onDecisionChange={decide}
-            canOpen={can("team.read")}
+            canOpen={canTenantWide("team.read")}
             error={panelMessage}
             disabled={busy}
           />

@@ -331,9 +331,9 @@ Deliver:
 Acceptance:
 - [x] Add player shows the conflict and the taken number as choices, and **End it and add here** ends the old
       membership (Vitest).
-- [ ] A team manager sees **My teams** and only that team's controls; a viewer sees the tabs without change controls
+- [x] A team manager sees **My teams** and only that team's controls; a viewer sees the tabs without change controls
       (Vitest).
-- [ ] Positions and staff roles are named from definitions; no sport word in web code (ESLint rule).
+- [x] Positions and staff roles are named from definitions; no sport word in web code (ESLint rule).
 
 ### T6 — Demo data and slice close (~2 PRs, about 1,000 lines)
 Deliver:
@@ -552,3 +552,14 @@ The rest of S07's tech debt keeps its trigger in PROGRESS.md ("From S07").
   (`settings/team-rules`, `team_policy.read`; editable with `team_policy.update`): both rules as explained radio
   choices, sent whole with `If-Match` (0 for the defaults), a conflict offering **Reload**. One PR (owner, plan). No
   backend change.
+- **S08-T5d plan (owner, 2026-12-12):** T5d is two PRs: T5d1 the team-only shell (a team's pages decide with the team's
+  capabilities, My teams, the overview's scoped roles) and T5d2 Members & roles with team scopes (assigning, inviting
+  and showing **Team manager — {team}**).
+- **S08-T5d1:** `teams/[teamId]/layout.tsx` reads the capabilities with `scopeType=TEAM&scopeId=` (for every user: the
+  server's rule is the only one, owner, plan) and hands them down (`ScopedCapabilitiesProvider`), so `can` and
+  `unavailable` on a team's pages are the team's; `canTenantWide` keeps the tenant-wide answer for links that leave the
+  team (the back link to Teams). A team ID that isn't a UUID is "Page not found" (the capabilities' `400`). **My teams**
+  lists the teams of `me`'s `TEAM` assignments, named by `GET /teams/{teamId}` under the team page's query key with the
+  category (review #162 R1: two teams of one club);
+  `currentItem` picks the most specific entry. The overview names scoped roles with a link to the team. `me` fixtures in
+  the Vitest tests gained `assignments`; the e2e `inviteMember` takes team roles. No backend change.

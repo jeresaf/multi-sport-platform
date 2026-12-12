@@ -11,6 +11,14 @@ export function tenantPath(slug: string): string {
   return `/t/${slug}`;
 }
 
+/** The teams the user holds a role at in the tenant (S08 D14: `me`'s assignments), each once, in `me`'s order. */
+export function teamScopes(tenant: MeTenant): string[] {
+  const ids = tenant.assignments.flatMap((assignment) =>
+    assignment.scopeType === "TEAM" && assignment.scopeId !== null ? [assignment.scopeId] : [],
+  );
+  return [...new Set(ids)];
+}
+
 /** Suspended and archived tenants answer only `tenant.access.read` (S03 D11): their workspace says why instead. */
 export function isBlocked(tenant: MeTenant): boolean {
   return tenant.status === "SUSPENDED" || tenant.status === "ARCHIVED";

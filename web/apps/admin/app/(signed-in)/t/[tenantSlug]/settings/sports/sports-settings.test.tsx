@@ -23,7 +23,16 @@ const me = (roles: string[]): Answer => ({
     id: "0199a3f0-0000-7000-8000-000000000001",
     email: "grace.nakato@kmsa.example",
     platformRoles: [],
-    tenants: [{ tenantId, slug: "kmsa", displayName: "Kampala Metro Sports Association", status: "ACTIVE", roles }],
+    tenants: [
+      {
+        tenantId,
+        slug: "kmsa",
+        displayName: "Kampala Metro Sports Association",
+        status: "ACTIVE",
+        roles,
+        assignments: roles.map((roleCode) => ({ roleCode, scopeType: "TENANT", scopeId: null })),
+      },
+    ],
   },
 });
 

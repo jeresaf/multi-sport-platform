@@ -27,7 +27,8 @@ user's capabilities (docs/architecture/authorization.md); the server still enfor
   `platform.audit.read`); entries the user's capabilities (`GET /api/admin/v1/me/capabilities`, `GET
   /api/platform/v1/me/capabilities`) don't allow are hidden, and their addresses answer "You can't open this page".
   Entries whose screens don't exist yet open "This screen isn't available yet" (never a made-up screen). A tenant
-  workspace's entries are grouped (S06-T7a): Overview, then **Registry** (People), **Sports configuration** (Sports,
+  workspace's entries are grouped (S06-T7a): Overview, then **My teams** (S08-T5d1: the teams the user holds a role
+  at), **Registry** (People), **Sports configuration** (Sports,
   Formats, Rules templates) and **Settings** (Organisation, Members & roles, Enabled sports, Team rules, Subscription); a group with
   no entry the user may open isn't shown. On the tablet rail a group starts after a rule and its heading is for screen
   readers only. The console's entries aren't grouped.
@@ -687,6 +688,29 @@ Members & roles (invite, assign roles with scopes) · Sports (enable within enti
   with the reason; others see the rules without controls. The page says a change applies from then on and memberships
   a stricter rule wouldn't allow stay as they are.
 - Screenshots `person-teams-history`, `team-rules`.
+
+#### As built (S08-T5d1, My teams and a team's capabilities)
+
+- **A team's pages decide with the team's capabilities** (S08 D20): `teams/[teamId]/layout.tsx` reads `GET
+  /api/admin/v1/me/capabilities?scopeType=TEAM&scopeId={teamId}` (the tenant-wide actions plus those the user's roles
+  at that team grant), and the team page, its tabs, Add player, Add staff, the row menus, the logo and badge, Edit
+  details and Rename show what that answer allows. A tenant-wide role gets what it gets anywhere; a team manager gets
+  their team's page with Players and Staff and their controls and the logo and badge, not the registrar's team changes
+  (Q65). The answer is cached under the tenant's capabilities, so whatever refreshes those refreshes it. An address
+  whose team ID isn't a UUID (the capabilities refuse it) is "Page not found". The back link to **Teams** shows only to
+  holders of `team.read` tenant-wide (`canTenantWide`), as do the links to people, the organisation, the venue and, on
+  Rename, other teams. On a read-only tenant a team manager's controls show disabled with the reason (the team's
+  `unavailable`).
+- **My teams** (navigation, after Overview): one entry per team the user holds a role at (`me`'s `assignments` with
+  `scopeType: TEAM`), named by the team's own read (shared with the team page's) with its category, as two teams of one
+  club are told apart ("Kisaasi Kestrels FC Senior Men"), "Loading team…" until then and
+  "Team (name not available)" when it can't be read; each opens the team page and is marked current on its pages
+  (the most specific entry wins over Teams). A registrar who also manages a team sees both. A team-only member's other
+  entries are the context every member reads (Sports, Organisation, Enabled sports, S08-T3b); every other address answers
+  "You can't open this page".
+- **Overview**: "Your roles" names the tenant-wide roles, then each role held for part of the organisation, a team's as
+  "Team manager — Kisaasi Kestrels FC Senior Men" with a link to the team.
+- Screenshots `team-manager-overview`, `team-manager-players`.
 
 #### As built (S07-T6b-2b, Names & IDs and the logo)
 

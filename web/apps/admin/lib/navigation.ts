@@ -1,7 +1,8 @@
 // The shell's navigation (admin-app.md): every entry names the action its screen needs, and the shell shows only the
 // entries the user's capabilities allow. Entries whose screens come later open a "not available yet" page. A tenant
-// workspace's entries are grouped (Registry, Sports configuration, Settings); a group with no entry the user may open
-// isn't shown.
+// workspace's entries are grouped (My teams, Registry, Sports configuration, Settings); a group with no entry the user
+// may open isn't shown. My teams lists the teams the user holds a role at (S08 D20): each opens the team page, which
+// shows what the capabilities for that team allow.
 import {
   Activity,
   BookOpen,
@@ -34,14 +35,19 @@ export type NavItem = {
   group?: string;
 };
 
+const myTeams = "My teams";
 const registry = "Registry";
 const sportsConfiguration = "Sports configuration";
 const settings = "Settings";
 
-export function tenantNavigation(slug: string): NavItem[] {
+/** A team the user holds a role at, named as the team's read answers (or a placeholder until then). */
+export type MyTeam = { id: string; name: string };
+
+export function tenantNavigation(slug: string, teams: readonly MyTeam[] = []): NavItem[] {
   const root = tenantPath(slug);
   return [
     { label: "Overview", href: root, icon: LayoutDashboard },
+    ...teams.map((team) => ({ label: team.name, href: `${root}/teams/${team.id}`, icon: Shield, group: myTeams })),
     { label: "People", href: `${root}/people`, icon: UserRound, action: "person.read", group: registry },
     {
       label: "Organisations",
@@ -114,10 +120,14 @@ export function visibleNavigation(items: readonly NavItem[], actions: readonly s
   return items.filter((item) => isAllowed(item, actions));
 }
 
-/** The entry a path belongs to: itself or a page below it; a workspace's overview matches only its own path. */
+/**
+ * The entry a path belongs to: itself or a page below it, the most specific one when several match (a team of My
+ * teams rather than Teams); a workspace's overview matches only its own path.
+ */
 export function currentItem(items: readonly NavItem[], pathname: string): NavItem | undefined {
   const [overview, ...sections] = items;
-  return sections.find((item) => pathname === item.href || pathname.startsWith(`${item.href}/`)) ??
+  const matching = sections.filter((item) => pathname === item.href || pathname.startsWith(`${item.href}/`));
+  return matching.reduce<NavItem | undefined>((best, item) => (!best || item.href.length > best.href.length ? item : best), undefined) ??
     (overview && pathname === overview.href ? overview : undefined);
 }
 

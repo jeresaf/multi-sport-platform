@@ -19,7 +19,7 @@ const linkClass = "break-words text-primary underline-offset-4 hover:underline";
  * their hex, and the badge (the logo is the header's; both are changed from the header).
  */
 export function OverviewTab({ team }: Readonly<{ team: Team }>) {
-  const { tenant, can } = useTenantWorkspace();
+  const { tenant, canTenantWide } = useTenantWorkspace();
   const sports = useSportVariants();
   const root = tenantPath(tenant.slug);
   const sport = sports.data?.items.find((item) => item.variant === team.variant)?.name ?? humanizeCode(team.variant);
@@ -54,7 +54,7 @@ export function OverviewTab({ team }: Readonly<{ team: Team }>) {
               "Organisation",
               team.organisation === null ? (
                 "Independent"
-              ) : can("organisation.read") ? (
+              ) : canTenantWide("organisation.read") ? (
                 <Link href={`${root}/organisations/${team.organisation.id}`} className={linkClass}>
                   {team.organisation.displayName}
                 </Link>
@@ -66,7 +66,7 @@ export function OverviewTab({ team }: Readonly<{ team: Team }>) {
               "Home venue",
               team.homeVenue === null ? (
                 "None"
-              ) : can("venue.read") ? (
+              ) : canTenantWide("venue.read") ? (
                 <Link href={`${root}/venues/${team.homeVenue.id}`} className={linkClass}>
                   {team.homeVenue.name}
                 </Link>

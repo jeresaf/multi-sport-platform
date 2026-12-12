@@ -76,7 +76,7 @@ const pastHeadingId = "past-players";
  * A team's status never changes its memberships: a disbanded team's stay open, and the tab says so (D5).
  */
 export function PlayersTab({ team }: Readonly<{ team: Team }>) {
-  const { tenant, can, unavailable } = useTenantWorkspace();
+  const { tenant, can, canTenantWide, unavailable } = useTenantWorkspace();
   const current = useTeamPlayers(team.id);
   const past = useTeamPlayers(team.id, true);
   const labels = useSportLabels([team.variant]);
@@ -95,7 +95,7 @@ export function PlayersTab({ team }: Readonly<{ team: Team }>) {
   // A disbanded or archived team takes no new current members (D3); a past one can still be recorded.
   const addNote = team.status === "ARCHIVED" || team.status === "DISBANDED" ? " Only past players can be added." : "";
   const personHref = (membership: PlayerMembership) =>
-    can("person.read") ? `${tenantPath(tenant.slug)}/people/${membership.person.id}` : null;
+    canTenantWide("person.read") ? `${tenantPath(tenant.slug)}/people/${membership.person.id}` : null;
 
   const menu = (membership: PlayerMembership) => {
     const offered = changesFor(membership).filter((kind) => allowed(kind) || refusal !== null);

@@ -68,7 +68,7 @@ const pastHeadingId = "past-staff";
  * team's stay open, and the tab says so. **Add staff** (T5b2) opens its page for holders of the create and the search.
  */
 export function StaffTab({ team }: Readonly<{ team: Team }>) {
-  const { tenant, can, unavailable } = useTenantWorkspace();
+  const { tenant, can, canTenantWide, unavailable } = useTenantWorkspace();
   const current = useTeamStaff(team.id);
   const past = useTeamStaff(team.id, true);
   const labels = useSportLabels([team.variant]);
@@ -88,7 +88,7 @@ export function StaffTab({ team }: Readonly<{ team: Team }>) {
   const addNote = team.status === "ARCHIVED" || team.status === "DISBANDED" ? "Only past staff can be added." : "";
   const role = (assignment: StaffAssignment) => labels.staffRole(team.variant, assignment.role);
   const personHref = (assignment: StaffAssignment) =>
-    can("person.read") ? `${tenantPath(tenant.slug)}/people/${assignment.person.id}` : null;
+    canTenantWide("person.read") ? `${tenantPath(tenant.slug)}/people/${assignment.person.id}` : null;
 
   const menu = (assignment: StaffAssignment) => {
     const offered = changesFor(assignment).filter((kind) => allowed(kind) || refusal !== null);

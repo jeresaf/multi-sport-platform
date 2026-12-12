@@ -4,9 +4,11 @@ import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fullAccess, tenantCapabilities } from "@/test/capabilities";
 import { fakeApi, problem, renderWithQuery, type Answer } from "@/test/render";
+import { team } from "@/test/teams";
 import SignedInLayout from "./layout";
 import PlatformLayout from "./platform/layout";
 import TenantWorkspaceLayout from "./t/[tenantSlug]/layout";
+import TenantOverviewPage from "./t/[tenantSlug]/page";
 
 const navigation = vi.hoisted(() => ({ params: {} as Record<string, string>, pathname: "/", replace: vi.fn() }));
 const leaveTo = vi.hoisted(() => vi.fn());
@@ -23,6 +25,7 @@ const kmsa = {
   displayName: "Kampala Metro Sports Association",
   status: "ACTIVE",
   roles: ["TENANT_OWNER"],
+  assignments: [{ roleCode: "TENANT_OWNER", scopeType: "TENANT", scopeId: null }],
 };
 const elssc = {
   tenantId: "0199a3f0-0000-7000-8000-00000000000b",
@@ -30,6 +33,7 @@ const elssc = {
   displayName: "Entebbe Lakeside Schools Sports Council",
   status: "SUSPENDED",
   roles: ["TENANT_OWNER"],
+  assignments: [{ roleCode: "TENANT_OWNER", scopeType: "TENANT", scopeId: null }],
 };
 const me = (platformRoles: string[] = []): Answer => ({
   status: 200,
@@ -130,6 +134,161 @@ describe("tenant workspace", () => {
 
     await screen.findByText("Workspace page");
     expect(within(workspaceNav()).queryByRole("link", { name: "Members & roles" })).toBeNull();
+  });
+
+  describe("a member whose only role is at a team (S08 D20)", () => {
+    // Two teams of one club: the same name, told apart by their category (as `teamWithCategory`).
+    const kestrelsMen = team({ id: "0199a3f0-0000-7000-8000-000000000701", name: "Kisaasi Kestrels FC", slug: "kisaasi-kestrels-fc" });
+    const kestrelsWomen = team({
+      id: "0199a3f0-0000-7000-8000-000000000702",
+      name: "Kisaasi Kestrels FC",
+      slug: "kisaasi-kestrels-fc-women",
+      genderCategory: "WOMEN",
+    });
+    const kestrels = { id: kestrelsMen.id, name: "Kisaasi Kestrels FC Senior Men" };
+    const teamRead = (shown: typeof kestrelsMen): Answer => ({ status: 200, body: shown });
+    const joan = (teamIds: string[], tenantWide: string[] = []): Answer => ({
+      status: 200,
+      body: {
+        id: "0199a3f0-0000-7000-8000-000000000007",
+        email: "joan.nansubuga@kmsa.example",
+        platformRoles: [],
+        tenants: [
+          {
+            ...kmsa,
+            roles: [...tenantWide, "TEAM_MANAGER"],
+            assignments: [
+              ...tenantWide.map((roleCode) => ({ roleCode, scopeType: "TENANT", scopeId: null })),
+              ...teamIds.map((scopeId) => ({ roleCode: "TEAM_MANAGER", scopeType: "TEAM", scopeId })),
+            ],
+          },
+        ],
+      },
+    });
+    const everyMember = ["tenant.capabilities.read", "tenant.settings.read", "sport.read", "tenant.sport.read"];
+
+    it("shows My teams, named by the team's read, and what every member may open; nothing else", async () => {
+      fakeApi({
+        "GET /api/account/v1/me": joan([kestrels.id]),
+        "GET /api/admin/v1/me/capabilities": capabilities(everyMember),
+        [`GET /api/admin/v1/teams/${kestrels.id}`]: teamRead(kestrelsMen),
+      });
+
+      openTenant("kmsa", `/t/kmsa/teams/${kestrels.id}`);
+
+      await screen.findByText("Workspace page");
+      const nav = within(workspaceNav());
+      const team = await nav.findByRole("link", { name: kestrels.name });
+      expect(team.getAttribute("href")).toBe(`/t/kmsa/teams/${kestrels.id}`);
+      expect(team.getAttribute("aria-current")).toBe("page");
+      expect(within(nav.getByRole("list", { name: "My teams" })).getAllByRole("link")).toHaveLength(1);
+      expect(nav.getAllByRole("link").map((link) => link.textContent)).toEqual([
+        "Overview",
+        kestrels.name,
+        "Sports",
+        "Organisation",
+        "Enabled sports",
+      ]);
+    });
+
+    it("says so when a team's name can't be read, still linking to it", async () => {
+      fakeApi({
+        "GET /api/account/v1/me": joan([kestrels.id]),
+        "GET /api/admin/v1/me/capabilities": capabilities(everyMember),
+        [`GET /api/admin/v1/teams/${kestrels.id}`]: { status: 500, body: problem("PLATFORM_UNEXPECTED_ERROR", 500) },
+      });
+
+      openTenant("kmsa");
+
+      await screen.findByText("Workspace page");
+      const link = await within(workspaceNav()).findByRole("link", { name: "Team (name not available)" });
+      expect(link.getAttribute("href")).toBe(`/t/kmsa/teams/${kestrels.id}`);
+    });
+
+    it("lists the team roles on the overview, each linking to its team", async () => {
+      fakeApi({
+        "GET /api/account/v1/me": joan([kestrels.id]),
+        "GET /api/admin/v1/me/capabilities": capabilities(everyMember),
+        [`GET /api/admin/v1/teams/${kestrels.id}`]: teamRead(kestrelsMen),
+      });
+      navigation.params = { tenantSlug: "kmsa" };
+      navigation.pathname = "/t/kmsa";
+      renderWithQuery(
+        <TenantWorkspaceLayout>
+          <TenantOverviewPage />
+        </TenantWorkspaceLayout>,
+      );
+
+      const roles = within(await screen.findByRole("list", { name: "Your roles for part of the organisation" }));
+      const link = await roles.findByRole("link", { name: kestrels.name });
+      expect(link.getAttribute("href")).toBe(`/t/kmsa/teams/${kestrels.id}`);
+      expect(roles.getByRole("listitem").textContent).toBe(`Team manager — ${kestrels.name}`);
+      expect(screen.getByText("Your roles:")).toBeTruthy();
+    });
+
+    it("tells two teams of one club apart by their category, in My teams and on the overview", async () => {
+      fakeApi({
+        "GET /api/account/v1/me": joan([kestrelsMen.id, kestrelsWomen.id]),
+        "GET /api/admin/v1/me/capabilities": capabilities(everyMember),
+        [`GET /api/admin/v1/teams/${kestrelsMen.id}`]: teamRead(kestrelsMen),
+        [`GET /api/admin/v1/teams/${kestrelsWomen.id}`]: teamRead(kestrelsWomen),
+      });
+      navigation.params = { tenantSlug: "kmsa" };
+      navigation.pathname = "/t/kmsa";
+      renderWithQuery(
+        <TenantWorkspaceLayout>
+          <TenantOverviewPage />
+        </TenantWorkspaceLayout>,
+      );
+
+      await screen.findByRole("heading", { level: 1, name: kmsa.displayName });
+      const myTeams = within(within(workspaceNav()).getByRole("list", { name: "My teams" }));
+      await myTeams.findByRole("link", { name: "Kisaasi Kestrels FC Senior Women" });
+      expect(myTeams.getAllByRole("link").map((link) => link.textContent)).toEqual([
+        "Kisaasi Kestrels FC Senior Men",
+        "Kisaasi Kestrels FC Senior Women",
+      ]);
+      const roles = within(screen.getByRole("list", { name: "Your roles for part of the organisation" }));
+      await roles.findByRole("link", { name: "Kisaasi Kestrels FC Senior Women" });
+      expect(roles.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+        "Team manager — Kisaasi Kestrels FC Senior Men",
+        "Team manager — Kisaasi Kestrels FC Senior Women",
+      ]);
+    });
+
+    it("lists a tenant-wide role first, then the team roles, and names a role at another kind of scope", async () => {
+      const me = joan([kestrelsMen.id], ["REGISTRAR"]);
+      const body = me.body as { tenants: Array<{ assignments: unknown[] }> };
+      body.tenants[0]!.assignments.push({
+        roleCode: "SCORER",
+        scopeType: "CONTEST",
+        scopeId: "0199a3f0-0000-7000-8000-000000000901",
+      });
+      fakeApi({
+        "GET /api/account/v1/me": me,
+        "GET /api/admin/v1/me/capabilities": capabilities([...everyMember, "team.read", "person.read"]),
+        [`GET /api/admin/v1/teams/${kestrelsMen.id}`]: teamRead(kestrelsMen),
+      });
+      navigation.params = { tenantSlug: "kmsa" };
+      navigation.pathname = "/t/kmsa";
+      renderWithQuery(
+        <TenantWorkspaceLayout>
+          <TenantOverviewPage />
+        </TenantWorkspaceLayout>,
+      );
+
+      expect(await screen.findByText("Your roles: Registrar across the organisation, and:")).toBeTruthy();
+      const roles = within(screen.getByRole("list", { name: "Your roles for part of the organisation" }));
+      await roles.findByRole("link", { name: kestrels.name });
+      expect(roles.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+        `Team manager — ${kestrels.name}`,
+        "Scorer — one contest",
+      ]);
+      // A registrar who manages a team sees both Teams and My teams.
+      const nav = within(workspaceNav());
+      expect(nav.getByRole("link", { name: "Teams" })).toBeTruthy();
+      expect(nav.getByRole("link", { name: kestrels.name })).toBeTruthy();
+    });
   });
 
   it("shows no subscription banner while access is full", async () => {

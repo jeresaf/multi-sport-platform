@@ -47,14 +47,15 @@ type TeamTab = (typeof teamTabs)[number]["value"];
  * moves, the logo and badge controls), then the tabs Overview (category, organisation, home venue, colours, code,
  * motto, the badge), Players (S08 D20: current and past players), Staff (current and past staff), History (status
  * and former names) and Names & IDs (aliases, external identifiers). The tab is in the address (`?tab=`); a tab the
- * user can't read isn't shown.
+ * user can't read isn't shown. The capabilities are the team's (its layout's), so a team manager sees what their role
+ * there allows (S08 D20).
  */
 export default function TeamPage() {
   const { teamId } = useParams<{ teamId: string }>();
   const searchParams = useSearchParams();
   const pathname = usePathname();
   const router = useRouter();
-  const { tenant, can } = useTenantWorkspace();
+  const { tenant, can, canTenantWide } = useTenantWorkspace();
   const team = useTeam(teamId);
   const sports = useSportVariants();
 
@@ -65,7 +66,10 @@ export default function TeamPage() {
     return <NotFoundView />;
   }
 
-  const back = <BackLink href={`${tenantPath(tenant.slug)}/teams`}>Teams</BackLink>;
+  // A team manager opens their team from My teams: the directory isn't theirs to open.
+  const back = canTenantWide("team.read") ? (
+    <BackLink href={`${tenantPath(tenant.slug)}/teams`}>Teams</BackLink>
+  ) : null;
   if (!team.data) {
     return (
       <section className="grid gap-4">

@@ -24,7 +24,7 @@ import { AddStaffForm } from "./add-staff-form";
  */
 export default function AddStaffPage() {
   const { teamId } = useParams<{ teamId: string }>();
-  const { tenant, can, unavailable } = useTenantWorkspace();
+  const { tenant, can, canTenantWide, unavailable } = useTenantWorkspace();
   const team = useTeam(teamId);
   const zone = useTenantTimeZoneOnceRead();
   const { allowed, reason } = actionAccess(addStaffActions, can, unavailable);
@@ -41,7 +41,7 @@ export default function AddStaffPage() {
   const data = team.data;
   const ready = allowed && data && !zone.isLoading;
   const canWiden = addCapabilityActions.every((action) => can(action));
-  const personHref = (personId: string) => (can("person.read") ? `${tenantPath(tenant.slug)}/people/${personId}` : null);
+  const personHref = (personId: string) => (canTenantWide("person.read") ? `${tenantPath(tenant.slug)}/people/${personId}` : null);
 
   return (
     <section className="grid grid-cols-[minmax(0,1fr)] gap-6">

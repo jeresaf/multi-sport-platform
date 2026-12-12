@@ -73,6 +73,34 @@ describe("tenant navigation", () => {
     expect(currentItem(items, "/t/kmsa/settings/membership")).toBeUndefined();
     expect(currentItem(items, "/t/kmsa/elsewhere")).toBeUndefined();
   });
+
+  describe("My teams (S08 D20)", () => {
+    const kestrels = { id: "0199a3f0-0000-7000-8000-000000000701", name: "Kisaasi Kestrels FC Senior Men" };
+    const withTeams = tenantNavigation("kmsa", [kestrels]);
+
+    it("lists the teams the user holds a role at, after the overview, each opening its team page", () => {
+      const groups = navigationSections(visibleNavigation(withTeams, ["sport.read", "tenant.settings.read"])).map(
+        ({ group, items: list }) => [group, list.map((item) => [item.label, item.href])],
+      );
+      expect(groups).toEqual([
+        [undefined, [["Overview", "/t/kmsa"]]],
+        ["My teams", [[kestrels.name, `/t/kmsa/teams/${kestrels.id}`]]],
+        ["Sports configuration", [["Sports", "/t/kmsa/sports"]]],
+        ["Settings", [["Organisation", "/t/kmsa/settings/organisation"]]],
+      ]);
+    });
+
+    it("marks the team's entry, not Teams, on its pages; Teams on the others", () => {
+      expect(currentItem(withTeams, `/t/kmsa/teams/${kestrels.id}`)?.label).toBe(kestrels.name);
+      expect(currentItem(withTeams, `/t/kmsa/teams/${kestrels.id}/players/new`)?.label).toBe(kestrels.name);
+      expect(currentItem(withTeams, "/t/kmsa/teams/0199a3f0-0000-7000-8000-000000000702")?.label).toBe("Teams");
+      expect(currentItem(withTeams, "/t/kmsa/teams")?.label).toBe("Teams");
+    });
+
+    it("has no group without teams", () => {
+      expect(items.some((item) => item.group === "My teams")).toBe(false);
+    });
+  });
 });
 
 describe("platform navigation", () => {

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { landingPath, readLastWorkspace, rememberWorkspace, type Me, type MeTenant } from "./workspace";
+import { landingPath, readLastWorkspace, rememberWorkspace, teamScopes, type Me, type MeTenant } from "./workspace";
 
 const tenant = (slug: string, status: MeTenant["status"]): MeTenant => ({
   tenantId: `0199a3f0-0000-7000-8000-${slug.padStart(12, "0")}`,
@@ -56,5 +56,26 @@ describe("last-used workspace", () => {
     vi.stubGlobal("localStorage", refusing);
     expect(() => rememberWorkspace("/t/kmsa")).not.toThrow();
     expect(readLastWorkspace()).toBeNull();
+  });
+});
+
+describe("teamScopes", () => {
+  it("lists each team the user holds a role at once, in `me`'s order, and nothing else", () => {
+    const kestrels = "0199a3f0-0000-7000-8000-000000000701";
+    const swifts = "0199a3f0-0000-7000-8000-000000000702";
+    expect(
+      teamScopes({
+        ...tenant("kmsa", "ACTIVE"),
+        roles: ["REGISTRAR", "TEAM_MANAGER"],
+        assignments: [
+          { roleCode: "REGISTRAR", scopeType: "TENANT", scopeId: null },
+          { roleCode: "TEAM_MANAGER", scopeType: "TEAM", scopeId: kestrels },
+          { roleCode: "TEAM_MANAGER", scopeType: "TEAM", scopeId: swifts },
+          { roleCode: "SCORER", scopeType: "COMPETITION", scopeId: "0199a3f0-0000-7000-8000-000000000801" },
+          { roleCode: "TEAM_MANAGER", scopeType: "TEAM", scopeId: kestrels },
+        ],
+      }),
+    ).toEqual([kestrels, swifts]);
+    expect(teamScopes(tenant("kmsa", "ACTIVE"))).toEqual([]);
   });
 });

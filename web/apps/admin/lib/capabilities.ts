@@ -11,6 +11,22 @@ export function useTenantCapabilities(tenantId: string, enabled: boolean) {
   });
 }
 
+/**
+ * The actions the user may perform on one team (S08 D20): the tenant-wide ones and those their roles at the team grant
+ * (a team manager's). Under the tenant's key, so whatever refreshes the tenant's capabilities refreshes these too.
+ */
+export function useTeamCapabilities(tenantId: string, teamId: string) {
+  return useQuery({
+    queryKey: ["capabilities", "tenant", tenantId, "TEAM", teamId],
+    queryFn: () =>
+      call(
+        tenantApi(tenantId).GET("/api/admin/v1/me/capabilities", {
+          params: { query: { scopeType: "TEAM", scopeId: teamId } },
+        }),
+      ),
+  });
+}
+
 export function usePlatformCapabilities(enabled: boolean) {
   return useQuery({
     queryKey: ["capabilities", "platform"],

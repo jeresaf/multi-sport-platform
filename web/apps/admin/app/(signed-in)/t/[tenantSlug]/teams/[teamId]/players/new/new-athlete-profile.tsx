@@ -44,7 +44,7 @@ export function NewAthleteProfile({
   step: string;
   onSaved: (person: Person) => void;
 }>) {
-  const { tenant, client, can } = useTenantWorkspace();
+  const { tenant, client, can, canTenantWide } = useTenantWorkspace();
   const queryClient = useQueryClient();
   // The person as last read: a concurrency conflict reads them again, so "Try again" sends their current version.
   const [person, setPerson] = useState(created);
@@ -132,7 +132,7 @@ export function NewAthleteProfile({
         {/* Mounted from the start, so the change of its text is read out (pre-review 4). */}
         <p role="status" className="text-sm">
           {kept}{" "}
-          {kept && can("person.read") ? (
+          {kept && canTenantWide("person.read") ? (
             <Link
               href={`${tenantPath(tenant.slug)}/people/${person.id}`}
               className="text-primary underline-offset-4 hover:underline"
