@@ -7,15 +7,14 @@ at the start of every review.
 
 - **Current slice:** S09 — Competitions and editions (docs/build/slices/S09-competitions-editions.md, written by the S08
   slice review). S00–S08 are done
-- **Current task:** — (the S08 slice review is in review; the owner accepted Q73–Q78's defaults)
-- **Next:** S09-T1a — the Competitions module and competitions
-- **Blocked on:** the S08 slice review's merge
+- **Current task:** S09-T1a — the Competitions module, competitions, their reads and logo (S09 D1, D2, D20)
+- **Next:** S09-T1b — the `COMPETITION` scope provider, competition-scoped assignments and invitations, the matrix
+- **Blocked on:** —
 
 ## Next up
 
-1. S09-T1a — the module, competitions, their reads and logo (S09 D1, D2, D20)
-2. S09-T1b — the `COMPETITION` scope provider, competition-scoped assignments and invitations, the matrix
-3. S09-T2a — template versions `@2` with eligibility parameters, the `date` and optional-integer types, the snapshot
+1. S09-T1b — the `COMPETITION` scope provider, competition-scoped assignments and invitations, the matrix
+2. S09-T2a — template versions `@2` with eligibility parameters, the `date` and optional-integer types, the snapshot
    reader (Q73)
 
 ## Log

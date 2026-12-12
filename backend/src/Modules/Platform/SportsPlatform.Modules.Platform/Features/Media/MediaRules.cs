@@ -26,13 +26,13 @@ public static class MediaRules
     {
         MediaPurpose.PersonPhoto => 5 * Megabyte,
         MediaPurpose.ConsentEvidence => 10 * Megabyte,
-        MediaPurpose.OrgLogo or MediaPurpose.TeamLogo or MediaPurpose.TeamBadge => 2 * Megabyte,
+        MediaPurpose.OrgLogo or MediaPurpose.TeamLogo or MediaPurpose.TeamBadge or MediaPurpose.CompetitionLogo => 2 * Megabyte,
         _ => throw new ArgumentOutOfRangeException(nameof(purpose)),
     };
 
     public static IReadOnlySet<MediaFileType> AllowedTypes(MediaPurpose purpose) => purpose switch
     {
-        MediaPurpose.PersonPhoto or MediaPurpose.OrgLogo or MediaPurpose.TeamLogo or MediaPurpose.TeamBadge =>
+        MediaPurpose.PersonPhoto or MediaPurpose.OrgLogo or MediaPurpose.TeamLogo or MediaPurpose.TeamBadge or MediaPurpose.CompetitionLogo =>
             new HashSet<MediaFileType> { MediaFileType.Jpeg, MediaFileType.Png, MediaFileType.WebP },
         MediaPurpose.ConsentEvidence => new HashSet<MediaFileType> { MediaFileType.Pdf, MediaFileType.Jpeg, MediaFileType.Png },
         _ => throw new ArgumentOutOfRangeException(nameof(purpose)),
@@ -48,7 +48,7 @@ public static class MediaRules
     public static IReadOnlyList<(MediaVariant Variant, int LongestSide)> VariantSizes(MediaPurpose purpose) => purpose switch
     {
         MediaPurpose.PersonPhoto => _photoSizes,
-        MediaPurpose.OrgLogo or MediaPurpose.TeamLogo or MediaPurpose.TeamBadge => _logoSizes,
+        MediaPurpose.OrgLogo or MediaPurpose.TeamLogo or MediaPurpose.TeamBadge or MediaPurpose.CompetitionLogo => _logoSizes,
         _ => throw new ArgumentOutOfRangeException(nameof(purpose), purpose, "The purpose has no image variants."),
     };
 
@@ -58,7 +58,7 @@ public static class MediaRules
     /// </summary>
     public static int MinShorterSide(MediaPurpose purpose) => purpose switch
     {
-        MediaPurpose.OrgLogo or MediaPurpose.TeamLogo or MediaPurpose.TeamBadge => 64,
+        MediaPurpose.OrgLogo or MediaPurpose.TeamLogo or MediaPurpose.TeamBadge or MediaPurpose.CompetitionLogo => 64,
         _ => 1,
     };
 
@@ -68,7 +68,7 @@ public static class MediaRules
     /// </summary>
     public static MediaVisibility Visibility(MediaPurpose purpose) => purpose switch
     {
-        MediaPurpose.OrgLogo or MediaPurpose.TeamLogo or MediaPurpose.TeamBadge => MediaVisibility.Public,
+        MediaPurpose.OrgLogo or MediaPurpose.TeamLogo or MediaPurpose.TeamBadge or MediaPurpose.CompetitionLogo => MediaVisibility.Public,
         _ => MediaVisibility.Private,
     };
 

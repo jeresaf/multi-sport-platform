@@ -84,6 +84,9 @@ public enum MediaPurpose
 
     /// <summary>A team's badge (S07 D15), public, with the rules of <see cref="OrgLogo"/>.</summary>
     TeamBadge,
+
+    /// <summary>A competition's logo (S09 D20), public, with the rules of <see cref="OrgLogo"/>.</summary>
+    CompetitionLogo,
 }
 
 /// <summary>A stored form of an asset.</summary>
