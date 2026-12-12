@@ -5,6 +5,7 @@ using FluentValidation;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using SportsPlatform.BuildingBlocks.Api;
 using SportsPlatform.BuildingBlocks.Persistence.Seeding;
 using SportsPlatform.Modules.Registry.Contracts.People;
 using SportsPlatform.Modules.Registry.Contracts.Teams;
@@ -236,13 +237,18 @@ public sealed class DemoMembershipSeeder : ISeeder
         }
     }
 
-    /// <summary>Stops the run when a command refused, with the refusal's code (not its other members: they may name people).</summary>
+    /// <summary>
+    /// Stops the run when a command refused, with the refusal's code and field errors (not its other members, such as
+    /// <c>current</c> or <c>heldBy</c>: they may name people).
+    /// </summary>
     private static void ThrowIfRefused(ProblemHttpResult? refusal, string what)
     {
         if (refusal is not null)
         {
-            var code = refusal.ProblemDetails.Extensions.TryGetValue("code", out var value) ? value : refusal.StatusCode;
-            throw new InvalidOperationException($"Seeding {what} failed: {code}.");
+            var extensions = refusal.ProblemDetails.Extensions;
+            var code = extensions.TryGetValue(ProblemFields.Code, out var value) ? value : refusal.StatusCode;
+            var errors = extensions.TryGetValue(ProblemFields.Errors, out var fields) ? $" {JsonSerializer.Serialize(fields)}" : string.Empty;
+            throw new InvalidOperationException($"Seeding {what} failed: {code}{errors}.");
         }
     }
 

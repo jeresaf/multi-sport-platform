@@ -1,3 +1,5 @@
+using System.Net;
+using System.Net.Http.Json;
 using System.Text;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -12,6 +14,7 @@ using SportsPlatform.IntegrationTests.Audit;
 using SportsPlatform.IntegrationTests.Identity;
 using SportsPlatform.IntegrationTests.Infrastructure;
 using SportsPlatform.IntegrationTests.Registry;
+using SportsPlatform.IntegrationTests.Tenancy;
 using SportsPlatform.Modules.Platform.Domain.Audit;
 using SportsPlatform.Modules.Registry.Domain.People;
 using SportsPlatform.Modules.Registry.Domain.Teams;
@@ -177,6 +180,34 @@ public sealed class DemoMembershipSeederTests(PostgresFixture fixture) : Databas
         (await MembershipsAsync(_elsscId)).Players.Count.ShouldBe(10);
     }
 
+    [Fact]
+    public async Task A_demo_tenant_that_isnt_active_is_skipped()
+    {
+        await SeedDemoAsync(App);
+        App.Authorization.AllowAll();
+        using (var client = App.CreateClient().AsUser(TenantTestData.StaffId))
+        {
+            using var suspended = await client.PostAsJsonAsync(
+                new Uri($"{TenantTestData.TenantsPath}/{_kmsaId}/suspend", UriKind.Relative), new { reason = "Season fees outstanding" }, Ct);
+            suspended.StatusCode.ShouldBe(HttpStatusCode.OK);
+        }
+
+        const string data = """
+            {
+              "_comment": "Test data: an assignment the seeder would add to KMSA if KMSA were active.",
+              "tenants": [
+                { "slug": "kmsa", "players": [], "staff": [{ "team": "kisaasi-kestrels-fc-senior-men", "person": "Florence Akurut", "role": "PHYSIOTHERAPIST", "startDaysAgo": 10 }] }
+              ]
+            }
+            """;
+
+        await using var app = WithSeeder(App, new DataSeeder(data));
+        var report = await SeedDemoAsync(app);
+
+        report.Seeders.Single(s => s.Key == DataSeeder.Key).Outcome.ShouldBe(SeedOutcome.None);
+        (await MembershipsAsync(_kmsaId)).Staff.ShouldNotContain(s => s.Person == "Florence Akurut");
+    }
+
     private static Task<SeedReport> SeedDemoAsync(WebApplicationFactory<Program> app) =>
         app.Services.GetRequiredService<SeedRunner>().RunAsync(new SeedRequest(SeedCategory.Demo), Ct);
 
@@ -250,9 +281,11 @@ public sealed class DemoMembershipSeederTests(PostgresFixture fixture) : Databas
     /// <summary>The DEMO memberships seeder over test data, after the real one.</summary>
     private sealed class DataSeeder(string data) : ISeeder
     {
+        public const string Key = "test.demo.memberships-data";
+
         private readonly DemoMembershipSeeder _seeder = DemoMembershipSeeder.FromData(Encoding.UTF8.GetBytes(data));
 
-        public string Key => "test.demo.memberships-data";
+        string ISeeder.Key => Key;
 
         public SeedCategory Category => SeedCategory.Demo;
 
