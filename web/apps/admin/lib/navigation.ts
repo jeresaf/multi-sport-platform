@@ -6,6 +6,7 @@ import {
   Activity,
   BookOpen,
   Building2,
+  ClipboardList,
   CreditCard,
   Landmark,
   LayoutDashboard,
@@ -73,6 +74,13 @@ export function tenantNavigation(slug: string): NavItem[] {
       href: `${root}/settings/sports`,
       icon: ListChecks,
       action: "tenant.sport.read",
+      group: settings,
+    },
+    {
+      label: "Team rules",
+      href: `${root}/settings/team-rules`,
+      icon: ClipboardList,
+      action: "team_policy.read",
       group: settings,
     },
     {

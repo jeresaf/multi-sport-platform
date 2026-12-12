@@ -7,13 +7,13 @@ at the start of every review.
 
 - **Current slice:** S08 — Team operations (docs/build/slices/S08-team-operations.md, written by the S07 slice review).
   S00–S07 are done
-- **Current task:** — (S08-T5b2 in review, #160)
-- **Next:** S08-T5c — Teams & history, Team rules
+- **Current task:** S08-T5c — Teams & history, Team rules (branch `s08/t5c-teams-history`)
+- **Next:** S08-T5d — Members & roles with team scopes, My teams
 - **Blocked on:** —
 
 ## Next up
 
-1. S08-T5c — Teams & history, Team rules; T5d — Members & roles with team scopes, My teams
+1. S08-T5d — Members & roles with team scopes, My teams
 
 ## Log
 
