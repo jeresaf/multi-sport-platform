@@ -171,6 +171,16 @@ describe("teams and history", () => {
     expect(requests.some((request) => request.path.endsWith("/staff-assignments"))).toBe(false);
   });
 
+  it("shows the staff section alone with its own read, and says when it is empty", async () => {
+    const requests = open(reads.filter((action) => action !== "player_membership.read"), {
+      [`GET /api/admin/v1/people/${john.id}/staff-assignments`]: { status: 200, body: { items: [] } },
+    });
+
+    expect(await screen.findByText("John Ssekandi hasn't been on a team's staff.")).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "As a player" })).toBeNull();
+    expect(requests.some((request) => request.path.endsWith("/player-memberships"))).toBe(false);
+  });
+
   it("shows one list when the other can't be read", async () => {
     open(reads, {
       [`GET /api/admin/v1/people/${john.id}/player-memberships`]: {

@@ -1002,6 +1002,9 @@ test("screenshots of the team screens", async ({ page, request }) => {
   // The heading's own section: the page's outer section holds both lists.
   const asPlayer = page.getByRole("heading", { name: "As a player", exact: true }).locator("xpath=ancestor::section[1]");
   await expect(asPlayer.getByRole("row").filter({ hasText: "Bukoto Comets FC Senior Men" })).toContainText("Transferred out");
+  // Newest first (review #161 R3): the row under the header is his only open membership, the one the move added today.
+  await expect(asPlayer.getByRole("row").nth(1)).toContainText("Since");
+  await expect(asPlayer.getByRole("row").nth(1)).not.toContainText("Bukoto Comets FC");
   await expect(loading(page)).toHaveCount(0);
   await shoot(page, "person-teams-history", [phone, ...widths]);
 
