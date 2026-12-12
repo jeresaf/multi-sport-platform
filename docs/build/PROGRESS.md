@@ -7,10 +7,9 @@ at the start of every review.
 
 - **Current slice:** S08 — Team operations (docs/build/slices/S08-team-operations.md, written by the S07 slice review).
   S00–S07 are done
-- **Current task:** — (S08-T6b in review, #166, approved with nits; S08's acceptance is complete: the slice demo is
-  green in #166's E2E job)
+- **Current task:** — (S08-T6b merged in #166; S08's acceptance is complete: the slice demo is green in CI)
 - **Next:** S08 slice review
-- **Blocked on:** —
+- **Blocked on:** the S08 slice review (reviewer): S09's spec is still an outline
 
 ## Next up
 
