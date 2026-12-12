@@ -606,7 +606,8 @@ The rest of S07's tech debt keeps its trigger in PROGRESS.md ("From S07").
   (`support/teamops.ts` for the scene's memberships and assignments). As built the server answers the membership in the
   way before a shirt number (T5a2), so the demo's order is: Peter Ochieng Okot with 9 → **End it and add here**
   ("Transferred out") → "John Ssekandi wears 9" → 15, the move kept (owner, plan 2026-12-12). Joan is invited in
-  Members & roles and accepts by the emailed link (owner). The physiotherapist is the definition's last staff role
-  and the head coach its first, so the test names no sport. D24: data-conventions.md (effective-dated relationships
+  Members & roles and accepts by the emailed link (owner). The test names no sport: the head coach is the definition's
+  first staff role and Florence Akurut's role its last (football's Performance analyst), so the Demo's Physiotherapist
+  isn't shown by name (owner, review #166 R1). D24: data-conventions.md (effective-dated relationships
   as built; the as-built date column names), pilot-customer.md (S08's test tenants; the Under-17 Cup is the boys',
   Q60), glossary.md (a staff assignment is a person in a staff role), admin-app.md (the e2e).
