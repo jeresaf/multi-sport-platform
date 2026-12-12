@@ -26,6 +26,7 @@ import { ifMatch } from "@/lib/concurrency";
 import { formatDate, useTenantTimeZone } from "@/lib/tenant-settings";
 import { useTenantWorkspace } from "@/lib/tenant-workspace";
 import { ownerRole, useMembers, useRefreshMembership, type Member, type MembershipStatus } from "./members-data";
+import { RoleList, useRoleTeamNames } from "./role-list";
 import { RolesDialog } from "./roles-dialog";
 
 type StatusChange = "suspend" | "restore" | "remove";
@@ -94,23 +95,7 @@ function StatusReason({ member }: Readonly<{ member: Member }>) {
   ) : null;
 }
 
-function RoleBadges({ member }: Readonly<{ member: Member }>) {
-  if (member.roles.length === 0) {
-    return <span className="text-muted-foreground">No roles</span>;
-  }
-  return (
-    <div className="flex flex-wrap gap-1">
-      {member.roles.map((role) => (
-        <Badge key={role.assignmentId} variant="outline">
-          {humanizeCode(role.roleCode)}
-          {role.scopeType === "TENANT" ? null : ` (${humanizeCode(role.scopeType).toLowerCase()})`}
-        </Badge>
-      ))}
-    </div>
-  );
-}
-
-/** The tenant's members: their tenant-wide roles and status, and the changes the user's capabilities allow. */
+/** The tenant's members: their roles (tenant-wide and at teams) and status, and the changes the user's capabilities allow. */
 export function MembersSection({ isOwner }: Readonly<{ isOwner: boolean }>) {
   const { client, can, unavailable } = useTenantWorkspace();
   const refresh = useRefreshMembership();
@@ -172,6 +157,7 @@ export function MembersSection({ isOwner }: Readonly<{ isOwner: boolean }>) {
       )) ||
     (!canChangeRoles && member.status !== "REMOVED" && (unavailable("role.assign") ?? unavailable("role.revoke")) !== null);
   const rows = members.data?.pages.flatMap((page) => page.items) ?? [];
+  const teamName = useRoleTeamNames(rows.flatMap((member) => member.roles));
   // Said only where a row shows a disabled menu for it to explain.
   const refusal = rows.some(refusedChanges)
     ? [...Object.values(changes).map((change) => change.action), "role.assign", "role.revoke"]
@@ -242,13 +228,13 @@ export function MembersSection({ isOwner }: Readonly<{ isOwner: boolean }>) {
                     </p>
                     {/* On a phone the roles and status sit under the email instead of in their own columns. */}
                     <div className="mt-2 grid gap-2 tablet:hidden">
-                      <RoleBadges member={member} />
+                      <RoleList roles={member.roles} teamName={teamName} />
                       <StatusBadge status={member.status} />
                       <StatusReason member={member} />
                     </div>
                   </TableCell>
                   <TableCell className={wide}>
-                    <RoleBadges member={member} />
+                    <RoleList roles={member.roles} teamName={teamName} />
                   </TableCell>
                   <TableCell className={wide}>
                     <StatusBadge status={member.status} />

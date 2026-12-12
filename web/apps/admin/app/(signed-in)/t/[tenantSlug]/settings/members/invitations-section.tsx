@@ -13,10 +13,10 @@ import { SelectField } from "@/components/select-field";
 import { StatusBadge } from "@/components/status-badge";
 import { UnavailableNote } from "@/components/unavailable-note";
 import { call, isApiProblem } from "@/lib/api";
-import { humanizeCode } from "@/lib/codes";
 import { formatDate, useTenantTimeZone } from "@/lib/tenant-settings";
 import { useTenantWorkspace } from "@/lib/tenant-workspace";
 import { InviteDialog } from "./invite-dialog";
+import { RoleList, useRoleTeamNames } from "./role-list";
 import {
   ownerRole,
   staffLimitReason,
@@ -98,6 +98,9 @@ export function InvitationsSection({ isOwner }: Readonly<{ isOwner: boolean }>) 
     (isOwner || !invitation.roleCodes.includes(ownerRole));
   const refusal = inviteRefusal ?? revokeRefusal;
   const rows = invitations.data?.pages.flatMap((page) => page.items) ?? [];
+  const listed = (invitation: Invitation) =>
+    invitation.roles.map((role) => ({ roleCode: role.code, scopeType: role.scopeType, scopeId: role.scopeId }));
+  const teamName = useRoleTeamNames(rows.flatMap(listed));
 
   return (
     <section className="grid gap-4" aria-labelledby="invitations-heading">
@@ -164,7 +167,7 @@ export function InvitationsSection({ isOwner }: Readonly<{ isOwner: boolean }>) 
                   </p>
                   {/* On a phone the roles and status sit under the email instead of in their own columns. */}
                   <div className="mt-2 grid gap-2 whitespace-normal tablet:hidden">
-                    <span>{invitation.roleCodes.map(humanizeCode).join(", ")}</span>
+                    <RoleList roles={listed(invitation)} teamName={teamName} />
                     <StatusBadge status={invitation.status} />
                     {showsExpiry(invitation) ? (
                       <span className="text-sm text-muted-foreground">
@@ -174,7 +177,7 @@ export function InvitationsSection({ isOwner }: Readonly<{ isOwner: boolean }>) 
                   </div>
                 </TableCell>
                 <TableCell className={`whitespace-normal ${wide}`}>
-                  {invitation.roleCodes.map(humanizeCode).join(", ")}
+                  <RoleList roles={listed(invitation)} teamName={teamName} />
                 </TableCell>
                 <TableCell className={wide}>
                   <StatusBadge status={invitation.status} />
