@@ -250,8 +250,9 @@ test("slice demo: staff and players, a move, a twin, a team manager on her own t
   await suspend.getByLabel("Reason").fill("Registration fee unpaid");
   await suspend.getByRole("button", { name: "Suspend" }).click();
   await expect(suspend).toBeHidden();
+  // His name is plain text to her: a team manager doesn't read people (`person.read`, Q65).
   await expect(
-    joanPage.getByRole("row").filter({ has: joanPage.getByRole("link", { name: "Peter Ochieng", exact: true }) }),
+    joanPage.getByRole("row").filter({ has: joanPage.getByRole("rowheader", { name: "Peter Ochieng", exact: true }) }),
   ).toContainText("Suspended");
 
   // Ntinda Swifts FC Senior Men's address isn't hers.
@@ -281,6 +282,7 @@ test("slice demo: staff and players, a move, a twin, a team manager on her own t
   await whydahContext.close();
 
   // The move as the API reads it: the membership of Bukoto Comets ended "Transferred out", one of Ntinda Swifts open.
+  await signInByApi(request, owner.email, owner.password);
   const history = await request.get(`/api/admin/v1/people/${okot.id}/player-memberships`, {
     headers: { "X-Tenant-Id": mannikin.id },
   });
