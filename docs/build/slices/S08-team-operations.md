@@ -578,3 +578,10 @@ The rest of S07's tech debt keeps its trigger in PROGRESS.md ("From S07").
   (`TeamCategoryWords`, the words of the admin web's `lib/team-category.ts`). The accept page reads `roles`: "You're
   invited as Team manager for Kisaasi Kestrels FC Senior Men. The invitation is for … and works until …"; a team it
   can't name is "a team whose name isn't available".
+- **S08-T6 plan (owner, 2026-12-12):** T6 is two PRs: T6a the DEMO seeder and T6b the slice demo e2e on Mannikin Sports
+  Association and Whydah Schools Sports Circle, the D24 docs and the slice close.
+- **S08-T6a:** `teamops.demo.memberships` (order 40) from `demo-memberships.json` in Team Operations: explicit entries
+  per tenant (team slug, person's display name, days before the tenant's date, shirt number; a past membership's last day
+  and reason; a staff role), not derived from demo-people.json's `club`, which stays a note. Display names are first and
+  last name: Peter Ochieng Okot is "Peter Okot". Positions come from the athlete profiles. `ITeamDirectory.FindBySlugsAsync`
+  answers the slugs (D15). Seeded records keep `source` `MANUAL` (the create handlers set it, as Registry's seeded records).

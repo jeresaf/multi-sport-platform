@@ -115,7 +115,8 @@ creates each person through the duplicate check and `person.create` as the syste
 evidence, photos and lifecycle through the Registry's commands. Birth dates are ages on the seed date, so minors stay
 minors whenever the demo is seeded; a twin, or the second of a decided pair, gets the first one's date. A tenant that
 isn't `ACTIVE` when the seed runs is skipped until the next `seed --reset` (or a change to the data). Photos and consent forms are generated placeholder images, never photos of anyone;
-guardians' contacts are `example.com` addresses. Clubs are noted in the file for S08's team memberships (the teams are seeded since S07, nobody is in one yet).
+guardians' contacts are `example.com` addresses. Each person's club is noted in the file; the memberships are
+`teamops.demo.memberships`' (below).
 
 - **KMSA (40):** 26 players of the Metro Football League clubs and the Ntinda Swifts women, among them
   **John Ssekandi** (Ntinda Swifts, striker; the demo's likely match), **Mariam Nankya** (Kisaasi Kestrels women;
@@ -163,6 +164,24 @@ lacks. Teams are football only until S15 and S16 publish rugby and basketball.
   and an under-16 girls' team for each (8).
 
 Kiwatule Meadow Ground and Bunga Lakeside FC aren't seeded: the slice demo adds the venue and the new name.
+
+**Demo memberships (S08 D21, Q60).** The DEMO seed (`teamops.demo.memberships`, from `Seed/Demo/Data/demo-memberships.json`
+in Team Operations) adds players and staff through `player_membership.create` and `staff_assignment.create` as the
+system, after the people and teams. Teams are named by slug, people by display name (first and last name, so Peter
+Ochieng Okot is "Peter Okot"; exactly one match or the run stops naming the person). Start dates are days before the seed
+date; positions are the athlete profiles' primary positions. A person already in the team (open or ended), or holding the
+role there, is skipped, so a second run adds nothing; a tenant that isn't `ACTIVE` is skipped.
+
+- **KMSA (36 players, 2 staff):** every athlete in the team their club names: a club name alone is its Senior Men team,
+  the under-17 boys play in their club's under-17 team and the under-17 girls in its women's team (Q60). **John
+  Ssekandi** wears 9 for Ntinda Swifts FC Senior Men, where he is the only player, so the slice demo can add Peter Ochieng
+  Okot with 15; every open member has a number unique in the team. **Charles Mwesigwa** is head coach of Ntinda Swifts FC
+  Senior Men; **Denis Opoka** keeps goal (1) and is assistant coach for Kansanga Harriers FC Senior Men. **Ivan Mukasa**
+  played for Nakawa Nomads FC Senior Men from about three years before the seed date until 200 days before it ("Released"),
+  before he was archived. Left for the demo: Florence Akurut (physiotherapist), Peter Ochieng Okot's move from Bukoto
+  Comets FC Senior Men, Shamim Nankya, and team managers (Joan Nansubuga is invited by the demo: an invitation needs the
+  team's ID, which Identity's seeder can't look up).
+- **ELSSC (10 players):** each pupil in their school's under-16 boys' or girls' team, by gender.
 
 ## Second tenant (isolation and multi-tenant demos)
 
