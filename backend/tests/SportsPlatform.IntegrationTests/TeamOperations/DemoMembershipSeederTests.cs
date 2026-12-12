@@ -83,9 +83,9 @@ public sealed class DemoMembershipSeederTests(PostgresFixture fixture) : Databas
             .ShouldBe(("ntinda-swifts-fc-senior-men", "9", "ST", _today.AddDays(-820), (DateOnly?)null));
         john.Membership.StatusHistory.ShouldHaveSingleItem().ToStatus.ShouldBe(PlayerMembershipStatus.Active);
 
-        // The slice demo adds Peter Ochieng Okot (displayed "Peter Okot") here with 15 after John's 9, and moves him from Bukoto Comets.
+        // The slice demo adds Peter Ochieng Okot (his display name, so a search for "Peter Ochieng" finds two) here with 15 after John's 9, and moves him from Bukoto Comets.
         kmsa.Players.Where(p => p.Team == "ntinda-swifts-fc-senior-men").Select(p => p.Person).ShouldBe(["John Ssekandi"]);
-        Player("Peter Okot").Team.ShouldBe("bukoto-comets-fc-senior-men");
+        Player("Peter Ochieng Okot").Team.ShouldBe("bukoto-comets-fc-senior-men");
         Player("Peter Ochieng").Team.ShouldBe("kisaasi-kestrels-fc-senior-men");
         kmsa.Players.ShouldNotContain(p => p.Person == "Shamim Nankya" || p.Person == "Florence Akurut");
         kmsa.Staff.ShouldNotContain(s => s.Person == "Florence Akurut");

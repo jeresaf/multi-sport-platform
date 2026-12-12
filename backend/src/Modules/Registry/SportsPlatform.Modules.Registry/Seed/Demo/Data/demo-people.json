@@ -1,5 +1,5 @@
 {
-  "_comment": "Demo people (S06 D23; docs/product/pilot-customer.md). Every name is invented. Birth dates are relative to the tenant's date when the person is created (ageYears, ageDays), so minors stay minors, or the stored date of an earlier person (sameBirthDateAs: twins and the demo's decided pairs); officials' licence dates are absolute, as the slice demo names Denis Opoka's (2027-06-30). ELSSC's pupils are all under 16, for its under-16 festival. 'club' is the team the person plays for or works with; the memberships are seeded by Team Operations (teamops.demo.memberships, demo-memberships.json).",
+  "_comment": "Demo people (S06 D23; docs/product/pilot-customer.md). Every name is invented. 'displayName' is given where the first and last name alone would not be how the person is known (Peter Ochieng Okot, so the slice demo finds two Peter Ochiengs). Birth dates are relative to the tenant's date when the person is created (ageYears, ageDays), so minors stay minors, or the stored date of an earlier person (sameBirthDateAs: twins and the demo's decided pairs); officials' licence dates are absolute, as the slice demo names Denis Opoka's (2027-06-30). ELSSC's pupils are all under 16, for its under-16 festival. 'club' is the team the person plays for or works with; the memberships are seeded by Team Operations (teamops.demo.memberships, demo-memberships.json).",
   "tenants": [
     {
       "slug": "kmsa",
@@ -40,6 +40,7 @@
           "firstName": "Peter",
           "middleName": "Ochieng",
           "lastName": "Okot",
+          "displayName": "Peter Ochieng Okot",
           "gender": "MALE",
           "sameBirthDateAs": "Peter Ochieng",
           "nationality": "UG",

@@ -1,12 +1,12 @@
 {
-  "_comment": "Demo team memberships (S08 D21, Q60; docs/product/pilot-customer.md). Teams by slug, people by display name (first and last name: Peter Ochieng Okot is 'Peter Okot'; exactly one exact match), start and end dates in days before the tenant's date when seeded; positions come from each player's athlete profile. KMSA: every athlete of demo-people.json in the team its 'club' names (a club name alone is its Senior Men team; under-17 girls in their club's women's team). John Ssekandi wears 9 and Ntinda Swifts FC Senior Men keep 15 free for the slice demo. Ivan Mukasa's membership ended ('Released') before he was archived. Not seeded, left for the demo: Florence Akurut, Peter Ochieng Okot's move, Shamim Nankya and team managers. ELSSC: each pupil in their school's under-16 boys' or girls' team.",
+  "_comment": "Demo team memberships (S08 D21, Q60; docs/product/pilot-customer.md). Teams by slug, people by display name (first and last name unless demo-people.json gives one, as Peter Ochieng Okot's; the Namaganda twins are 'Babirye Namaganda' and 'Nakato Namaganda'; exactly one exact match), start and end dates in days before the tenant's date when seeded; positions come from each player's athlete profile. KMSA: every athlete of demo-people.json in the team its 'club' names (a club name alone is its Senior Men team; under-17 girls in their club's women's team). John Ssekandi wears 9 and Ntinda Swifts FC Senior Men keep 15 free for the slice demo. Ivan Mukasa's membership ended ('Released') before he was archived. Not seeded, left for the demo: Florence Akurut, Peter Ochieng Okot's move, Shamim Nankya and team managers. ELSSC: each pupil in their school's under-16 boys' or girls' team.",
   "tenants": [
     {
       "slug": "kmsa",
       "players": [
         { "team": "ntinda-swifts-fc-senior-men", "person": "John Ssekandi", "startDaysAgo": 820, "shirtNumber": "9" },
         { "team": "kisaasi-kestrels-fc-senior-men", "person": "Peter Ochieng", "startDaysAgo": 640, "shirtNumber": "5" },
-        { "team": "bukoto-comets-fc-senior-men", "person": "Peter Okot", "startDaysAgo": 560, "shirtNumber": "6" },
+        { "team": "bukoto-comets-fc-senior-men", "person": "Peter Ochieng Okot", "startDaysAgo": 560, "shirtNumber": "6" },
         { "team": "bukoto-comets-fc-senior-men", "person": "Ronald Kiggundu", "startDaysAgo": 900, "shirtNumber": "9" },
         { "team": "bukoto-comets-fc-senior-men", "person": "Hassan Wasswa", "startDaysAgo": 430, "shirtNumber": "3" },
         { "team": "kansanga-harriers-fc-senior-men", "person": "Denis Opoka", "startDaysAgo": 1400, "shirtNumber": "1" },

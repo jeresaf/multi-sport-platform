@@ -203,11 +203,18 @@ public sealed class DemoMembershipSeeder : ISeeder
     {
         var result = await people.SearchAsync(name, filter, _searchLimit, cancellationToken);
         var matches = result.Items.Where(c => string.Equals(c.DisplayName, name, StringComparison.Ordinal)).ToList();
-        return matches.Count == 1
-            ? matches[0].Id
-            : throw new InvalidOperationException(
-                $"Demo person '{name}' of {_file} matches {matches.Count} people with the profile it needs in tenant '{tenantSlug}' " +
-                "(exactly one is expected): registry.demo.people runs first, or fix the name.");
+        if (matches.Count == 1)
+        {
+            return matches[0].Id;
+        }
+
+        // Sorted by last and first name, so a cut-off answer may have left the exact match out (review #165 R3).
+        var cutOff = result.HasMore && matches.Count == 0
+            ? $" among the first {_searchLimit} the search answered (more matched: raise the seeder's search limit)"
+            : string.Empty;
+        throw new InvalidOperationException(
+            $"Demo person '{name}' of {_file} matches {matches.Count} people with the profile it needs in tenant '{tenantSlug}'{cutOff} " +
+            "(exactly one is expected): registry.demo.people runs first, or fix the name.");
     }
 
     /// <summary>
