@@ -2,7 +2,7 @@
 
 **How to read this.** Work is cut into **slices**: thin, end-to-end increments (backend + UI + tests) that end
 in something demonstrable. Each slice contains **tasks**; **one task = one branch = one pull request**, reviewed
-before merge. Slices S00–S08 have detailed specs; S09–S14 have outlines that the reviewer turns into detailed
+before merge. Slices S00–S09 have detailed specs; S10–S14 have outlines that the reviewer turns into detailed
 specs just before they start (so specs reflect what was actually built). Later phases are listed here only.
 
 Status legend: ☐ not started · ◐ in progress · ☑ done. Claude Code updates this file when a slice completes.
@@ -35,7 +35,7 @@ Status legend: ☐ not started · ◐ in progress · ☑ done. Claude Code updat
 
 | Slice | Goal | Spec | Status |
 |---|---|---|---|
-| S09 | Competitions & editions: wizard, rules snapshot, registrations/entrants, rosters, eligibility v1, league structure | [S09](slices/S09-competitions-editions.md) (outline) | ☐ |
+| S09 | Competitions & editions: wizard, rules snapshot, registrations/entrants, rosters, eligibility v1, league structure | [S09](slices/S09-competitions-editions.md) (written by the S08 slice review) | ☐ |
 | S10 | Fixtures: generation, dates/venues, conflicts, publish, reschedule history, public fixtures list | [S10](slices/S10-fixtures-schedule.md) (outline) | ☐ |
 
 ## Phase 4 — Match day: the football vertical slice

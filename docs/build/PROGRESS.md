@@ -5,15 +5,18 @@ at the start of every review.
 
 ## Now
 
-- **Current slice:** S08 — Team operations (docs/build/slices/S08-team-operations.md, written by the S07 slice review).
-  S00–S07 are done
-- **Current task:** — (S08-T6b merged in #166; S08's acceptance is complete: the slice demo is green in CI)
-- **Next:** S08 slice review
-- **Blocked on:** the S08 slice review (reviewer): S09's spec is still an outline
+- **Current slice:** S09 — Competitions and editions (docs/build/slices/S09-competitions-editions.md, written by the S08
+  slice review). S00–S08 are done
+- **Current task:** — (the S08 slice review is in review; S09's spec has Q73–Q78 open with defaults)
+- **Next:** S09-T1a — the Competitions module and competitions
+- **Blocked on:** the S08 slice review's merge
 
 ## Next up
 
-1. S08 slice review (reviewer): S09's detailed spec
+1. S09-T1a — the module, competitions, their reads and logo (S09 D1, D2, D20)
+2. S09-T1b — the `COMPETITION` scope provider, competition-scoped assignments and invitations, the matrix
+3. S09-T2a — template versions `@2` with eligibility parameters, the `date` and optional-integer types, the snapshot
+   reader (Q73)
 
 ## Log
 
@@ -177,6 +180,7 @@ at the start of every review.
 | 2026-12-12 | S08-T5d3 | #164 | The invitee's accept page names the team (#153 R2's rest): `IScopeChainProvider.GetNamesAsync` (BuildingBlocks) and `ScopeChains.NamesAsync` (one call per scope type); Registry's `TeamScopeChain` names a team of any status with its current name and category (`TeamCategoryWords`, the words of the admin web's `lib/team-category.ts`). `POST /api/account/v1/invitations/lookup` returns `roles[]` as `LookupInvitationRoleResponse` with `scopeName` (null tenant-wide or unnamed). The accept page reads `roles`: "You're invited as Registrar, Team manager for Kisaasi Kestrels FC Senior Men. The invitation is for … and works until …", a team it can't name "a team whose name isn't available". Tests: lookup names with category (two teams of one club), a tenant-wide role unnamed, an archived team still named; `ScopeChains.NamesAsync`; `TeamCategoryWords`; Vitest; Playwright (the invited owner's sentence; Joan's accept page and screenshot `accept-invitation-team-role`) | A scope-name read on `IScopeChainProvider` instead of a Registry contract reference, so Identity keeps depending on Platform and Tenancy only (owner, plan 2026-12-12). The category's words are in C# and TS; each names the other. No new action, error, event, migration or dependency. Review (subagent, approve with nits): R1 the slice spec's T5d3 note; R2 Registry's domain comments name `TeamCategoryWords`; R3 the Vitest fixture typed with the generated `LookupInvitationRoleResponse` |
 | 2026-12-12 | S08-T6a | #165 | DEMO memberships (D21, Q60): `teamops.demo.memberships` (order 40) from the embedded `demo-memberships.json` (teams by slug, people by display name: exactly one exact match through `IPeopleDirectory.SearchAsync`, else the run stops naming them; dates in days before the tenant's date; positions from the athlete profiles) through `player_membership.create` and `staff_assignment.create` as the system. KMSA 36 players (one past: Ivan Mukasa, `RELEASED`) and 2 staff (Charles Mwesigwa head coach; Denis Opoka player and assistant coach); ELSSC 10 pupils in their school's under-16 team by gender. Skips a person already in the team (or holding the role) and a tenant that isn't `ACTIVE`. `ITeamDirectory.FindBySlugsAsync` (Registry Contracts). Tests: `DemoMembershipSeederTests` (twice with no change, squads, numbers and positions, ELSSC by gender, audited as the system with 48 `TeamMembershipChanged`, an unknown person or slug stops the run, a suspended tenant is skipped), `TeamDirectoryContractTests` (by slug); T6 acceptance 1 ticked; pilot-customer.md (Demo memberships), modules.md. Pre-review (ready): R1 the skip of a tenant that isn't active tested; R2 acceptance 1 ticked; N3 a refusal names its code and field errors (`ProblemFields`); N4 the seeding helpers copied from Registry's `DemoRegistryData` (tech debt). Review #165 (approve with nits): Q1 (owner) Peter Ochieng Okot gets the explicit display name "Peter Ochieng Okot" (`DemoPerson.DisplayName`), so the demo's search finds both Peters; Q2 (owner, reviewer's recommendation) `source` stays `MANUAL`; R1 data-conventions.md Seeding names the seeder; R2 the `source` drift as tech debt; R3 a cut-off search says so | Owner (plan 2026-12-12): T6 is two PRs; `club` stays in demo-people.json as a note (its comment updated, so the people seeder runs again, unchanged). Builder: display names are first and last name unless the people file gives one, so the file names the Namaganda twins "Babirye Namaganda" and "Nakato Namaganda". Seeded records have `source` `MANUAL`, as Registry's seeded records (the handlers set it; the audit source is `SYSTEM`). No migration, action, error, event or dependency. |
 | 2026-12-12 | S08-T6b | #166 | Slice demo e2e `admin-teams-demo` on two tenants of its own (Mannikin Sports Association, Whydah Schools Sports Circle; `support/teamops.ts`): a registrar reads a team's Staff (head coach) and Players (number, position), tells the two Peters apart by birth year and current team, moves Peter Ochieng Okot (**End it and add here**, "Transferred out"; then "John Ssekandi wears 9" and 15, the move kept), sees him under Past players and both teams in Teams & history, and quick-creates Shamim Nankya past the twin review with her athlete profile; the owner invites Joan Nansubuga as Team manager in Members & roles, she accepts by the emailed link, sees only My teams, adds Florence Akurut in another staff role, suspends Peter Ochieng with a reason and can't open another team; the second tenant sees no team and gets the three `*_NOT_FOUND` codes; the audit trail keeps the move and the reason. D24: data-conventions.md (effective-dated relationships and the as-built date names, the S07 carry-over), pilot-customer.md (test tenants; Q60's boys' Under-17 Cup), glossary.md (staff assignment), admin-app.md (the e2e); the team manager role's comment. Spec: carry-overs marked done, slice acceptance ticked with evidence (the owner's flow, the slice demo's box, T6's CI box and the roadmap's S08 once #166's E2E job was green) | Owner (plan 2026-12-12): the e2e follows the as-built order (the conflict before the number); Joan is invited through the screen. Builder: Florence's role is the definition's last staff role (Performance analyst, not the Demo's Physiotherapist; owner, review #166 R1), so the test names no sport; a team manager sees a player's name as text (no `person.read`). The e2e passed locally (Docker started in the container; a database seeded before #165 had to be reset, tech debt). Pre-review (ready, no blocker or major): the staff add matched to Joan, the twin's reason through `person.create`'s audit, the move's last day, data-conventions.md's `end_note` wording; box 7 (docs) stays ticked as in S07. Review #166 (request changes): R1 (owner: keep the e2e generic) Florence takes the definition's last staff role, Performance analyst, not the Demo's Physiotherapist, and every text says so; R2 T6's deviations recorded; R3 `enableFirstSport` returns `staffRoles`; R4 glossary wording. Re-review (approve with nits): R5 the PR description corrected; R6 a line re-wrapped. No migration, action, error, event or dependency |
+| 2026-12-12 | S08 slice review | — | Docs only: S09 spec written by the slice review (D1–D26, T1–T7); S08 slice review note (acceptance confirmed with evidence); Q73–Q78 added with defaults, Q34 re-triggered (S09-T5a); tech debt regrouped (the snapshot reader to S09-T2a, listed under "S09 — competitions and editions"); roadmap | All S08 acceptance items met on main (5789e78, #166); CI on #166's head ran 4,567 backend and 50 e2e tests (`admin-teams-demo` among them), all passing, and CI on the merge commit is green; nothing run locally (no .NET SDK in the builder's container); the owner's manual demo is not recorded. Drift recorded, no code changed: a comment in `web/apps/admin/lib/rulesets.ts` names positions as an example. Run in the builder's session at the owner's request (the reviewer's role, as the S06 and S07 slice reviews were) |
 
 ## Deviations from spec (agreed)
 
@@ -761,8 +765,15 @@ items are with S04's tasks or their own trigger. Regrouped by the S04 slice revi
 S05-T5a (done in S05-T5a1, #87). Regrouped by the S05 slice review (2026-11-16): the items due in S06 are with S06's
 tasks; two stale triggers moved. Regrouped by the S06 slice review (2026-11-21): the item due in S07 is with S07-T1; the
 other S06 items keep their triggers under "From S06". Regrouped by the S07 slice review (2026-12-02): the items due in
-S08 are with the S08 spec's "Carried over from S07" and listed below; the D11 item is re-triggered. Each item names
-where it gets done.
+S08 are with the S08 spec's "Carried over from S07" and listed below; the D11 item is re-triggered. Regrouped by the
+S08 slice review (2026-12-12): the item due in S09 is with the S09 spec's "Carried over from S08" and listed below.
+Each item names where it gets done.
+
+**S09 — competitions and editions** (carried over by the S08 slice review, 2026-12-12;
+docs/build/slices/S09-competitions-editions.md, "Carried over from S08")
+- A Contracts-level reader of a stored snapshot (`CanonicalJson` → `RulesSnapshot`) for Competitions and Contest
+  Operations; today only the module's `RulesetTemplateContent.ReadValues` reads the values (review #85 Q1; moved from
+  "From S05"). (S09-T2a: `IRulesSnapshots.Read`, S09 D16)
 
 **S08 — team operations** (carried over by the S07 slice review, 2026-12-02;
 docs/build/slices/S08-team-operations.md, "Carried over from S07")
@@ -926,8 +937,6 @@ docs/build/slices/S08-team-operations.md, "Carried over from S07")
 - The slice whose template first overrides `scoring.points.<EVENT_TYPE>` (none does in S05: rulesets.md's values have
   no `scoring` section, so the S05-T4b resolver has nothing to bound): the resolver bounds them (the engine takes any
   whole number, a negative one too; S05-T2b2 pre-review).
-- S09 (review #85 Q1): a Contracts-level reader of a stored snapshot (`CanonicalJson` → `RulesSnapshot`) for
-  Competitions and Contest Operations; today only the module's `RulesetTemplateContent.ReadValues` reads the values.
 - S12: Q32, `VAR_DECISION`'s `reverses` by outcome (football@2). Reversing a try doesn't take back the conversion
   that used it (S05-T2b2): the conversion stays, its points too (correcting a converted try away is refused since
   review #80). Decide with S12's timeline (or S15 with rugby).
