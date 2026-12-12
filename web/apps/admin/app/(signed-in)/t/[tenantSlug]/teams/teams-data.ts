@@ -23,7 +23,6 @@ import { formatDay } from "@/lib/entitlements";
 import {
   ageGroups,
   genderCategories,
-  teamCategoryLabel,
   teamLevels,
   type AgeGroup,
   type GenderCategory,
@@ -32,6 +31,7 @@ import {
 import type { MyTeam } from "@/lib/navigation";
 import { useTenantWorkspace } from "@/lib/tenant-workspace";
 import { organisationQueryKey } from "../organisations/organisations-data";
+import { teamWithCategory } from "./membership-words";
 
 type Schemas = components["schemas"];
 export type TeamListItem = Schemas["TeamListItem"];
@@ -102,25 +102,51 @@ export function useTeam(teamId: string, fresh = false) {
 }
 
 /**
- * The teams the user holds a role at, named with their category for the navigation's My teams and the overview (S08 D20), read with the team's own read
- * (which a team manager may perform at their team) under the same key as the team page, so one read serves both. Asked
- * by the workspace layout, outside the pages' context, hence its own client. A name not read yet, or that can't be,
- * is said so.
+ * The teams the user holds a role at, named for the navigation's My teams and the overview (S08 D20): see
+ * `useTeamNames`. Asked by the workspace layout, outside the pages' context.
  */
 export function useMyTeams(tenantId: string, teamIds: readonly string[]): MyTeam[] {
+  return useTeamNames(tenantId, teamIds);
+}
+
+export type NamedTeam = MyTeam & { known: boolean };
+
+/**
+ * Teams named with their category, as two teams of one club are told apart ("Kisaasi Kestrels FC Senior Men"): My
+ * teams, and the team roles in Members & roles (S08 D20). Each is read with the team's own read (which a team manager
+ * may perform at their team) under the same key as the team page, so one read serves both; it takes its own client, as
+ * the workspace layout asks it outside the pages' context. A name not read yet, or that can't be, is said so
+ * (`known` false). Not `enabled`: nothing is read (Members & roles for a user without `team.read`).
+ */
+export function useTeamNames(tenantId: string, teamIds: readonly string[], enabled = true): NamedTeam[] {
   const client = useMemo(() => tenantApi(tenantId), [tenantId]);
   const teams = useQueries({
     queries: teamIds.map((teamId) => ({
       queryKey: teamQueryKey(tenantId, teamId),
       queryFn: () => call(client.GET("/api/admin/v1/teams/{teamId}", { params: { path: { teamId } } })),
+      enabled,
     })),
   });
   return teamIds.map((id, index) => {
     const team = teams[index];
     const data = team?.data;
-    // Named with its category, as two teams of one club are told apart ("Kisaasi Kestrels FC Senior Men").
-    const name = data ? `${data.name} ${teamCategoryLabel(data)}` : team?.isError ? "Team (name not available)" : "Loading team…";
-    return { id, name };
+    const name = data
+      ? teamWithCategory(data)
+      : team?.isError || !enabled
+        ? "Team (name not available)"
+        : "Loading team…";
+    return { id, name, known: data !== undefined };
+  });
+}
+
+/** The directory's first page for a choice of team (Members & roles: the team a role is given for). */
+export function useTeamChoices(q: string) {
+  const { tenant, client, can } = useTenantWorkspace();
+  return useQuery({
+    queryKey: ["teams", tenant.tenantId, { q, purpose: "team-role" }],
+    queryFn: () => call(client.GET("/api/admin/v1/teams", { params: { query: { q } } })),
+    enabled: q !== "" && can("team.read"),
+    placeholderData: keepPreviousData,
   });
 }
 

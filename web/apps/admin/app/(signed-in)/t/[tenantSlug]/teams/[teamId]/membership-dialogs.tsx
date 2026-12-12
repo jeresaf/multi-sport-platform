@@ -28,7 +28,8 @@ import {
   useUpdateMembership,
   type PlayerMembership,
 } from "../players-data";
-import { EndDialog, keptHint, recordDays } from "./end-dialog";
+import { recordDays } from "../membership-words";
+import { EndDialog, keptHint } from "./end-dialog";
 import { answeredCodes, clashMessage, numberReviewCode, shirtNumberMessage } from "./membership-refusals";
 
 export type MembershipDialogKind = "edit" | "suspend" | "reinstate" | "end" | "void";

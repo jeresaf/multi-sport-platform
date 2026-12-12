@@ -15,6 +15,7 @@ import {
 } from "@msp/ui/components/dialog";
 import { Label } from "@msp/ui/components/label";
 import { useMutation } from "@tanstack/react-query";
+import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
 import { FormField } from "@/components/form-field";
@@ -22,21 +23,65 @@ import { ProblemAlert } from "@/components/problem-alert";
 import { QuotaUsage } from "@/components/quota-usage";
 import { call, isApiProblem } from "@/lib/api";
 import { humanizeCode } from "@/lib/codes";
-import { applyFieldErrors, needsAlert } from "@/lib/form-errors";
+import { applyFieldErrors, invalidValueMessage, needsAlert } from "@/lib/form-errors";
 import { useTenantWorkspace } from "@/lib/tenant-workspace";
 import { ownerRole, useRefreshMembership, useStaffUsage } from "./members-data";
+import { sameTeamRole, TeamRolesField } from "./team-roles-field";
 
 const tenantRoles = rolesAssignableAt("TENANT");
+const chooseARole = "Choose at least one role.";
 
-const schema = z.object({
-  email: z.email("Enter an email address, such as name@example.org."),
-  roleCodes: z.array(z.string()).min(1, "Choose at least one role."),
-});
+const schema = z
+  .object({
+    email: z.email("Enter an email address, such as name@example.org."),
+    roleCodes: z.array(z.string()),
+    teamRoles: z.array(z.object({ roleCode: z.string(), teamId: z.string(), name: z.string() })),
+  })
+  // A team role may come alone (S08 D14).
+  .refine((values) => values.roleCodes.length > 0 || values.teamRoles.length > 0, {
+    message: chooseARole,
+    path: ["roleCodes"],
+  });
 type Values = z.infer<typeof schema>;
-const fields = { email: "email", roleCodes: "roleCodes" } as const;
+const fields = { email: "email", roles: "roleCodes" } as const;
+
+/** The request's roles: the tenant-wide ones first, then the team roles, in the order chosen. */
+export function invitationRoles(values: Pick<Values, "roleCodes" | "teamRoles">) {
+  return [
+    ...values.roleCodes.map((code) => ({ code, scopeType: "TENANT" as const })),
+    ...values.teamRoles.map((role) => ({ code: role.roleCode, scopeType: "TEAM" as const, scopeId: role.teamId })),
+  ];
+}
 
 /**
- * Invites a person by email with tenant-wide roles; they get a link that lasts 7 days. Shows the staff users against
+ * The server's refusals of single roles (`roles[i].code`, `roles[i].scopeId`): a tenant-wide one goes under the
+ * roles, a team one under that team role (by its place among the team roles).
+ */
+function roleFailures(error: unknown, tenantWideCount: number) {
+  const teamErrors: Record<number, string> = {};
+  const shown: string[] = [];
+  const tenantWideMessages = new Set<string>();
+  for (const failure of isApiProblem(error) ? (error.problem.errors ?? []) : []) {
+    const match = /^roles\[(\d+)\]\./.exec(failure.field);
+    if (!match) {
+      continue;
+    }
+    shown.push(failure.field);
+    const index = Number(match[1]);
+    const message = errorMessage(failure.code) ?? invalidValueMessage;
+    if (index < tenantWideCount) {
+      tenantWideMessages.add(message);
+    } else {
+      teamErrors[index - tenantWideCount] = message;
+    }
+  }
+  // Every distinct refusal of a tenant-wide role is said under those roles (PR 163, review R5).
+  const tenantWide = tenantWideMessages.size > 0 ? [...tenantWideMessages].join(" ") : undefined;
+  return { tenantWide, teamErrors, shown };
+}
+
+/**
+ * Invites a person by email with tenant-wide roles, team roles or both (S08 D14); they get a link that lasts 7 days. Shows the staff users against
  * the plan (S04 D15); the server decides at the limit. The section disables its button once every seat is taken, so a
  * re-invitation to a pending address (which takes no new seat, D13) waits for a free seat too (tech debt, #73 R2).
  */
@@ -47,16 +92,26 @@ export function InviteDialog({
   const { tenant, client } = useTenantWorkspace();
   const refresh = useRefreshMembership();
   const staffUsage = useStaffUsage(true);
-  const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: { email: "", roleCodes: [] } });
+  const form = useForm<Values>({
+    resolver: zodResolver(schema),
+    defaultValues: { email: "", roleCodes: [], teamRoles: [] },
+  });
+  const [refused, setRefused] = useState<ReturnType<typeof roleFailures> | null>(null);
 
   const invite = useMutation({
-    mutationFn: (values: Values) => call(client.POST("/api/admin/v1/invitations", { body: values })),
+    mutationFn: (values: Values) =>
+      call(client.POST("/api/admin/v1/invitations", { body: { email: values.email, roles: invitationRoles(values) } })),
     onSuccess: async () => {
       await refresh();
       onOpenChange(false);
     },
-    onError: (error) => {
+    onError: (error, values) => {
       applyFieldErrors(error, fields, form.setError);
+      const failures = roleFailures(error, values.roleCodes.length);
+      setRefused(failures);
+      if (failures.tenantWide) {
+        form.setError("roleCodes", { type: "server", message: failures.tenantWide });
+      }
       // Already a member: a fact about the address, so it goes under the address.
       if (isApiProblem(error, "AUTH_ALREADY_MEMBER")) {
         form.setError("email", { type: "server", message: errorMessage("AUTH_ALREADY_MEMBER") });
@@ -69,8 +124,10 @@ export function InviteDialog({
   });
 
   const { errors } = form.formState;
+  // The alert says only what no field shows: the roles' refusals are shown under them.
+  const shownFields = { ...fields, ...Object.fromEntries((refused?.shown ?? []).map((field) => [field, field])) };
   const alert =
-    invite.isError && !isApiProblem(invite.error, "AUTH_ALREADY_MEMBER") && needsAlert(invite.error, fields);
+    invite.isError && !isApiProblem(invite.error, "AUTH_ALREADY_MEMBER") && needsAlert(invite.error, shownFields);
 
   return (
     <Dialog open onOpenChange={(open) => !invite.isPending && onOpenChange(open)}>
@@ -102,7 +159,7 @@ export function InviteDialog({
                 aria-describedby={errors.roleCodes ? "invite-roles-error" : undefined}
                 aria-invalid={errors.roleCodes ? true : undefined}
               >
-                <legend className="mb-2 text-sm font-medium">Roles</legend>
+                <legend className="mb-2 text-sm font-medium">Organisation-wide roles</legend>
                 {tenantRoles
                   .filter((role) => isOwner || role.code !== ownerRole)
                   .map((role) => {
@@ -137,6 +194,27 @@ export function InviteDialog({
                   </p>
                 ) : null}
               </fieldset>
+            )}
+          />
+          <Controller
+            control={form.control}
+            name="teamRoles"
+            render={({ field }) => (
+              <TeamRolesField
+                id="invite-team"
+                value={field.value}
+                errors={refused?.teamErrors}
+                onAdd={(role) => {
+                  setRefused(null);
+                  form.clearErrors("roleCodes");
+                  field.onChange([...field.value, role]);
+                }}
+                onRemove={(role) => {
+                  // The places of the refusals shift once a role goes: they are dropped, the server says again.
+                  setRefused(null);
+                  field.onChange(field.value.filter((kept) => !sameTeamRole(kept, role)));
+                }}
+              />
             )}
           />
           <DialogFooter>

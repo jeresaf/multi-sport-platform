@@ -53,7 +53,7 @@ user's capabilities (docs/architecture/authorization.md); the server still enfor
   their roles, status and the reason for it, and invitations (pending and expired by default; with when the email went
   out, or "Not sent yet" while pending and "Not sent" once it never will be; an expired one shows when it expired). A
   member's menu offers only what the capabilities and the membership state allow: change
-  roles (tenant-wide), suspend and remove (each with a required reason, kept in the audit trail), restore. Only an owner
+  roles (tenant-wide and for one team, S08-T5d2), suspend and remove (each with a required reason, kept in the audit trail), restore. Only an owner
   is offered the owner role, suspending, restoring or removing an owner, and revoking an invitation carrying the owner
   role; the server refuses the rest (`AUTH_OWNER_REQUIRED`, `AUTH_LAST_OWNER`) and the dialog shows why. The user's own
   row is marked "You", and changing their own access or roles says so first. Role changes are one request per role, each
@@ -711,6 +711,26 @@ Members & roles (invite, assign roles with scopes) · Sports (enable within enti
 - **Overview**: "Your roles" names the tenant-wide roles, then each role held for part of the organisation, a team's as
   "Team manager — Kisaasi Kestrels FC Senior Men" with a link to the team.
 - Screenshots `team-manager-overview`, `team-manager-players`.
+
+#### As built (S08-T5d2, team roles in Members & roles)
+
+- **The lists**: a member's and an invitation's tenant-wide roles are badges; each role held at a team is a line,
+  "Team manager — Kisaasi Kestrels FC Senior Men", the team named with its category by its own read and linked to the
+  team for holders of `team.read`. Without `team.read` no team is read and each reads "Team (name not available)".
+- **Change roles**: under the organisation-wide roles, **Roles for one team** lists the team roles held, each with
+  **Remove**, and adds one: a team found in the directory (`GET /teams?q=`, which leaves archived teams out; one archived
+  meanwhile is refused with `AUTH_SCOPE_NOT_FOUND`, shown in the dialog; a team already chosen for the role is shown
+  but can't be chosen twice), then **Add Team manager — {team}**. The roles offered are the
+  catalogue's roles assignable at a team; a choice of role appears only when there is more than one. Save grants
+  first, then takes away, one request each with the version the previous one returned (a grant at a team sends
+  `scopeType: TEAM` and `scopeId`); a refusal keeps the dialog open with what was already saved. After Add the focus
+  goes to the team search, after Remove to the next role or the empty list, each change announced.
+- **Invite**: the same team section beside the organisation-wide roles; a team role may come alone. The request
+  always sends `roles` (`code`, `scopeType`, `scopeId`). A refused role shows where it is: a tenant-wide one under the
+  organisation-wide roles, a team one under its line (and describes its **Remove**). The invitee's accept page still
+  names a team role without its team until S08-T5d3 (the lookup adds the team's name).
+- Screenshots `members-team-roles`, `roles-dialog-team-role`, `invite-dialog-team-role` (the e2e gives Joan Nansubuga
+  Team manager of the club's Under-17 team through Change roles against the API).
 
 #### As built (S07-T6b-2b, Names & IDs and the logo)
 

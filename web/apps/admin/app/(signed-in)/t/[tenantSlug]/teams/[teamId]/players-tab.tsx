@@ -33,7 +33,7 @@ import {
   type PlayerMembership,
 } from "../players-data";
 import type { Team } from "../teams-data";
-import { recordDays } from "./end-dialog";
+import { recordDays } from "../membership-words";
 import { MembershipDialog, type MembershipDialogKind } from "./membership-dialogs";
 
 const menuLabels: Readonly<Record<MembershipDialogKind, string>> = {

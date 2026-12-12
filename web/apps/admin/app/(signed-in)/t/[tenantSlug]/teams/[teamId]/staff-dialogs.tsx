@@ -12,7 +12,8 @@ import {
   useReloadTeamStaff,
   type StaffAssignment,
 } from "../staff-data";
-import { EndDialog, keptHint, recordDays } from "./end-dialog";
+import { recordDays } from "../membership-words";
+import { EndDialog, keptHint } from "./end-dialog";
 
 export type StaffDialogKind = "suspend" | "reinstate" | "end" | "void";
 

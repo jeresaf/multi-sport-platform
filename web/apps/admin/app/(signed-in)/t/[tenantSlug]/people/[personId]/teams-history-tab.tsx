@@ -12,8 +12,7 @@ import { useTenantWorkspace } from "@/lib/tenant-workspace";
 import { tenantPath } from "@/lib/workspace";
 import type { Person } from "../people-data";
 import { endReasonLabels } from "../../teams/end-reasons";
-import { recordDays } from "../../teams/[teamId]/end-dialog";
-import { teamWithCategory } from "../../teams/[teamId]/membership-refusals";
+import { recordDays, teamWithCategory } from "../../teams/membership-words";
 import {
   personMembershipActions,
   usePersonPlayerMemberships,

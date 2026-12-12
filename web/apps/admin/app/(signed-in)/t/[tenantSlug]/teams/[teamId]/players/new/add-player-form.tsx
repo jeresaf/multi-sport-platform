@@ -41,14 +41,8 @@ import {
   type PlayerChoice,
 } from "../../../players-data";
 import type { Team } from "../../../teams-data";
-import {
-  answeredCodes,
-  clashMessage,
-  conflictCode,
-  membershipSpan,
-  shirtNumberMessage,
-  teamWithCategory,
-} from "../../membership-refusals";
+import { membershipSpan, teamWithCategory } from "../../../membership-words";
+import { answeredCodes, clashMessage, conflictCode, shirtNumberMessage } from "../../membership-refusals";
 
 export type AddPlayerValues = {
   personId: string;
