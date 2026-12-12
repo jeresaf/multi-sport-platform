@@ -6,8 +6,14 @@ Core conventions, migrations review, database constraints and tests — not by a
 ## Schemas and naming
 
 - One PostgreSQL schema per module (ADR-0001). Tables plural snake_case (`team_memberships`); columns
-  snake_case; primary key `id`; foreign keys `<entity>_id`; booleans `is_`/`has_`; timestamps `_at`; dates `_on`
-  or `_date` (pick `_date` and keep it).
+  snake_case; primary key `id`; foreign keys `<entity>_id`; booleans `is_`/`has_`; timestamps `_at`; dates `_date`
+  for new tables (effective dating: `start_date`/`end_date`).
+- Dates as built before that rule was kept (recorded by S08-T6b; no migration renames them): Registry's
+  `date_of_birth`, `given_on` (a guardian consent), `name_since` (a team's current name), `valid_from`/`valid_to`
+  (external identifiers, team aliases, organisation parent links) and `licence_valid_until` (an official's
+  capability); Tenancy's `starts_on`/`ends_on` (subscription periods) and `effective_until` (an entitlement
+  override). Team Operations uses `start_date`/`end_date`. A new column follows the rule above unless it sits
+  beside one of these, where the table's own pattern wins.
 - EF Core: `EFCore.NamingConventions` snake_case; each module sets `HasDefaultSchema("<schema>")` and its own
   migrations history table in that schema.
 - Code vocabulary follows docs/product/glossary.md (`contest` not `match` in generic code; `person` not `player`
@@ -43,6 +49,14 @@ Core conventions, migrations review, database constraints and tests — not by a
 - History patterns:
   - **Effective dating** for relationships (`start_date`, `end_date`): memberships, staff assignments, roster
     entries, sponsor campaigns.
+    As built (S08, `teamops.player_memberships` and `teamops.staff_assignments`): `start_date` and a nullable
+    `end_date` (the last day, inclusive; null while open), with `end_reason` (a code) and `end_note` set together
+    with `end_date`; `status` follows the state machine and each transition is a row of an append-only
+    `…_status_changes` table (from, to, reason, actor, `occurred_at`). A past relationship is recorded whole (both
+    dates and its end reason). Days are the tenant's (`TenantToday`): a start may not be after today. One open row
+    per team and person (and role, for staff) is a partial unique index; whether rows may share a day is the
+    module's rule, checked under the tenant's lock (Serializing changes). A row added by mistake is never deleted:
+    the end reason `ADDED_IN_ERROR` voids it (Q70), and lists show it as "Added in error".
   - **Versions** for things that change but must be reproducible: sport definitions, ruleset snapshots, schedule
     versions, result versions, brand versions.
   - **Status history** tables for lifecycle transitions with reason/actor: tenants, editions, contests,

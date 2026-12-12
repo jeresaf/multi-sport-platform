@@ -790,6 +790,20 @@ Members & roles (invite, assign roles with scopes) · Sports (enable within enti
   team read shows the new name, the badge and the home venue and no internal field. The second tenant's owner sees
   none of the first's organisations, teams or venues. The audit trail keeps the reasons.
 
+#### As built (S08-T6b, slice demo)
+
+- **e2e** `admin-teams-demo`: the slice demo on two tenants of its own (Mannikin Sports Association, Whydah Schools
+  Sports Circle). A registrar opens a team's Staff (the head coach) and Players (a number and position), searches
+  "Peter Ochieng" and tells the two Peters apart by birth year and current team, and adds the one who plays
+  elsewhere: the membership in the way comes first (**End it and add here**, "Transferred out"), then the number
+  another player wears is refused and a free one chosen, the move kept. The old team lists him under **Past players**
+  and his **Teams & history** shows both. On a women's team he quick-creates a twin past the duplicate review ("Possibly
+  the same person", with a reason) and her athlete profile. The owner invites a **Team manager** for one team in
+  Members & roles; she accepts by the emailed link, sees only **My teams** with that team, adds a physiotherapist,
+  suspends a player with a reason, and another team's page tells her "You can't open this page". The second tenant's
+  owner sees no team, and the first's team, players and staff aren't found by ID. The audit trail keeps the move and
+  the reason.
+
 ### Competitions
 - **Competition list** and **competition detail** (Overview · Editions · History).
 - **New competition wizard** — short, because operating happens in the edition dashboard:

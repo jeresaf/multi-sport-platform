@@ -39,7 +39,7 @@ from definitions (Match, Game, Bout, Innings…). New terms are added here first
 | Term | Meaning | Not the same as |
 |---|---|---|
 | Player membership | Effective-dated relationship athlete ↔ team | Roster entry |
-| Staff assignment | Effective-dated relationship staff profile ↔ team, with role | Staff profile |
+| Staff assignment | Effective-dated relationship person ↔ team in a staff role (the person holds that role in their staff profile) | Staff profile |
 | Transfer / loan | Workflow moving a player between teams | Roster change |
 
 ## Configuration

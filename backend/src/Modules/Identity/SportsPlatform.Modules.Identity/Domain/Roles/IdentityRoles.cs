@@ -185,8 +185,8 @@ public static class IdentityRoles
             _tenantContext, [AssignmentScope.Tenant, AssignmentScope.Competition, AssignmentScope.Contest]),
 
         // Assigned at a team only: tenant-wide actions such as the settings and the capabilities are not its to grant
-        // (owner, S03-T3, T5). It holds its team's actions (S08 D13, Q65); the context reads every member gets come with
-        // S08-T3b (Q61).
+        // (owner, S03-T3, T5). It holds its team's actions (S08 D13, Q65); the context reads come from the actions every
+        // active member is granted (`grantedToEveryMember`, S08-T3b, Q61), not from this role.
         new(TeamManager, RoleScope.Tenant,
             "Their team's record, logo and badge, player memberships and staff assignments; later roster and lineup drafts and submission, registration create and submit.",
             _teamManagement, [AssignmentScope.Team]),

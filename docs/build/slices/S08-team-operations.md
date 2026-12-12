@@ -350,38 +350,54 @@ Acceptance:
 
 - A member with no tenant-wide role reads no capabilities (#52 R1; Identity tech debt, trigger S08); `TEAM_MANAGER`
   gets `sport.read` and `tenant.sport.read` if the owner wants them (S05-T1b2, T5a2 deviations); `IdentityRoles.cs:37`
-  and `:164` and authorization.md:357 still say "S06". T3 (D14, Q61).
+  and `:164` and authorization.md:357 still say "S06". T3 (D14, Q61). Done in T3b: the context reads are granted to
+  every active member (`grantedToEveryMember`), so `TEAM_MANAGER` reads them too; the "S06" sentences fixed (the
+  role's comment worded as built in T6b).
 - The dependency arrows of modules.md aren't tested: `ModuleBoundaryTests` checks that modules reference Contracts
   only, not which modules. T1a adds the allow-list before Team Operations, the first module downstream of Registry,
-  lands (S07 slice review).
+  lands (S07 slice review). Done in T1a (`ModuleDependencyTests`).
 - Integration tests share one `TestApp.Clock` that nothing resets (S07-T1b-1): S08's tests are date-heavy. Reset it in
-  `DatabaseTest` before each test in T1a.
+  `DatabaseTest` before each test in T1a. Done in T1a.
 - Members' and invitations' `status` and `limit` are strings in OpenAPI (S03-T6c1; S07-T1b-2): T3 touches both
   endpoints; declare them as their enum and `DocumentsQueryInteger("limit", 1, 100, 25)`, the client regenerated.
+  Done in T3b.
 - `ActionDialog` and `CommandDialog` drop the focus after Cancel or Escape when opened from a plain button (S07-T6b-1
-  re-review N1): T5a adds dialogs of the same kind; fix it once in the two components, with a test.
+  re-review N1): T5a adds dialogs of the same kind; fix it once in the two components, with a test. Done in T5a1
+  (`useReturnFocus`).
 - Date columns: data-conventions.md says `_date` ("pick `_date` and keep it") and `start_date`/`end_date` for
   effective dating; Registry's are `given_on`, `name_since`, `valid_from`, `valid_to`, `licence_valid_until`. S08
-  uses `start_date`/`end_date`; T6 records the as-built names in data-conventions.md (no migration).
+  uses `start_date`/`end_date`; T6 records the as-built names in data-conventions.md (no migration). Done in T6b
+  (Schemas and naming, with Tenancy's `starts_on`, `ends_on`, `effective_until`).
 - D11 as built (a child bumps every loaded root it points at, #95 Q4) named "S08 memberships" as its trigger: a
   membership is its own root in `teamops` (D2) and a move changes two roots, not one child of two. The item is
-  re-triggered (imports or S25's merges) in PROGRESS.md.
+  re-triggered (imports or S25's merges) in PROGRESS.md. Moved there by the S07 slice review.
 
 The rest of S07's tech debt keeps its trigger in PROGRESS.md ("From S07").
 
 ## Slice acceptance
 
 - [ ] The owner's flow works: open a team, add staff, add players (existing or quick-created with the duplicate
-      check), with dated history on the team and the person.
-- [ ] Moving a player to another team ends the old membership and keeps its history; the concurrency and
-      shirt-number policies behave as D6, D7 and D11 say.
-- [ ] A team manager works only on their own team (authorization tests for every scoped endpoint); a team-only member
-      can use the admin app.
-- [ ] Memberships, assignments and policies are covered by the isolation harness; the RLS exception list is
-      unchanged; every new endpoint has allowed and denied authorization tests.
-- [ ] `ITeamMembers` and `TeamMembershipChanged` are ready for S09.
-- [ ] No sport code in generic backend or web code; the DEMO seed and the slice demo run.
-- [ ] Docs updated (D24); the S07 carry-overs above are done or moved, and PROGRESS.md says where.
+      check), with dated history on the team and the person. (T1–T2 create and lifecycle tests, `PersonMembershipsTests`;
+      T5's Vitest tests (`add-player`, `quick-create`, `add-staff`, `teams-history`); the e2e `admin-teams-demo`.)
+- [x] Moving a player to another team ends the old membership and keeps its history; the concurrency and
+      shirt-number policies behave as D6, D7 and D11 say. (`CreatePlayerMembershipTests` (the move with `endCurrent`,
+      `ONE_PER_VARIANT` with a loan, `REFUSE`), `TeamPolicyTests` (`ANY`, `WARN`), `UpdatePlayerMembershipTests`,
+      `PlayerMembershipPersistenceTests`; the e2e's move and refused number.)
+- [x] A team manager works only on their own team (authorization tests for every scoped endpoint); a team-only member
+      can use the admin app. (`AuthorizationMatrixTests` for every action scopable by `TEAM`, `TeamManagerTests`,
+      `TeamOnlyMemberTests`, `ScopedInvitationTests`, `CapabilitiesTests`; the e2e's team manager.)
+- [x] Memberships, assignments and policies are covered by the isolation harness; the RLS exception list is
+      unchanged; every new endpoint has allowed and denied authorization tests. (Membership, assignment, both status
+      change and policy samples in `IsolationSamples`; `RlsCoverageTests` still lists `outbox_messages` and
+      `tenant_domains` only; `AUTH_FORBIDDEN` cases in each endpoint's test class and `AuthorizationMatrixTests`.)
+- [x] `ITeamMembers` and `TeamMembershipChanged` are ready for S09. (`TeamMembersContractsTests`; the event in
+      docs/generated/events.md; `DemoMembershipSeederTests` counts the seed's events.)
+- [ ] No sport code in generic backend or web code; the DEMO seed and the slice demo run. (`SportLiteralTests`, the
+      web ESLint rule; `DemoMembershipSeederTests`; `admin-teams-demo`, which names no sport.)
+- [x] Docs updated (D24); the S07 carry-overs above are done or moved, and PROGRESS.md says where. (modules.md,
+      authorization.md, state-machines.md, events-and-jobs.md and admin-app.md with their tasks; data-conventions.md,
+      pilot-customer.md, glossary.md and admin-app.md's e2e in T6b; the roadmap when the slice demo is green in CI; each
+      carry-over above says where it was done.)
 
 ## Implementation notes
 
@@ -586,3 +602,11 @@ The rest of S07's tech debt keeps its trigger in PROGRESS.md ("From S07").
   last name unless the people file gives one: review #165 Q1 (owner) gives Peter Ochieng Okot `displayName` "Peter Ochieng
   Okot" (`DemoPerson.DisplayName`, through `person.create`), so the demo's search for "Peter Ochieng" finds both Peters. Positions come from the athlete profiles. `ITeamDirectory.FindBySlugsAsync`
   answers the slugs (D15). Seeded records keep `source` `MANUAL` (the create handlers set it, as Registry's seeded records).
+- **S08-T6b:** slice demo e2e `admin-teams-demo` on Mannikin Sports Association and Whydah Schools Sports Circle
+  (`support/teamops.ts` for the scene's memberships and assignments). As built the server answers the membership in the
+  way before a shirt number (T5a2), so the demo's order is: Peter Ochieng Okot with 9 → **End it and add here**
+  ("Transferred out") → "John Ssekandi wears 9" → 15, the move kept (owner, plan 2026-12-12). Joan is invited in
+  Members & roles and accepts by the emailed link (owner). The physiotherapist is the definition's last staff role
+  and the head coach its first, so the test names no sport. D24: data-conventions.md (effective-dated relationships
+  as built; the as-built date column names), pilot-customer.md (S08's test tenants; the Under-17 Cup is the boys',
+  Q60), glossary.md (a staff assignment is a person in a staff role), admin-app.md (the e2e).
