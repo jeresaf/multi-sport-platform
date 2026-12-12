@@ -6,7 +6,7 @@
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Answer } from "@/test/render";
-import { tenantCapabilities } from "@/test/capabilities";
+import { readOnlyCapabilities, tenantCapabilities } from "@/test/capabilities";
 import { ssekandi } from "@/test/memberships";
 import { fakeApi, problem, renderWithQuery, type RecordedRequest } from "@/test/render";
 import { ringball } from "@/test/sport-definitions";
@@ -73,21 +73,33 @@ const joanOf = (teamId: string): Answer => ({
 const joan = joanOf(meteors.id);
 const anotherTeamId = "0199a3f0-0000-7000-8000-0000000007ff";
 
-/** The tenant-wide capabilities, and the team's when asked with its scope. */
-function capabilities(tenantWide: string[], atTeam: string[]) {
+/** The writes the team manager's role grants, unavailable on a read-only tenant (S04 D19). */
+const teamManagerWrites = teamManager.filter((action) => !action.endsWith(".read"));
+const teamManagerReads = teamManager.filter((action) => action.endsWith(".read"));
+
+/**
+ * The tenant-wide capabilities, and the team's when asked with its scope; `readOnly` answers the team's as a read-only
+ * tenant does: the reads allowed, the role's writes unavailable with the reason.
+ */
+function capabilities(tenantWide: string[], atTeam: string[], readOnly = false) {
   return (request: RecordedRequest): Answer => {
     const query = new URLSearchParams(request.search);
     const scoped = query.get("scopeType") === "TEAM" && query.get("scopeId") === meteors.id;
+    const scope = scoped ? { type: "TEAM" as const, id: meteors.id } : null;
+    if (readOnly) {
+      return {
+        status: 200,
+        body: { ...readOnlyCapabilities(scoped ? [...tenantWide, ...atTeam] : tenantWide, scoped ? teamManagerWrites : []), scope },
+      };
+    }
     return {
       status: 200,
-      body: tenantCapabilities(scoped ? [...tenantWide, ...atTeam] : tenantWide, {
-        scope: scoped ? { type: "TEAM", id: meteors.id } : null,
-      }),
+      body: tenantCapabilities(scoped ? [...tenantWide, ...atTeam] : tenantWide, { scope }),
     };
   };
 }
 
-function open(tenantWide: string[], atTeam: string[], me?: Answer, teamId = meteors.id) {
+function open(tenantWide: string[], atTeam: string[], me?: Answer, teamId = meteors.id, readOnly = false) {
   navigation.teamId = teamId;
   const requests = fakeApi({
     ...teamAnswers(tenantWide),
@@ -95,7 +107,7 @@ function open(tenantWide: string[], atTeam: string[], me?: Answer, teamId = mete
     "GET /api/admin/v1/me/capabilities": (request) =>
       new URLSearchParams(request.search).get("scopeId") === "not-a-team"
         ? { status: 400, body: problem("VALIDATION_INVALID_QUERY", 400) }
-        : capabilities(tenantWide, atTeam)(request),
+        : capabilities(tenantWide, atTeam, readOnly)(request),
     [`GET /api/admin/v1/teams/${meteors.id}`]: { status: 200, body: meteors },
     [`GET /api/admin/v1/teams/${meteors.id}/status-changes`]: { status: 200, body: { items: [created] } },
     "GET /api/admin/v1/sports/RINGBALL_SEVENS": { status: 200, body: ringball },
@@ -202,6 +214,19 @@ describe("A team's pages with the team's capabilities", () => {
     await screen.findByText("Charles Mwesigwa");
     expect(screen.queryByRole("link", { name: "Add staff" })).toBeNull();
     expect(screen.queryAllByRole("button", { name: /^Change / })).toHaveLength(0);
+  });
+
+  it("on a read-only tenant, shows a team manager their team's changes disabled with the reason", async () => {
+    navigation.search = "tab=players";
+    open(everyMember, teamManagerReads, joan, meteors.id, true);
+    const menu = (await screen.findByRole("button", { name: "Change John Ssekandi's membership" })) as HTMLButtonElement;
+    expect(menu.disabled).toBe(true);
+    expect(document.getElementById(menu.getAttribute("aria-describedby")!)?.textContent).toMatch(/read-only/i);
+    const add = screen.getByRole("button", { name: "Add player" }) as HTMLButtonElement;
+    expect(add.disabled).toBe(true);
+    expect(document.getElementById(add.getAttribute("aria-describedby")!)?.textContent).toMatch(/read-only/i);
+    const logo = within(header()).getByRole("button", { name: "Add logo" }) as HTMLButtonElement;
+    expect(logo.disabled).toBe(true);
   });
 
   it("refuses another team's page to a team manager, without asking for the team", async () => {
