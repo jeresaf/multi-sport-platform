@@ -200,8 +200,12 @@ export function AddStaffForm({
   // The save sent again after Add capability: the section and its button are gone, so a refusal takes the focus
   // (the field it names, else the alert), never leaving it on the page's body (review #160 R2).
   const alertRef = useRef<HTMLDivElement>(null);
-  // Counts the refusals whose alert takes the focus: each one moves it once the alert is shown.
-  const [alertFocus, setAlertFocus] = useState(0);
+  // The refusal's target and a count, so each refusal moves the focus once it is shown: after the render, as the
+  // capability dialog closing hands the focus back to a button that then goes.
+  const [refocus, setRefocus] = useState<{ target: "alert" | keyof AddStaffValues; count: number }>({
+    target: "alert",
+    count: 0,
+  });
   const { errors } = form.formState;
 
   const error = add.error;
@@ -219,10 +223,21 @@ export function AddStaffForm({
   }, [needsCapability]);
 
   useEffect(() => {
-    if (alertFocus > 0) {
-      alertRef.current?.focus();
+    if (refocus.count === 0) {
+      return;
     }
-  }, [alertFocus]);
+    if (refocus.target === "alert") {
+      alertRef.current?.focus();
+    } else if (refocus.target === "personId") {
+      // The person's field takes no ref (RecordSearchField): its search, which its error describes, takes the focus
+      // (review #160 N1).
+      document.getElementById("add-staff-person-search")?.focus();
+    } else {
+      form.setFocus(refocus.target);
+    }
+    // Only a new refusal moves the focus.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [refocus]);
 
   const send = (values: AddStaffValues, resent = false) => {
     if (sending.current) {
@@ -262,11 +277,7 @@ export function AddStaffForm({
             const field = (isApiProblem(refusal) ? (refusal.problem.errors ?? []) : [])
               .map((failure) => failure.field)
               .find((name): name is keyof typeof apiFields => Object.hasOwn(apiFields, name));
-            if (field) {
-              form.setFocus(apiFields[field]);
-            } else {
-              setAlertFocus((count) => count + 1);
-            }
+            setRefocus((last) => ({ target: field ? apiFields[field] : "alert", count: last.count + 1 }));
           }
         }
       },

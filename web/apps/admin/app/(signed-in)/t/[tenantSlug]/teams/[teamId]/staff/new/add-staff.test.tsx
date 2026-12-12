@@ -361,6 +361,48 @@ describe("Add staff", () => {
       expect(screen.getByText("The staff profile is saved.")).toBeTruthy();
     });
 
+    it("focuses the person's search when the save that follows is refused on the person", async () => {
+      open({
+        [`POST ${createPath}`]: inTurn(refused, {
+          status: 422,
+          body: problem("STAFF_ASSIGNMENT_PERSON_UNAVAILABLE", 422, {
+            detail: "Only an active person can join a team's staff.",
+            errors: [{ field: "personId", code: "STAFF_ASSIGNMENT_PERSON_UNAVAILABLE" }],
+          }),
+        }),
+        [`GET /api/admin/v1/people/${denis.id}`]: { status: 200, body: denis },
+        [`PUT ${profilePath}`]: { status: 200, body: { ...denis, version: 8 } },
+      });
+      await chooseRole("Equipment steward");
+      await choosePerson("Denis Opoka");
+      submit();
+      fireEvent.click(await screen.findByRole("button", { name: "Add capability" }));
+      fireEvent.click(await within(await screen.findByRole("dialog")).findByRole("button", { name: "Save profile" }));
+      expect(await screen.findByText("Only an active person can join a team's staff.")).toBeTruthy();
+      await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText("Find another person")));
+    });
+
+    it("focuses the field the save that follows is refused on", async () => {
+      open({
+        [`POST ${createPath}`]: inTurn(refused, {
+          status: 422,
+          body: problem("STAFF_ASSIGNMENT_START_IN_FUTURE", 422, {
+            detail: "The first day can't be after today.",
+            errors: [{ field: "startDate", code: "STAFF_ASSIGNMENT_START_IN_FUTURE" }],
+          }),
+        }),
+        [`GET /api/admin/v1/people/${denis.id}`]: { status: 200, body: denis },
+        [`PUT ${profilePath}`]: { status: 200, body: { ...denis, version: 8 } },
+      });
+      await chooseRole("Equipment steward");
+      await choosePerson("Denis Opoka");
+      submit();
+      fireEvent.click(await screen.findByRole("button", { name: "Add capability" }));
+      fireEvent.click(await within(await screen.findByRole("dialog")).findByRole("button", { name: "Save profile" }));
+      expect(await screen.findByText("The first day can't be after today.")).toBeTruthy();
+      await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText("First day")));
+    });
+
     it("gives neither the wider search nor Add capability without all three of its actions", async () => {
       open({ [`POST ${createPath}`]: refused }, [...teamManager, "person.read", "staff_profile.update"]);
       await chooseRole("Equipment steward");
