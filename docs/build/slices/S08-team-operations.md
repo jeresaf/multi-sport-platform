@@ -342,8 +342,8 @@ Deliver:
   slice acceptance with its evidence.
 
 Acceptance:
-- [ ] `seed --category DEMO` twice gives KMSA's and ELSSC's teams their players and staff, with no change on the second
-      run (test).
+- [x] `seed --category DEMO` twice gives KMSA's and ELSSC's teams their players and staff, with no change on the second
+      run (test: `DemoMembershipSeederTests.Seeding_DEMO_twice_…`, S08-T6a).
 - [ ] The slice demo runs in CI.
 
 ## Carried over from S07 (slice review 2026-12-02)
