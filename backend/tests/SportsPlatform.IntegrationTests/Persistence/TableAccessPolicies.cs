@@ -131,11 +131,17 @@ public static class TableAccessPolicies
         ["teamops.staff_assignment_status_changes"] = TableAccess.AppendOnly,
         ["teamops.team_policies"] = TableAccess.ReadWrite,
 
+        // Competitions (S09-T1a, RLS): inactive and archived, never deleted; the status history is kept for ever.
+        ["competition.competitions"] = TableAccess.ReadWrite,
+        ["competition.competition_status_changes"] = TableAccess.AppendOnly,
+
         ["identity.outbox_messages"] = TableAccess.ReadWrite,
         ["registry.outbox_messages"] = TableAccess.ReadWrite,
         ["registry.inbox_messages"] = TableAccess.ReadWrite,
         ["teamops.outbox_messages"] = TableAccess.ReadWrite,
         ["teamops.inbox_messages"] = TableAccess.ReadWrite,
+        ["competition.outbox_messages"] = TableAccess.ReadWrite,
+        ["competition.inbox_messages"] = TableAccess.ReadWrite,
         ["identity.inbox_messages"] = TableAccess.ReadWrite,
         ["platform.outbox_messages"] = TableAccess.ReadWrite,
         ["platform.inbox_messages"] = TableAccess.ReadWrite,
