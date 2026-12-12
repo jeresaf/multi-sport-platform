@@ -7,15 +7,14 @@ at the start of every review.
 
 - **Current slice:** S08 — Team operations (docs/build/slices/S08-team-operations.md, written by the S07 slice review).
   S00–S07 are done
-- **Current task:** — (S08-T5d2 in review, #163)
-- **Next:** S08-T5d3 — The invitee's accept page names the team
+- **Current task:** S08-T5d3 — The invitee's accept page names the team (plan approved 2026-12-12: a scope-name read
+  on `IScopeChainProvider`, not a Registry contract reference)
+- **Next:** S08-T6 — Demo data and slice close
 - **Blocked on:** —
 
 ## Next up
 
-1. S08-T5d3 — The invitation lookup adds each team role's team name (a Registry contract read); the accept page says
-   "Team manager for Kisaasi Kestrels FC Senior Men" (#153 R2's rest, owner 2026-12-12)
-2. S08-T6 — Demo data and slice close
+1. S08-T6 — Demo data and slice close
 
 ## Log
 
