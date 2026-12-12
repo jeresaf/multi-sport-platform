@@ -1,16 +1,19 @@
+import type { components } from "@msp/api-client";
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fakeApi, problem, renderWithQuery, type Answer } from "@/test/render";
 import { AcceptInvitation } from "./accept-invitation";
 
-const registrar = { code: "REGISTRAR", scopeType: "TENANT", scopeId: null, scopeName: null };
+type InvitedRole = components["schemas"]["LookupInvitationRoleResponse"];
 
-const invitation = (accountExists: boolean, roles: object[] = [registrar]): Answer => ({
+const registrar: InvitedRole = { code: "REGISTRAR", scopeType: "TENANT", scopeId: null, scopeName: null };
+
+const invitation = (accountExists: boolean, roles: InvitedRole[] = [registrar]): Answer => ({
   status: 200,
   body: {
     tenantDisplayName: "Kampala Metro Sports Association",
     email: "brian.ssemakula@kmsa.example",
-    roleCodes: [...new Set(roles.map((role) => (role as { code: string }).code))],
+    roleCodes: [...new Set(roles.map((role) => role.code))],
     roles,
     expiresAt: "2026-10-27T09:00:00Z",
     accountExists,
