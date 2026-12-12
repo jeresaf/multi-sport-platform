@@ -279,6 +279,8 @@ or a non-archived staff profile with a capability in a variant (and role); with 
 profile is required and archived people are kept. Sorted by last name, first name, at most `limit`, with `HasMore`.
 Each candidate has id, display name, birth year (the year only), age status, status and the status of the profile the
 filter names (null without one). No action checked.
+**As built (S08-T6a):** `ITeamDirectory.FindBySlugsAsync(slugs)` in Contracts: the scope's tenant's teams with those
+slugs (current names), any status, no action checked; for Team Operations' DEMO seeder (D21).
 **Absorbs:** pack specs 08–14. Owner's systems: **Player Management System**, the identity half of
 **Team Management System**. Owner's rule "duplicate players within the same tenant should be avoided at all
 costs" is implemented here (docs/build/slices/S06-people-registry.md).
@@ -326,6 +328,9 @@ variant and role (with `past=true`, anyone, archived people included), each with
 memberships or assignments in the variant, the team named as now, and `hasMore`), and
 `GET /api/admin/v1/people/{personId}/player-memberships` and `…/staff-assignments` (every membership of the person in
 every team and variant, void ones included, newest first, each team named as on the start date; tenant-wide only).
+DEMO seed (S08-T6a): `teamops.demo.memberships` (order 40, after Registry's teams) from the embedded
+`Seed/Demo/Data/demo-memberships.json`, through `player_membership.create` and `staff_assignment.create` as the system
+(docs/product/pilot-customer.md, "Demo memberships").
 **Absorbs:** pack specs 15, 17, and the missing staff-assignment piece. Owner's managers: **Staff Manager,
 Transfer Manager** (Roster Manager's UI lives on the team page; its data is in Competitions).
 

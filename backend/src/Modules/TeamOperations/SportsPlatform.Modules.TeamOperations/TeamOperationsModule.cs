@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using SportsPlatform.BuildingBlocks.Modules;
 using SportsPlatform.BuildingBlocks.Persistence;
 using SportsPlatform.BuildingBlocks.Persistence.Messaging;
+using SportsPlatform.BuildingBlocks.Persistence.Seeding;
 using SportsPlatform.Modules.TeamOperations.Contracts.Members;
 using SportsPlatform.Modules.TeamOperations.Domain;
 using SportsPlatform.Modules.TeamOperations.Features;
@@ -28,12 +29,13 @@ using SportsPlatform.Modules.TeamOperations.Features.TeamPolicies;
 using SportsPlatform.Modules.TeamOperations.Features.TeamPolicies.GetTeamPolicy;
 using SportsPlatform.Modules.TeamOperations.Features.TeamPolicies.UpdateTeamPolicy;
 using SportsPlatform.Modules.TeamOperations.Infrastructure;
+using SportsPlatform.Modules.TeamOperations.Seed.Demo;
 
 namespace SportsPlatform.Modules.TeamOperations;
 
 /// <summary>
 /// Team Operations: who plays and works for which team, over time (docs/architecture/modules.md; S08). Every table is
-/// tenant-owned. S08-T1a: player memberships (create, current or past, with the move; a team's list and one membership); S08-T1b: suspend, reinstate, end and update; the team rules (<c>team_policies</c>); S08-T2: staff assignments; S08-T4a: <c>ITeamMembers</c> and <c>TeamMembershipChanged</c>; S08-T4b: the candidate searches and a person's memberships.
+/// tenant-owned. S08-T1a: player memberships (create, current or past, with the move; a team's list and one membership); S08-T1b: suspend, reinstate, end and update; the team rules (<c>team_policies</c>); S08-T2: staff assignments; S08-T4a: <c>ITeamMembers</c> and <c>TeamMembershipChanged</c>; S08-T4b: the candidate searches and a person's memberships; S08-T6a: the DEMO memberships seeder.
 /// </summary>
 public sealed class TeamOperationsModule : IModule
 {
@@ -79,6 +81,7 @@ public sealed class TeamOperationsModule : IModule
         services.AddSingleton<IValidator<ReinstateStaffAssignmentRequest>, ReinstateStaffAssignmentRequestValidator>();
         services.AddSingleton<IValidator<EndStaffAssignmentRequest>, EndStaffAssignmentRequestValidator>();
         services.AddSingleton<IValidator<UpdateTeamPolicyRequest>, UpdateTeamPolicyRequestValidator>();
+        services.AddSeeder<DemoMembershipSeeder>();
     }
 
     public void MapEndpoints(ApiEndpointGroups groups)

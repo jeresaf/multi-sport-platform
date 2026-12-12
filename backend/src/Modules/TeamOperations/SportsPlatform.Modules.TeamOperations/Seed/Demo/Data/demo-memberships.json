@@ -1,0 +1,66 @@
+{
+  "_comment": "Demo team memberships (S08 D21, Q60; docs/product/pilot-customer.md). Teams by slug, people by display name (first and last name unless demo-people.json gives one, as Peter Ochieng Okot's; the Namaganda twins are 'Babirye Namaganda' and 'Nakato Namaganda'; exactly one exact match), start and end dates in days before the tenant's date when seeded; positions come from each player's athlete profile. KMSA: every athlete of demo-people.json in the team its 'club' names (a club name alone is its Senior Men team; under-17 girls in their club's women's team). John Ssekandi wears 9 and Ntinda Swifts FC Senior Men keep 15 free for the slice demo. Ivan Mukasa's membership ended ('Released') before he was archived. Not seeded, left for the demo: Florence Akurut, Peter Ochieng Okot's move, Shamim Nankya and team managers. ELSSC: each pupil in their school's under-16 boys' or girls' team.",
+  "tenants": [
+    {
+      "slug": "kmsa",
+      "players": [
+        { "team": "ntinda-swifts-fc-senior-men", "person": "John Ssekandi", "startDaysAgo": 820, "shirtNumber": "9" },
+        { "team": "kisaasi-kestrels-fc-senior-men", "person": "Peter Ochieng", "startDaysAgo": 640, "shirtNumber": "5" },
+        { "team": "bukoto-comets-fc-senior-men", "person": "Peter Ochieng Okot", "startDaysAgo": 560, "shirtNumber": "6" },
+        { "team": "bukoto-comets-fc-senior-men", "person": "Ronald Kiggundu", "startDaysAgo": 900, "shirtNumber": "9" },
+        { "team": "bukoto-comets-fc-senior-men", "person": "Hassan Wasswa", "startDaysAgo": 430, "shirtNumber": "3" },
+        { "team": "kansanga-harriers-fc-senior-men", "person": "Denis Opoka", "startDaysAgo": 1400, "shirtNumber": "1" },
+        { "team": "kansanga-harriers-fc-senior-men", "person": "Emmanuel Okwir", "startDaysAgo": 720, "shirtNumber": "7" },
+        { "team": "kansanga-harriers-fc-senior-men", "person": "Simon Tumusiime", "startDaysAgo": 1050, "shirtNumber": "4" },
+        { "team": "nakawa-nomads-fc-senior-men", "person": "Joseph Lubega", "startDaysAgo": 1300, "shirtNumber": "1" },
+        { "team": "nakawa-nomads-fc-senior-men", "person": "Arnold Byaruhanga", "startDaysAgo": 410, "shirtNumber": "6" },
+        { "team": "nakawa-nomads-fc-senior-men", "person": "Ivan Mukasa", "startDaysAgo": 1100, "endDaysAgo": 200, "endReason": "RELEASED" },
+        { "team": "kireka-kingfishers-fc-senior-men", "person": "Godfrey Ouma", "startDaysAgo": 760, "shirtNumber": "10" },
+        { "team": "kireka-kingfishers-fc-senior-men", "person": "Martin Ssenyonga", "startDaysAgo": 980, "shirtNumber": "11" },
+        { "team": "bunga-breakers-fc-senior-men", "person": "Allan Kizito", "startDaysAgo": 380, "shirtNumber": "7" },
+        { "team": "bunga-breakers-fc-senior-men", "person": "Rashid Mutyaba", "startDaysAgo": 690, "shirtNumber": "9" },
+        { "team": "seeta-sparrows-fc-senior-men", "person": "Collins Ojok", "startDaysAgo": 870, "shirtNumber": "5" },
+        { "team": "seeta-sparrows-fc-senior-men", "person": "Julius Tusiime", "startDaysAgo": 450, "shirtNumber": "11" },
+        { "team": "kyebando-ravens-fc-senior-men", "person": "Eric Nsubuga", "startDaysAgo": 800, "shirtNumber": "2" },
+        { "team": "kyebando-ravens-fc-senior-men", "person": "Frank Ainomugisha", "startDaysAgo": 420, "shirtNumber": "8" },
+        { "team": "mutundwe-meteors-fc-senior-men", "person": "Bosco Opiyo", "startDaysAgo": 1150, "shirtNumber": "1" },
+        { "team": "mutundwe-meteors-fc-senior-men", "person": "Abdul Kawuma", "startDaysAgo": 610, "shirtNumber": "9" },
+        { "team": "ntinda-swifts-fc-senior-women", "person": "Sharon Nalwoga", "startDaysAgo": 740, "shirtNumber": "1" },
+        { "team": "ntinda-swifts-fc-senior-women", "person": "Prossy Nakiwala", "startDaysAgo": 520, "shirtNumber": "4" },
+        { "team": "ntinda-swifts-fc-senior-women", "person": "Babirye Namaganda", "startDaysAgo": 600, "shirtNumber": "6" },
+        { "team": "ntinda-swifts-fc-senior-women", "person": "Nakato Namaganda", "startDaysAgo": 600, "shirtNumber": "10" },
+        { "team": "ntinda-swifts-fc-senior-women", "person": "Faith Nalubega", "startDaysAgo": 300, "shirtNumber": "16" },
+        { "team": "kisaasi-kestrels-fc-senior-women", "person": "Mariam Nankya", "startDaysAgo": 650, "shirtNumber": "11" },
+        { "team": "kisaasi-kestrels-fc-senior-women", "person": "Brenda Akello", "startDaysAgo": 280, "shirtNumber": "8" },
+        { "team": "kisaasi-kestrels-fc-senior-women", "person": "Gloria Atuhaire", "startDaysAgo": 260, "shirtNumber": "7" },
+        { "team": "kisaasi-kestrels-fc-senior-women", "person": "Daphine Achan", "startDaysAgo": 240, "shirtNumber": "3" },
+        { "team": "kisaasi-kestrels-fc-senior-women", "person": "Angela Nabukenya", "startDaysAgo": 330, "shirtNumber": "9" },
+        { "team": "ntinda-swifts-fc-u17-men", "person": "Kevin Mayanja", "startDaysAgo": 340, "shirtNumber": "9" },
+        { "team": "ntinda-swifts-fc-u17-men", "person": "Ali Ssali", "startDaysAgo": 300, "shirtNumber": "5" },
+        { "team": "ntinda-swifts-fc-u17-men", "person": "Jonathan Ocen", "startDaysAgo": 350, "shirtNumber": "10" },
+        { "team": "ntinda-swifts-fc-u17-men", "person": "Elijah Kibirige", "startDaysAgo": 200, "shirtNumber": "11" },
+        { "team": "kisaasi-kestrels-fc-u17-men", "person": "Timothy Kasozi", "startDaysAgo": 320, "shirtNumber": "1" }
+      ],
+      "staff": [
+        { "team": "ntinda-swifts-fc-senior-men", "person": "Charles Mwesigwa", "role": "HEAD_COACH", "startDaysAgo": 1200 },
+        { "team": "kansanga-harriers-fc-senior-men", "person": "Denis Opoka", "role": "ASSISTANT_COACH", "startDaysAgo": 500 }
+      ]
+    },
+    {
+      "slug": "elssc",
+      "players": [
+        { "team": "lakeshore-high-school-u16-women", "person": "Moureen Nakimuli", "startDaysAgo": 250, "shirtNumber": "8" },
+        { "team": "lakeshore-high-school-u16-women", "person": "Rebecca Akot", "startDaysAgo": 230, "shirtNumber": "6" },
+        { "team": "lakeshore-high-school-u16-men", "person": "Ibrahim Waiswa", "startDaysAgo": 250, "shirtNumber": "9" },
+        { "team": "mabira-hills-college-u16-women", "person": "Lydia Apio", "startDaysAgo": 240, "shirtNumber": "3" },
+        { "team": "mabira-hills-college-u16-men", "person": "Samuel Odongo", "startDaysAgo": 220, "shirtNumber": "1" },
+        { "team": "riverside-secondary-school-u16-women", "person": "Patience Namubiru", "startDaysAgo": 260, "shirtNumber": "10" },
+        { "team": "riverside-secondary-school-u16-men", "person": "Hillary Ochan", "startDaysAgo": 250, "shirtNumber": "5" },
+        { "team": "riverside-secondary-school-u16-men", "person": "Victor Mugerwa", "startDaysAgo": 210, "shirtNumber": "11" },
+        { "team": "sunrise-academy-u16-women", "person": "Juliet Nabatanzi", "startDaysAgo": 200, "shirtNumber": "7" },
+        { "team": "sunrise-academy-u16-men", "person": "Edwin Ahimbisibwe", "startDaysAgo": 240, "shirtNumber": "2" }
+      ],
+      "staff": []
+    }
+  ]
+}

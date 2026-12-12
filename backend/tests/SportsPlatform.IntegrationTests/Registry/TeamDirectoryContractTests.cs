@@ -125,6 +125,27 @@ public sealed class TeamDirectoryContractTests(PostgresFixture fixture) : Databa
             .ShouldBe(saved, ignoreOrder: true);
     }
 
+    // S08 D21: the DEMO memberships seeder names teams by slug.
+    [Fact]
+    public async Task Teams_are_found_by_slug_in_the_scopes_tenant_whatever_their_status()
+    {
+        var kmsa = await TenantTestData.SaveTenantAsync(App.Services, "kmsa", TenantStatus.Active, Ct);
+        var elssc = await TenantTestData.SaveTenantAsync(App.Services, "elssc", TenantStatus.Active, Ct);
+        var swifts = await SaveTeamAsync(App.Services, kmsa, "Ntinda Swifts FC");
+        var kingfishers = await SaveTeamAsync(App.Services, kmsa, "Kireka Kingfishers FC", status: DomainStatus.Archived);
+        var lakeshore = await SaveTeamAsync(App.Services, elssc, "Lakeshore High School FC");
+
+        await using var scope = App.Services.CreateAsyncScope();
+        scope.ServiceProvider.GetRequiredService<TenantContext>().Set(kmsa);
+        var directory = scope.ServiceProvider.GetRequiredService<ITeamDirectory>();
+
+        var found = await directory.FindBySlugsAsync([swifts.Slug, kingfishers.Slug, swifts.Slug, lakeshore.Slug, "bunga-breakers-fc-senior-men"], Ct);
+
+        found.Select(t => (t.Id, t.Slug, t.Status)).ShouldBe(
+            [(swifts.Id, swifts.Slug, TeamStatus.Active), (kingfishers.Id, kingfishers.Slug, TeamStatus.Archived)], ignoreOrder: true);
+        (await directory.FindBySlugsAsync([], Ct)).ShouldBeEmpty();
+    }
+
     private async Task<IReadOnlyList<TeamSummary>> DirectoryAsync(Guid tenantId, DateOnly? onDate, params Guid[] teamIds)
     {
         await using var scope = App.Services.CreateAsyncScope();

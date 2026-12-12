@@ -265,6 +265,7 @@ public sealed class DemoPeopleSeeder : ISeeder
             Gender: person.Gender,
             DateOfBirth: dateOfBirth,
             Nationality: person.Nationality,
+            DisplayName: person.DisplayName,
             CheckToken: answer.CheckToken,
             OverrideReason: person.OverrideReason);
         await ValidateAsync(services, create, person, cancellationToken);
@@ -403,7 +404,8 @@ internal sealed record DemoPerson(
     IReadOnlyList<DemoOfficialRole>? Official = null,
     DemoConsent? Consent = null,
     bool Photo = false,
-    string? ArchiveReason = null)
+    string? ArchiveReason = null,
+    string? DisplayName = null)
 {
     public string Name => string.Join(' ', new[] { FirstName, MiddleName, LastName }.Where(n => n is not null));
 

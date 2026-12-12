@@ -132,7 +132,7 @@ public sealed class DemoPeopleSeederTests(PostgresFixture fixture) : DatabaseTes
         decisions.Select(d => d.Reason).ShouldBe(
             ["Not the same person: another player of the same name", "Twin sister, different first name"], ignoreOrder: true);
 
-        foreach (var name in new[] { "Peter Okot", "Nakato Namaganda" })
+        foreach (var name in new[] { "Peter Ochieng Okot", "Nakato Namaganda" })
         {
             var person = kmsa.Single(p => p.DisplayName == name);
             var check = new CheckDuplicatesRequest(

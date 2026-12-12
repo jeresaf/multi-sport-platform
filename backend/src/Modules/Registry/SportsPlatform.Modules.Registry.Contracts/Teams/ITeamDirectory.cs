@@ -88,4 +88,10 @@ public interface ITeamDirectory
     /// </summary>
     Task<IReadOnlyList<TeamSummary>> GetSummariesAsync(
         IReadOnlyCollection<Guid> teamIds, DateOnly? onDate, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The summaries (current names) of the scope's tenant's teams whose slug is among <paramref name="slugs"/>, whatever
+    /// their status, in no particular order; unknown slugs are left out. For seeders that name teams by slug (S08 D21).
+    /// </summary>
+    Task<IReadOnlyList<TeamSummary>> FindBySlugsAsync(IReadOnlyCollection<string> slugs, CancellationToken cancellationToken);
 }

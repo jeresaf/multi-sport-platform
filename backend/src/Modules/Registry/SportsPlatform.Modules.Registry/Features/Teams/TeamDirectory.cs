@@ -71,6 +71,22 @@ public sealed class TeamDirectory(RegistryDbContext context) : ITeamDirectory
         })];
     }
 
+    public async Task<IReadOnlyList<TeamSummary>> FindBySlugsAsync(IReadOnlyCollection<string> slugs, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(slugs);
+        if (slugs.Count == 0)
+        {
+            return [];
+        }
+
+        var wanted = slugs.Distinct(StringComparer.Ordinal).ToArray();
+        var ids = await context.Set<Team>().AsNoTracking()
+            .Where(t => wanted.Contains(t.Slug))
+            .Select(t => t.Id)
+            .ToListAsync(cancellationToken);
+        return await GetSummariesAsync(ids, onDate: null, cancellationToken);
+    }
+
     public static TeamStatus Map(DomainStatus status) => status switch
     {
         DomainStatus.Active => TeamStatus.Active,

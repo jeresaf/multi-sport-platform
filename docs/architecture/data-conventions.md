@@ -372,6 +372,14 @@ creates (never TRUNCATE). Each table gets one policy, set in the migration that 
   variant, category and a current or former name (so a rename made since doesn't create the team again); a run only
   adds a missing logo, badge, rename or archived status. Logos and badges are placeholder shields
   (`PlaceholderPng.Logo`). Neither deactivates; a tenant that isn't `ACTIVE` is skipped, as for people.
+  Seeded memberships (S08 D21): `teamops.demo.memberships` (40, after `registry.demo.teams`) from Team Operations'
+  embedded `demo-memberships.json` creates player memberships and staff assignments through `player_membership.create`
+  and `staff_assignment.create` (current or past), one command per record. Teams are named by slug
+  (`ITeamDirectory.FindBySlugsAsync`), people by exact display name (`IPeopleDirectory.SearchAsync`, exactly one match or
+  the run stops naming the person); dates are days before the tenant's date; positions are the athlete profiles'. No
+  deterministic IDs (the handlers make their own): a record is found again by team and person, open or ended (staff: team,
+  person and role), and skipped. It never deactivates; a tenant that isn't `ACTIVE` is skipped, as for people. Seeded
+  records carry `source` `MANUAL` as Registry's do (tech debt, review #165 R2).
 
 ## CI checks (automate as they become relevant)
 

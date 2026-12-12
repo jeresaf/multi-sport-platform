@@ -342,8 +342,8 @@ Deliver:
   slice acceptance with its evidence.
 
 Acceptance:
-- [ ] `seed --category DEMO` twice gives KMSA's and ELSSC's teams their players and staff, with no change on the second
-      run (test).
+- [x] `seed --category DEMO` twice gives KMSA's and ELSSC's teams their players and staff, with no change on the second
+      run (test: `DemoMembershipSeederTests.Seeding_DEMO_twice_…`, S08-T6a).
 - [ ] The slice demo runs in CI.
 
 ## Carried over from S07 (slice review 2026-12-02)
@@ -578,3 +578,11 @@ The rest of S07's tech debt keeps its trigger in PROGRESS.md ("From S07").
   (`TeamCategoryWords`, the words of the admin web's `lib/team-category.ts`). The accept page reads `roles`: "You're
   invited as Team manager for Kisaasi Kestrels FC Senior Men. The invitation is for … and works until …"; a team it
   can't name is "a team whose name isn't available".
+- **S08-T6 plan (owner, 2026-12-12):** T6 is two PRs: T6a the DEMO seeder and T6b the slice demo e2e on Mannikin Sports
+  Association and Whydah Schools Sports Circle, the D24 docs and the slice close.
+- **S08-T6a:** `teamops.demo.memberships` (order 40) from `demo-memberships.json` in Team Operations: explicit entries
+  per tenant (team slug, person's display name, days before the tenant's date, shirt number; a past membership's last day
+  and reason; a staff role), not derived from demo-people.json's `club`, which stays a note. Display names are first and
+  last name unless the people file gives one: review #165 Q1 (owner) gives Peter Ochieng Okot `displayName` "Peter Ochieng
+  Okot" (`DemoPerson.DisplayName`, through `person.create`), so the demo's search for "Peter Ochieng" finds both Peters. Positions come from the athlete profiles. `ITeamDirectory.FindBySlugsAsync`
+  answers the slugs (D15). Seeded records keep `source` `MANUAL` (the create handlers set it, as Registry's seeded records).
