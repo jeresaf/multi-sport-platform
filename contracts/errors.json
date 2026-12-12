@@ -163,6 +163,60 @@
       "owner": "Identity"
     },
     {
+      "code": "COMPETITION_ARCHIVED",
+      "status": 409,
+      "message": "The competition is archived: unarchive it before changing it.",
+      "owner": "Competitions"
+    },
+    {
+      "code": "COMPETITION_CONCURRENCY_CONFLICT",
+      "status": 409,
+      "message": "The competition was changed by someone else. Reload and try again.",
+      "owner": "Competitions"
+    },
+    {
+      "code": "COMPETITION_GOVERNING_ORGANISATION_INVALID",
+      "status": 422,
+      "message": "The governing organisation isn't one of this organisation's, or it is archived.",
+      "owner": "Competitions"
+    },
+    {
+      "code": "COMPETITION_LOGO_NOT_FOUND",
+      "status": 404,
+      "message": "The competition has no logo.",
+      "owner": "Competitions"
+    },
+    {
+      "code": "COMPETITION_NAME_INVALID",
+      "status": 422,
+      "message": "A competition's name needs at least one letter or digit.",
+      "owner": "Competitions"
+    },
+    {
+      "code": "COMPETITION_NAME_TAKEN",
+      "status": 409,
+      "message": "Another competition of this sport that isn't archived already has this name.",
+      "owner": "Competitions"
+    },
+    {
+      "code": "COMPETITION_NOT_FOUND",
+      "status": 404,
+      "message": "The competition was not found.",
+      "owner": "Competitions"
+    },
+    {
+      "code": "COMPETITION_SPORT_NOT_ENABLED",
+      "status": 422,
+      "message": "The sport isn't enabled for this organisation.",
+      "owner": "Competitions"
+    },
+    {
+      "code": "COMPETITION_STATUS_INVALID",
+      "status": 409,
+      "message": "The competition can't move to that status from its current one.",
+      "owner": "Competitions"
+    },
+    {
       "code": "ENTITLEMENT_QUOTA_EXCEEDED",
       "status": 403,
       "message": "The tenant has reached a limit of its plan.",

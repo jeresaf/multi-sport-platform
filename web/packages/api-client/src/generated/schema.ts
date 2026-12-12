@@ -2398,6 +2398,118 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/v1/competitions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the tenant's competitions
+         * @description The competitions of the tenant named by `X-Tenant-Id`, sorted by name (ignoring case, accents and punctuation) and ID. `q` matches the name or one of its words by prefix. `variant` keeps competitions of that sport variant; `status` filters by status (without it, archived competitions are left out). `limit` is 1–100 (25). Available while the tenant is read-only.
+         */
+        get: operations["ListCompetitions"];
+        put?: never;
+        /**
+         * Add a competition
+         * @description Adds an ACTIVE competition to the tenant named by `X-Tenant-Id`. `variant` must be a sport variant the tenant has enabled (else COMPETITION_SPORT_NOT_ENABLED); it never changes. `name` (up to 100 characters, with a letter or a digit, else COMPETITION_NAME_INVALID) is required; `shortName` (up to 30) and `description` (up to 1,000) are optional. Another competition of the same variant that isn't archived and whose name matches once accents, case, punctuation and word order are ignored is 409 COMPETITION_NAME_TAKEN, with that competition in `heldBy`. `governingOrganisationId` is an organisation of the tenant that isn't archived (else COMPETITION_GOVERNING_ORGANISATION_INVALID). The slug is made from the name, with -2, -3… when taken, and never changes. Answers the competition as GET /competitions/{competitionId} does.
+         */
+        post: operations["CreateCompetition"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/v1/competitions/{competitionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a competition
+         * @description A competition of the tenant named by `X-Tenant-Id`, whatever its status: variant, name and short name, slug, governing organisation (id, display name and its status now), description, status, logo (signed URLs) and `version` (also the `ETag`).
+         */
+        get: operations["GetCompetition"];
+        /**
+         * Change a competition
+         * @description Replaces the competition's `name`, `shortName`, `governingOrganisationId` and `description` (what isn't sent is cleared), with the rules of POST /competitions: a name another competition of the variant that isn't archived has is 409 COMPETITION_NAME_TAKEN with `heldBy`; a governing organisation is checked only when it is set or changed. The variant and the slug never change. An archived competition is COMPETITION_ARCHIVED. Send `version` or `If-Match` from the last read to get 409 COMPETITION_CONCURRENCY_CONFLICT if the competition changed since. Answers the competition as GET /competitions/{competitionId} does.
+         */
+        put: operations["UpdateCompetition"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/v1/competitions/{competitionId}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Change a competition's status
+         * @description Moves the competition, with a reason (body `{ "status": …, "reason": … }`, both required): ACTIVE ⇄ INACTIVE, ACTIVE or INACTIVE → ARCHIVED, and ARCHIVED → INACTIVE (unarchive). Any other move is COMPETITION_STATUS_INVALID. Unarchiving checks the name again: another competition of the variant that isn't archived with the same name is 409 COMPETITION_NAME_TAKEN with `heldBy`. Nothing is deleted: each move is kept in the competition's history (GET /competitions/{competitionId}/status-changes). The reason is kept permanently in that history and the audit trail: don't include personal data. Send `version` or `If-Match` from the last read to get 409 COMPETITION_CONCURRENCY_CONFLICT if the competition changed since. Answers the competition as GET /competitions/{competitionId} does.
+         */
+        post: operations["ChangeCompetitionStatus"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/v1/competitions/{competitionId}/status-changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List a competition's status history
+         * @description Every status the competition has had, newest first, with who changed it, when and why.
+         */
+        get: operations["ListCompetitionStatusChanges"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/v1/competitions/{competitionId}/logo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set a competition's logo
+         * @description Uploads the logo as `multipart/form-data` with one file in the field `file` and nothing else (VALIDATION_INVALID_REQUEST otherwise). The file's bytes decide its type, not the content type sent: JPEG, PNG or WebP up to 2 MB (MEDIA_TYPE_NOT_ALLOWED, MEDIA_TOO_LARGE; no SVG), at least 64 px on the shorter side (MEDIA_IMAGE_TOO_SMALL; an image that can't be decoded is MEDIA_IMAGE_UNREADABLE). It is stored as a public WebP image at 160 and 640 px, transparency kept, and replaces the logo it had. At the plan's storage limit the upload is ENTITLEMENT_QUOTA_EXCEEDED ("Your plan allows N GB of storage."). An archived competition takes no new logo (COMPETITION_ARCHIVED). Send `If-Match` from the last read to get 409 COMPETITION_CONCURRENCY_CONFLICT if the competition changed since. Answers the competition as GET /competitions/{competitionId} does; its version moves.
+         */
+        put: operations["SetCompetitionLogo"];
+        post?: never;
+        /**
+         * Remove a competition's logo
+         * @description Removes the competition's logo, whatever its status; a competition without one is COMPETITION_LOGO_NOT_FOUND. Send `If-Match` from the last read to get 409 COMPETITION_CONCURRENCY_CONFLICT if the competition changed since. Answers the competition as GET /competitions/{competitionId} does; its version moves.
+         */
+        delete: operations["RemoveCompetitionLogo"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/platform/v1/diagnostics/outbox": {
         parameters: {
             query?: never;
@@ -3391,6 +3503,17 @@ export interface components {
             /** Format: uuid */
             id: string;
         };
+        /**
+         * @description The status to move a competition to and why (S09 D2; audit `REQUIRED_WITH_REASON` for every move, owner, S09-T1a
+         *     plan). The reason is kept permanently in the status history and the audit trail and is not redacted: it must not
+         *     contain personal data. `version`, when sent, must be the competition's current one (or `If-Match`).
+         */
+        ChangeCompetitionStatusRequest: {
+            status: null | components["schemas"]["CompetitionStatus"];
+            reason: null | string;
+            /** Format: uint32 */
+            version?: null | number;
+        };
         /** @description The optional body of `restore`: `version`, when sent, must be the membership's current one. */
         ChangeMemberStatusRequest: {
             /** Format: uint32 */
@@ -3557,6 +3680,93 @@ export interface components {
             candidates: components["schemas"]["VenueDuplicateCandidateResponse"][];
         };
         /**
+         * @description The Problem Details of a create, update or unarchive refused with `409`, for the OpenAPI document and the
+         *     generated client: `heldBy` is present only with `COMPETITION_NAME_TAKEN`.
+         */
+        CompetitionConflictProblem: {
+            type?: null | string;
+            title?: null | string;
+            /** Format: int32 */
+            status?: null | number;
+            detail?: null | string;
+            instance?: null | string;
+            heldBy?: null | components["schemas"]["CompetitionHolderResponse"];
+            /** @description Stable error code, `<AREA>_<CONDITION>` (contracts/errors.json). Clients branch on it. */
+            code: string;
+            /** @description The request's correlation ID (also the `X-Correlation-Id` response header). */
+            correlationId: string;
+            /** @description Validation failures, one per field: `field` (camelCase) and `code`. */
+            errors?: {
+                field: string;
+                code: string;
+            }[];
+        };
+        /** @description The competition that already has a name (`heldBy` with `COMPETITION_NAME_TAKEN`). */
+        CompetitionHolderResponse: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        /**
+         * @description A logo as the admin reads it (S09 D20, as a team's, S07 D15): signed URLs of its two variants, valid until
+         *     `expiresAt`. `INTERNAL`: the URLs are signed for the admin; public reads link the public asset route (S14).
+         */
+        CompetitionImageResponse: {
+            thumbnailUrl: string;
+            mediumUrl: string;
+            /** Format: date-time */
+            expiresAt: string;
+        };
+        /** @description A competition in the directory: enough to recognise it and open it (S09 D18; every field is public, D19). */
+        CompetitionListItem: {
+            /** Format: uuid */
+            id: string;
+            variant: string;
+            name: string;
+            shortName: null | string;
+            slug: string;
+            status: components["schemas"]["CompetitionStatus"];
+        };
+        /**
+         * @description A competition as the admin reads it (S09 D18). The name, short name, slug, variant, governing organisation and status
+         *     are fields the public pages may show (D19); the description, the logo's signed URLs and the version are
+         *     `INTERNAL`, so a public read must not reuse this DTO whole. The governing organisation is a summary of the
+         *     tenant's record, whatever its status now (null without one). A new or removed logo moves the version.
+         */
+        CompetitionResponse: {
+            /** Format: uuid */
+            id: string;
+            variant: string;
+            name: string;
+            shortName: null | string;
+            slug: string;
+            governingOrganisation: null | components["schemas"]["GoverningOrganisationResponse"];
+            description: null | string;
+            status: components["schemas"]["CompetitionStatus"];
+            logo: null | components["schemas"]["CompetitionImageResponse"];
+            /** Format: uint32 */
+            version: number;
+        };
+        /**
+         * @description A competition's status as built (S09 D2; docs/domain/state-machines.md, Competitions): created `ACTIVE` (the
+         *     canonical machine's `DRAFT` isn't built, Q76).
+         * @enum {unknown}
+         */
+        CompetitionStatus: "ACTIVE" | "INACTIVE" | "ARCHIVED";
+        /** @description One row of a competition's status history (S09 D2; D19: the history and its reasons are internal). */
+        CompetitionStatusChangeResponse: {
+            /** Format: uuid */
+            id: string;
+            fromStatus: null | components["schemas"]["CompetitionStatus"];
+            toStatus: components["schemas"]["CompetitionStatus"];
+            reason: null | string;
+            actorKind: components["schemas"]["ActorKind"];
+            /** Format: uuid */
+            actorId: string;
+            /** Format: date-time */
+            occurredAt: string;
+        };
+        /**
          * @description The evidence's signed URL (S06 D17): it downloads the file until `expiresAt` (ten minutes with the local
          *     storage); read again for a new one. Never cache it.
          */
@@ -3637,6 +3847,15 @@ export interface components {
             publicName?: null | string;
             /** Format: uint32 */
             version?: null | number;
+        };
+        /** @description A new competition (S09 D2): its variant (enabled for the tenant) and its details. The slug is proposed from the name. */
+        CreateCompetitionRequest: {
+            variant: null | string;
+            name: null | string;
+            shortName?: null | string;
+            /** Format: uuid */
+            governingOrganisationId?: null | string;
+            description?: null | string;
         };
         /**
          * @description A new organisation (S07 D4): its fields, an optional slug (proposed from the display name when none is sent, D9),
@@ -4097,6 +4316,13 @@ export interface components {
          * @enum {unknown}
          */
         GenderCategory: "MEN" | "WOMEN" | "MIXED";
+        /** @description The organisation that governs a competition (S09 D2), as Registry names it, whatever its status now. */
+        GoverningOrganisationResponse: {
+            /** Format: uuid */
+            id: string;
+            displayName: string;
+            status: components["schemas"]["OrganisationStatus"];
+        };
         /**
          * @description The body of `entitlement.override` (audit `REQUIRED_WITH_REASON`): `value` in place of the plan's for
          *     `entitlementCode`, until `effectiveUntil` (the tenant's date, included; none = until removed). The reason
@@ -4181,6 +4407,13 @@ export interface components {
         ListAuditEntriesResponse: {
             items: components["schemas"]["AuditEntryResponse"][];
             page: components["schemas"]["PageInfo"];
+        };
+        ListCompetitionsResponse: {
+            items: components["schemas"]["CompetitionListItem"][];
+            page: components["schemas"]["PageInfo"];
+        };
+        ListCompetitionStatusChangesResponse: {
+            items: components["schemas"]["CompetitionStatusChangeResponse"][];
         };
         ListCountriesResponse: {
             items: components["schemas"]["CountryResponse"][];
@@ -6336,6 +6569,19 @@ export interface components {
             otherPositions?: null | string[];
             dominantSide?: null | components["schemas"]["DominantSide"];
             publicName?: null | string;
+            /** Format: uint32 */
+            version?: null | number;
+        };
+        /**
+         * @description A competition's details, replaced whole (S09 D2): what isn't sent is cleared. The variant and the slug never change;
+         *     `version`, when sent, must be the competition's current one (or `If-Match`).
+         */
+        UpdateCompetitionRequest: {
+            name: null | string;
+            shortName?: null | string;
+            /** Format: uuid */
+            governingOrganisationId?: null | string;
+            description?: null | string;
             /** Format: uint32 */
             version?: null | number;
         };
@@ -15579,6 +15825,559 @@ export interface operations {
                 };
             };
             /** @description Problem Details; `code`: `TEAM_POLICY_CONCURRENCY_CONFLICT` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ListCompetitions: {
+        parameters: {
+            query?: {
+                q?: string;
+                variant?: string;
+                status?: "ACTIVE" | "INACTIVE" | "ARCHIVED";
+                limit?: number;
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListCompetitionsResponse"];
+                };
+            };
+            /** @description Problem Details; `code`: `VALIDATION_INVALID_QUERY` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    CreateCompetition: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCompetitionRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    /** @description The resource's `version`, quoted (a strong entity tag). Send it back as `If-Match`. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompetitionResponse"];
+                };
+            };
+            /** @description Problem Details; `code`: `VALIDATION_INVALID_REQUEST`, `VALIDATION_MALFORMED_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_CSRF_REQUIRED`, `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`, `TENANT_READ_ONLY` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `COMPETITION_NAME_TAKEN` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["CompetitionConflictProblem"];
+                };
+            };
+            /** @description Problem Details; `code`: `COMPETITION_GOVERNING_ORGANISATION_INVALID`, `COMPETITION_NAME_INVALID`, `COMPETITION_SPORT_NOT_ENABLED` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetCompetition: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                competitionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    /** @description The resource's `version`, quoted (a strong entity tag). Send it back as `If-Match`. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompetitionResponse"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `COMPETITION_NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    UpdateCompetition: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The `ETag` of the last read (or `*`). If the resource changed since, the change fails with 409 `*_CONCURRENCY_CONFLICT`; a body `version`, if also sent, must match too. */
+                "If-Match"?: string;
+            };
+            path: {
+                competitionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCompetitionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    /** @description The resource's `version`, quoted (a strong entity tag). Send it back as `If-Match`. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompetitionResponse"];
+                };
+            };
+            /** @description Problem Details; `code`: `VALIDATION_INVALID_REQUEST`, `VALIDATION_MALFORMED_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_CSRF_REQUIRED`, `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`, `TENANT_READ_ONLY` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `COMPETITION_NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `COMPETITION_ARCHIVED`, `COMPETITION_CONCURRENCY_CONFLICT`, `COMPETITION_NAME_TAKEN` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["CompetitionConflictProblem"];
+                };
+            };
+            /** @description Problem Details; `code`: `COMPETITION_GOVERNING_ORGANISATION_INVALID`, `COMPETITION_NAME_INVALID` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ChangeCompetitionStatus: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The `ETag` of the last read (or `*`). If the resource changed since, the change fails with 409 `*_CONCURRENCY_CONFLICT`; a body `version`, if also sent, must match too. */
+                "If-Match"?: string;
+            };
+            path: {
+                competitionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeCompetitionStatusRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    /** @description The resource's `version`, quoted (a strong entity tag). Send it back as `If-Match`. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompetitionResponse"];
+                };
+            };
+            /** @description Problem Details; `code`: `VALIDATION_INVALID_REQUEST`, `VALIDATION_MALFORMED_REQUEST`, `VALIDATION_REASON_REQUIRED` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_CSRF_REQUIRED`, `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`, `TENANT_READ_ONLY` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `COMPETITION_NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `COMPETITION_CONCURRENCY_CONFLICT`, `COMPETITION_NAME_TAKEN`, `COMPETITION_STATUS_INVALID` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["CompetitionConflictProblem"];
+                };
+            };
+        };
+    };
+    ListCompetitionStatusChanges: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                competitionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListCompetitionStatusChangesResponse"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `COMPETITION_NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    SetCompetitionLogo: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The `ETag` of the last read (or `*`). If the resource changed since, the change fails with 409 `*_CONCURRENCY_CONFLICT`; a body `version`, if also sent, must match too. */
+                "If-Match"?: string;
+            };
+            path: {
+                competitionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    file?: components["schemas"]["IFormFile"];
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    /** @description The resource's `version`, quoted (a strong entity tag). Send it back as `If-Match`. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompetitionResponse"];
+                };
+            };
+            /** @description Problem Details; `code`: `VALIDATION_INVALID_REQUEST`, `VALIDATION_MALFORMED_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_CSRF_REQUIRED`, `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`, `TENANT_READ_ONLY` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `COMPETITION_NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `COMPETITION_ARCHIVED`, `COMPETITION_CONCURRENCY_CONFLICT` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `MEDIA_TOO_LARGE` */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `MEDIA_IMAGE_TOO_SMALL`, `MEDIA_IMAGE_UNREADABLE`, `MEDIA_TYPE_NOT_ALLOWED` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    RemoveCompetitionLogo: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The `ETag` of the last read (or `*`). If the resource changed since, the change fails with 409 `*_CONCURRENCY_CONFLICT`; a body `version`, if also sent, must match too. */
+                "If-Match"?: string;
+            };
+            path: {
+                competitionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    /** @description The resource's `version`, quoted (a strong entity tag). Send it back as `If-Match`. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompetitionResponse"];
+                };
+            };
+            /** @description Problem Details; `code`: `VALIDATION_MALFORMED_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_CSRF_REQUIRED`, `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`, `TENANT_READ_ONLY` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `COMPETITION_LOGO_NOT_FOUND`, `COMPETITION_NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `COMPETITION_CONCURRENCY_CONFLICT` */
             409: {
                 headers: {
                     [name: string]: unknown;

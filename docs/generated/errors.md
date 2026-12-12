@@ -33,6 +33,15 @@ the message is the default title and may change.
 | `AUTH_TENANT_FORBIDDEN` | 403 | You are not allowed to work in this tenant. | BuildingBlocks |
 | `AUTH_UNAUTHENTICATED` | 401 | Sign in to perform this action. | BuildingBlocks |
 | `AUTH_USER_EXISTS` | 409 | A user with this email already exists. | Identity |
+| `COMPETITION_ARCHIVED` | 409 | The competition is archived: unarchive it before changing it. | Competitions |
+| `COMPETITION_CONCURRENCY_CONFLICT` | 409 | The competition was changed by someone else. Reload and try again. | Competitions |
+| `COMPETITION_GOVERNING_ORGANISATION_INVALID` | 422 | The governing organisation isn't one of this organisation's, or it is archived. | Competitions |
+| `COMPETITION_LOGO_NOT_FOUND` | 404 | The competition has no logo. | Competitions |
+| `COMPETITION_NAME_INVALID` | 422 | A competition's name needs at least one letter or digit. | Competitions |
+| `COMPETITION_NAME_TAKEN` | 409 | Another competition of this sport that isn't archived already has this name. | Competitions |
+| `COMPETITION_NOT_FOUND` | 404 | The competition was not found. | Competitions |
+| `COMPETITION_SPORT_NOT_ENABLED` | 422 | The sport isn't enabled for this organisation. | Competitions |
+| `COMPETITION_STATUS_INVALID` | 409 | The competition can't move to that status from its current one. | Competitions |
 | `ENTITLEMENT_QUOTA_EXCEEDED` | 403 | The tenant has reached a limit of its plan. | Tenancy |
 | `ENTITLEMENT_REQUIRED` | 403 | The tenant's plan doesn't include this feature. | Tenancy |
 | `FORMAT_DEFINITION_NOT_FOUND` | 404 | No published format matches this code, or this version of it. | SportsConfiguration |
