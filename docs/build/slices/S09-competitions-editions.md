@@ -8,7 +8,7 @@
 > with a `date` parameter type and optional whole numbers (Q73). Rosters lock by hand in S09; the first-contest lock
 > comes with contests (S11) and a deadline lock with scheduled jobs (Q75). The edition's lifecycle stops at
 > `IN_PROGRESS` and `CANCELLED`: completing, closing and archiving need results (S13). Task sizes are estimated and the
-> likely PR splits named. Q73–Q78 are open with their defaults.
+> likely PR splits named. The owner accepted Q73–Q78's defaults (2026-12-12, #168).
 
 **Goal:** a competition manager sets up a football league season — competition, edition with frozen rules, entrants,
 rosters and the league structure — so S10 can generate fixtures from a published structure.
