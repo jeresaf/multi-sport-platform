@@ -167,8 +167,10 @@ Kiwatule Meadow Ground and Bunga Lakeside FC aren't seeded: the slice demo adds 
 
 **Demo memberships (S08 D21, Q60).** The DEMO seed (`teamops.demo.memberships`, from `Seed/Demo/Data/demo-memberships.json`
 in Team Operations) adds players and staff through `player_membership.create` and `staff_assignment.create` as the
-system, after the people and teams. Teams are named by slug, people by display name (first and last name, so Peter
-Ochieng Okot is "Peter Okot"; exactly one match or the run stops naming the person). Start dates are days before the seed
+system, after the people and teams. Teams are named by slug, people by display name (exactly one match or the run stops
+naming the person; a display name is the first and last name unless the people file gives one, as Peter Ochieng Okot's,
+so a search for "Peter Ochieng" finds both Peters; a database seeded before S08-T6a keeps "Peter Okot" until `seed
+--reset`, as a run doesn't rename a person it finds). Start dates are days before the seed
 date; positions are the athlete profiles' primary positions. A person already in the team (open or ended), or holding the
 role there, is skipped, so a second run adds nothing; a tenant that isn't `ACTIVE` is skipped.
 

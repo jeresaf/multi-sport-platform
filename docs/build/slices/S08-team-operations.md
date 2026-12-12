@@ -583,5 +583,6 @@ The rest of S07's tech debt keeps its trigger in PROGRESS.md ("From S07").
 - **S08-T6a:** `teamops.demo.memberships` (order 40) from `demo-memberships.json` in Team Operations: explicit entries
   per tenant (team slug, person's display name, days before the tenant's date, shirt number; a past membership's last day
   and reason; a staff role), not derived from demo-people.json's `club`, which stays a note. Display names are first and
-  last name: Peter Ochieng Okot is "Peter Okot". Positions come from the athlete profiles. `ITeamDirectory.FindBySlugsAsync`
+  last name unless the people file gives one: review #165 Q1 (owner) gives Peter Ochieng Okot `displayName` "Peter Ochieng
+  Okot" (`DemoPerson.DisplayName`, through `person.create`), so the demo's search for "Peter Ochieng" finds both Peters. Positions come from the athlete profiles. `ITeamDirectory.FindBySlugsAsync`
   answers the slugs (D15). Seeded records keep `source` `MANUAL` (the create handlers set it, as Registry's seeded records).
