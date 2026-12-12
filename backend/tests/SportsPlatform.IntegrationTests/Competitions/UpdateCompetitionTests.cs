@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
 using SportsPlatform.BuildingBlocks.Auditing;
 using SportsPlatform.IntegrationTests.Api;
 using SportsPlatform.IntegrationTests.Audit;
@@ -126,6 +127,24 @@ public sealed class UpdateCompetitionTests(PostgresFixture fixture) : Competitio
         await stale.ShouldBeProblemAsync(HttpStatusCode.Conflict, "COMPETITION_CONCURRENCY_CONFLICT");
         await staleIfMatch.ShouldBeProblemAsync(HttpStatusCode.Conflict, "COMPETITION_CONCURRENCY_CONFLICT");
         await unknown.ShouldBeProblemAsync(HttpStatusCode.NotFound, "COMPETITION_NOT_FOUND");
+    }
+
+    [Fact]
+    public async Task Another_tenants_competition_is_not_found_and_stays_as_it_was()
+    {
+        var (_, owner) = await TenantAsync("kmsa", IdentityRoles.TenantOwner);
+        var (elssc, _) = await TenantAsync("elssc", IdentityRoles.TenantOwner);
+        var theirs = await SaveCompetitionAsync(App.Services, elssc, "Lakeshore Schools Cup");
+
+        using var update = await owner.PutAsJsonAsync(CompetitionPath(theirs.Id), new { name = "Metro Premier League" }, Ct);
+        using var move = await owner.PostAsJsonAsync(
+            CompetitionStatusPath(theirs.Id), new { status = "ARCHIVED", reason = "Not run since the merger" }, Ct);
+
+        await update.ShouldBeProblemAsync(HttpStatusCode.NotFound, "COMPETITION_NOT_FOUND");
+        await move.ShouldBeProblemAsync(HttpStatusCode.NotFound, "COMPETITION_NOT_FOUND");
+        await using var scope = ScopeFor(App.Services, elssc, out var context);
+        var stored = await context.Set<Competition>().SingleAsync(c => c.Id == theirs.Id, Ct);
+        (stored.Name, stored.Status).ShouldBe(("Lakeshore Schools Cup", CompetitionStatus.Active));
     }
 
     // D14: changing is the tenant's administrators' and the competition manager's.
