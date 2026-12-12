@@ -22,7 +22,7 @@ import { addPlayer, addStaff } from "./support/teamops";
 // tenants of this run's own (KMSA and ELSSC stay the manual demo, seeded by teamops.demo.memberships): Mannikin's
 // registrar opens a team's staff and players, adds a player who plays elsewhere (the move ends that membership; the
 // number another player wears is refused, as built the conflict comes first), and quick-creates a twin past the
-// duplicate review; the owner invites a team manager, who sees only her team, adds a physiotherapist, suspends a
+// duplicate review; the owner invites a team manager, who sees only her team, adds a staff member, suspends a
 // player and can't open another team. Whydah's owner sees none of it. The audit trail keeps the reasons. The
 // concurrency policy, loans, the shirt-number warning mode and a team manager's denials are shown by their tests. The
 // sport is the first enabled one, so the test names no sport.
@@ -42,13 +42,11 @@ test("slice demo: staff and players, a move, a twin, a team manager on her own t
   const sport = await enableFirstSport(request, member);
   expect(sport.labels.position, "the first enabled sport has a position").toBeTruthy();
   const position = sport.positions[0]!;
-  const definitionRead = await request.get(`/api/admin/v1/sports/${sport.variant}`, { headers: { "X-Tenant-Id": mannikin.id } });
-  expect(definitionRead.status()).toBe(200);
-  const definition = (await definitionRead.json()) as { staffRoles: Array<{ code: string; label: string }> };
-  // Charles's role is the definition's first, Florence's another (a physiotherapist in the manual demo).
-  const headCoach = definition.staffRoles[0]!;
-  const physio = definition.staffRoles.at(-1)!;
-  expect(physio.code).not.toBe(headCoach.code);
+  // Charles's role is the definition's first staff role, Florence's its last: the test names no sport, so the manual
+  // demo's Physiotherapist is shown here as whichever other role the definition lists last (review #166 R1).
+  const headCoach = sport.staffRoles[0]!;
+  const otherRole = sport.staffRoles.at(-1)!;
+  expect(otherRole.code).not.toBe(headCoach.code);
 
   // Already registered (as registry.demo.* and teamops.demo.memberships seed KMSA): four teams of three clubs; John
   // Ssekandi wearing 9 for Ntinda Swifts, coached by Charles Mwesigwa; Peter Ochieng at Kisaasi Kestrels; Peter Ochieng
@@ -107,7 +105,7 @@ test("slice demo: staff and players, a move, a twin, a team manager on her own t
   await athlete({ firstName: "Mariam", lastName: "Nankya", gender: "FEMALE", dateOfBirth: "2003-07-19" });
   const charles = await staffer({ firstName: "Charles", lastName: "Mwesigwa", gender: "MALE", dateOfBirth: "1978-03-09" }, headCoach.code);
   await addStaff(request, member, ntinda.id, { personId: charles.id, role: headCoach.code, startDate: since });
-  await staffer({ firstName: "Florence", lastName: "Akurut", gender: "FEMALE", dateOfBirth: "1985-10-21" }, physio.code);
+  await staffer({ firstName: "Florence", lastName: "Akurut", gender: "FEMALE", dateOfBirth: "1985-10-21" }, otherRole.code);
 
   const registrar = { email: personEmail("brian.ssemakula", mannikin.slug), password: newPassword() };
   await acceptByApi(
@@ -229,19 +227,19 @@ test("slice demo: staff and players, a move, a twin, a team manager on her own t
   const joanId = await myUserId(joanContext.request);
   await expect(joanWorkspace.getByRole("link", { name: "Teams", exact: true })).toHaveCount(0);
 
-  // She adds Florence Akurut to her team's staff as physiotherapist.
+  // She adds Florence Akurut to her team's staff in the other role.
   await myTeams.getByRole("link", { name: seniorMen, exact: true }).click();
   await expect(joanPage.getByRole("heading", { level: 1, name: "Kisaasi Kestrels FC" })).toBeVisible();
   await joanPage.getByRole("tab", { name: "Staff" }).click();
   await joanPage.getByRole("link", { name: "Add staff" }).click();
   await expect(joanPage.getByRole("heading", { level: 1, name: "Add staff" })).toBeVisible();
   await expect(joanPage.locator("html[data-hydrated]")).toBeAttached();
-  await joanPage.getByLabel("Role", { exact: true }).selectOption(physio.code);
+  await joanPage.getByLabel("Role", { exact: true }).selectOption(otherRole.code);
   await joanPage.getByLabel("Find a person").fill("Florence Akurut");
   await joanPage.getByRole("button", { name: "Choose Florence Akurut" }).click();
   await joanPage.getByRole("button", { name: "Add staff" }).click();
   await joanPage.waitForURL(/tab=staff/);
-  await expect(joanPage.getByRole("button", { name: `Change Florence Akurut's assignment as ${physio.label}` })).toBeVisible();
+  await expect(joanPage.getByRole("button", { name: `Change Florence Akurut's assignment as ${otherRole.label}` })).toBeVisible();
 
   // She suspends Peter Ochieng's membership: registration fee unpaid.
   await joanPage.getByRole("tab", { name: "Players" }).click();

@@ -67,7 +67,7 @@ export async function setPhoto(request: APIRequestContext, member: Member, perso
 
 /**
  * Enables the tenant's first published variant (as the owner) and returns its code, its definition's codes and the
- * labels the screens show for the first position, staff role and official role.
+ * labels the screens show for the first position, staff role and official role (and every staff role).
  */
 export async function enableFirstSport(request: APIRequestContext, member: Member) {
   const sports = await request.get("/api/admin/v1/tenant/sports", { headers: headers(member) });
@@ -86,6 +86,8 @@ export async function enableFirstSport(request: APIRequestContext, member: Membe
     variant,
     positions: definition.positions.map((position) => position.code),
     staffRole: definition.staffRoles[0]!.code,
+    /** Every staff role in the definition's order, with the label the screens show. */
+    staffRoles: definition.staffRoles,
     officialRole: definition.officialRoles[0]!.code,
     labels: {
       // A definition may have no positions: callers that need one check it.
