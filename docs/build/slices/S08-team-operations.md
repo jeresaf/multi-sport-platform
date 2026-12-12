@@ -565,8 +565,8 @@ The rest of S07's tech debt keeps its trigger in PROGRESS.md ("From S07").
   the Vitest tests gained `assignments`; the e2e `inviteMember` takes team roles. No backend change.
 - **S08-T5d2:** Members & roles name team roles ("Team manager — Kisaasi Kestrels FC Senior Men", a link with
   `team.read`; no team read without it) for members and invitations (`roles`). Change roles and Invite gain **Roles for
-  one team** (`team-roles-field.tsx`): a team found with `RecordSearchField` over `GET /teams?q=` (archived ones not
-  choosable), the roles from the catalogue's `TEAM` roles, each removable; grants send `scopeType: TEAM` with `scopeId`
+  one team** (`team-roles-field.tsx`): a team found with `RecordSearchField` over `GET /teams?q=` (archived teams left out
+  by the directory), the roles from the catalogue's `TEAM` roles, each removable; grants send `scopeType: TEAM` with `scopeId`
   in the same chain as tenant roles; invitations always send `roles`, a team role alone allowed, a refused role under
   where it is shown. `useTeamNames` (My teams and Members & roles); #161 R1's formatters moved to
   `teams/membership-words.ts`. The invitee's accept page and the anonymous lookup naming the team (#153 R2's rest) are
