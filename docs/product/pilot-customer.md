@@ -55,7 +55,7 @@ sport order: **football → rugby → basketball → others**.
 |---|---|---|---|
 | Football | **Metro Football League** — Senior Men, 10 teams | Double round robin (18 rounds), Saturdays, February–November | M1 (S05–S14) |
 | Football | Metro Women's League — 6 teams | Double round robin, March–July | M1 |
-| Football | Metro Under-17 Cup — 8 teams (all players minors) | Single elimination with extra time and penalties | M1 + minors' consent (S06, S09) |
+| Football | Metro Under-17 Cup — 8 boys' teams (all players minors; the under-17 girls play in their club's women's team, Q60) | Single elimination with extra time and penalties | M1 + minors' consent (S06, S09) |
 | Rugby | **Metro Rugby League** (15s) — 6 teams | Single round robin, then semi-finals and final; try and losing bonus points | S15 |
 | Rugby | **Metro Sevens** — 8 teams, one festival day | Two pools of four, then Cup and Plate knockouts; sudden-death extra time | S15 |
 | Basketball | **Metro Basketball League** — 8 men's teams, 4 women's teams | Double round robin; best-of-3 semi-finals, best-of-5 final (men) | S16 |
@@ -218,8 +218,9 @@ Club** (`bee-eater-sports`), **Crane Netball Club** (`crane-netball`), **Hammerk
 screenshots, S07-T6c-1, with the independent test team **Nsambya Nightingales**: a team without an organisation is
 a test case, not demo data, D22); the S06 slice demo uses **Coucal Sports Club** (`coucal-sports`) and
 **Francolin Schools Sports Circle** (`francolin-schools`), and the S07 slice demo **Shoebill Sports Association**
-(`shoebill-association`) and **Sunbird Schools Sports Circle** (`sunbird-schools`). They are never seeded; e2e runs
-make each slug and name run-unique.
+(`shoebill-association`) and **Sunbird Schools Sports Circle** (`sunbird-schools`), and the S08 slice demo **Mannikin
+Sports Association** (`mannikin-association`) and **Whydah Schools Sports Circle** (`whydah-schools`). They are never
+seeded; e2e runs make each slug and name run-unique.
 
 ## Privacy notes for this persona
 
