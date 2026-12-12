@@ -21,12 +21,14 @@ import { PersonActions, personStatusId } from "./person-actions";
 import { PhotoControl } from "./photo-control";
 import { PublicProfileSwitch } from "./public-profile-switch";
 import { RolesTab } from "./roles-tab";
+import { showsTeamsHistory, TeamsHistoryTab } from "./teams-history-tab";
 
 type TabProps = { person: Person; privateDetails: PersonPrivate | undefined };
 
 const personTabs = [
   { value: "overview", label: "Overview", content: OverviewTab },
   { value: "roles", label: "Roles", content: RolesTab },
+  { value: "teams", label: "Teams & history", content: TeamsHistoryTab },
   { value: "consent", label: "Consent", content: ConsentTab },
   { value: "identifiers", label: "External IDs & aliases", content: IdentifiersTab },
 ] as const satisfies ReadonlyArray<{ value: string; label: string; content: (props: TabProps) => ReactNode }>;
@@ -35,7 +37,8 @@ type PersonTab = (typeof personTabs)[number]["value"];
 
 /**
  * Registry → People → a person (S06 T7, admin-app.md): the header (photo, display name, status, Minor or Age unknown),
- * then the tabs Overview, Roles, Consent (only when it applies) and External IDs & aliases. The tab is in the address
+ * then the tabs Overview, Roles, Teams & history (with a membership or assignment read, S08 D20), Consent (only when it
+ * applies) and External IDs & aliases. The tab is in the address
  * (`?tab=`). The header opens Edit details, moves the status, changes the photo and turns the public profile on and off; Roles, Consent and External IDs &
  * aliases carry their changes (T7c).
  */
@@ -48,7 +51,11 @@ export default function PersonPage() {
   const person = usePerson(personId);
   // The tab asked for; one the page doesn't offer (Consent for an adult without consent) opens Overview.
   const asked = searchParams.get("tab");
-  const privateRead = usePersonPrivate(personId, asked !== "roles" && asked !== "identifiers", asked === "consent");
+  const privateRead = usePersonPrivate(
+    personId,
+    asked !== "roles" && asked !== "teams" && asked !== "identifiers",
+    asked === "consent",
+  );
 
   if (!can("person.read")) {
     return <ForbiddenView />;
@@ -68,7 +75,9 @@ export default function PersonPage() {
   }
 
   const data = person.data;
-  const tabs = personTabs.filter((tab) => tab.value !== "consent" || showsConsent(data));
+  const tabs = personTabs.filter(
+    (tab) => (tab.value !== "consent" || showsConsent(data)) && (tab.value !== "teams" || showsTeamsHistory(can)),
+  );
   const tab: PersonTab = tabs.find((item) => item.value === searchParams.get("tab"))?.value ?? "overview";
   const changeTab = (value: string) => {
     const next = new URLSearchParams(searchParams.toString());
