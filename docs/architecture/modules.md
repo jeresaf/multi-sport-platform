@@ -346,6 +346,17 @@ approved entrants), `IRosters` (eligible roster members for lineups), scope chai
 (`EditionRulesFrozen`, `RegistrationApproved`, `RosterLocked`, `StageStructurePublished`).
 **Does not own:** fixtures and results (Match Operations), standings (Progression).
 **First slice:** S09.
+**As built (S09-T1a):** schema `competition`; it references the Contracts of Platform (media), Registry (the governing
+organisation), Sports Configuration and Tenancy (enabled variants). `competition.competitions` (its own root, with
+`competition_status_changes`, append-only): a variant fixed at creation, a name unique per variant among competitions
+that aren't archived (by name key: case, accents, punctuation and word order ignored; checked under
+`competition.competitions:<tenantId>` and backed by a partial unique index), a short name, a slug proposed from the
+name and never changed (`-2`, `-3` among every status), an optional governing organisation (any of the tenant's that
+isn't archived, kept if archived later), a description and a logo. `POST`/`GET /api/admin/v1/competitions` (the
+directory: `q`, `variant`, `status`, archived left out by default, keyset paging by name), `GET`/`PUT
+…/{competitionId}`, `POST …/{competitionId}/status` (reason always), `GET …/status-changes` and `PUT`/`DELETE
+…/logo` (`COMPETITION_LOGO`, public, the rules of a team badge). Endpoints with `{competitionId}` are scoped by the
+competition; the scope provider and competition-scoped roles are S09-T1b.
 **Absorbs:** pack specs 16, 18–22. Owner's system: **Competition Management System** (+ roster data).
 
 ## 8. Match Operations
