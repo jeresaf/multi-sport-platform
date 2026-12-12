@@ -2,7 +2,7 @@
 // assignments, each newest first, the team as named on the first day (a link with `team.read`), positions and roles in
 // the test definition's words, why a record ended, a void record marked; each section with its own read and its own
 // answer; the tab hidden without either read.
-import { cleanup, screen, within } from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { john } from "@/test/people";
 import { personPageAnswers } from "@/test/person-page";
@@ -24,13 +24,13 @@ const reads = ["person.read", "sport.read", "team.read", "player_membership.read
 
 const kestrels = {
   id: "0199a3f0-0000-7000-8000-000000000b01",
-  name: "Kisaasi Kestrels FC Senior Men",
+  name: "Kisaasi Kestrels FC",
   slug: "kisaasi-kestrels-fc-senior-men",
   genderCategory: "MEN",
   ageGroup: "SENIOR",
   level: "FIRST",
 } as const;
-const comets = { ...kestrels, id: "0199a3f0-0000-7000-8000-000000000b02", name: "Bukoto Comets FC Senior Men", slug: "bukoto-comets-fc-senior-men" };
+const comets = { ...kestrels, id: "0199a3f0-0000-7000-8000-000000000b02", name: "Bukoto Comets FC", slug: "bukoto-comets-fc-senior-men" };
 
 function membership(overrides: Partial<PersonPlayerMembership> = {}): PersonPlayerMembership {
   return {
@@ -190,5 +190,14 @@ describe("teams and history", () => {
     expect(await screen.findByRole("tab", { name: "Overview", selected: true })).toBeTruthy();
     expect(screen.queryByRole("tab", { name: "Teams & history" })).toBeNull();
     expect(requests.some((request) => request.path.includes("/player-memberships"))).toBe(false);
+  });
+
+  it("opens Overview with the private details when the tab is asked for but not offered", async () => {
+    const requests = open(["person.read", "person.read_private", "sport.read", "team.read"]);
+
+    expect(await screen.findByRole("tab", { name: "Overview", selected: true })).toBeTruthy();
+    await waitFor(() =>
+      expect(requests.some((request) => request.path === `/api/admin/v1/people/${john.id}/private`)).toBe(true),
+    );
   });
 });

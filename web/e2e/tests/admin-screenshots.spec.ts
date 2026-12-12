@@ -999,7 +999,8 @@ test("screenshots of the team screens", async ({ page, request }) => {
 
   // Teams & history (S08-T5c, D20): Peter Ochieng Okot's memberships, newest first, his move from Bukoto Comets FC.
   await page.goto(`/t/${tenant.slug}/people/${okot.id}?tab=teams`);
-  const asPlayer = page.locator("section", { has: page.getByRole("heading", { name: "As a player" }) });
+  // The heading's own section: the page's outer section holds both lists.
+  const asPlayer = page.getByRole("heading", { name: "As a player", exact: true }).locator("xpath=ancestor::section[1]");
   await expect(asPlayer.getByRole("row").filter({ hasText: "Bukoto Comets FC Senior Men" })).toContainText("Transferred out");
   await expect(loading(page)).toHaveCount(0);
   await shoot(page, "person-teams-history", [phone, ...widths]);

@@ -53,7 +53,8 @@ export default function PersonPage() {
   const asked = searchParams.get("tab");
   const privateRead = usePersonPrivate(
     personId,
-    asked !== "roles" && asked !== "teams" && asked !== "identifiers",
+    // A tab the user can't see opens Overview, which shows the private details.
+    asked !== "roles" && (asked !== "teams" || !showsTeamsHistory(can)) && asked !== "identifiers",
     asked === "consent",
   );
 

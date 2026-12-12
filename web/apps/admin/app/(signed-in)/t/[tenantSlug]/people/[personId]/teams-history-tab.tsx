@@ -13,6 +13,7 @@ import { tenantPath } from "@/lib/workspace";
 import type { Person } from "../people-data";
 import { endReasonLabels } from "../../teams/end-reasons";
 import { recordDays } from "../../teams/[teamId]/end-dialog";
+import { teamWithCategory } from "../../teams/[teamId]/membership-refusals";
 import {
   personMembershipActions,
   usePersonPlayerMemberships,
@@ -31,18 +32,20 @@ export function showsTeamsHistory(can: (action: string) => boolean): boolean {
 
 const isVoid = (record: TeamRecord) => record.endReason === "ADDED_IN_ERROR";
 
-/** The team as named on the record's first day, a link for holders of `team.read`, with its sport under it. */
+/** The team as named on the record's first day with its category, a link for holders of `team.read`, with its sport under it. */
 function TeamName({ record, labels }: Readonly<{ record: TeamRecord; labels: SportLabels }>) {
   const { tenant, can } = useTenantWorkspace();
+  // "Bukoto Comets FC Senior Men": the name alone is the club's, shared by its teams.
+  const team = teamWithCategory(record.team);
   const name = can("team.read") ? (
     <Link
       href={`${tenantPath(tenant.slug)}/teams/${record.team.id}`}
       className="break-words text-primary underline-offset-4 hover:underline"
     >
-      {record.team.name}
+      {team}
     </Link>
   ) : (
-    record.team.name
+    team
   );
   return (
     <span className="grid gap-0.5">

@@ -673,7 +673,7 @@ Members & roles (invite, assign roles with scopes) · Sports (enable within enti
 - **Teams & history** (S08 D17, D20), the person page's tab after Roles (`?tab=teams`), shown with
   `player_membership.read` or `staff_assignment.read` (tenant-wide reads: the team manager, without `person.read`, never
   opens a person). Two sections, each with its own read and its own answer: **As a player** and **As staff**, each newest
-  first as the API sorts them. A row names the team as it was on the record's first day (a link to the team for holders
+  first as the API sorts them. A row names the team as it was on the record's first day, with its category ("Bukoto Comets FC Senior Men"; a link to the team for holders
   of `team.read`) with its sport under it, the days ("Since 20 Nov 2026" or "1 Feb 2025 to 19 Nov 2026"), the position
   and shirt number ("Wing ringer, No. 15") or the role, in the definition's words, and the status with "On loan" and why
   it ended. A record added in error stays listed (owner, T5c plan): "Added in error" in place of its status, its days
