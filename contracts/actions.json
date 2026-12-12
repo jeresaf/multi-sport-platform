@@ -161,7 +161,7 @@
     {
       "code": "competition.logo.remove",
       "module": "Competitions",
-      "description": "Remove a competition's logo.",
+      "description": "Remove a competition's logo, whatever its status.",
       "scope": "TENANT",
       "scopableBy": [
         "TENANT",
@@ -179,14 +179,14 @@
     {
       "code": "competition.logo.set",
       "module": "Competitions",
-      "description": "Upload or replace a competition's logo, shown on its public pages.",
+      "description": "Upload a competition's logo (JPEG, PNG or WebP up to 2 MB, at least 64 px), shown on the public site, replacing the one it had; not for an archived competition.",
       "scope": "TENANT",
       "scopableBy": [
         "TENANT",
         "COMPETITION"
       ],
       "audit": "REQUIRED",
-      "entitlement": null,
+      "entitlement": "STORAGE_GB",
       "idempotent": false,
       "allowsAnonymous": false,
       "availableWhenBlocked": false,

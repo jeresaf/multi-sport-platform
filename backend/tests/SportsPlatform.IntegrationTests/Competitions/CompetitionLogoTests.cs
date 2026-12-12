@@ -100,6 +100,32 @@ public sealed class CompetitionLogoTests(PostgresFixture fixture) : RegistryImag
         (await AssetCountAsync(kmsa)).ShouldBe(0);
     }
 
+    // D20 as S07-T4b: at the STORAGE_GB limit a logo upload is refused before anything is stored; removing still works.
+    [Fact]
+    public async Task At_the_storage_limit_a_logo_upload_is_refused()
+    {
+        var (kmsa, owner) = await TenantAsync("kmsa", IdentityRoles.TenantOwner);
+        var competition = await SaveCompetitionAsync(App.Services, kmsa, "Metro Football League");
+        var set = await OkAsync(await owner.PutAsync(CompetitionLogoPath(competition.Id), Form(TestImages.Png(256, 256)), Ct));
+        var stored = await LogoAssetIdAsync(kmsa, competition.Id);
+        await OverrideStorageAsync(kmsa, limit: 0);
+
+        using var refused = await owner.PutAsync(CompetitionLogoPath(competition.Id), Form(TestImages.Png(256, 256)), Ct);
+
+        var problem = await refused.ShouldBeProblemAsync(HttpStatusCode.Forbidden, "ENTITLEMENT_QUOTA_EXCEEDED");
+        problem.GetProperty("detail").GetString().ShouldBe("Your plan allows 0 GB of storage.");
+        (await LogoAssetIdAsync(kmsa, competition.Id)).ShouldBe(stored);
+        (await AssetCountAsync(kmsa)).ShouldBe(1);
+        (await owner.ReadJsonAsync(CompetitionPath(competition.Id), Ct)).GetProperty("version").GetUInt32()
+            .ShouldBe(set.GetProperty("version").GetUInt32());
+        await AccountTestData.DeliverOutboxAsync(App.Services, Ct);
+        (await AuditTestData.EntriesAsync(App.Services, Ct))
+            .Single(e => e.ActionCode == "competition.logo.set" && e.Outcome != AuditOutcome.Success)
+            .ErrorCode.ShouldBe("ENTITLEMENT_QUOTA_EXCEEDED");
+
+        await OkAsync(await owner.DeleteAsync(CompetitionLogoPath(competition.Id), Ct));
+    }
+
     [Fact]
     public async Task Another_tenants_competition_is_not_found()
     {

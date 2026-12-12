@@ -50,16 +50,18 @@ public static class CompetitionsActions
 
     public static readonly ActionDefinition CompetitionLogoSet = new(
         "competition.logo.set",
-        "Upload or replace a competition's logo, shown on its public pages.",
+        "Upload a competition's logo (JPEG, PNG or WebP up to 2 MB, at least 64 px), shown on the public site, replacing " +
+        "the one it had; not for an archived competition.",
         ActionScope.Tenant,
         AuditRequirement.Required,
         since: "S09",
         scopableBy: _competitionScopes,
+        entitlement: "STORAGE_GB",
         grantedWith: ["competition.read"]);
 
     public static readonly ActionDefinition CompetitionLogoRemove = new(
         "competition.logo.remove",
-        "Remove a competition's logo.",
+        "Remove a competition's logo, whatever its status.",
         ActionScope.Tenant,
         AuditRequirement.Required,
         since: "S09",

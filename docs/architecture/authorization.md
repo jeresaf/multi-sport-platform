@@ -269,7 +269,7 @@ available while read-only) for every tenant-wide role but `TEAM_MANAGER`: `TENAN
 `COMPETITION_MANAGER`, `REGISTRAR`, `RESULTS_OFFICER`, `DATA_ENTRY`, `VIEWER` and `SCORER`. `competition.create`
 (audit `REQUIRED`, scopable by `TENANT` only), `competition.update` (`REQUIRED`), `competition.status.change`
 (`REQUIRED_WITH_REASON` for every move, owner on the plan) and `competition.logo.set` / `.logo.remove` (`REQUIRED`;
-the set names `STORAGE_GB`) for `TENANT_OWNER`, `TENANT_ADMIN` and `COMPETITION_MANAGER`, each `grantedWith:
+the set names `STORAGE_GB`, as a team image) for `TENANT_OWNER`, `TENANT_ADMIN` and `COMPETITION_MANAGER`, each `grantedWith:
 competition.read` and not available while read-only. All but the create are scopable by `TENANT` and `COMPETITION`,
 and their endpoints are scoped by the route's `competitionId`; assigning a role at a competition comes with S09-T1b.
 
