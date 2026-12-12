@@ -127,8 +127,8 @@ export function AcceptInvitation() {
 // club read apart (S08-T5d3): "Team manager for Kisaasi Kestrels FC Senior Men".
 function invitedRole(role: InvitedRole): string {
   const name = humanizeCode(role.code);
-  if (role.scopeType === "TENANT") return name;
-  return `${name} for ${role.scopeName ?? "a team whose name isn't available"}`;
+  if (role.scopeName) return `${name} for ${role.scopeName}`;
+  return role.scopeType === "TEAM" ? `${name} for a team whose name isn't available` : name;
 }
 
 function InvitationSummary({ invitation }: Readonly<{ invitation: Invitation }>) {

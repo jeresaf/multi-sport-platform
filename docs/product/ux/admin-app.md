@@ -727,8 +727,11 @@ Members & roles (invite, assign roles with scopes) · Sports (enable within enti
   goes to the team search, after Remove to the next role or the empty list, each change announced.
 - **Invite**: the same team section beside the organisation-wide roles; a team role may come alone. The request
   always sends `roles` (`code`, `scopeType`, `scopeId`). A refused role shows where it is: a tenant-wide one under the
-  organisation-wide roles, a team one under its line (and describes its **Remove**). The invitee's accept page still
-  names a team role without its team until S08-T5d3 (the lookup adds the team's name).
+  organisation-wide roles, a team one under its line (and describes its **Remove**).
+- **Accept page (S08-T5d3)**: reads the lookup's `roles`, each team role with the team's name and category from
+  `scopeName`: "You're invited as Registrar, Team manager for Kisaasi Kestrels FC Senior Men. The invitation is for
+  {email} and works until {date}." A team the lookup can't name reads "a team whose name isn't available", never an ID.
+  Screenshot `accept-invitation-team-role` (Joan's invitation, opened signed out).
 - Screenshots `members-team-roles`, `roles-dialog-team-role`, `invite-dialog-team-role` (the e2e gives Joan Nansubuga
   Team manager of the club's Under-17 team through Change roles against the API).
 

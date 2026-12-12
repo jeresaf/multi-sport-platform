@@ -1,6 +1,7 @@
 // A team's category as people read it (S07 D7, Q53): the age group, then the gender, then the level unless it is the
 // first team — "Senior Men", "Under-17 Boys", "Senior Women · Reserve". `MEN` and `WOMEN` read "Boys" and "Girls" in
-// the age groups U6 to U17. Codes only: no sport word.
+// the age groups U6 to U17. Codes only: no sport word. Registry's `TeamCategoryWords` words a team's name the same way
+// for other modules (the invitation lookup's `scopeName`, S08-T5d3): change both together.
 import type { components } from "@msp/api-client";
 
 type Schemas = components["schemas"];
