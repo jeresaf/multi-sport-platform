@@ -559,6 +559,7 @@ The rest of S07's tech debt keeps its trigger in PROGRESS.md ("From S07").
   server's rule is the only one, owner, plan) and hands them down (`ScopedCapabilitiesProvider`), so `can` and
   `unavailable` on a team's pages are the team's; `canTenantWide` keeps the tenant-wide answer for links that leave the
   team (the back link to Teams). A team ID that isn't a UUID is "Page not found" (the capabilities' `400`). **My teams**
-  lists the teams of `me`'s `TEAM` assignments, named by `GET /teams/{teamId}` under the team page's query key;
+  lists the teams of `me`'s `TEAM` assignments, named by `GET /teams/{teamId}` under the team page's query key with the
+  category (review #162 R1: two teams of one club);
   `currentItem` picks the most specific entry. The overview names scoped roles with a link to the team. `me` fixtures in
   the Vitest tests gained `assignments`; the e2e `inviteMember` takes team roles. No backend change.

@@ -698,9 +698,12 @@ Members & roles (invite, assign roles with scopes) · Sports (enable within enti
   their team's page with Players and Staff and their controls and the logo and badge, not the registrar's team changes
   (Q65). The answer is cached under the tenant's capabilities, so whatever refreshes those refreshes it. An address
   whose team ID isn't a UUID (the capabilities refuse it) is "Page not found". The back link to **Teams** shows only to
-  holders of `team.read` tenant-wide (`canTenantWide`); links to people still need `person.read`.
+  holders of `team.read` tenant-wide (`canTenantWide`), as do the links to people, the organisation, the venue and, on
+  Rename, other teams. On a read-only tenant a team manager's controls show disabled with the reason (the team's
+  `unavailable`).
 - **My teams** (navigation, after Overview): one entry per team the user holds a role at (`me`'s `assignments` with
-  `scopeType: TEAM`), named by the team's own read (shared with the team page's), "Loading team…" until then and
+  `scopeType: TEAM`), named by the team's own read (shared with the team page's) with its category, as two teams of one
+  club are told apart ("Kisaasi Kestrels FC Senior Men"), "Loading team…" until then and
   "Team (name not available)" when it can't be read; each opens the team page and is marked current on its pages
   (the most specific entry wins over Teams). A registrar who also manages a team sees both. A team-only member's other
   entries are the context every member reads (Sports, Organisation, Enabled sports, S08-T3b); every other address answers

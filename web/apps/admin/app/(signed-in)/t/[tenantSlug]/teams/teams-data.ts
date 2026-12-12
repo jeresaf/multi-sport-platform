@@ -23,6 +23,7 @@ import { formatDay } from "@/lib/entitlements";
 import {
   ageGroups,
   genderCategories,
+  teamCategoryLabel,
   teamLevels,
   type AgeGroup,
   type GenderCategory,
@@ -101,7 +102,7 @@ export function useTeam(teamId: string, fresh = false) {
 }
 
 /**
- * The teams the user holds a role at, named for the navigation's My teams (S08 D20), read with the team's own read
+ * The teams the user holds a role at, named with their category for the navigation's My teams and the overview (S08 D20), read with the team's own read
  * (which a team manager may perform at their team) under the same key as the team page, so one read serves both. Asked
  * by the workspace layout, outside the pages' context, hence its own client. A name not read yet, or that can't be,
  * is said so.
@@ -116,7 +117,10 @@ export function useMyTeams(tenantId: string, teamIds: readonly string[]): MyTeam
   });
   return teamIds.map((id, index) => {
     const team = teams[index];
-    return { id, name: team?.data?.name ?? (team?.isError ? "Team (name not available)" : "Loading team…") };
+    const data = team?.data;
+    // Named with its category, as two teams of one club are told apart ("Kisaasi Kestrels FC Senior Men").
+    const name = data ? `${data.name} ${teamCategoryLabel(data)}` : team?.isError ? "Team (name not available)" : "Loading team…";
+    return { id, name };
   });
 }
 
