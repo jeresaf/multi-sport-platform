@@ -8,7 +8,7 @@ import {
   DropdownMenuTrigger,
 } from "@msp/ui/components/dropdown-menu";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@msp/ui/components/table";
-import { MoreHorizontal } from "lucide-react";
+import { MoreHorizontal, UserPlus } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { Loading } from "@/components/loading";
@@ -20,10 +20,11 @@ import { RowName, ViewerSection, wide } from "@/components/viewer/facts";
 import { formatDay } from "@/lib/entitlements";
 import { todayIn, useTenantTimeZoneOnceRead } from "@/lib/tenant-settings";
 import { useTenantWorkspace } from "@/lib/tenant-workspace";
+import { actionAccess } from "@/lib/action-access";
 import { tenantPath } from "@/lib/workspace";
 import { useSportLabels } from "../../people/[personId]/sport-labels";
 import { endReasonLabels } from "../end-reasons";
-import { staffAssignmentActions, useTeamStaff, type StaffAssignment } from "../staff-data";
+import { addStaffActions, staffAssignmentActions, useTeamStaff, type StaffAssignment } from "../staff-data";
 import type { Team } from "../teams-data";
 import { recordDays } from "./end-dialog";
 import { StaffDialog, type StaffDialogKind } from "./staff-dialogs";
@@ -55,6 +56,7 @@ function changesFor(assignment: StaffAssignment): StaffDialogKind[] {
 }
 
 const noteId = "staff-unavailable";
+const addNoteId = "add-staff-unavailable";
 const pastHeadingId = "past-staff";
 
 /**
@@ -63,7 +65,7 @@ const pastHeadingId = "past-staff";
  * their days and end reason, void ones marked "Added in error". One person may hold several roles: each is a row. Each
  * row's menu offers the moves its status allows to a holder of the action; when the actions are only unavailable now (a
  * read-only tenant), the menus are disabled with the reason. A team's status never changes its assignments: a disbanded
- * team's stay open, and the tab says so. Add staff is S08-T5b2's.
+ * team's stay open, and the tab says so. **Add staff** (T5b2) opens its page for holders of the create and the search.
  */
 export function StaffTab({ team }: Readonly<{ team: Team }>) {
   const { tenant, can, unavailable } = useTenantWorkspace();
@@ -80,6 +82,10 @@ export function StaffTab({ team }: Readonly<{ team: Team }>) {
   const kinds = Object.keys(actionOf) as StaffDialogKind[];
   const allowed = (kind: StaffDialogKind) => can(actionOf[kind]);
   const refusal = kinds.some(allowed) ? null : (kinds.map((kind) => unavailable(actionOf[kind])).find((reason) => reason) ?? null);
+  const adding = actionAccess(addStaffActions, can, unavailable);
+  const addHref = `${tenantPath(tenant.slug)}/teams/${team.id}/staff/new`;
+  // A disbanded or archived team takes no new current staff (D3); a past assignment can still be recorded.
+  const addNote = team.status === "ARCHIVED" || team.status === "DISBANDED" ? "Only past staff can be added." : "";
   const role = (assignment: StaffAssignment) => labels.staffRole(team.variant, assignment.role);
   const personHref = (assignment: StaffAssignment) =>
     can("person.read") ? `${tenantPath(tenant.slug)}/people/${assignment.person.id}` : null;
@@ -149,6 +155,26 @@ export function StaffTab({ team }: Readonly<{ team: Team }>) {
         </p>
       ) : null}
       {refusal ? <UnavailableNote id={noteId} reason={refusal} /> : null}
+
+      {adding.allowed ? (
+        <div className="flex flex-wrap items-center gap-3">
+          <Button asChild>
+            <Link href={addHref}>
+              <UserPlus aria-hidden="true" />
+              Add staff
+            </Link>
+          </Button>
+          {addNote ? <span className="text-sm text-muted-foreground">{addNote}</span> : null}
+        </div>
+      ) : adding.reason ? (
+        <div>
+          <Button disabled aria-describedby={refusal ? noteId : addNoteId}>
+            <UserPlus aria-hidden="true" />
+            Add staff
+          </Button>
+          {refusal ? null : <UnavailableNote id={addNoteId} reason={adding.reason} />}
+        </div>
+      ) : null}
 
       <ViewerSection title="Current staff">
         {current.isPending ? <Loading /> : null}

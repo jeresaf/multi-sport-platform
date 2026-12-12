@@ -637,7 +637,26 @@ Members & roles (invite, assign roles with scopes) · Sports (enable within enti
   (Head coach)"). **End assignment** is Players' end form (shared) with "Last day on the staff" and without "Loan
   returned" (the API refuses it for staff). Each change sends the version the list showed; a conflict offers Reload;
   after ending or voiding the focus goes to Past staff. A viewer sees the lists without menus; a read-only tenant sees
-  them disabled with the reason. **Add staff** comes with T5b2.
+  them disabled with the reason. **Add staff** opens its page for holders of `staff_assignment.create` and
+  `.candidates` (disabled with the reason on a read-only tenant); on a disbanded or archived team it says "Only past
+  staff can be added."
+- **Add staff** (S08-T5b2; D3, D10, D17, D20; `teams/{teamId}/staff/new`, a page): the **Role** first (the
+  definition's staff roles, in its order; "Reading the sport's staff roles…" until the definition is read), then the
+  person: the search waits for the role and lists the people whose staff profile holds it, each with the birth year and
+  their current roles ("Born 1978 · Assistant coach, Kisaasi Kestrels FC Senior Men since 1 Mar 2025"); a person or staff
+  profile that isn't active is shown but can't be chosen, with the reason. Changing the role keeps the person chosen
+  (the server decides) and drops the last refusal. Then the first day (today by default, not after today). A registrar
+  (`person.read`, `staff_profile.create` and `staff_profile.update`; not the team manager) also has **Include people
+  with another staff role in this sport**, which searches without the role. Refused with
+  `STAFF_ASSIGNMENT_CAPABILITY_REQUIRED`, a section "Denis Opoka doesn't hold Assistant coach for Football" takes the
+  focus; a registrar gets **Add capability**: the person is read again and their staff capability dialog opens with
+  the role added to their active profile (or a new profile holding it); saved, the page says so and sends the
+  assignment again. A staff profile that isn't active is explained ("make it active on their page") with **Open their
+  page**, not changed. Without those actions the section says to ask someone who manages people. The same role held on
+  the same days (`STAFF_ASSIGNMENT_EXISTS`) is said on the role with that assignment's dates, and the role takes the
+  focus. **They no longer work here** records a past assignment: the search finds anyone (`past=true`, archived people
+  too) and the form adds the last day, why it ended (not "Loan returned" or "Added in error") and a note (required
+  with Other); a disbanded or archived team takes past staff only. Saved, the page returns to the Staff tab.
 - **Status moves** (`team.status.change`, a reason required): from Active **Make inactive**, **Suspend**, **Disband**,
   **Archive**; from Inactive **Reactivate**, **Suspend**, **Disband**, **Archive**; from Suspended **Make inactive**,
   **Lift suspension**, **Disband**, **Archive**; from Disbanded **Reform**, **Archive**; from Archived **Unarchive**,

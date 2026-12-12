@@ -964,6 +964,32 @@ test("screenshots of the team screens", async ({ page, request }) => {
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(coachMenu).toBeFocused();
 
+  // Add staff (S08-T5b2): the role first; Charles found by the widened search for another role of the sport, refused
+  // for the capability, given it with Add capability, then added again.
+  const definition = (await (await request.get(`/api/admin/v1/sports/${sport.variant}`, { headers })).json()) as {
+    staffRoles: Array<{ code: string; label: string }>;
+  };
+  const otherRole = definition.staffRoles[1]!;
+  await page.getByRole("link", { name: "Add staff" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Add staff" })).toBeVisible();
+  await page.getByLabel("Role", { exact: true }).selectOption(otherRole.code);
+  await page.getByLabel("Include people with another staff role in this sport").check();
+  await page.getByLabel("Find a person").fill("Charles Mwesigwa");
+  await expect(page.getByRole("button", { name: "Choose Charles Mwesigwa" })).toBeVisible();
+  await shoot(page, "add-staff", [phone, ...widths]);
+  await page.getByRole("button", { name: "Choose Charles Mwesigwa" }).click();
+  await page.getByRole("button", { name: "Add staff" }).click();
+  await expect(page.getByRole("button", { name: "Add capability" })).toBeVisible();
+  await shoot(page, "add-staff-capability-required", [phone, ...widths]);
+  await page.getByRole("button", { name: "Add capability" }).click();
+  await expect(page.getByRole("dialog").getByText(`Adds ${otherRole.label}`)).toBeVisible();
+  await shoot(page, "add-staff-capability-dialog", [phone, ...widths]);
+  await page.getByRole("dialog").getByRole("button", { name: "Save profile" }).click();
+  await page.waitForURL(/tab=staff/);
+  await expect(
+    page.getByRole("button", { name: `Change Charles Mwesigwa's assignment as ${otherRole.label}` }),
+  ).toBeVisible();
+
   // Add team from the club's Teams tab, the club chosen; the club's first team's name is warned of.
   await page.goto(`/t/${tenant.slug}/organisations/${club.id}?tab=teams`);
   await page.getByRole("link", { name: "Add team" }).click();

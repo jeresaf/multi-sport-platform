@@ -527,3 +527,20 @@ The rest of S07's tech debt keeps its trigger in PROGRESS.md ("From S07").
   assignment, Q70) with the version the list showed, no Edit (D13). The end form is `end-dialog.tsx`, shared with
   Players (words per record; staff leave out `LOAN_RETURNED`, which the API refuses). Dialogs name the person with the
   role ("Suspend: Charles Mwesigwa (Head coach)"). No backend change.
+- **S08-T5b2:** **Add staff** is a page (`teams/{teamId}/staff/new`), linked from the Staff tab for holders of
+  `staff_assignment.create` and `.candidates`. The role comes first (the definition's `staff_roles`, in its order); the
+  search waits for it and asks `staff-candidates?role=`. Holders of `person.read`, `staff_profile.create` and
+  `staff_profile.update` (a registrar or an admin, not the team manager; owner, plan default 1) may widen the search to
+  anyone with a staff role in the sport (no `role`), and on `STAFF_ASSIGNMENT_CAPABILITY_REQUIRED` get **Add
+  capability**: the person is read again, the capability dialog opens with the role added to their active staff profile
+  (or a new profile holding it), and the save is sent again once it is saved (default 2). A staff profile that isn't
+  active is explained with a link to the person's page, not changed (default 3); a team manager is told to ask someone
+  who manages people. A candidate whose person or staff profile isn't active can't be chosen for a current assignment.
+  A changed role keeps the person chosen; the server decides (default 4). `STAFF_ASSIGNMENT_EXISTS` is said on the role
+  with the assignment in the way. A past assignment ("They no longer work here") searches with `past=true`, takes its
+  last day, reason (without "Loan returned" and "Added in error") and note; a disbanded or archived team records past
+  staff only. `CapabilityDialog` gains `addRole`. Inside Add staff's `<form>`, the dialog sits in a wrapper that stops
+  its submit event: through React's tree it would also submit the enclosing form, portal or not (pre-review). The **Add
+  capability** button stays mounted beside it, so the focus goes back to it when the dialog closes; once the capability
+  is saved, the page says so while the save that follows runs, and a refusal of that save takes the focus (review #160
+  R2). The role select says it is reading the roles until the definition is read (R5). No backend change.
