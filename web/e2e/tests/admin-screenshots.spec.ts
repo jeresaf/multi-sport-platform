@@ -1031,11 +1031,52 @@ test("screenshots of the team screens", async ({ page, request }) => {
     ]),
     joan.password,
   );
+
+  // Members & roles (S08-T5d2): Joan's team role is named with its team and category, read from the API; the owner
+  // gives her Team manager of the club's Under-17 team as well, through Change roles.
+  const seniorMen = "Mutundwe Meteors FC Senior Men";
+  const under17 = /^Mutundwe Meteors FC Under-17 /;
+  await page.goto(`/t/${tenant.slug}/settings/members`);
+  const joanRow = page.getByRole("row").filter({ hasText: joan.email });
+  await expect(joanRow.getByRole("link", { name: seniorMen, exact: true })).toHaveAttribute(
+    "href",
+    `/t/${tenant.slug}/teams/${weavers.id}`,
+  );
+  await expect(loading(page)).toHaveCount(0);
+  await shoot(page, "members-team-roles", [phone, ...widths]);
+  await page.getByRole("button", { name: `Change ${joan.email}` }).click();
+  await page.getByRole("menuitem", { name: "Change roles" }).click();
+  const rolesDialog = page.getByRole("dialog");
+  await expect(rolesDialog.getByText(`Team manager — ${seniorMen}`, { exact: true })).toBeVisible();
+  await rolesDialog.getByLabel("Find a team").fill("Under-17");
+  await rolesDialog.getByRole("button", { name: /^Choose Mutundwe Meteors FC Under-17 / }).click();
+  await rolesDialog.getByRole("button", { name: /^Add Team manager — Mutundwe Meteors FC Under-17 / }).click();
+  await expect(rolesDialog.getByLabel("Find a team")).toBeFocused();
+  await shoot(page, "roles-dialog-team-role", [phone, ...widths]);
+  await rolesDialog.getByRole("button", { name: "Save roles" }).click();
+  await expect(rolesDialog).toBeHidden();
+  await expect(joanRow.getByRole("link", { name: seniorMen, exact: true })).toBeVisible();
+  await expect(joanRow.getByRole("link", { name: under17 })).toBeVisible();
+  // Inviting with a team role: the dialog only, closed unsent (the plan's staff seats are the invitation flow's own test).
+  await page.getByRole("button", { name: "Invite someone" }).click();
+  const inviteDialog = page.getByRole("dialog");
+  await inviteDialog.getByLabel("Email").fill(personEmail("ivan.mugisha", tenant.slug));
+  await inviteDialog.getByLabel("Find a team").fill("Meteors");
+  await inviteDialog.getByRole("button", { name: `Choose ${seniorMen}`, exact: true }).click();
+  await inviteDialog.getByRole("button", { name: `Add Team manager — ${seniorMen}`, exact: true }).click();
+  await shoot(page, "invite-dialog-team-role", [phone, ...widths]);
+  await inviteDialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(inviteDialog).toBeHidden();
+
   await page.context().clearCookies();
   await signIn(page, joan.email, joan.password);
+  // Named in full: two teams of one club are told apart by their category (review #162 N1).
   const myTeams = page.getByRole("navigation", { name: "Workspace" }).getByRole("list", { name: "My teams" });
-  await expect(myTeams.getByRole("link", { name: "Mutundwe Meteors FC" })).toBeVisible();
-  await expect(page.getByText("Team manager —")).toBeVisible();
+  await expect(myTeams.getByRole("link", { name: seniorMen, exact: true })).toBeVisible();
+  await expect(myTeams.getByRole("link", { name: under17 })).toBeVisible();
+  const yourRoles = page.getByRole("list", { name: "Your roles for part of the organisation" });
+  await expect(yourRoles.getByRole("link", { name: seniorMen, exact: true })).toBeVisible();
+  await expect(yourRoles.getByRole("listitem")).toHaveCount(2);
   await shoot(page, "team-manager-overview", [phone, ...widths]);
   await page.goto(`/t/${tenant.slug}/teams/${weavers.id}?tab=players`);
   await expect(page.getByRole("link", { name: "Add player" })).toBeVisible();
