@@ -22765,7 +22765,7 @@
           "roles": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/InvitationRoleResponse"
+              "$ref": "#/components/schemas/LookupInvitationRoleResponse"
             }
           },
           "expiresAt": {
@@ -22776,7 +22776,38 @@
             "type": "boolean"
           }
         },
-        "description": "A pending invitation as its invitee sees it: the tenant's display name, the invited email (the token proves the\ninvitee holds it), the roles' codes and the roles with their scopes (S08 D14), when it expires, and whether the email has an account: if it does, the\ninvitee signs in with it before accepting; if not, they choose a password when accepting."
+        "description": "A pending invitation as its invitee sees it: the tenant's display name, the invited email (the token proves the\ninvitee holds it), the roles' codes and the roles with their scopes and the scopes' names (S08 D14, S08-T5d3), when it expires, and whether the email has an account: if it does, the\ninvitee signs in with it before accepting; if not, they choose a password when accepting."
+      },
+      "LookupInvitationRoleResponse": {
+        "required": [
+          "code",
+          "scopeType",
+          "scopeId",
+          "scopeName"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "scopeType": {
+            "$ref": "#/components/schemas/AssignmentScope"
+          },
+          "scopeId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "scopeName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "description": "A role the invitation grants, as its invitee reads it: its code and scope (`TENANT` without `scopeId`, or\n`TEAM` and the team) and the scope's name (\"Kisaasi Kestrels FC Senior Men\", S08-T5d3); `scopeName` is null\nfor a tenant-wide role or a scope whose module can't name it."
       },
       "MeAssignmentResponse": {
         "required": [

@@ -24,4 +24,12 @@ public interface IScopeChainProvider
     /// work be done on it (a team that isn't archived). Identity asks before assigning or inviting at this scope.
     /// </summary>
     Task<bool> ExistsAsync(Guid resourceId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// How people name the resources among <paramref name="resourceIds"/> in the request's tenant, whatever their state
+    /// (S08-T5d3): a team's current name with its category ("Kisaasi Kestrels FC Senior Men"), so two teams of one club
+    /// read apart. Unknown IDs are left out. Identity names an invitation's scoped roles with it; the caller checks its
+    /// own action.
+    /// </summary>
+    Task<IReadOnlyDictionary<Guid, string>> GetNamesAsync(IReadOnlyCollection<Guid> resourceIds, CancellationToken cancellationToken);
 }

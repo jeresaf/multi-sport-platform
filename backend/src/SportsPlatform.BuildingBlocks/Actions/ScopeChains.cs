@@ -32,6 +32,31 @@ public sealed class ScopeChains(IEnumerable<IScopeChainProvider> providers)
             && await provider.ExistsAsync(resource.Id, cancellationToken);
     }
 
+    /// <summary>
+    /// The names of the resources in the request's tenant, one call per resource type: each type's provider names its
+    /// own; a resource its provider doesn't know, or of a type no module provides, is left out.
+    /// </summary>
+    public async Task<IReadOnlyDictionary<ScopeRef, string>> NamesAsync(IEnumerable<ScopeRef> resources, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(resources);
+        var names = new Dictionary<ScopeRef, string>();
+        foreach (var group in resources.Distinct().GroupBy(resource => resource.Type))
+        {
+            if (_providers.SingleOrDefault(provider => provider.ResourceType == group.Key) is not { } provider)
+            {
+                continue;
+            }
+
+            var named = await provider.GetNamesAsync([.. group.Select(resource => resource.Id)], cancellationToken);
+            foreach (var (id, name) in named)
+            {
+                names[new ScopeRef(group.Key, id)] = name;
+            }
+        }
+
+        return names;
+    }
+
     /// <summary>One violation per resource type that has more than one provider.</summary>
     public static IReadOnlyList<string> Validate(IEnumerable<IScopeChainProvider> providers)
     {

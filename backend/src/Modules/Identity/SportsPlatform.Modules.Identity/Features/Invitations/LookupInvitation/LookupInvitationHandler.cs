@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using SportsPlatform.BuildingBlocks.Actions;
 using SportsPlatform.BuildingBlocks.Results;
 using SportsPlatform.Modules.Identity.Features.Invitations.Acceptance;
 using SportsPlatform.Modules.Identity.Infrastructure;
@@ -9,10 +10,12 @@ namespace SportsPlatform.Modules.Identity.Features.Invitations.LookupInvitation;
 
 /// <summary>
 /// <c>invitation.read</c> (S03-T4c2): what an invitation link is for, refused as accepting it would be (unknown,
-/// revoked, expired or accepted token; archived tenant). Changes nothing.
+/// revoked, expired or accepted token; archived tenant). Changes nothing. A scoped role is named by its scope's module
+/// (<see cref="ScopeChains.NamesAsync"/>, S08-T5d3) under the invitation's tenant, set by <see cref="InvitationByToken"/>.
 /// </summary>
 public sealed class LookupInvitationHandler(
-    InvitationByToken invitations, IdentityDbContext context, ITenantDirectory tenants, TimeProvider timeProvider)
+    InvitationByToken invitations, IdentityDbContext context, ITenantDirectory tenants, ScopeChains scopeChains,
+    TimeProvider timeProvider)
 {
     public async Task<Result<LookupInvitationResponse>> HandleAsync(LookupInvitationRequest request, CancellationToken cancellationToken)
     {
@@ -43,8 +46,12 @@ public sealed class LookupInvitationHandler(
         }
 
         var accountExists = await context.Set<User>().AnyAsync(u => u.NormalizedEmail == invitation.NormalizedEmail, cancellationToken);
+        var names = await scopeChains.NamesAsync(
+            invitation.Roles.Where(r => r.ScopeId is not null).Select(r => new ScopeRef(r.ScopeType, r.ScopeId!.Value)), cancellationToken);
+        IReadOnlyList<LookupInvitationRoleResponse> roles = [.. invitation.Roles.Select(role => new LookupInvitationRoleResponse(
+            role.RoleCode, role.ScopeType, role.ScopeId,
+            role.ScopeId is { } scopeId ? names.GetValueOrDefault(new ScopeRef(role.ScopeType, scopeId)) : null))];
         return Result.Success(new LookupInvitationResponse(
-            tenant.Value.DisplayName, invitation.Email, invitation.RoleCodes, InvitationRoleResponse.From(invitation), invitation.ExpiresAt,
-            accountExists));
+            tenant.Value.DisplayName, invitation.Email, invitation.RoleCodes, roles, invitation.ExpiresAt, accountExists));
     }
 }
