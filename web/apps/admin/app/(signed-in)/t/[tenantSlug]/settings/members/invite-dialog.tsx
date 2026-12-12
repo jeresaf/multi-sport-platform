@@ -59,12 +59,14 @@ export function invitationRoles(values: Pick<Values, "roleCodes" | "teamRoles">)
  */
 function roleFailures(error: unknown, tenantWideCount: number) {
   const teamErrors: Record<number, string> = {};
+  const shown: string[] = [];
   let tenantWide: string | undefined;
   for (const failure of isApiProblem(error) ? (error.problem.errors ?? []) : []) {
     const match = /^roles\[(\d+)\]\./.exec(failure.field);
     if (!match) {
       continue;
     }
+    shown.push(failure.field);
     const index = Number(match[1]);
     const message = errorMessage(failure.code) ?? invalidValueMessage;
     if (index < tenantWideCount) {
@@ -73,7 +75,7 @@ function roleFailures(error: unknown, tenantWideCount: number) {
       teamErrors[index - tenantWideCount] = message;
     }
   }
-  return { tenantWide, teamErrors };
+  return { tenantWide, teamErrors, shown };
 }
 
 /**
@@ -120,12 +122,10 @@ export function InviteDialog({
   });
 
   const { errors } = form.formState;
-  const roleRefused = refused !== null && (refused.tenantWide !== undefined || Object.keys(refused.teamErrors).length > 0);
+  // The alert says only what no field shows: the roles' refusals are shown under them.
+  const shownFields = { ...fields, ...Object.fromEntries((refused?.shown ?? []).map((field) => [field, field])) };
   const alert =
-    invite.isError &&
-    !isApiProblem(invite.error, "AUTH_ALREADY_MEMBER") &&
-    !roleRefused &&
-    needsAlert(invite.error, fields);
+    invite.isError && !isApiProblem(invite.error, "AUTH_ALREADY_MEMBER") && needsAlert(invite.error, shownFields);
 
   return (
     <Dialog open onOpenChange={(open) => !invite.isPending && onOpenChange(open)}>

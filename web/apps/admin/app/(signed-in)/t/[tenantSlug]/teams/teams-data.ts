@@ -109,18 +109,22 @@ export function useMyTeams(tenantId: string, teamIds: readonly string[]): MyTeam
   return useTeamNames(tenantId, teamIds);
 }
 
+export type NamedTeam = MyTeam & { known: boolean };
+
 /**
  * Teams named with their category, as two teams of one club are told apart ("Kisaasi Kestrels FC Senior Men"): My
  * teams, and the team roles in Members & roles (S08 D20). Each is read with the team's own read (which a team manager
  * may perform at their team) under the same key as the team page, so one read serves both; it takes its own client, as
- * the workspace layout asks it outside the pages' context. A name not read yet, or that can't be, is said so.
+ * the workspace layout asks it outside the pages' context. A name not read yet, or that can't be, is said so
+ * (`known` false). Not `enabled`: nothing is read (Members & roles for a user without `team.read`).
  */
-export function useTeamNames(tenantId: string, teamIds: readonly string[]): MyTeam[] {
+export function useTeamNames(tenantId: string, teamIds: readonly string[], enabled = true): NamedTeam[] {
   const client = useMemo(() => tenantApi(tenantId), [tenantId]);
   const teams = useQueries({
     queries: teamIds.map((teamId) => ({
       queryKey: teamQueryKey(tenantId, teamId),
       queryFn: () => call(client.GET("/api/admin/v1/teams/{teamId}", { params: { path: { teamId } } })),
+      enabled,
     })),
   });
   return teamIds.map((id, index) => {
@@ -128,10 +132,10 @@ export function useTeamNames(tenantId: string, teamIds: readonly string[]): MyTe
     const data = team?.data;
     const name = data
       ? teamWithCategory(data)
-      : team?.isError
+      : team?.isError || !enabled
         ? "Team (name not available)"
         : "Loading team…";
-    return { id, name };
+    return { id, name, known: data !== undefined };
   });
 }
 

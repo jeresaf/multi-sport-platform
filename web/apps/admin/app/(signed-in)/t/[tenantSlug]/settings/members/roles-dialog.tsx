@@ -94,7 +94,7 @@ export function RolesDialog({
   isSelf,
   onOpenChange,
 }: Readonly<{ member: Member; isOwner: boolean; isSelf: boolean; onOpenChange: (open: boolean) => void }>) {
-  const { tenant, client } = useTenantWorkspace();
+  const { tenant, client, can } = useTenantWorkspace();
   const refresh = useRefreshMembership();
   const [chosen, setChosen] = useState(
     () => new Set(member.roles.filter((role) => role.scopeType === "TENANT").map((role) => role.roleCode)),
@@ -102,14 +102,25 @@ export function RolesDialog({
   const [applied, setApplied] = useState<string[]>([]);
   // Team roles are kept by role and team; their names follow the team reads.
   const heldTeamIds = [...new Set(heldTeamRoles(member, () => "").map((role) => role.teamId))];
-  const heldTeams = useTeamNames(tenant.tenantId, heldTeamIds);
+  const heldTeams = useTeamNames(tenant.tenantId, heldTeamIds, can("team.read"));
   const teamName = (teamId: string) => heldTeams.find((team) => team.id === teamId)?.name ?? "Loading team…";
+  // What "Already saved" says: a name not known (yet) is "a team", not "Loading team…".
+  const savedName = (teamId: string) => {
+    const team = heldTeams.find((held) => held.id === teamId);
+    return team?.known ? team.name : "a team";
+  };
   const [chosenAtTeams, setChosenAtTeams] = useState<{ roleCode: string; teamId: string; name?: string }[]>(() =>
     heldTeamRoles(member, () => "").map(({ roleCode, teamId }) => ({ roleCode, teamId })),
   );
   const chosenTeamRoles: TeamRole[] = chosenAtTeams.map((role) => ({ ...role, name: role.name ?? teamName(role.teamId) }));
   const otherScopes = member.roles.filter((role) => role.scopeType !== "TENANT" && role.scopeType !== "TEAM");
-  const changes = roleChanges(member, chosen, chosenTeamRoles, teamName);
+  const changes = roleChanges(
+    member,
+    chosen,
+    // A role added here carries its team's name from the search; one held before is named as the team read says.
+    chosenAtTeams.map((role) => ({ ...role, name: role.name ?? savedName(role.teamId) })),
+    savedName,
+  );
   const unchanged = changes.assign.length === 0 && changes.revoke.length === 0;
 
   const save = useMutation({

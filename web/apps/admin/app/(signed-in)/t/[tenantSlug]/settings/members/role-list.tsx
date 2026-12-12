@@ -17,10 +17,13 @@ export function teamIdsOf(roles: readonly ListedRole[]): string[] {
   return [...new Set(roles.flatMap((role) => (role.scopeType === "TEAM" && role.scopeId !== null ? [role.scopeId] : [])))];
 }
 
-/** The team names of the roles shown on a page, read once per team (`useTeamNames`). */
+/**
+ * The team names of the roles shown on a page, read once per team (`useTeamNames`) when the user may read teams;
+ * otherwise each is "Team (name not available)", as nothing would be answered.
+ */
 export function useRoleTeamNames(roles: readonly ListedRole[]): (teamId: string) => string {
-  const { tenant } = useTenantWorkspace();
-  const teams = useTeamNames(tenant.tenantId, teamIdsOf(roles));
+  const { tenant, can } = useTenantWorkspace();
+  const teams = useTeamNames(tenant.tenantId, teamIdsOf(roles), can("team.read"));
   return (teamId) => teams.find((team) => team.id === teamId)?.name ?? "Loading team…";
 }
 
