@@ -7,13 +7,15 @@ at the start of every review.
 
 - **Current slice:** S08 — Team operations (docs/build/slices/S08-team-operations.md, written by the S07 slice review).
   S00–S07 are done
-- **Current task:** — (S08-T5c in review, #161)
-- **Next:** S08-T5d — Members & roles with team scopes, My teams
+- **Current task:** S08-T5d1 — the team-only shell: a team's capabilities, My teams (plan approved 2026-12-12: T5d is
+  two PRs)
+- **Next:** S08-T5d2 — Members & roles with team scopes
 - **Blocked on:** —
 
 ## Next up
 
-1. S08-T5d — Members & roles with team scopes, My teams
+1. S08-T5d2 — Members & roles with team scopes (assign and invite Team manager for a team; scoped roles named)
+2. S08-T6 — Demo data and slice close
 
 ## Log
 
