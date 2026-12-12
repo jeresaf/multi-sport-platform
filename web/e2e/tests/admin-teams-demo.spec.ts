@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { auditEntries } from "./support/audit";
+import { auditEntries, myUserId } from "./support/audit";
 import {
   acceptByApi,
   inviteMember,
@@ -42,15 +42,15 @@ test("slice demo: staff and players, a move, a twin, a team manager on her own t
   const sport = await enableFirstSport(request, member);
   expect(sport.labels.position, "the first enabled sport has a position").toBeTruthy();
   const position = sport.positions[0]!;
-  const definition = (await (
-    await request.get(`/api/admin/v1/sports/${sport.variant}`, { headers: { "X-Tenant-Id": mannikin.id } })
-  ).json()) as { staffRoles: Array<{ code: string; label: string }> };
+  const definitionRead = await request.get(`/api/admin/v1/sports/${sport.variant}`, { headers: { "X-Tenant-Id": mannikin.id } });
+  expect(definitionRead.status()).toBe(200);
+  const definition = (await definitionRead.json()) as { staffRoles: Array<{ code: string; label: string }> };
   // Charles's role is the definition's first, Florence's another (a physiotherapist in the manual demo).
   const headCoach = definition.staffRoles[0]!;
   const physio = definition.staffRoles.at(-1)!;
   expect(physio.code).not.toBe(headCoach.code);
 
-  // Already registered (as registry.demo.* and teamops.demo.memberships seed KMSA): four teams of four clubs; John
+  // Already registered (as registry.demo.* and teamops.demo.memberships seed KMSA): four teams of three clubs; John
   // Ssekandi wearing 9 for Ntinda Swifts, coached by Charles Mwesigwa; Peter Ochieng at Kisaasi Kestrels; Peter Ochieng
   // Okot, born the same day, at Bukoto Comets; Mariam Nankya; Florence Akurut, with no team.
   const team = async (club: string, name: string, genderCategory: string) => {
@@ -130,7 +130,7 @@ test("slice demo: staff and players, a move, a twin, a team manager on her own t
   // Players: John Ssekandi wears 9, with his position named from the definition.
   await page.getByRole("tab", { name: "Players" }).click();
   const johnRow = page.getByRole("row").filter({ has: page.getByRole("link", { name: "John Ssekandi" }) });
-  await expect(johnRow).toContainText("9");
+  await expect(johnRow).toHaveText(/^9/);
   await expect(johnRow).toContainText(sport.labels.position!);
 
   // Add player: "Peter Ochieng" finds both Peters, each with a birth year and current team.
@@ -226,6 +226,7 @@ test("slice demo: staff and players, a move, a twin, a team manager on her own t
   const myTeams = joanWorkspace.getByRole("list", { name: "My teams" });
   await expect(myTeams.getByRole("link")).toHaveCount(1);
   await expect(myTeams.getByRole("link", { name: seniorMen, exact: true })).toBeVisible();
+  const joanId = await myUserId(joanContext.request);
   await expect(joanWorkspace.getByRole("link", { name: "Teams", exact: true })).toHaveCount(0);
 
   // She adds Florence Akurut to her team's staff as physiotherapist.
@@ -289,17 +290,25 @@ test("slice demo: staff and players, a move, a twin, a team manager on her own t
   expect(history.status()).toBe(200);
   type Membership = { id: string; team: { id: string }; endDate: string | null; endReason: string | null };
   const { items } = (await history.json()) as { items: Membership[] };
-  expect(items.find((item) => item.team.id === comets.id)).toMatchObject({ endReason: "TRANSFERRED_OUT" });
+  // It ended the day before the move: the new membership starts on the tenant's today.
+  expect(items.find((item) => item.team.id === comets.id)).toMatchObject({
+    endReason: "TRANSFERRED_OUT",
+    endDate: kampalaDate(-1),
+  });
   const moved = items.find((item) => item.team.id === ntinda.id && item.endDate === null)!;
   expect(moved).toBeDefined();
 
-  // The audit trail, read as the platform administrator: the move, the staff added and the suspension's reason.
+  // The audit trail, read as the platform administrator: the move, Joan's staff add, the duplicate decision's reason
+  // and the suspension's reason.
   await signInByApi(request, platformAdmin.email, platformAdmin.password);
   await auditEntries(request, { tenantId: mannikin.id, action: "player_membership.create" }, [
     (entry) => entry.entityId === moved.id && entry.outcome === "SUCCESS",
   ]);
   await auditEntries(request, { tenantId: mannikin.id, action: "staff_assignment.create" }, [
-    (entry) => entry.outcome === "SUCCESS",
+    (entry) => entry.outcome === "SUCCESS" && entry.actorId === joanId,
+  ]);
+  await auditEntries(request, { tenantId: mannikin.id, action: "person.create" }, [
+    (entry) => entry.outcome === "SUCCESS" && entry.reason === "Twin sister, different first name",
   ]);
   await auditEntries(request, { tenantId: mannikin.id, action: "player_membership.suspend" }, [
     (entry) => entry.outcome === "SUCCESS" && entry.reason === "Registration fee unpaid",

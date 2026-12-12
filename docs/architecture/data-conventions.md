@@ -50,9 +50,9 @@ Core conventions, migrations review, database constraints and tests — not by a
   - **Effective dating** for relationships (`start_date`, `end_date`): memberships, staff assignments, roster
     entries, sponsor campaigns.
     As built (S08, `teamops.player_memberships` and `teamops.staff_assignments`): `start_date` and a nullable
-    `end_date` (the last day, inclusive; null while open), with `end_reason` (a code) and `end_note` set together
-    with `end_date`; `status` follows the state machine and each transition is a row of an append-only
-    `…_status_changes` table (from, to, reason, actor, `occurred_at`). A past relationship is recorded whole (both
+    `end_date` (the last day, inclusive), set with `end_reason` (a code) and an optional `end_note` (required for
+    `OTHER`), all three null while open; `status` follows the state machine and each transition is a row of an
+    append-only `…_status_changes` table (from, to, reason, actor, `occurred_at`). A past relationship is recorded whole (both
     dates and its end reason). Days are the tenant's (`TenantToday`): a start may not be after today. One open row
     per team and person (and role, for staff) is a partial unique index; whether rows may share a day is the
     module's rule, checked under the tenant's lock (Serializing changes). A row added by mistake is never deleted:
