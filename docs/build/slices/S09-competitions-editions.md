@@ -2,7 +2,7 @@
 
 > Written by the S08 slice review (2026-12-12) against what S01–S08 actually built. It replaces the outline. Changes
 > from the outline: the decisions below (D1–D26) are written out as reviewer defaults; the owner confirms or changes
-> them in each task's plan. The module's schema is `competitions` (ADR-0001). Registrations and rosters have two sets
+> them in each task's plan. The module's schema is `competition` (ADR-0001). Registrations and rosters have two sets
 > of routes: the competition's, scoped by `COMPETITION`, and the team's, scoped by `TEAM` (D15, Q77), so the team page
 > calls the Competitions API as ADR-0008 says. Age limits and a per-edition consent rule need new template versions
 > with a `date` parameter type and optional whole numbers (Q73). Rosters lock by hand in S09; the first-contest lock
@@ -34,7 +34,9 @@ amends the bench back to 9 with the reason "Board decision, 12 January": version
 **Run the draw** (random; the seed is shown) → ten rounds of three pairings → **Publish**. Metro Women's League's
 address tells Moses "You can't open this page"; ELSSC's owner, Agnes Namutebi, sees none of it. Age limits, the minors'
 consent rule, overrides, a withdrawn entrant and a membership ended after the roster was approved are shown by their
-tests.
+tests. The story uses KMSA's people; the slice demo e2e (T7) plays it on a test tenant of its own (KMSA's seed already
+has a Metro Football League, D23), whose six teams each get at least 11 players through the API helpers; its setup
+builds and submits the five other rosters through the API, and creates the other competition Moses can't open.
 
 Read first: ADR-0001, ADR-0004, ADR-0006 (snapshots), ADR-0007, ADR-0008 (rosters are Competitions'), ADR-0009, ADR-0015
 (minors' consent before registration), docs/architecture/modules.md (Competitions; Team Operations and Registry as
@@ -58,8 +60,9 @@ docs/reference/chatgpt-pack/specifications/16, 18–22 (background only; the ADR
 - **Registry (S06–S07):** `IPeopleDirectory` (`GetSummariesAsync`, `GetRoleProfilesAsync`, `SearchAsync`),
   `ITeamDirectory` (`GetSummariesAsync(ids, onDate)` with the name on a day, `FindBySlugsAsync`),
   `IOrganisationDirectory`, guardian consents with scopes (`DATA_PROCESSING`, `PUBLIC_PROFILE`, `PHOTO`), `AgeStatus` on
-  the tenant's date, `TeamCategoryWords`, `Slugs`, `IdOrSlug`, the logo and badge pattern (S07-T4: Platform media
-  purposes, `PUT`/`DELETE …/logo`, public paths).
+  the tenant's date, the logo and badge pattern (S07-T4: Platform media purposes, `PUT`/`DELETE …/logo`, public paths).
+  Its `Slugs`, name keys, `IdOrSlug`, `TeamCategoryWords` and `TenantToday` are internal to Registry: Competitions has
+  its own copies, as Team Operations has its own `TenantToday` (AR-02).
 - **Team Operations (S08):** `ITeamMembers.GetPlayersAsync(teamId, onDate)` (void memberships left out),
   `GetStaffAsync`, `GetHistoryAsync`; `TeamMembershipChanged.V1` (`CREATED`, `UPDATED`, `SUSPENDED`, `REINSTATED`,
   `ENDED`, `VOIDED`), published and catalogued with no consumer yet.
@@ -80,37 +83,40 @@ docs/reference/chatgpt-pack/specifications/16, 18–22 (background only; the ADR
 
 ## Decisions (reviewer defaults; confirm or change in each task's plan)
 
-- **D1 — The module.** `SportsPlatform.Modules.Competitions` and `.Contracts`, schema `competitions` (ADR-0001),
+- **D1 — The module.** `SportsPlatform.Modules.Competitions` and `.Contracts`, schema `competition` (ADR-0001),
   `CompetitionsDbContext`, `CompetitionsActions`, `CompetitionsErrors`. It references the Contracts of Platform,
-  Tenancy, Sports Configuration, Registry and Team Operations (modules.md's arrow already names them;
-  `ModuleDependencyTests` gains it); only the Host references it (Match Operations will, in S10). Every table is
-  tenant-owned (`tenant_id`, RLS in its migration, an isolation sample, a table policy); keys inside `competitions` are
-  composite; team, person, organisation and membership IDs point outside and are checked through Contracts. Status
+  Tenancy, Sports Configuration, Registry and Team Operations (modules.md's arrow already names them, and
+  `ModuleDependencyTests` already checks it); only the Host references it (Match Operations will, in S10). Every table
+  is tenant-owned (`tenant_id`, RLS in its migration, an isolation sample, a table policy); keys inside `competition`
+  are composite; team, person, organisation and membership IDs point outside and are checked through Contracts. Status
   histories are append-only. Error areas `COMPETITION_`, `EDITION_`, `REGISTRATION_`, `ROSTER_`, `ELIGIBILITY_`,
   `STAGE_` (api-conventions.md), each conflict its own `…_CONCURRENCY_CONFLICT` through `ConcurrencyConflictErrorFor`.
-- **D2 — The competition.** `competitions.competitions`: `name` (≤ 100), `short_name` (≤ 30, optional), `slug` (unique
-  per tenant, `Slugs`, as S07 D9), `variant` (an enabled variant when created; never changes, as a team's,
-  RULE-CMP-002), `governing_organisation_id` (optional; an organisation of the tenant that isn't archived, through
-  `IOrganisationDirectory`), `description` (≤ 1,000), `logo` (D20), `status`, `name_key` (as Registry's). Two
-  competitions of one variant whose name keys match and neither archived are `409 COMPETITION_NAME_TAKEN` (a tenant has
-  a handful of competitions: no duplicate review). Lifecycle (state-machines.md): created `ACTIVE` (`DRAFT` isn't built:
-  a competition is only a name until it has an edition; state-machines.md says "as built"), `ACTIVE ⇄ INACTIVE`, `ACTIVE
-  | INACTIVE → ARCHIVED` (reason), `ARCHIVED → INACTIVE` (unarchive, reason). An inactive or archived competition takes
-  no new edition (`409 COMPETITION_UNAVAILABLE`); its editions keep running. Nothing is deleted.
-- **D3 — The edition.** `competitions.editions`: `competition_id`, `label` (≤ 50, "2027"; unique per competition among
-  editions not cancelled), `slug` (from the label, unique per competition), `start_date`, `end_date` (end on or after
-  start; `422 EDITION_DATES_INVALID`), `registration_opens_on`, `registration_closes_on` (optional, informative: no job
-  opens or closes anything, Q75; within the edition's dates or before its start), `entry_mode` (`REGISTRATION` or
-  `DIRECT`), `status`, the rules (D5–D7), `structure_status` (D13). Created `DRAFT` under the competition's variant.
+- **D2 — The competition.** `competition.competitions`: `name` (≤ 100), `short_name` (≤ 30, optional), `slug` (unique
+  per tenant, made as S07 D9's slugs with Competitions' own helper), `variant` (an enabled variant when created; never
+  changes, as a team's, RULE-CMP-002), `governing_organisation_id` (optional; an organisation of the tenant that isn't
+  archived, through `IOrganisationDirectory`), `description` (≤ 1,000), `logo` (D20), `status`, `name_key` (normalised
+  as Registry's, with Competitions' own copy). Two competitions of one variant whose name keys match and neither
+  archived are `409 COMPETITION_NAME_TAKEN` (a tenant has a handful of competitions: no duplicate review). Lifecycle
+  (state-machines.md): created `ACTIVE` (`DRAFT` isn't built: a competition is only a name until it has an edition;
+  state-machines.md says "as built"), `ACTIVE ⇄ INACTIVE`, `ACTIVE | INACTIVE → ARCHIVED` (reason), `ARCHIVED →
+  INACTIVE` (unarchive, reason; not in the canonical machine, Q76). An inactive or archived competition takes no new
+  edition (`409 COMPETITION_UNAVAILABLE`); its editions keep running. Nothing is deleted.
+- **D3 — The edition.** `competition.editions`: `competition_id`, `label` (≤ 50, "2027"; unique per competition among
+  editions not cancelled), `slug` (from the label, unique per competition among all its editions: a label reused after a
+  cancellation gets the next free slug, `2027-2`), `start_date`, `end_date` (end on or after start; `422
+  EDITION_DATES_INVALID`), `registration_opens_on`, `registration_closes_on` (optional, informative: no job opens or
+  closes anything, Q75; within the edition's dates or before its start), `entry_mode` (`REGISTRATION` or `DIRECT`),
+  `status`, the rules (D5–D7), `structure_status` (D13). Created `DRAFT` under the competition's variant.
 - **D4 — Edition lifecycle as built in S09 (state-machines.md).** `DRAFT → REGISTRATION_OPEN`
   (`edition.registration.open`; only `entry_mode: REGISTRATION`), `REGISTRATION_OPEN → REGISTRATION_CLOSED`
-  (`edition.registration.close`), `DRAFT | REGISTRATION_CLOSED → IN_PROGRESS` (`edition.start`: needs at least two
-  approved entrants and the structure `PUBLISHED`, `422 EDITION_NOT_READY` naming what is missing), any of these `→
-  CANCELLED` (`edition.cancel`, reason). `COMPLETED`, `CLOSED`, `ARCHIVED` and reopening need results (S13); the
-  automatic start on the first live contest is S12's. Leaving `DRAFT` freezes the rules (D6). `DRAFT`,
-  `REGISTRATION_OPEN`, `REGISTRATION_CLOSED` and `IN_PROGRESS` count toward `MAX_ACTIVE_EDITIONS`: `edition.create`
-  names the entitlement and the handler counts under `competitions.editions:<tenantId>` (Competitions registers the
-  quota usage, as Registry's teams); cancelling frees a place. A cancelled edition keeps everything it had.
+  (`edition.registration.close`), `DRAFT → IN_PROGRESS` (`entry_mode: DIRECT` only, as state-machines.md's "start
+  (direct entry)") and `REGISTRATION_CLOSED → IN_PROGRESS` (`edition.start`: needs at least two approved entrants and
+  the structure `PUBLISHED`, `422 EDITION_NOT_READY` naming what is missing), any of these `→ CANCELLED`
+  (`edition.cancel`, reason). `COMPLETED`, `CLOSED`, `ARCHIVED` and reopening need results (S13); the automatic start on
+  the first live contest is S12's. Leaving `DRAFT` freezes the rules (D6). `DRAFT`, `REGISTRATION_OPEN`,
+  `REGISTRATION_CLOSED` and `IN_PROGRESS` count toward `MAX_ACTIVE_EDITIONS`: `edition.create` names the entitlement and
+  the handler counts under `competition.editions:<tenantId>` (Competitions registers the quota usage, as Registry's
+  teams); cancelling frees a place. A cancelled edition keeps everything it had.
 - **D5 — Rules while `DRAFT`.** The edition stores what it asked the resolver (`ruleset_template_code` and version,
   `format_code` and version, the format's parameters, the overrides, all as JSON) and the snapshot the resolver answered
   (`CanonicalJson`, `Hash`), resolved again whenever the request changes. Create and `PUT …/editions/{editionId}`
@@ -119,35 +125,40 @@ docs/reference/chatgpt-pack/specifications/16, 18–22 (background only; the ADR
   competition's variant (`422 EDITION_TEMPLATE_VARIANT_MISMATCH`); every resolver problem is a `422` on its field under
   `rules.` (`rules.overrides.lineup.bench_max`), as the preview answers.
 - **D6 — Freezing (ADR-0006, AR-14).** When the edition first leaves `DRAFT` (S10 adds "or fixtures are first
-  generated"), its snapshot becomes version 1 of `competitions.edition_rules` (append-only: `edition_id`, `version`, the
-  resolver inputs, `canonical_json`, `hash`, `reason` (null for version 1), `created_at`, `created_by`); the edition
-  points at its current version; `EditionRulesFrozen.V1` is published. After that `edition.update` changes the label,
-  dates and registration days only; a rules change is `409 EDITION_RULES_FROZEN`.
+  generated"), its snapshot becomes version 1 of `competition.edition_rules` (append-only: `edition_id`, `version`, the
+  resolver inputs, `canonical_json`, `hash`, `reason` (null for version 1), `effective_from` (the instant the version
+  was stored: ADR-0006's effective-from point), `created_at`, `created_by`); the edition points at its current version;
+  `EditionRulesFrozen.V1` is published. After that `edition.update` changes the label, dates and registration days only;
+  a rules change is `409 EDITION_RULES_FROZEN`. Publishing the structure (D13) also freezes the rules of an edition
+  still in `DRAFT` (a direct-entry edition), as generating fixtures will in S10: a published structure never sits on
+  rules that can still change.
 - **D7 — Amending (`edition.rules.amend`, audit `REQUIRED_WITH_REASON`, `If-Match`).** Allowed in `REGISTRATION_OPEN`,
   `REGISTRATION_CLOSED` and `IN_PROGRESS`. It takes new `overrides` only (the template, format, their versions and the
   format's parameters stay: the structure depends on them; `400` on any other member), resolves them against the pinned
   versions, and stores version n+1 with the reason; the same hash as the current version is `422
-  EDITION_RULES_UNCHANGED`. Earlier versions stay readable. What an amendment changes for contests (those not yet
-  started read the new version; a started one keeps the version it started with) is S11's: S09 records the versions, and
-  rosters read the current one (D10).
-- **D8 — Registrations and entrants (state-machines.md).** `competitions.registrations`: `edition_id`, `team_id`,
+  EDITION_RULES_UNCHANGED`. Its `effective_from` is the time it is stored (no back-dating, no future date: a later
+  change is another amendment), and `EditionRulesAmended.V1` carries it. Earlier versions stay readable. A contest that
+  starts at or after a version's `effective_from` plays under it and keeps it (S11 reads the field and records the
+  version at the start); rosters read the current one (D10).
+- **D8 — Registrations and entrants (state-machines.md).** `competition.registrations`: `edition_id`, `team_id`,
   `status`, `submitted_at`, `decided_at`, `decision_reason`, `note` (≤ 500), `source` (`DIRECT`, `APPLIED`), with
   `registration_status_changes`. Built: `DRAFT → SUBMITTED → APPROVED | REJECTED (reason) | WAITLISTED`, `WAITLISTED →
-  APPROVED | WITHDRAWN`, `DRAFT | SUBMITTED | APPROVED → WITHDRAWN`, `APPROVED → DISQUALIFIED (reason)`; a direct entry
-  is created `APPROVED`. An **entrant** is an approved registration (no table of its own: `ICompetitionStructure` and
-  the reads say "entrant" for it, glossary.md). Rules: the team is in the tenant, of the competition's variant (`422
-  REGISTRATION_TEAM_VARIANT_MISMATCH`), and `ACTIVE` or `INACTIVE` (`409 REGISTRATION_TEAM_UNAVAILABLE` otherwise); one
-  registration per team and edition that isn't `WITHDRAWN` or `REJECTED` (`409 REGISTRATION_EXISTS` with `current`);
-  applying needs `REGISTRATION_OPEN` (`409 EDITION_REGISTRATION_CLOSED`); a direct entry needs `DRAFT`,
-  `REGISTRATION_OPEN` or `REGISTRATION_CLOSED`; approving needs fewer approved entrants than the format's
-  `participants.max` (`409 EDITION_ENTRANTS_FULL`). Withdrawing or disqualifying an entrant once the structure is
-  published leaves the structure as it is (its pairings show the entrant as withdrawn; S10/S13 decide forfeits); before
-  that the draw goes stale (D13). Category and age group of a team aren't checked (S07 D7: descriptive; a player's age
-  is eligibility's). `RegistrationApproved.V1` on approval or direct entry, `EntrantRemoved.V1` on withdrawal or
-  disqualification of an approved one (IDs and codes, ADR-0015).
-- **D9 — Rosters (ADR-0008).** One roster per approved registration, created with it (`DRAFT`). `competitions.rosters`
+  APPROVED | WITHDRAWN`, `DRAFT | SUBMITTED | APPROVED → WITHDRAWN` (the first two not in the canonical machine, Q76),
+  `APPROVED → DISQUALIFIED (reason)`; a direct entry is created `APPROVED`. An **entrant** is an approved registration
+  (no table of its own: `ICompetitionStructure` and the reads say "entrant" for it, glossary.md). Rules: the team is in
+  the tenant, of the competition's variant (`422 REGISTRATION_TEAM_VARIANT_MISMATCH`), and `ACTIVE` or `INACTIVE` (`409
+  REGISTRATION_TEAM_UNAVAILABLE` otherwise); one registration per team and edition that isn't `WITHDRAWN` or `REJECTED`
+  (`409 REGISTRATION_EXISTS` with `current`); applying and submitting need `REGISTRATION_OPEN` (`409
+  EDITION_REGISTRATION_CLOSED`: a draft not submitted in time stays a draft; a late entry is the competition manager's
+  direct entry); a direct entry needs `DRAFT`, `REGISTRATION_OPEN` or `REGISTRATION_CLOSED`; approving needs fewer
+  approved entrants than the format's `participants.max` (`409 EDITION_ENTRANTS_FULL`). Withdrawing or disqualifying an
+  entrant once the structure is published leaves the structure as it is (its pairings show the entrant as withdrawn;
+  S10/S13 decide forfeits); before that the draw goes stale (D13). Category and age group of a team aren't checked (S07
+  D7: descriptive; a player's age is eligibility's). `RegistrationApproved.V1` on approval or direct entry,
+  `EntrantRemoved.V1` on withdrawal or disqualification of an approved one (IDs and codes, ADR-0015).
+- **D9 — Rosters (ADR-0008).** One roster per approved registration, created with it (`DRAFT`). `competition.rosters`
   (`registration_id`, `status`, the rules version it was last checked against) with `roster_status_changes`, and
-  `competitions.roster_entries`: `person_id`, `membership_id` (the S08 membership it came from), `shirt_number` (text as
+  `competition.roster_entries`: `person_id`, `membership_id` (the S08 membership it came from), `shirt_number` (text as
   S08 D7; optional; unique among the roster's active entries, `409 ROSTER_SHIRT_NUMBER_TAKEN` with `heldBy`), `position`
   (optional; a position code of the snapshot's sport version), `status` (`ACTIVE`, `REMOVED` with date and reason;
   `TRANSFERRED_OUT` is S24's), `added_on`. Built: `DRAFT → SUBMITTED → APPROVED` (`SUBMITTED → APPROVED` happens at
@@ -164,21 +175,24 @@ docs/reference/chatgpt-pack/specifications/16, 18–22 (background only; the ADR
   (`409 ROSTER_PERSON_ON_ANOTHER_ROSTER`, RULE-REG-001's spirit for players). `roster.max` counts active entries (`409
   ROSTER_FULL`); `roster.min` is checked at submit (`422 ROSTER_TOO_SMALL`). Limits come from the edition's current
   rules version.
-- **D11 — Eligibility v1.** An evaluation per active roster entry: `competitions.eligibility_evaluations` (append-only:
+- **D11 — Eligibility v1.** An evaluation per active roster entry: `competition.eligibility_evaluations` (append-only:
   entry, `result` `ELIGIBLE | CONDITIONAL | INELIGIBLE`, `reasons` as codes, the rules version and the day evaluated on,
   `evaluated_at`); the latest is current. Checks, on the roster's day (D10): **membership** — an `ACTIVE` membership in
   the team (`MEMBERSHIP_MISSING` → `INELIGIBLE`; `SUSPENDED` → `CONDITIONAL`, `MEMBERSHIP_SUSPENDED`; a loan counts);
   **age** — with `min_age` or `max_age` set, the person's age in whole years on `age_reference_date` (or the edition's
   start when null) within the limits (`AGE_OUT_OF_RANGE` → `INELIGIBLE`; no date of birth → `INELIGIBLE`, `AGE_UNKNOWN`,
-  Q38); **minors' consent** — for a person not known to be an adult on the roster's day, the edition's requirement (the
-  snapshot's `minor_consent_required`, `TENANT_DEFAULT` read from the tenant's setting, Q73, Q74): `REQUIRED` and no
-  active consent with `DATA_PROCESSING` → `INELIGIBLE` (`CONSENT_MISSING`), `RECOMMENDED` → `CONDITIONAL`, `OFF` →
+  Q38); **minors' consent** — for a person not known to be an adult on the roster's day, the stricter of the tenant's
+  setting (`minor_registration_consent`, ADR-0015: the tenant decides) and the snapshot's `minor_consent_required`
+  (`TENANT_DEFAULT` is the tenant's setting; an edition can tighten the rule, never loosen it; Q73, Q74): `REQUIRED` and
+  no active consent with `DATA_PROCESSING` → `INELIGIBLE` (`CONSENT_MISSING`), `RECOMMENDED` → `CONDITIONAL`, `OFF` →
   nothing. The facts come from Registry (D16) and Team Operations; nothing about the person is copied but the result and
   its codes (ADR-0015).
   - **When.** On add, on submit, approve and lock (each re-evaluates the whole roster), on `roster.eligibility.recheck`,
     and when `TeamMembershipChanged.V1` arrives for a person on an active entry (the consumer re-evaluates that entry;
     inbox-deduplicated, AR-16). Registry publishes nothing for a changed date of birth or consent in S09 (Q78): recheck
-    and the next submit catch it.
+    and the next submit catch it. The roster's day is worked out again at each evaluation, so a membership whose last
+    day was yesterday fails the next one; with no jobs, nothing re-evaluates by itself when a day passes. Reads show an
+    override past its `expiresOn` as the result it overrode.
   - **Effect.** Submit refuses a roster with an `INELIGIBLE` entry that isn't overridden (`422
     ROSTER_INELIGIBLE_ENTRIES` listing them); `CONDITIONAL` passes and is shown. An entry that becomes `INELIGIBLE`
     after approval stays on the roster, flagged (RULE-ROS-005: never silently rewritten); S11's lineups refuse it.
@@ -190,20 +204,22 @@ docs/reference/chatgpt-pack/specifications/16, 18–22 (background only; the ADR
   make `eligibility.min_age` and `eligibility.max_age` (optional whole numbers 5–99: a new `nullable` flag on `int`),
   `eligibility.age_reference_date` (a new `date` parameter type: an ISO day, optional) and
   `eligibility.minor_consent_required` (`TENANT_DEFAULT`, `REQUIRED`, `RECOMMENDED`, `OFF`; the enum gains three values
-  with a schema change) editable. The resolver and preview accept a day as `"2027-01-01"` and `null` for an optional
-  value; `min_age ≤ max_age` is a rule between values. The wizard offers the latest versions. Seeds and tests that
-  pinned `@1` keep working.
+  with a schema change; D11 applies the stricter of it and the tenant's setting) editable. The resolver and preview
+  accept a day as `"2027-01-01"` and `null` for an optional value; `min_age ≤ max_age` is a rule between values. The
+  wizard offers the latest versions. Seeds and tests that pinned `@1` keep working.
 - **D13 — Structure and draws (formats.md, Instantiation).** One structure per edition from its format (stages, rounds,
   pairings as `IFormatGenerators` answers them); groups come with `GROUPS_THEN_KNOCKOUT` (S15).
   - **The draw** (`stage.draw.run`, audit `REQUIRED`): the approved entrants in the order the request gives (`SEEDED`,
     `MANUAL`) or registration order (`RANDOM`), the format's parameters from the current rules version, and a seed: the
-    server draws a random `ulong` for `RANDOM` (stored and shown), `0` otherwise. `competitions.draws` (append-only:
+    server draws a random `ulong` for `RANDOM` (stored and shown), `0` otherwise. `competition.draws` (append-only:
     inputs as entrant registration IDs, parameters, seed, format code and version, `output_hash`, the generated
-    structure as JSON, reason, actor, time) and `competitions.stages`, `rounds`, `pairings` (side kinds and references
-    as the generator answers: an entrant's registration, `WINNER_OF`/`LOSER_OF` a pairing code, or a bye) for the
-    current draw. In `DRAFT` (a direct-entry edition) the draw reads the draft rules, and a change to the format's
-    parameters makes it stale. A draw needs the edition's entrants within the format's participants (`422
-    FORMAT_PARTICIPANT_COUNT_INVALID` from the generator, said on the entrants).
+    structure as JSON, reason, actor, time) and `competition.stages`, `rounds`, `pairings` (side kinds and references as
+    the generator answers: an entrant's registration, `WINNER_OF`/`LOSER_OF` a pairing code, or a bye) for the current
+    draw. In `DRAFT` (a direct-entry edition) the draw reads the draft rules, and a change to the template, the format
+    or its parameters makes an unpublished draw stale; publishing freezes the rules (D6), so a published structure's
+    rules change only by amendment, which can't touch the format (D7), and `stage.reopen` doesn't unfreeze them. A draw
+    needs the edition's entrants within the format's participants (`422 FORMAT_PARTICIPANT_COUNT_INVALID` from the
+    generator, said on the entrants).
   - **States:** `structure_status` `NONE → DRAFT` (a draw ran) `→ PUBLISHED` (`stage.publish`;
     `StageStructurePublished.V1`) and `PUBLISHED → DRAFT` (`stage.reopen`, reason; while no contest has started: S09 has
     none, S10/S12 add the check). Running the draw again in `DRAFT` replaces the current structure; every draw stays in
@@ -222,21 +238,22 @@ docs/reference/chatgpt-pack/specifications/16, 18–22 (background only; the ADR
   `registration.approve`, `.reject` (reason), `.waitlist`, `.disqualify` (reason); `registration.create`, `.submit`,
   `.withdraw` (applying); `roster.entry.add`, `.update` (number, position), `.remove` (reason), `roster.submit`,
   `roster.approve`, `roster.return` (notes), `roster.lock`, `edition.rosters.lock`, `roster.reopen` (reason),
-  `roster.eligibility.recheck` (audit `NONE`), `roster.eligibility.override` (reason); `stage.draw.run`,
-  `stage.draw.override` (reason), `stage.publish`, `stage.reopen` (reason). `TENANT_OWNER`, `TENANT_ADMIN` and
-  `COMPETITION_MANAGER` hold them all; the competition ones are `scopableBy: [TENANT, COMPETITION]` except
-  `competition.create`. `TEAM_MANAGER` holds `registration.read`, `.create`, `.submit`, `.withdraw`, `roster.read`,
-  `roster.entry.*`, `roster.submit` and `roster.eligibility.recheck`, `scopableBy` `TEAM` too (authorization.md's table;
-  Q65's spirit: the team's side, never approval). `REGISTRAR` and `VIEWER` read. `format.read` and `ruleset.read` become
-  `grantedToEveryMember` (global configuration, as `sport.read`), so a competition-only manager can amend rules and read
-  the wizard's choices. Names follow docs/generated/actions.md; each task's plan confirms them.
+  `roster.eligibility.recheck` (audit `NONE`: it decides nothing, it records computed facts with their time),
+  `roster.eligibility.override` (reason); `stage.draw.run`, `stage.draw.override` (reason), `stage.publish`,
+  `stage.reopen` (reason). `TENANT_OWNER`, `TENANT_ADMIN` and `COMPETITION_MANAGER` hold them all; the competition ones
+  are `scopableBy: [TENANT, COMPETITION]` except `competition.create`. `TEAM_MANAGER` holds `registration.read`,
+  `.create`, `.submit`, `.withdraw`, `roster.read`, `roster.entry.*`, `roster.submit` and `roster.eligibility.recheck`,
+  `scopableBy` `TEAM` too (authorization.md's table; Q65's spirit: the team's side, never approval). `REGISTRAR` and
+  `VIEWER` read. `format.read` and `ruleset.read` become `grantedToEveryMember` (global configuration, as `sport.read`),
+  so a competition-only manager can amend rules and read the wizard's choices. Names follow docs/generated/actions.md;
+  each task's plan confirms them.
 - **D15 — Two doors (Q77).** The competition's routes are under `/api/admin/v1/competitions/{competitionId}/…`
   (editions, registrations, rosters, structure), `.ScopedBy(AssignmentScope.Competition, "competitionId")`; the team's
   are under `/api/admin/v1/teams/{teamId}/…` (`competition-entries`: the team's registrations with their editions and
   rosters; `open-editions`: editions of the team's variant in `REGISTRATION_OPEN`; registration create, submit,
-  withdraw; the roster's entries, submit and recheck), `.ScopedBy(AssignmentScope.Team, "teamId")`. Each handler checks
-  that the IDs in its route belong together (`404` otherwise, as S08 D12). The middleware stays one scope per route: no
-  multi-scope chain in S09.
+  withdraw; the roster, its candidates (D10, under `roster.entry.add`), its entries, submit and recheck),
+  `.ScopedBy(AssignmentScope.Team, "teamId")`. Each handler checks that the IDs in its route belong together (`404`
+  otherwise, as S08 D12). The middleware stays one scope per route: no multi-scope chain in S09.
 - **D16 — Contracts used and added.** Registry: `ITeamDirectory.SearchAsync(text, variant, limit)` (teams of the tenant
   not archived, matched as the Teams directory's `q`, with name, category and status: the entrant candidates) and
   `IPeopleDirectory.GetEligibilityFactsAsync(personIds, onDate, ageReferenceDate)` → per person: status, age status on
@@ -253,15 +270,16 @@ docs/reference/chatgpt-pack/specifications/16, 18–22 (background only; the ADR
   ancestors; exists = in the tenant and not archived; named by its name) is registered, so assigning and inviting at
   `COMPETITION` work and `AUTH_SCOPE_NOT_FOUND` applies only to unknown, another tenant's and archived competitions.
 - **D18 — Reads (admin).** `GET /competitions` (`competition.read`: `q`, `variant`, `status` default all but `ARCHIVED`,
-  cursor and `limit` as S07's directories), `GET /competitions/{competitionId}` (`IdOrSlug`) with its editions,
-  `…/status-changes`; `GET …/editions/{editionId}` (dates, status, entry mode, rules summary, the checklist's facts:
-  entrants approved and waiting, rosters by status, structure status, quota-free counts), `…/rules` (every version:
-  hash, reason, who and when, the snapshot in the API's names), `…/registrations` (`status` filter; each with the team
-  named on the edition's start), `…/registrations/{registrationId}` with history, `…/rosters` (each with counts by
-  eligibility), `…/rosters/{rosterId}` (entries with the person from `IPeopleDirectory.GetSummariesAsync`, number,
-  position, the current evaluation and its reasons; removed entries listed apart), `…/entrant-candidates?q=` (D16's team
-  search, each with its registration if any), `…/rosters/{rosterId}/candidates` (D10), `…/structure` (stages, rounds,
-  pairings with entrants named; the current draw's seed and hash) and `…/draws` (history).
+  cursor and `limit` as S07's directories), `GET /competitions/{competitionId}` (an ID only: the route is scoped, and
+  the middleware takes a UUID; slugs are for S14's public routes) with its editions, `…/status-changes`; `GET
+  …/editions/{editionId}` (dates, status, entry mode, rules summary, the checklist's facts: entrants approved and
+  waiting, rosters by status, structure status), `…/rules` (every version: hash, reason, who and when, the snapshot in
+  the API's names), `…/registrations` (`status` filter; each with the team named on the edition's start),
+  `…/registrations/{registrationId}` with history, `…/rosters` (each with counts by eligibility), `…/rosters/{rosterId}`
+  (entries with the person from `IPeopleDirectory.GetSummariesAsync`, number, position, the current evaluation and its
+  reasons; removed entries listed apart), `…/entrant-candidates?q=` (D16's team search, each with its registration if
+  any), `…/rosters/{rosterId}/candidates` (D10), `…/structure` (stages, rounds, pairings with entrants named; the
+  current draw's seed and hash) and `…/draws` (history).
 - **D19 — Classification.** `PUBLIC`: the competition's name, short name, slug, variant, logo, status, governing
   organisation; the edition's label, slug, dates, status; entrants; the published structure; roster entries' person,
   number and position (S14 shows them with the minors' rule, ADR-0015). `INTERNAL`: descriptions, registration notes and
@@ -298,22 +316,23 @@ docs/reference/chatgpt-pack/specifications/16, 18–22 (background only; the ADR
 
   Labels from definitions and the snapshot (AR-29), no sport word in web code (the ESLint rule). Phone, tablet and
   desktop, light and dark.
-- **D22 — Locks.** One key per rule and tenant, never two at once: `competitions.editions:<tenantId>` (the quota on
-  create and on any move back into a counting status; slugs), `competitions.registrations:<tenantId>` (one registration
-  per team and edition; the entrant limit), `competitions.rosters:<tenantId>` (shirt numbers, one roster per person per
-  edition, `roster.max`), `competitions.structure:<tenantId>` (draw, publish, reopen). Reads and evaluations take none.
-- **D23 — Seeds.** `competitions.demo.competitions` (order 50), from `demo-competitions.json` in Competitions, through
+- **D22 — Locks.** One key per rule and tenant, never two at once: `competition.editions:<tenantId>` (the quota on
+  create; slugs), `competition.registrations:<tenantId>` (one registration per team and edition; the entrant limit),
+  `competition.rosters:<tenantId>` (shirt numbers, one roster per person per edition, `roster.max`),
+  `competition.structure:<tenantId>` (draw, publish, reopen). Reads and evaluations take none.
+- **D23 — Seeds.** `competition.demo.competitions` (order 50), from `demo-competitions.json` in Competitions, through
   its commands as the system. KMSA: **Metro Football League** (no governing organisation: KMSA isn't one of its own
   seeded organisations) with edition **2027** (6 February – 27 November 2027, `FOOTBALL_LEAGUE@2`, `ROUND_ROBIN` with
   two cycles, `roster.min` 11), the ten Senior Men teams entered directly, rosters in `DRAFT` from each team's seeded
-  players (no submit: the seeded squads are smaller than the minimum), registration closed, the structure drawn with a
-  fixed seed and published, so S10's demo starts from it; **Metro Under-17 Cup** with edition **2027**
-  (`FOOTBALL_CUP@2`, `KNOCKOUT`, `max_age` 16 on 1 January 2027, `minor_consent_required: REQUIRED`), registration open,
-  three under-17 teams registered (two `SUBMITTED`, one `APPROVED`); **Metro Women's League** with edition **2027** in
-  `DRAFT`. ELSSC: **Inter-Schools Football Festival** with one edition (its event pass allows one). Competition managers
-  aren't seeded (an invitation needs a competition ID, as S08's team managers): the demo invites Moses Okello.
-  Idempotent by slug; a tenant that isn't `ACTIVE` is skipped. Tests use API helpers (`CompetitionRequests`,
-  `EditionRequests`, `RegistrationRequests`, `RosterRequests`) and `TestSportDefinitions`.
+  players (no submit: the seeded squads are smaller than the minimum), registration closed, the structure drawn in
+  `SEEDED` order (the file's order, so no random seed is needed and the seed goes through the command as any caller's
+  would) and published, so S10's demo starts from it; **Metro Under-17 Cup** with edition **2027** (`FOOTBALL_CUP@2`,
+  `KNOCKOUT`, `max_age` 16 on 1 January 2027, `minor_consent_required: REQUIRED`), registration open, three under-17
+  teams registered (two `SUBMITTED`, one `APPROVED`); **Metro Women's League** with edition **2027** in `DRAFT`. ELSSC:
+  **Inter-Schools Football Festival** with one edition (its event pass allows one). Competition managers aren't seeded
+  (an invitation needs a competition ID, as S08's team managers): the demo invites Moses Okello. Idempotent by slug; a
+  tenant that isn't `ACTIVE` is skipped. Tests use API helpers (`CompetitionRequests`, `EditionRequests`,
+  `RegistrationRequests`, `RosterRequests`) and `TestSportDefinitions`.
 - **D24 — Isolation and authorization tests.** A sample for every new table; `RlsCoverageTests`' exception list
   unchanged. `AuthorizationMatrixTests` gains the competition pass: every route scoped by `COMPETITION` passes for its
   competition's manager and is `403` for another competition's; every team-door route passes for the team's manager and
@@ -349,8 +368,8 @@ Deliver:
   matrix).
 
 Acceptance:
-- [ ] A competition of a variant the tenant hasn't enabled, a second one with the same name key, and a new edition of an
-      archived competition are refused with their codes (tests).
+- [ ] A competition of a variant the tenant hasn't enabled and a second one with the same name key are refused with
+      their codes (tests).
 - [ ] Assigning or inviting a Competition manager at an unknown, another tenant's or an archived competition is
       `AUTH_SCOPE_NOT_FOUND`; at an existing one it works (tests).
 - [ ] Every new table has RLS and an isolation sample; the exception list is unchanged.
@@ -372,6 +391,7 @@ Acceptance:
 - [ ] `MAX_ACTIVE_EDITIONS` refuses the ninth active edition on STANDARD and the second under ELSSC's override;
       cancelling frees a place (tests).
 - [ ] `@1` templates still resolve as before; `@2` takes an age limit with its reference date (tests).
+- [ ] A new edition of an inactive or archived competition is `COMPETITION_UNAVAILABLE` (test).
 
 ### T3 — Registrations and entrants (~2 PRs, about 1,200 lines)
 Deliver:
@@ -436,9 +456,9 @@ Acceptance:
 
 ### T7 — Demo data and slice close (~2 PRs, about 1,000 lines)
 Deliver:
-- D23's seeder and data; the slice demo e2e (`admin-competitions-demo`) on two test tenants of its own (for example
-  Oxpecker Sports Association and Waxbill Schools Sports Circle, added to pilot-customer.md's test-only names); docs
-  (D26); slice acceptance with its evidence.
+- D23's seeder and data; the slice demo e2e (`admin-competitions-demo`, the Demo above with at least 11 players per team
+  from the API helpers) on two test tenants of its own (for example Oxpecker Sports Association and Waxbill Schools
+  Sports Circle, added to pilot-customer.md's test-only names); docs (D26); slice acceptance with its evidence.
 
 Acceptance:
 - [ ] `seed --category DEMO` twice gives KMSA its three competitions and ELSSC its festival, with no change on the
@@ -451,7 +471,7 @@ Acceptance:
   Operations; today only Sports Configuration's `RulesetTemplateContent.ReadValues` reads the values (review #85 Q1;
   PROGRESS tech debt "From S05"). T2a (D16's `IRulesSnapshots.Read`).
 - Q34 (does a generator change need a new format version?): S09 stores draws with their hash and re-runs them (D13).
-  T5a: the reproducibility test; the question moves to Answered with the default unless the owner says otherwise.
+  T5a: the reproducibility test; the owner confirms Q34's default in T5a's plan.
 - `TeamMembershipChanged.V1` has no consumer (S08 D16): T4c's eligibility consumer is the first.
 - Assigning at `COMPETITION` is `AUTH_SCOPE_NOT_FOUND` for every competition (S08-T3a): T1b registers the provider.
 - `RosterLockPolicy` holds only `FIRST_CONTEST` and `MinorConsentRequirement` only `TENANT_DEFAULT` (S05-T4a: "the

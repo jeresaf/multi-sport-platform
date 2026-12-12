@@ -624,7 +624,7 @@ clock call outside `TimeProvider`, no row deleted (a mistake is voided with `ADD
 in generic code (`SportLiteralTests`, the ESLint rule; a search of Team Operations, Identity and the admin app found
 only a comment in `web/apps/admin/lib/rulesets.ts` that names positions as an example). No new dependency (.NET and EF
 Core patch updates only); no ADR changed. D1–D24 are built, with the agreed deviations in PROGRESS.md (S08-T1a …
-T6b). The owner's manual demo is not recorded. Drift found, none of it a code change: none beyond the comment above.
+T6b). The owner's manual demo is not recorded. The only drift is the comment above (no code changed).
 S09's spec is written (docs/build/slices/S09-competitions-editions.md, Q73–Q78); the items whose trigger is S09 are in
 its "Carried over from S08", the rest keep their triggers in PROGRESS.md. Run in the builder's session at the owner's
 request (the reviewer's role, as the S06 and S07 slice reviews were).
