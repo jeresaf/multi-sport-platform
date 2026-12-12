@@ -12,7 +12,8 @@ import { RecordSearchField } from "@/components/registry/record-search-field";
 import { SelectField } from "@/components/select-field";
 import { humanizeCode } from "@/lib/codes";
 import { useTenantWorkspace } from "@/lib/tenant-workspace";
-import { teamDisplayName, useTeamChoices, type TeamListItem } from "../../teams/teams-data";
+import { teamWithCategory } from "../../teams/membership-words";
+import { useTeamChoices, type TeamListItem } from "../../teams/teams-data";
 
 export const teamRoles = rolesAssignableAt("TEAM");
 
@@ -60,7 +61,7 @@ export function TeamRolesField({
   const description = teamRoles.length === 1 ? teamRoles[0]?.description : undefined;
   const add = () => {
     if (team) {
-      onAdd({ roleCode, teamId: team.id, name: teamDisplayName(team) });
+      onAdd({ roleCode, teamId: team.id, name: teamWithCategory(team) });
       setTeam(null);
       setRound((current) => current + 1);
     }
@@ -119,7 +120,7 @@ export function TeamRolesField({
         canSearch={can("team.read")}
         noAccess="Choosing a team needs access to the teams."
         useChoices={useTeamChoices}
-        nameOf={teamDisplayName}
+        nameOf={teamWithCategory}
         describe={(item) => ({
           facts: item.organisation?.displayName ?? "Independent team",
           unavailable:
@@ -140,7 +141,7 @@ export function TeamRolesField({
       <div>
         <Button type="button" variant="outline" disabled={team === null} onClick={add}>
           <Plus aria-hidden="true" />
-          {team ? `Add ${teamRoleLabel(roleCode, teamDisplayName(team))}` : "Add team role"}
+          {team ? `Add ${teamRoleLabel(roleCode, teamWithCategory(team))}` : "Add team role"}
         </Button>
       </div>
     </fieldset>

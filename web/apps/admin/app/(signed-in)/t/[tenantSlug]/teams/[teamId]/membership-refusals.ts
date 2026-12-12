@@ -1,9 +1,8 @@
 // The words Add player and Edit put on a membership rule's refusal (S08 D6, D7): the membership in the way and the
 // member wearing a number, named from the details the refusal carries. Every word is generic (AR-11).
 import { isApiProblem } from "@/lib/api";
-import { formatDay } from "@/lib/entitlements";
-import { teamCategoryLabel } from "@/lib/team-category";
-import { membershipRefusal, type CurrentMembership } from "../players-data";
+import { membershipSpan, teamWithCategory } from "../membership-words";
+import { membershipRefusal } from "../players-data";
 
 export const conflictCode = "PLAYER_MEMBERSHIP_CONFLICT";
 export const existsCode = "PLAYER_MEMBERSHIP_EXISTS";
@@ -12,19 +11,6 @@ export const numberReviewCode = "PLAYER_MEMBERSHIP_SHIRT_NUMBER_REVIEW_REQUIRED"
 
 /** The codes the forms answer in their own words, beside a field or as a choice: never repeated in the form's alert. */
 export const answeredCodes: readonly string[] = [conflictCode, existsCode, numberTakenCode, numberReviewCode];
-
-/** "Bukoto Comets FC Senior Men": the team's name and category, as two teams of one club are told apart. */
-export function teamWithCategory(team: CurrentMembership["team"]): string {
-  return `${team.name} ${teamCategoryLabel(team)}`;
-}
-
-/** "since 1 Mar 2025" or "from 1 Mar 2025 to 30 Jun 2026", and "on loan" when it is a loan. */
-export function membershipSpan(membership: Pick<CurrentMembership, "startDate" | "endDate" | "isLoan">): string {
-  const days = membership.endDate
-    ? `from ${formatDay(membership.startDate)} to ${formatDay(membership.endDate)}`
-    : `since ${formatDay(membership.startDate)}`;
-  return membership.isLoan ? `${days}, on loan` : days;
-}
 
 /**
  * The shirt number field's message for a taken number (D7), or undefined for any other refusal: "John Ssekandi wears 9.

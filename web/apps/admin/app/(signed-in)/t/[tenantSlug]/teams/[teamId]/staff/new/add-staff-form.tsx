@@ -36,7 +36,7 @@ import {
   type StaffChoice,
 } from "../../../staff-data";
 import type { Team } from "../../../teams-data";
-import { teamWithCategory } from "../../membership-refusals";
+import { teamWithCategory } from "../../../membership-words";
 import { AddCapability } from "./add-capability";
 
 export type AddStaffValues = {

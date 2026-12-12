@@ -26,7 +26,7 @@ import { useSportLabels } from "../../people/[personId]/sport-labels";
 import { endReasonLabels } from "../end-reasons";
 import { addStaffActions, staffAssignmentActions, useTeamStaff, type StaffAssignment } from "../staff-data";
 import type { Team } from "../teams-data";
-import { recordDays } from "./end-dialog";
+import { recordDays } from "../membership-words";
 import { StaffDialog, type StaffDialogKind } from "./staff-dialogs";
 
 const menuLabels: Readonly<Record<StaffDialogKind, string>> = {

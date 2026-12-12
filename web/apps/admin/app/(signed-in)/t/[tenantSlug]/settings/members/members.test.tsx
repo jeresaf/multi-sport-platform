@@ -8,7 +8,7 @@ import { fakeApi, problem, renderWithQuery, type Answer } from "@/test/render";
 import { kingfishers, listItem, meteors, sparrows, team } from "@/test/teams";
 import TenantWorkspaceLayout from "../../layout";
 import MembersPage from "./page";
-import { teamDisplayName } from "../../teams/teams-data";
+import { teamWithCategory } from "../../teams/membership-words";
 import { roleChanges } from "./roles-dialog";
 
 vi.mock("next/navigation", () => ({
@@ -623,7 +623,7 @@ describe("members & roles: team roles (S08 D20)", () => {
     const links = await screen.findAllByRole("link", { name: meteorsName });
     expect(links[0]!.getAttribute("href")).toBe(`/t/kmsa/teams/${meteors.id}`);
     expect(screen.getAllByText("Team manager —", { exact: false }).length).toBeGreaterThan(0);
-    expect((await screen.findAllByRole("link", { name: teamDisplayName(sparrows) })).length).toBeGreaterThan(0);
+    expect((await screen.findAllByRole("link", { name: teamWithCategory(sparrows) })).length).toBeGreaterThan(0);
   });
 
   it("gives a member Team manager for the team chosen, with the team as the scope", async () => {

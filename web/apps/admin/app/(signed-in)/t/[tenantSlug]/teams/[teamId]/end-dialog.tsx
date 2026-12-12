@@ -15,13 +15,7 @@ import { SelectField } from "@/components/select-field";
 import { formatDay } from "@/lib/entitlements";
 import { applyFieldErrors, needsAlert } from "@/lib/form-errors";
 import { endNoteMaxLength, endReasonLabels, type MembershipEndReason } from "../end-reasons";
-
-/** "1 Mar 2025 to 30 Jun 2026", or "Since 1 Mar 2025" for an open membership or assignment. */
-export function recordDays(record: Readonly<{ startDate: string; endDate?: string | null }>): string {
-  return record.endDate
-    ? `${formatDay(record.startDate)} to ${formatDay(record.endDate)}`
-    : `Since ${formatDay(record.startDate)}`;
-}
+import { recordDays } from "../membership-words";
 
 /** What the dialog calls the record and its people. */
 export type EndWords = Readonly<{

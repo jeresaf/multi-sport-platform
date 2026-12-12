@@ -23,7 +23,6 @@ import { formatDay } from "@/lib/entitlements";
 import {
   ageGroups,
   genderCategories,
-  teamCategoryLabel,
   teamLevels,
   type AgeGroup,
   type GenderCategory,
@@ -32,6 +31,7 @@ import {
 import type { MyTeam } from "@/lib/navigation";
 import { useTenantWorkspace } from "@/lib/tenant-workspace";
 import { organisationQueryKey } from "../organisations/organisations-data";
+import { teamWithCategory } from "./membership-words";
 
 type Schemas = components["schemas"];
 export type TeamListItem = Schemas["TeamListItem"];
@@ -127,17 +127,12 @@ export function useTeamNames(tenantId: string, teamIds: readonly string[]): MyTe
     const team = teams[index];
     const data = team?.data;
     const name = data
-      ? teamDisplayName(data)
+      ? teamWithCategory(data)
       : team?.isError
         ? "Team (name not available)"
         : "Loading team…";
     return { id, name };
   });
-}
-
-/** A team's name with its category ("Kisaasi Kestrels FC Senior Men"). */
-export function teamDisplayName(team: Pick<TeamListItem, "name" | "genderCategory" | "ageGroup" | "level">): string {
-  return `${team.name} ${teamCategoryLabel(team)}`;
 }
 
 /** The directory's first page for a choice of team (Members & roles: the team a role is given for). */
