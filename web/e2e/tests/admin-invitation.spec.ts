@@ -12,7 +12,7 @@ test("an invited owner creates their account from the email and signs in", async
   expect(response?.headers()["referrer-policy"]).toBe("no-referrer");
   await expect(page.getByRole("heading", { level: 1, name: `Join ${tenant.name}` })).toBeVisible();
   await expect(page).toHaveURL("/accept-invitation");
-  await expect(page.getByText(`You're invited as Tenant owner for ${email}.`)).toBeVisible();
+  await expect(page.getByText(`You're invited as Tenant owner. The invitation is for ${email} and works until`)).toBeVisible();
 
   const password = newPassword();
   await page.getByLabel("Choose a password").fill(password);
