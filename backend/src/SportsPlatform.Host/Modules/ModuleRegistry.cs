@@ -1,4 +1,5 @@
 using SportsPlatform.BuildingBlocks.Modules;
+using SportsPlatform.Modules.Competitions;
 using SportsPlatform.Modules.Identity;
 using SportsPlatform.Modules.Platform;
 using SportsPlatform.Modules.Registry;
@@ -19,5 +20,6 @@ public static class ModuleRegistry
         new SportsConfigurationModule(),
         new RegistryModule(),
         new TeamOperationsModule(),
+        new CompetitionsModule(),
     ];
 }

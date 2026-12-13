@@ -298,6 +298,12 @@ Completion ends the source membership and starts the destination membership in o
 
 `DRAFT → ACTIVE ⇄ INACTIVE`, `ACTIVE | INACTIVE → ARCHIVED`.
 
+As built (S09-T1a, D2, Q76): a competition is created `ACTIVE` (`DRAFT` isn't built: a competition is only a name
+until it has an edition). `ACTIVE ⇄ INACTIVE`, `ACTIVE | INACTIVE → ARCHIVED`, and `ARCHIVED → INACTIVE` (unarchive,
+not in the canonical machine). Every change needs a reason (owner, S09-T1a plan) and adds a row to
+`competition.competition_status_changes`. An archived competition takes no change to its details or a new logo; its
+logo can still be removed. Unarchiving checks the name again against the variant's other competitions.
+
 ### Edition
 
 ```text

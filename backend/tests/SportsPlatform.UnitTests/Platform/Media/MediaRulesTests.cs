@@ -43,6 +43,8 @@ public sealed class MediaRulesTests
     [InlineData(MediaPurpose.TeamLogo, "jpeg", true)]
     [InlineData(MediaPurpose.TeamBadge, "webp", true)]
     [InlineData(MediaPurpose.TeamBadge, "pdf", false)]
+    [InlineData(MediaPurpose.CompetitionLogo, "png", true)]
+    [InlineData(MediaPurpose.CompetitionLogo, "pdf", false)]
     [InlineData(MediaPurpose.OrgLogo, "svg", false)]
     public void Each_purpose_accepts_its_types(MediaPurpose purpose, string kind, bool accepted)
     {
@@ -61,6 +63,7 @@ public sealed class MediaRulesTests
     [InlineData(MediaPurpose.OrgLogo, 2)]
     [InlineData(MediaPurpose.TeamLogo, 2)]
     [InlineData(MediaPurpose.TeamBadge, 2)]
+    [InlineData(MediaPurpose.CompetitionLogo, 2)]
     public async Task Reads_up_to_the_limit_and_refuses_one_byte_more(MediaPurpose purpose, int megabytes)
     {
         var limit = megabytes * MediaRules.Megabyte;
@@ -79,6 +82,7 @@ public sealed class MediaRulesTests
     [InlineData(MediaPurpose.OrgLogo, MediaVisibility.Public)]
     [InlineData(MediaPurpose.TeamLogo, MediaVisibility.Public)]
     [InlineData(MediaPurpose.TeamBadge, MediaVisibility.Public)]
+    [InlineData(MediaPurpose.CompetitionLogo, MediaVisibility.Public)]
     public void Only_logos_and_badges_are_public(MediaPurpose purpose, MediaVisibility visibility) =>
         MediaRules.Visibility(purpose).ShouldBe(visibility);
 

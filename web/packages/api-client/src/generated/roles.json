@@ -57,6 +57,12 @@
         "athlete_profile.create",
         "athlete_profile.status.change",
         "athlete_profile.update",
+        "competition.create",
+        "competition.logo.remove",
+        "competition.logo.set",
+        "competition.read",
+        "competition.status.change",
+        "competition.update",
         "format.read",
         "invitation.revoke",
         "membership.invite",
@@ -166,6 +172,12 @@
         "athlete_profile.create",
         "athlete_profile.status.change",
         "athlete_profile.update",
+        "competition.create",
+        "competition.logo.remove",
+        "competition.logo.set",
+        "competition.read",
+        "competition.status.change",
+        "competition.update",
         "format.read",
         "invitation.revoke",
         "membership.invite",
@@ -274,6 +286,7 @@
         "athlete_profile.create",
         "athlete_profile.status.change",
         "athlete_profile.update",
+        "competition.read",
         "format.read",
         "official_profile.create",
         "official_profile.status.change",
@@ -367,6 +380,12 @@
         "COMPETITION"
       ],
       "actions": [
+        "competition.create",
+        "competition.logo.remove",
+        "competition.logo.set",
+        "competition.read",
+        "competition.status.change",
+        "competition.update",
         "format.read",
         "organisation.read",
         "person.read",
@@ -391,6 +410,7 @@
         "COMPETITION"
       ],
       "actions": [
+        "competition.read",
         "format.read",
         "organisation.read",
         "person.read",
@@ -416,6 +436,7 @@
         "CONTEST"
       ],
       "actions": [
+        "competition.read",
         "format.read",
         "ruleset.read",
         "sport.read",
@@ -461,6 +482,7 @@
         "COMPETITION"
       ],
       "actions": [
+        "competition.read",
         "format.read",
         "organisation.read",
         "person.read",
@@ -484,6 +506,7 @@
         "TENANT"
       ],
       "actions": [
+        "competition.read",
         "format.read",
         "membership.read",
         "organisation.read",

@@ -18,7 +18,7 @@ namespace SportsPlatform.Modules.Platform.Infrastructure.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasDefaultSchema("platform")
-                .HasAnnotation("ProductVersion", "10.0.13")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -390,9 +390,9 @@ namespace SportsPlatform.Modules.Platform.Infrastructure.Migrations
 
                     b.ToTable("media_assets", "platform", t =>
                         {
-                            t.HasCheckConstraint("ck_media_assets_public_purpose", "(visibility = 'PUBLIC') = (purpose IN ('ORG_LOGO', 'TEAM_LOGO', 'TEAM_BADGE'))");
+                            t.HasCheckConstraint("ck_media_assets_public_purpose", "(visibility = 'PUBLIC') = (purpose IN ('ORG_LOGO', 'TEAM_LOGO', 'TEAM_BADGE', 'COMPETITION_LOGO'))");
 
-                            t.HasCheckConstraint("ck_media_assets_purpose", "purpose IN ('PERSON_PHOTO', 'CONSENT_EVIDENCE', 'ORG_LOGO', 'TEAM_LOGO', 'TEAM_BADGE')");
+                            t.HasCheckConstraint("ck_media_assets_purpose", "purpose IN ('PERSON_PHOTO', 'CONSENT_EVIDENCE', 'ORG_LOGO', 'TEAM_LOGO', 'TEAM_BADGE', 'COMPETITION_LOGO')");
 
                             t.HasCheckConstraint("ck_media_assets_removed", "(status = 'REMOVED') = (removed_at IS NOT NULL AND removed_by_kind IS NOT NULL AND removed_by_id IS NOT NULL)");
 

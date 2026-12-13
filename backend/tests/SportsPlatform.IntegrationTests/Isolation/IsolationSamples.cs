@@ -6,6 +6,7 @@ using SportsPlatform.BuildingBlocks.Domain;
 using SportsPlatform.BuildingBlocks.Entitlements;
 using SportsPlatform.IntegrationTests.Messaging;
 using SportsPlatform.IntegrationTests.Persistence;
+using SportsPlatform.Modules.Competitions.Domain.Competitions;
 using SportsPlatform.Modules.Identity.Domain.Invitations;
 using SportsPlatform.Modules.Identity.Domain.Memberships;
 using SportsPlatform.Modules.Identity.Domain.Roles;
@@ -101,6 +102,8 @@ public static class IsolationSamples
         new StaffAssignmentSample(),
         new StaffAssignmentStatusChangeSample(),
         new TeamPolicySample(),
+        new CompetitionSample(),
+        new CompetitionStatusChangeSample(),
     ];
 
     public static IIsolationSample For(Type entityType) =>
@@ -847,6 +850,50 @@ public static class IsolationSamples
         }
 
         public Entity? Referencing(IForeignKey foreignKey, Guid principalId) => null;
+    }
+
+    /// <summary>Competitions: a competition; its governing organisation is a Registry ID (no foreign key).</summary>
+    private sealed class CompetitionSample : IIsolationSample
+    {
+        public Type EntityType => typeof(Competition);
+
+        public Entity Add(DbContext context)
+        {
+            var competition = CompetitionsSamples.NewCompetition("Metro Football League");
+            context.Add(competition);
+            return competition;
+        }
+
+        public Entity? Referencing(IForeignKey foreignKey, Guid principalId) => null;
+    }
+
+    /// <summary>Competitions: the history row a new competition gets; it points at its competition.</summary>
+    private sealed class CompetitionStatusChangeSample : IIsolationSample
+    {
+        public Type EntityType => typeof(CompetitionStatusChange);
+
+        public Entity Add(DbContext context)
+        {
+            var competition = CompetitionsSamples.NewCompetition("Metro Under-17 Cup");
+            context.Add(competition);
+            return competition.StatusHistory.Single();
+        }
+
+        public Entity? Referencing(IForeignKey foreignKey, Guid principalId) =>
+            foreignKey.PrincipalEntityType.ClrType == typeof(Competition)
+                ? new CompetitionStatusChange(
+                    principalId, CompetitionStatus.Active, CompetitionStatus.Inactive, "No season this year", SystemActor.Instance, RegistrySamples.Now)
+                : null;
+    }
+
+    private static class CompetitionsSamples
+    {
+        public static Competition NewCompetition(string name) => Competition.Create(
+            "TESTBALL_FULL",
+            new CompetitionDetails(name, null, null, null),
+            Competition.ProposeSlug(name),
+            SystemActor.Instance,
+            RegistrySamples.Now);
     }
 
     private static class TeamOperationsSamples
