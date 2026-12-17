@@ -513,7 +513,7 @@ The rest of S08's tech debt keeps its trigger in PROGRESS.md ("From S08").
   accept; refusals), the matrix. The duplicate-provider startup test no longer adds a fake `COMPETITION` provider (the
   real one would make a second). Closes the S08 carry-over "Assigning at `COMPETITION` is `AUTH_SCOPE_NOT_FOUND` for
   every competition". Review #169 Q1 (owner): `COMPETITION_NAME_TAKEN` keeps `heldBy` for a competition-scoped caller.
-- **T2a:** Sports Configuration only (D12, D16). Parameter type `date` and `nullable` on `int`/`date`
+- **T2a (#171):** Sports Configuration only (D12, D16). Parameter type `date` and `nullable` on `int`/`date`
   (`ParameterValue.Null`; a string written exactly as `yyyy-MM-dd` reads as a day, any other as a code);
   `MinorConsentRequirement` gains `REQUIRED`, `RECOMMENDED`, `OFF` and may be a tenant's choice; `FOOTBALL_LEAGUE@2` and
   `FOOTBALL_CUP@2` are new files (`football-league-2.yaml`, `football-cup-2.yaml`), version 1's rules plus the four
