@@ -32,6 +32,7 @@ public sealed class CompetitionScopeChain(IServiceProvider services) : IScopeCha
         return await services.GetRequiredService<CompetitionsDbContext>().Set<Competition>()
             .AsNoTracking()
             .Where(c => resourceIds.Contains(c.Id))
+            .Select(c => new { c.Id, c.Name })
             .ToDictionaryAsync(c => c.Id, c => c.Name, cancellationToken);
     }
 }
