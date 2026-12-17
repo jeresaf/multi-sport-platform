@@ -10,6 +10,8 @@ namespace SportsPlatform.Modules.SportsConfiguration.Features.Rulesets;
 /// <summary>
 /// <see cref="IRulesSnapshots"/>: the snapshot the resolver wrote (<c>sport</c>, <c>format</c> and <c>template</c>, with
 /// the rules' sections beside them), read with the template files' model, so the values read back equal the ones resolved.
+/// The text is canonicalised again, so a snapshot read back from <c>jsonb</c> (keys reordered, spaces added) has the
+/// canonical text and hash it was stored with.
 /// </summary>
 public sealed class RulesSnapshots : IRulesSnapshots
 {
@@ -40,7 +42,7 @@ public sealed class RulesSnapshots : IRulesSnapshots
             new RulesSnapshotFormat(Text(format, "code"), Number(format, "version"), parameters),
             new RulesSnapshotTemplate(Text(template, "code"), Number(template, "version")),
             RulesetTemplateContent.ReadValues(sections),
-            canonicalJson,
+            CanonicalJson.Serialize(root),
             CanonicalJson.Hash(root));
     }
 

@@ -94,6 +94,12 @@ internal sealed class RulesetTemplateRules
             return;
         }
 
+        if (nullable && value is not null && !NullAllowed(path))
+        {
+            Problem($"{at}.nullable", $"values.{path} can't be null");
+            return;
+        }
+
         switch (type)
         {
             case "int":
@@ -172,6 +178,23 @@ internal sealed class RulesetTemplateRules
         var problem = RulesetValueChecks.Check(chosen, sport, _references.Tiebreaker)
             .FirstOrDefault(found => found.Kind == RulesetValueProblemKind.TieResolution && !own.Contains(found));
         return problem is null ? null : $"\"{code}\" doesn't fit the template's extra periods: {problem.Message}";
+    }
+
+    // A nullable parameter must name a value the schema lets be null (an age limit, a day), or a tenant's null would only
+    // fail when the resolver checks the merged values.
+    private bool NullAllowed(string path)
+    {
+        var copy = _root.DeepClone().AsObject();
+        var segments = path.Split('.');
+        var node = copy["values"]!.AsObject();
+        foreach (var segment in segments[..^1])
+        {
+            node = node[segment]!.AsObject();
+        }
+
+        node[segments[^1]] = null;
+        var at = $"$.values.{path}";
+        return !RulesetTemplateValidator.ShapeProblems(copy).Any(problem => problem.Path == at);
     }
 
     private static bool Fits(string type, JsonNode? value) => type switch

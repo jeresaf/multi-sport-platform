@@ -8,7 +8,8 @@ namespace SportsPlatform.Modules.SportsConfiguration.Contracts.Rulesets;
 public interface IRulesSnapshots
 {
     /// <summary>
-    /// The snapshot in <paramref name="canonicalJson"/>, with its hash worked out again from it. A text that isn't a
+    /// The snapshot in <paramref name="canonicalJson"/>, with its canonical text and hash worked out again from it (the
+    /// same JSON in another key order or spacing, as <c>jsonb</c> gives it back, reads the same). A text that isn't a
     /// snapshot the resolver wrote throws: a stored snapshot is never invalid.
     /// </summary>
     RulesSnapshot Read(string canonicalJson);

@@ -177,6 +177,22 @@ public sealed class RulesetVersion2Tests
         read.CanonicalJson.ShouldBe(changed);
     }
 
+    // What jsonb gives back: the same tree in another key order, with spaces. The reader answers the canonical text and
+    // the hash the snapshot was stored with.
+    [Fact]
+    public async Task A_snapshot_in_another_key_order_and_spacing_reads_as_the_canonical_one()
+    {
+        var resolved = await _resolver.ResolveAsync(Request(overrides: (_referenceDay, ParameterValue.Of(_day))));
+        var root = System.Text.Json.Nodes.JsonNode.Parse(resolved.CanonicalJson)!.AsObject();
+        var reordered = new System.Text.Json.Nodes.JsonObject(root.Reverse().Select(entry => KeyValuePair.Create(entry.Key, entry.Value?.DeepClone())));
+        var spaced = reordered.ToJsonString(new JsonSerializerOptions { WriteIndented = true });
+        spaced.ShouldNotBe(resolved.CanonicalJson);
+
+        var read = _snapshots.Read(spaced);
+
+        (read.CanonicalJson, read.Hash).ShouldBe((resolved.CanonicalJson, resolved.Hash));
+    }
+
     [Theory]
     [InlineData("{}")]
     [InlineData("""{"sport":{"variant":"FOOTBALL_ASSOCIATION","version":1,"hash":"sha256:00"},"format":{"code":"ROUND_ROBIN","version":1,"parameters":{}},"template":{"code":"FOOTBALL_LEAGUE","version":1}}""")]

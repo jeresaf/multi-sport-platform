@@ -77,7 +77,9 @@ nullable day; null means the edition's first day) and `eligibility.minor_consent
 version 1 files don't change, so `@1` resolves to the same snapshots and hashes; a request without a version now
 resolves `@2`. `min_age ≤ max_age` is a rule between values. Eligibility applies the stricter of the edition's
 consent rule and the tenant's `minor_registration_consent` (S09 D11; ADR-0015): an edition can tighten the tenant's
-rule but never loosen it, so `OFF` leaves the tenant's setting in effect.
+rule but never loosen it, so `OFF` leaves the tenant's setting in effect. `schema_version` stays 1: these changes add
+values and types the files may use, and no key to `values` or to the snapshot, so every `@1` file and snapshot keeps
+its hash. A `nullable` parameter must name a value the schema lets be null (`RulesetTemplateRules`).
 
 ## Effective rules snapshot (example: football league)
 
@@ -130,8 +132,9 @@ above (snake_case keys, every format parameter with its default filled in), cano
 default is stated or left out. Nothing is stored in S05: an edition stores the canonical JSON and its hash (S09).
 
 **As built (S09-T2a, D16).** `IRulesSnapshots.Read(canonicalJson)` (Contracts' `Rulesets`) reads a stored snapshot
-back into the `RulesSnapshot` the resolver answered: sport, format with its parameters, template, the values, the text
-as given and its hash worked out again. It reads no template, format or definition, so a snapshot reads the same after
+back into the `RulesSnapshot` the resolver answered: sport, format with its parameters, template, the values, and the
+canonical text and hash worked out again (so the same JSON in another key order or spacing, as `jsonb` gives it back,
+reads the same). It reads no template, format or definition, so a snapshot reads the same after
 newer versions are published. A text that isn't a snapshot throws (a stored snapshot is never invalid).
 
 `POST /api/admin/v1/ruleset-templates/{code}/preview?version=` (`ruleset.read`, not audited, a read with a body) takes

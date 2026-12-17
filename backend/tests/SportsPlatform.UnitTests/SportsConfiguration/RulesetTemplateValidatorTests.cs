@@ -205,6 +205,11 @@ public sealed class RulesetTemplateValidatorTests
             ["football-league-2.yaml: $.editable.eligibility.min_age: the value at values.eligibility.min_age (3) is outside 5..99"]
         },
         {
+            "a nullable parameter names a value that may be null", _league2,
+            root => Parameter(root, "roster.min")["nullable"] = true,
+            ["football-league-2.yaml: $.editable.roster.min.nullable: values.roster.min can't be null"]
+        },
+        {
             "a day parameter's value is a day", _league2,
             root => Editable(root)["roster.min"] = new JsonObject { ["type"] = "date", ["label"] = "Smallest squad" },
             ["football-league-2.yaml: $.editable.roster.min: the value at values.roster.min is not a date"]
