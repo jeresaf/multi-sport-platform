@@ -72,7 +72,7 @@ public sealed class ScopeChainsTests
         {
             services.AddScoped<IScopeChainProvider>(_ => new FakeScopeChain(AssignmentScope.Contest, _metroFootballLeagueOpener, _competition));
             services.AddScoped<IScopeChainProvider>(_ => new FakeScopeChain(AssignmentScope.Contest, _metroFootballLeagueOpener));
-            services.AddScoped<IScopeChainProvider>(_ => new FakeScopeChain(AssignmentScope.Competition, _metroFootballLeague));
+            // The modules' own providers (TEAM, COMPETITION since S09-T1b) stay: a type with one provider isn't listed.
         }));
 
         var exception = Should.Throw<InvalidOperationException>(() => app.Services);

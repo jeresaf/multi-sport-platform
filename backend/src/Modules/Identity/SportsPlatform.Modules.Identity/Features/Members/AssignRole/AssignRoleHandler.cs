@@ -10,7 +10,7 @@ namespace SportsPlatform.Modules.Identity.Features.Members.AssignRole;
 /// <summary>
 /// Gives a member a tenant role, tenant-wide or at one resource (S08 D14). An unknown role, a platform role or a scope
 /// the role can't be held at is <c>AUTH_ROLE_NOT_ASSIGNABLE</c>; a resource its module doesn't know in the tenant (an
-/// unknown, another tenant's or an archived team; any competition or contest until their modules provide them) is
+/// unknown, another tenant's or an archived team or competition, S09 D17; any contest until its module provides them) is
 /// <c>AUTH_SCOPE_NOT_FOUND</c>. Only an owner grants <c>TENANT_OWNER</c>. Takes effect on the member's next request.
 /// </summary>
 public sealed class AssignRoleHandler(

@@ -1,6 +1,7 @@
 using FluentValidation;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using SportsPlatform.BuildingBlocks.Actions;
 using SportsPlatform.BuildingBlocks.Modules;
 using SportsPlatform.BuildingBlocks.Persistence;
 using SportsPlatform.Modules.Competitions.Features.Competitions;
@@ -19,7 +20,7 @@ namespace SportsPlatform.Modules.Competitions;
 /// <summary>
 /// Competitions: competitions, their editions with frozen rules, entrants, rosters, eligibility and structure
 /// (docs/architecture/modules.md; S09). Every table is tenant-owned. S09-T1a: competitions (create, update, lifecycle,
-/// logo, the directory, one competition and its history).
+/// logo, the directory, one competition and its history); S09-T1b: the <c>COMPETITION</c> scope chain.
 /// </summary>
 public sealed class CompetitionsModule : IModule
 {
@@ -33,6 +34,7 @@ public sealed class CompetitionsModule : IModule
     {
         services.AddModuleDbContext<CompetitionsDbContext>(configuration, Schema);
 
+        services.AddScoped<IScopeChainProvider, CompetitionScopeChain>();
         services.AddScoped<CompetitionImageUrls>();
         services.AddScoped<CreateCompetitionHandler>();
         services.AddScoped<UpdateCompetitionHandler>();
