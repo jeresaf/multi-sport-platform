@@ -7,15 +7,17 @@ at the start of every review.
 
 - **Current slice:** S09 — Competitions and editions (docs/build/slices/S09-competitions-editions.md, written by the S08
   slice review). S00–S08 are done
-- **Current task:** S09-T1a — the Competitions module, competitions, their reads and logo (S09 D1, D2, D20)
-- **Next:** S09-T1b — the `COMPETITION` scope provider, competition-scoped assignments and invitations, the matrix
+- **Current task:** S09-T1b — the `COMPETITION` scope provider, competition-scoped assignments and invitations, the matrix
+  (S09 D14, D17, D24)
+- **Next:** S09-T2a — template versions `@2` with eligibility parameters, the `date` and optional-integer types, the
+  snapshot reader (Q73)
 - **Blocked on:** —
 
 ## Next up
 
-1. S09-T1b — the `COMPETITION` scope provider, competition-scoped assignments and invitations, the matrix
-2. S09-T2a — template versions `@2` with eligibility parameters, the `date` and optional-integer types, the snapshot
+1. S09-T2a — template versions `@2` with eligibility parameters, the `date` and optional-integer types, the snapshot
    reader (Q73)
+2. S09-T2b — editions with draft rules, the `MAX_ACTIVE_EDITIONS` quota and the reads
 
 ## Log
 
