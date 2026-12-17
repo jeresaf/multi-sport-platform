@@ -59,6 +59,7 @@ public sealed class SportsConfigurationModule : IModule
         services.AddSingleton<RulesetTemplateCache>();
         services.AddScoped<IRulesetTemplates, RulesetTemplates>();
         services.AddScoped<IRulesetResolver, RulesetResolver>();
+        services.AddSingleton<IRulesSnapshots, RulesSnapshots>();
         services.AddSingleton<IScoringEngine, AdditiveEngine>();
         services.AddSingleton<IScoringEngines, ScoringEngines>();
         services.AddSingleton<IFormatGenerators, FormatGenerators>();

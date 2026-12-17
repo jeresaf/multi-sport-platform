@@ -342,7 +342,10 @@
             },
             "minor_consent_required": {
               "enum": [
-                "TENANT_DEFAULT"
+                "TENANT_DEFAULT",
+                "REQUIRED",
+                "RECOMMENDED",
+                "OFF"
               ]
             }
           }
@@ -394,7 +397,8 @@
             "int",
             "bool",
             "enum",
-            "list"
+            "list",
+            "date"
           ]
         },
         "label": {
@@ -412,6 +416,9 @@
         "values": {
           "$ref": "#/$defs/codeList",
           "minItems": 1
+        },
+        "nullable": {
+          "type": "boolean"
         }
       },
       "allOf": [
@@ -445,7 +452,8 @@
             "properties": {
               "min": false,
               "max": false,
-              "values": false
+              "values": false,
+              "nullable": false
             }
           }
         },
@@ -466,7 +474,24 @@
             ],
             "properties": {
               "min": false,
-              "max": false
+              "max": false,
+              "nullable": false
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "date"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "min": false,
+              "max": false,
+              "values": false
             }
           }
         }

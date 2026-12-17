@@ -26,11 +26,64 @@ public sealed class RulesetTemplateFilesTests
         CanonicalJson.Hash(content).ShouldBe(hash);
     }
 
+    // The version 2 files (S09 D12) are pinned the same way once published.
+    [Theory]
+    [InlineData("football-league-2.yaml", "FOOTBALL_LEAGUE", "sha256:7c9677e09cd272524067947ce056831dd344afcb33bba028688fba77af1d0147")]
+    [InlineData("football-cup-2.yaml", "FOOTBALL_CUP", "sha256:e9ffd381d47e5abcc751f9fc18b6b6852a78d28b554e2dd9ba728e17d539b21b")]
+    public void Each_template_at_version_2_has_its_published_hash(string file, string code, string hash)
+    {
+        var content = YamlJson.Parse(_files.Read(file));
+
+        var template = RulesetTemplateContent.Read(content!);
+        (template.Code, template.Version).ShouldBe((code, 2));
+        CanonicalJson.Hash(content).ShouldBe(hash);
+    }
+
+    // Version 2 is version 1 with the eligibility rules editable: the values and every other parameter are the same.
+    [Theory]
+    [InlineData("football-league.yaml", "football-league-2.yaml")]
+    [InlineData("football-cup.yaml", "football-cup-2.yaml")]
+    public void Version_2_keeps_version_1s_rules_and_adds_the_eligibility_parameters(string first, string second)
+    {
+        var (v1, v2) = (Read(first), Read(second));
+
+        CanonicalJson.Serialize(RulesetTemplateContent.WriteValues(v2.Values)).ShouldBe(CanonicalJson.Serialize(RulesetTemplateContent.WriteValues(v1.Values)));
+        (v2.Name, v2.Description, v2.Sport).ShouldBe((v1.Name, v1.Description, v1.Sport));
+        v2.Formats.ShouldBe(v1.Formats);
+        v2.Editable.Keys.Except(v1.Editable.Keys).Order(StringComparer.Ordinal).ShouldBe(
+            ["eligibility.age_reference_date", "eligibility.max_age", "eligibility.min_age", "eligibility.minor_consent_required"]);
+        foreach (var (path, parameter) in v1.Editable)
+        {
+            JsonSerializer.Serialize(v2.Editable[path]).ShouldBe(JsonSerializer.Serialize(parameter), path);
+        }
+    }
+
+    [Fact]
+    public void Version_2s_eligibility_parameters_are_optional_ages_an_optional_day_and_a_consent_rule()
+    {
+        var league = Read("football-league-2.yaml");
+
+        foreach (var path in new[] { "eligibility.min_age", "eligibility.max_age" })
+        {
+            var age = league.Editable[path];
+            (age.Type, age.Min, age.Max, age.Nullable, age.Default).ShouldBe((ParameterType.Number, 5, 99, true, ParameterValue.Null), path);
+        }
+
+        var day = league.Editable["eligibility.age_reference_date"];
+        (day.Type, day.Label, day.Nullable, day.Default).ShouldBe((ParameterType.Date, "Age reference day", true, ParameterValue.Null));
+        var consent = league.Editable["eligibility.minor_consent_required"];
+        (consent.Type, consent.Nullable, consent.Default).ShouldBe((ParameterType.Choice, false, ParameterValue.Of("TENANT_DEFAULT")));
+        consent.Values.ShouldBe(["TENANT_DEFAULT", "REQUIRED", "RECOMMENDED", "OFF"]);
+        league.Editable["roster.min"].Nullable.ShouldBeFalse();
+    }
+
     // The resolver merges a competition's changes into the values as the file writes them (S05-T4b): writing the typed
     // values must give the file's tree back, or a snapshot would differ from its template where nothing changed.
     [Theory]
     [InlineData("football-league.yaml")]
     [InlineData("football-cup.yaml")]
+    [InlineData("football-league-2.yaml")]
+    [InlineData("football-cup-2.yaml")]
     public void Writing_the_typed_values_gives_the_files_values(string file)
     {
         var content = YamlJson.Parse(_files.Read(file))!;
@@ -132,6 +185,36 @@ public sealed class RulesetTemplateFilesTests
         value.GetHashCode().ShouldBe(ParameterValue.Of(["POINTS", "WINS"]).GetHashCode());
         value.ShouldNotBe(ParameterValue.Of(["WINS", "POINTS"]));
         JsonSerializer.Deserialize<ParameterValue>("[]")!.Items.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void A_day_is_an_ISO_date_string_and_null_is_the_null_value()
+    {
+        var day = JsonSerializer.Deserialize<ParameterValue>("\"2027-01-01\"")!;
+        var none = JsonSerializer.Deserialize<ParameterValue>("null")!;
+
+        (day.Type, day.Date, day.ToString()).ShouldBe((ParameterType.Date, new DateOnly(2027, 1, 1), "2027-01-01"));
+        day.ShouldBe(ParameterValue.Of(new DateOnly(2027, 1, 1)));
+        JsonSerializer.Serialize(day).ShouldBe("\"2027-01-01\"");
+        none.ShouldBeSameAs(ParameterValue.Null);
+        (none.IsNull, none.Type, none.ToString()).ShouldBe((true, (ParameterType?)null, "null"));
+        JsonSerializer.Serialize(ParameterValue.Null).ShouldBe("null");
+        ParameterValue.Null.ShouldNotBe(ParameterValue.Of(0));
+        JsonSerializer.Deserialize<Dictionary<string, ParameterValue>>("""{"eligibility.min_age":null}""")!["eligibility.min_age"].ShouldBe(ParameterValue.Null);
+    }
+
+    // Codes are upper snake case, so only a string written exactly as a day is one; anything else stays a choice (which
+    // a day parameter refuses as a choice).
+    [Theory]
+    [InlineData("RANDOM")]
+    [InlineData("2027-02-30")]
+    [InlineData("2027-1-1")]
+    [InlineData("01/01/2027")]
+    public void A_string_that_is_not_exactly_a_day_is_a_choice(string text)
+    {
+        var value = JsonSerializer.Deserialize<ParameterValue>(JsonSerializer.Serialize(text))!;
+
+        (value.Type, value.Choice).ShouldBe((ParameterType.Choice, text));
     }
 
     [Theory]

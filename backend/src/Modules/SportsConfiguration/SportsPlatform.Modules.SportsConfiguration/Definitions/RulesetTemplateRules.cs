@@ -6,9 +6,9 @@ namespace SportsPlatform.Modules.SportsConfiguration.Definitions;
 
 /// <summary>
 /// The rules JSON Schema can't express for a ruleset template (S05 D3, D11): the sport definition at the pinned version
-/// exists; every format exists and pairs the sport's contest shape; each editable parameter names a value of its type,
-/// with bounds in order that hold the value, and allowed codes the sport and the catalogue know; and the values keep
-/// <see cref="RulesetValueChecks"/>. Runs only on a file whose shape is valid.
+/// exists; every format exists and pairs the sport's contest shape; each editable parameter names a value of its type
+/// (or null, when the parameter is nullable), with bounds in order that hold the value, and allowed codes the sport, the
+/// catalogue and the consent rules know; and the values keep <see cref="RulesetValueChecks"/>. Runs only on a file whose shape is valid.
 /// </summary>
 internal sealed class RulesetTemplateRules
 {
@@ -81,7 +81,14 @@ internal sealed class RulesetTemplateRules
         }
 
         var type = Text(parameter["type"]);
-        if (!Fits(type, value))
+        var nullable = parameter["nullable"]?.GetValue<bool>() == true;
+        if (value is null && !nullable)
+        {
+            Problem(at, $"the value at values.{path} is null, and the parameter isn't nullable");
+            return;
+        }
+
+        if (value is not null && !Fits(type, value))
         {
             Problem(at, $"the value at values.{path} is not {(type is "int" or "enum" ? "an" : "a")} {type}");
             return;
@@ -90,12 +97,12 @@ internal sealed class RulesetTemplateRules
         switch (type)
         {
             case "int":
-                var (min, max, number) = (Number(parameter["min"]), Number(parameter["max"]), Number(value));
+                var (min, max) = (Number(parameter["min"]), Number(parameter["max"]));
                 if (max < min)
                 {
                     Problem($"{at}.max", $"{max} is below min ({min})");
                 }
-                else if (number < min || number > max)
+                else if (value is not null && Number(value) is var number && (number < min || number > max))
                 {
                     Problem(at, $"the value at values.{path} ({number}) is outside {min}..{max}");
                 }
@@ -109,10 +116,12 @@ internal sealed class RulesetTemplateRules
                     Problem(at, $"the value at values.{path} has \"{code}\", which is not one of the values");
                 }
 
-                if (path is not (RulesetValueChecks.StandingsTiebreakersPath or RulesetValueChecks.TieResolutionPath or RulesetValueChecks.CoverageDefaultPath))
+                if (path is not (RulesetValueChecks.StandingsTiebreakersPath or RulesetValueChecks.TieResolutionPath
+                    or RulesetValueChecks.CoverageDefaultPath or RulesetValueChecks.MinorConsentRequiredPath))
                 {
                     Problem(at, $"values.{path} can't be a tenant's choice: only {RulesetValueChecks.StandingsTiebreakersPath}, " +
-                        $"{RulesetValueChecks.TieResolutionPath} and {RulesetValueChecks.CoverageDefaultPath} are");
+                        $"{RulesetValueChecks.TieResolutionPath}, {RulesetValueChecks.CoverageDefaultPath} and " +
+                        $"{RulesetValueChecks.MinorConsentRequiredPath} are");
                 }
                 else if (sport is not null)
                 {
@@ -142,6 +151,8 @@ internal sealed class RulesetTemplateRules
                 RulesetValueChecks.TieResolutionPath => TieResolutionProblem(code, sport, values),
                 RulesetValueChecks.CoverageDefaultPath when !sport.CoverageLevels.Any(level => RulesetValueChecks.Upper(level) == code) =>
                     $"the sport has no {code} coverage",
+                RulesetValueChecks.MinorConsentRequiredPath when !RulesetValueChecks.MinorConsentCodes.Contains(code, StringComparer.Ordinal) =>
+                    $"\"{code}\" is not a minors' consent rule ({string.Join(", ", RulesetValueChecks.MinorConsentCodes)})",
                 _ => null,
             };
             if (problem is not null)
@@ -169,6 +180,8 @@ internal sealed class RulesetTemplateRules
         "bool" => value is JsonValue flag && flag.GetValueKind() is JsonValueKind.True or JsonValueKind.False,
         "enum" => value is JsonValue text && text.GetValueKind() == JsonValueKind.String,
         "list" => value is JsonArray list && list.All(item => item is JsonValue text && text.GetValueKind() == JsonValueKind.String),
+        "date" => value is JsonValue day && day.GetValueKind() == JsonValueKind.String
+            && Contracts.Parameters.ParameterValueJsonConverter.TryReadDate(day.GetValue<string>(), out _),
         _ => false,
     };
 

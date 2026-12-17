@@ -24,8 +24,8 @@ public sealed record PreviewRulesetFormatRequest(
     IReadOnlyDictionary<string, ParameterValue>? Parameters = null);
 
 /// <summary>
-/// <see cref="PreviewRulesetRequest"/> as read: the values stay JSON until the handler reads each one, so <c>null</c>,
-/// <c>1.5</c> or an object is a problem on <c>overrides.&lt;path&gt;</c> or <c>format.parameters.&lt;code&gt;</c>, not
+/// <see cref="PreviewRulesetRequest"/> as read: the values stay JSON until the handler reads each one, so <c>1.5</c>, an
+/// object or a <c>null</c> for a parameter that isn't nullable is a problem on <c>overrides.&lt;path&gt;</c> or <c>format.parameters.&lt;code&gt;</c>, not
 /// an unreadable body.
 /// </summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]

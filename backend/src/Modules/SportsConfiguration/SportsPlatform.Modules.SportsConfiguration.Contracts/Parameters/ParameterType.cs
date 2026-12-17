@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace SportsPlatform.Modules.SportsConfiguration.Contracts.Parameters;
 
-/// <summary>A parameter's type, as the files write it (<c>int</c>, <c>bool</c>, <c>enum</c>, <c>list</c>).</summary>
+/// <summary>A parameter's type, as the files write it (<c>int</c>, <c>bool</c>, <c>enum</c>, <c>list</c>, <c>date</c>).</summary>
 public enum ParameterType
 {
     /// <summary>A whole number within the parameter's <c>min</c> and <c>max</c>.</summary>
@@ -22,4 +22,8 @@ public enum ParameterType
     /// </summary>
     [JsonStringEnumMemberName("list")]
     List,
+
+    /// <summary>A day, written as an ISO date (<c>2027-01-01</c>); ruleset templates only (S09 D12).</summary>
+    [JsonStringEnumMemberName("date")]
+    Date,
 }

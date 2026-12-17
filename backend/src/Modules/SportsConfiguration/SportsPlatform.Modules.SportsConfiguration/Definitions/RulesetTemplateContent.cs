@@ -7,7 +7,7 @@ namespace SportsPlatform.Modules.SportsConfiguration.Definitions;
 
 /// <summary>
 /// A ruleset template's content as its typed model. Each editable parameter's default is read from the value at its
-/// path (the file writes it once, in <c>values</c>). The model refuses a key it doesn't map, so a schema change without a
+/// path (the file writes it once, in <c>values</c>; null only for a nullable parameter). The model refuses a key it doesn't map, so a schema change without a
 /// model change fails the seeder and the tests rather than losing data.
 /// </summary>
 public static class RulesetTemplateContent
@@ -33,12 +33,14 @@ public static class RulesetTemplateContent
         var values = copy["values"] ?? throw new JsonException("A ruleset template has no values.");
         foreach (var (path, parameter) in copy["editable"]?.AsObject() ?? new JsonObject())
         {
-            if (!TryGetValue(values, path, out var value) || value is null)
+            var nullable = parameter?["nullable"]?.GetValue<bool>() == true;
+            if (!TryGetValue(values, path, out var value) || (value is null && !nullable))
             {
                 throw new JsonException($"The editable parameter {path} has no value.");
             }
 
-            parameter!.AsObject()["default"] = value.DeepClone();
+            // A nullable parameter's null default reads as ParameterValue.Null.
+            parameter!.AsObject()["default"] = value?.DeepClone();
         }
 
         return copy.Deserialize<RulesetTemplate>(_options) ?? throw new JsonException("A ruleset template's content is null.");

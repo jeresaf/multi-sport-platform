@@ -5,7 +5,7 @@ namespace SportsPlatform.Modules.SportsConfiguration.Parameters;
 
 /// <summary>
 /// Whether a value fits a typed parameter (a format's or a ruleset template's): its type, a number's bounds, a choice's
-/// values, a list's values with each code once. The fixture generators and the ruleset resolver share these checks, so a
+/// values, a list's values with each code once, and null only where the parameter is nullable. The fixture generators and the ruleset resolver share these checks, so a
 /// format parameter is refused the same way in a draw and in a preview.
 /// </summary>
 public static class ParameterChecks
@@ -17,6 +17,11 @@ public static class ParameterChecks
         if (value is null)
         {
             return "has no value";
+        }
+
+        if (value.IsNull)
+        {
+            return definition.Nullable ? null : $"is a {Describe(definition.Type)}, not null";
         }
 
         if (value.Type != definition.Type)
@@ -79,6 +84,7 @@ public static class ParameterChecks
         ParameterType.Number => "whole number",
         ParameterType.Flag => "flag",
         ParameterType.List => "list",
+        ParameterType.Date => "day",
         _ => "choice",
     };
 

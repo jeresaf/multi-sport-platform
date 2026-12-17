@@ -195,7 +195,8 @@ public static class ApiDocumentation
 
     private const string _parameterValueDescription =
         "A parameter's value, by the parameter's type: a whole number (NUMBER), true or false (FLAG), one of its values " +
-        "(CHOICE), or an ordered list of its values, each once (LIST).";
+        "(CHOICE), an ordered list of its values, each once (LIST), or a day as an ISO date (DATE); null for a nullable " +
+        "parameter left empty.";
 
     private static List<IOpenApiSchema> ParameterValueSchemas() =>
     [
@@ -203,6 +204,7 @@ public static class ApiDocumentation
         new OpenApiSchema { Type = JsonSchemaType.Boolean },
         new OpenApiSchema { Type = JsonSchemaType.String },
         new OpenApiSchema { Type = JsonSchemaType.Array, Items = new OpenApiSchema { Type = JsonSchemaType.String } },
+        new OpenApiSchema { Type = JsonSchemaType.Null },
     ];
 
     // ProducesErrors adds one Problem Details response per status; name the codes each status can carry.
