@@ -24448,7 +24448,7 @@
           "RECOMMENDED",
           "OFF"
         ],
-        "description": "Whether a minor needs a guardian's consent to take part (ADR-0015, S09 D11–D12). Eligibility applies the stricter of\nthis and the tenant's `minor_registration_consent`, so an edition can tighten the tenant's rule but never loosen\nit: MinorConsentRequirement.Off is the tenant's setting in effect."
+        "description": "Whether a minor needs a guardian's consent to take part (ADR-0015, S09 D11–D12). Eligibility applies the stricter of\nthis and the tenant's `minor_registration_consent`, so an edition can tighten the tenant's rule but never loosen\nit: `OFF` leaves the tenant's setting in effect."
       },
       "MinorRegistrationConsent": {
         "enum": [

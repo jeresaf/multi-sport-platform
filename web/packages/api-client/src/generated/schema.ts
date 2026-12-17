@@ -4657,7 +4657,7 @@ export interface components {
         /**
          * @description Whether a minor needs a guardian's consent to take part (ADR-0015, S09 D11–D12). Eligibility applies the stricter of
          *     this and the tenant's `minor_registration_consent`, so an edition can tighten the tenant's rule but never loosen
-         *     it: MinorConsentRequirement.Off is the tenant's setting in effect.
+         *     it: `OFF` leaves the tenant's setting in effect.
          * @enum {unknown}
          */
         MinorConsentRequirement: "TENANT_DEFAULT" | "REQUIRED" | "RECOMMENDED" | "OFF";
