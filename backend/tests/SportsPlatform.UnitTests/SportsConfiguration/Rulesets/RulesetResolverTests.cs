@@ -17,7 +17,7 @@ public sealed class RulesetResolverTests
 
     // The slice demo: KMSA's league with 4 points for a win, drawn home and away. Pinned, so any change to how a
     // snapshot is written (or to the files it reads) shows here first.
-    private const string _demoHash = "sha256:b198a41e3e0eb951c898f1f09fd67800c78286a6f2a8b4d574f7efe7891c0181";
+    internal const string DemoHash = "sha256:b198a41e3e0eb951c898f1f09fd67800c78286a6f2a8b4d574f7efe7891c0181";
 
     private static readonly RulesetResolver _resolver = Resolver();
 
@@ -26,7 +26,7 @@ public sealed class RulesetResolverTests
     {
         var snapshot = await _resolver.ResolveAsync(Request(parameters: [("cycles", ParameterValue.Of(2))], overrides: (_win, ParameterValue.Of(4))));
 
-        snapshot.Hash.ShouldBe(_demoHash);
+        snapshot.Hash.ShouldBe(DemoHash);
         snapshot.Values.Standings.Points.Win.ShouldBe(4);
         snapshot.Sport.ShouldBe(new RulesSnapshotSport("FOOTBALL_ASSOCIATION", 1, Football.ContentHash));
         snapshot.Template.ShouldBe(new RulesSnapshotTemplate("FOOTBALL_LEAGUE", 1));

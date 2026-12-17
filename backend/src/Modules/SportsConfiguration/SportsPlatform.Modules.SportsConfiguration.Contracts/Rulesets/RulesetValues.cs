@@ -88,7 +88,7 @@ public sealed record RulesetEligibility(
 /// <summary>
 /// Whether a minor needs a guardian's consent to take part (ADR-0015, S09 D11–D12). Eligibility applies the stricter of
 /// this and the tenant's <c>minor_registration_consent</c>, so an edition can tighten the tenant's rule but never loosen
-/// it: <see cref="Off"/> is the tenant's setting in effect.
+/// it: <c>OFF</c> leaves the tenant's setting in effect.
 /// </summary>
 public enum MinorConsentRequirement
 {

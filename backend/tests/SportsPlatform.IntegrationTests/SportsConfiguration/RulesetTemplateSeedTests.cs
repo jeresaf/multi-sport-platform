@@ -31,7 +31,7 @@ public sealed class RulesetTemplateSeedTests(PostgresFixture fixture) : Database
         var rows = await QueryAsync(
             DatabaseRoles.App,
             "SELECT id, code, version, name, sport_variant, sport_version, formats, status, content::text, content_hash, created_by " +
-            "FROM config.ruleset_templates ORDER BY code",
+            "FROM config.ruleset_templates ORDER BY code, version",
             reader => (Id: reader.GetGuid(0), Code: reader.GetString(1), Version: reader.GetInt32(2), Name: reader.GetString(3),
                 Sport: (reader.GetString(4), reader.GetInt32(5)), Formats: reader.GetFieldValue<string[]>(6), Status: reader.GetString(7),
                 Content: reader.GetString(8), Hash: reader.GetString(9), CreatedBy: reader.GetGuid(10)));
@@ -39,13 +39,17 @@ public sealed class RulesetTemplateSeedTests(PostgresFixture fixture) : Database
         rows.Select(row => (row.Code, row.Version, row.Name, row.Sport, row.Status)).ShouldBe(
         [
             ("FOOTBALL_CUP", 1, "Football cup", ("FOOTBALL_ASSOCIATION", 1), "PUBLISHED"),
+            ("FOOTBALL_CUP", 2, "Football cup", ("FOOTBALL_ASSOCIATION", 1), "PUBLISHED"),
             ("FOOTBALL_LEAGUE", 1, "Football league", ("FOOTBALL_ASSOCIATION", 1), "PUBLISHED"),
+            ("FOOTBALL_LEAGUE", 2, "Football league", ("FOOTBALL_ASSOCIATION", 1), "PUBLISHED"),
         ]);
         rows[0].Formats.ShouldBe(["KNOCKOUT", "SINGLE_CONTEST"]);
-        rows[1].Formats.ShouldBe(["ROUND_ROBIN", "SINGLE_CONTEST"]);
-        foreach (var (row, file) in rows.Zip(new[] { "football-cup.yaml", _league }))
+        rows[1].Formats.ShouldBe(["KNOCKOUT", "SINGLE_CONTEST"]);
+        rows[2].Formats.ShouldBe(["ROUND_ROBIN", "SINGLE_CONTEST"]);
+        rows[3].Formats.ShouldBe(["ROUND_ROBIN", "SINGLE_CONTEST"]);
+        foreach (var (row, file) in rows.Zip(new[] { "football-cup.yaml", "football-cup-2.yaml", _league, "football-league-2.yaml" }))
         {
-            row.Id.ShouldBe(PublishedRulesetTemplate.IdFor(row.Code, 1));
+            row.Id.ShouldBe(PublishedRulesetTemplate.IdFor(row.Code, row.Version));
             row.CreatedBy.ShouldBe(SystemActor.Id);
             row.Hash.ShouldBe(CanonicalJson.Hash(YamlJson.Parse(files.Read(file))));
             // jsonb keeps the tree, not the text: canonicalizing what comes back gives the stored hash.
@@ -99,22 +103,22 @@ public sealed class RulesetTemplateSeedTests(PostgresFixture fixture) : Database
         try
         {
             await using var edited = WithLeague(yaml => yaml
-                .Replace("\nversion: 1\n", "\nversion: 2\n", StringComparison.Ordinal)
+                .Replace("\nversion: 1\n", "\nversion: 3\n", StringComparison.Ordinal)
                 .Replace(_winBounds, _winBounds.Replace("max: 5", "max: 6", StringComparison.Ordinal), StringComparison.Ordinal));
 
             (await RunAsync(edited)).Outcome.ShouldBe(new SeedOutcome(1, 0, 0));
 
             (await QueryAsync(DatabaseRoles.App, "SELECT version FROM config.ruleset_templates WHERE code = 'FOOTBALL_LEAGUE' ORDER BY version",
-                reader => reader.GetInt32(0))).ShouldBe([1, 2]);
+                reader => reader.GetInt32(0))).ShouldBe([1, 2, 3]);
             await using var scope = edited.Services.CreateAsyncScope();
             var templates = scope.ServiceProvider.GetRequiredService<IRulesetTemplates>();
-            (await templates.ListAsync(Ct)).Single(template => template.Code == "FOOTBALL_LEAGUE").Version.ShouldBe(2);
+            (await templates.ListAsync(Ct)).Single(template => template.Code == "FOOTBALL_LEAGUE").Version.ShouldBe(3);
             (await templates.GetAsync("FOOTBALL_LEAGUE", null, Ct)).ShouldNotBeNull().Editable["standings.points.win"].Max.ShouldBe(6);
             (await templates.GetAsync("FOOTBALL_LEAGUE", 1, Ct)).ShouldNotBeNull().Editable["standings.points.win"].Max.ShouldBe(5);
         }
         finally
         {
-            await ExecuteAsync(DatabaseRoles.Migrator, "DELETE FROM config.ruleset_templates WHERE version > 1");
+            await ExecuteAsync(DatabaseRoles.Migrator, "DELETE FROM config.ruleset_templates WHERE version > 2");
             await Fixture.RestoreSeedDataAsync();
         }
     }
