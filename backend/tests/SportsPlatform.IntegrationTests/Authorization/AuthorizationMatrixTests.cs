@@ -80,20 +80,48 @@ public sealed class AuthorizationMatrixTests(PostgresFixture fixture) : Database
     [Fact]
     public async Task A_team_manager_is_authorized_only_on_their_own_teams_scoped_endpoints()
     {
+        var endpoints = MatrixEndpoints();
+        endpoints.ShouldContain(endpoint => endpoint.Path == "/api/admin/v1/teams/{teamId}/player-memberships" && endpoint.Method == "POST"
+            && endpoint.Scope != null && endpoint.Scope.Type == AssignmentScope.Team);
+        endpoints.ShouldContain(endpoint => endpoint.Path == "/api/admin/v1/people" && endpoint.Method == "GET" && endpoint.Scope == null);
+        endpoints.Where(endpoint => endpoint.Action.GrantedToEveryMember).Select(endpoint => endpoint.Action.Code.Value).Distinct()
+            .ShouldBe(["tenant.capabilities.read", "sport.read", "format.read", "ruleset.read", "tenant.settings.read", "tenant.sport.read"], ignoreOrder: true);
+
+        await OnlyTheirOwnScopeAsync(endpoints, AssignmentScope.Team, IdentityRoles.TeamManager, "joan.nansubuga@kmsa.example");
+    }
+
+    /// <summary>
+    /// S09 D24: every endpoint scoped by a competition passes authorization for a <c>COMPETITION_MANAGER</c> of the
+    /// route's competition and is <c>403 AUTH_FORBIDDEN</c> for one of another competition; the reads granted to every
+    /// member (formats and ruleset templates among them, S09 D14) pass, and every other admin and platform endpoint is
+    /// <c>403 AUTH_FORBIDDEN</c> (the competition directory and <c>competition.create</c> among them).
+    /// </summary>
+    [Fact]
+    public async Task A_competition_manager_is_authorized_only_on_their_own_competitions_scoped_endpoints()
+    {
+        var endpoints = MatrixEndpoints();
+        endpoints.ShouldContain(endpoint => endpoint.Path == "/api/admin/v1/competitions/{competitionId}" && endpoint.Method == "PUT"
+            && endpoint.Scope != null && endpoint.Scope.Type == AssignmentScope.Competition);
+        endpoints.ShouldContain(endpoint => endpoint.Path == "/api/admin/v1/competitions" && endpoint.Method == "GET" && endpoint.Scope == null);
+        endpoints.ShouldContain(endpoint => endpoint.Path == "/api/admin/v1/competitions" && endpoint.Method == "POST" && endpoint.Scope == null);
+
+        await OnlyTheirOwnScopeAsync(endpoints, AssignmentScope.Competition, IdentityRoles.CompetitionManager, "moses.okello@kmsa.example");
+    }
+
+    /// <summary>
+    /// A member holding only <paramref name="role"/> at one resource of <paramref name="scope"/>: each endpoint scoped by
+    /// that type passes for their resource and is <c>403</c> for another; an action granted to every member passes; every
+    /// other admin and platform endpoint is <c>403</c>. The role must grant every action of the endpoints scoped by the type.
+    /// </summary>
+    private async Task OnlyTheirOwnScopeAsync(List<MatrixEndpoint> endpoints, AssignmentScope scope, string role, string mailbox)
+    {
         App.Authorization.UseIdentityRoles();
         var kmsa = await TenantTestData.SaveTenantAsync(App.Services, "kmsa", TenantStatus.Active, Ct);
-        var kisaasiKestrels = Guid.CreateVersion7();
-        var ntindaSwifts = Guid.CreateVersion7();
-        var joan = await CreateMemberAsync(
-            App.Services, kmsa, "joan.nansubuga@kmsa.example", Ct, AtTeam(IdentityRoles.TeamManager, kisaasiKestrels));
-        var manager = App.ClientFor(joan.UserId, kmsa);
-        var endpoints = MatrixEndpoints();
-        var scoped = endpoints.Where(endpoint => endpoint.TeamScope is not null).ToList();
-        scoped.ShouldNotBeEmpty();
-        scoped.ShouldContain(endpoint => endpoint.Path == "/api/admin/v1/teams/{teamId}/player-memberships" && endpoint.Method == "POST");
-        endpoints.ShouldContain(endpoint => endpoint.Path == "/api/admin/v1/people" && endpoint.Method == "GET" && endpoint.TeamScope == null);
-        endpoints.Where(endpoint => endpoint.Action.GrantedToEveryMember).Select(endpoint => endpoint.Action.Code.Value).Distinct()
-            .ShouldBe(["tenant.capabilities.read", "sport.read", "tenant.settings.read", "tenant.sport.read"], ignoreOrder: true);
+        var theirs = Guid.CreateVersion7();
+        var another = Guid.CreateVersion7();
+        var member = await CreateMemberAsync(App.Services, kmsa, mailbox, Ct, (role, scope, theirs));
+        var client = App.ClientFor(member.UserId, kmsa);
+        endpoints.ShouldContain(endpoint => endpoint.Scope != null && endpoint.Scope.Type == scope);
 
         var failures = new List<string>();
         foreach (var endpoint in endpoints)
@@ -107,42 +135,42 @@ public sealed class AuthorizationMatrixTests(PostgresFixture fixture) : Database
 
             if (endpoint.Action.GrantedToEveryMember)
             {
-                var (readStatus, readCode, readDecision) = await SendAsync(manager, endpoint, Fill(endpoint, kmsa));
+                var (readStatus, readCode, readDecision) = await SendAsync(client, endpoint, Fill(endpoint, kmsa));
                 if (readDecision != true || readStatus is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
                 {
-                    failures.Add($"{name}: a team-only member answered {(int)readStatus} {readCode} (evaluator: {Describe(readDecision)}).");
+                    failures.Add($"{name}: a {scope}-only member answered {(int)readStatus} {readCode} (evaluator: {Describe(readDecision)}).");
                 }
 
                 continue;
             }
 
-            if (endpoint.TeamScope is not { } routeValue)
+            if (endpoint.Scope is not { } scoped || scoped.Type != scope)
             {
-                var (status, code, decision) = await SendAsync(manager, endpoint, Fill(endpoint, kmsa));
+                var (status, code, decision) = await SendAsync(client, endpoint, Fill(endpoint, kmsa));
                 if (status != HttpStatusCode.Forbidden || code != "AUTH_FORBIDDEN" || decision != false)
                 {
-                    failures.Add($"{name}: a team-only member answered {(int)status} {code} (evaluator: {Describe(decision)}).");
+                    failures.Add($"{name}: a {scope}-only member answered {(int)status} {code} (evaluator: {Describe(decision)}).");
                 }
 
                 continue;
             }
 
-            if (!IdentityRoles.All.Single(role => role.Code == IdentityRoles.TeamManager).Grants(endpoint.Action))
+            if (!IdentityRoles.All.Single(r => r.Code == role).Grants(endpoint.Action))
             {
-                failures.Add($"{name}: TEAM_MANAGER doesn't grant the action of a team-scoped endpoint.");
+                failures.Add($"{name}: {role} doesn't grant the action of a {scope}-scoped endpoint.");
                 continue;
             }
 
-            var (otherStatus, otherCode, otherDecision) = await SendAsync(manager, endpoint, Fill(endpoint, kmsa, (routeValue, ntindaSwifts)));
+            var (otherStatus, otherCode, otherDecision) = await SendAsync(client, endpoint, Fill(endpoint, kmsa, (scoped.RouteValueName, another)));
             if (otherStatus != HttpStatusCode.Forbidden || otherCode != "AUTH_FORBIDDEN" || otherDecision != false)
             {
-                failures.Add($"{name}: another team's manager answered {(int)otherStatus} {otherCode} (evaluator: {Describe(otherDecision)}).");
+                failures.Add($"{name}: another {scope}'s {role} answered {(int)otherStatus} {otherCode} (evaluator: {Describe(otherDecision)}).");
             }
 
-            var (ownStatus, ownCode, ownDecision) = await SendAsync(manager, endpoint, Fill(endpoint, kmsa, (routeValue, kisaasiKestrels)));
+            var (ownStatus, ownCode, ownDecision) = await SendAsync(client, endpoint, Fill(endpoint, kmsa, (scoped.RouteValueName, theirs)));
             if (ownDecision != true || ownStatus is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
             {
-                failures.Add($"{name}: the team's manager answered {(int)ownStatus} {ownCode} (evaluator: {Describe(ownDecision)}).");
+                failures.Add($"{name}: the {scope}'s {role} answered {(int)ownStatus} {ownCode} (evaluator: {Describe(ownDecision)}).");
             }
         }
 
@@ -193,7 +221,7 @@ public sealed class AuthorizationMatrixTests(PostgresFixture fixture) : Database
                 e.Path,
                 e.Endpoint.RoutePattern,
                 e.Endpoint.Metadata.GetRequiredMetadata<RequiresActionMetadata>().Action,
-                e.Endpoint.Metadata.GetMetadata<RequiresScopeMetadata>() is { Type: AssignmentScope.Team } team ? team.RouteValueName : null)))
+                e.Endpoint.Metadata.GetMetadata<RequiresScopeMetadata>())))
             .OrderBy(endpoint => endpoint.Path, StringComparer.Ordinal)
             .ThenBy(endpoint => endpoint.Method, StringComparer.Ordinal),
     ];
@@ -201,7 +229,7 @@ public sealed class AuthorizationMatrixTests(PostgresFixture fixture) : Database
     /// <summary>
     /// The path with its route parameters filled: <c>tenantId</c> is the tenant (route-tenant endpoints refuse an
     /// unknown one before authorization), <c>module</c> a module, any other GUID a new one unless
-    /// <paramref name="fixedValue"/> names it (a team scope's route value).
+    /// <paramref name="fixedValue"/> names it (a team or competition scope's route value).
     /// </summary>
     private static string Fill(MatrixEndpoint endpoint, Guid tenantId, (string Name, Guid Value)? fixedValue = null) =>
         Render(endpoint.Pattern, parameter => fixedValue is { } value && value.Name == parameter.Name
@@ -228,8 +256,8 @@ public sealed class AuthorizationMatrixTests(PostgresFixture fixture) : Database
         _ => null,
     };
 
-    /// <summary>An endpoint, its action and, when it is scoped by a team (S08 D14), the route value naming the team.</summary>
-    private sealed record MatrixEndpoint(string Method, string Path, RoutePattern Pattern, ActionDefinition Action, string? TeamScope)
+    /// <summary>An endpoint, its action and, when it is scoped by a resource (S08 D14, S09 D15), the scope and its route value.</summary>
+    private sealed record MatrixEndpoint(string Method, string Path, RoutePattern Pattern, ActionDefinition Action, RequiresScopeMetadata? Scope)
     {
         /// <summary>The first route parameter the matrix has no value for, if any.</summary>
         public string? Unfilled => Pattern.Parameters.FirstOrDefault(parameter => ValueFor(parameter, Guid.Empty) is null)?.Name;
