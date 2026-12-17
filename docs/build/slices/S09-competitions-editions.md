@@ -390,7 +390,7 @@ Acceptance:
       its reason and keeps version 1 unchanged (tests, including the row's bytes).
 - [ ] `MAX_ACTIVE_EDITIONS` refuses the ninth active edition on STANDARD and the second under ELSSC's override;
       cancelling frees a place (tests).
-- [ ] `@1` templates still resolve as before; `@2` takes an age limit with its reference date (tests).
+- [x] `@1` templates still resolve as before; `@2` takes an age limit with its reference date (tests).
 - [ ] A new edition of an inactive or archived competition is `COMPETITION_UNAVAILABLE` (test).
 
 ### T3 — Registrations and entrants (~2 PRs, about 1,200 lines)
@@ -469,7 +469,7 @@ Acceptance:
 
 - A Contracts-level reader of a stored snapshot (`CanonicalJson` → `RulesSnapshot`) for Competitions and Contest
   Operations; today only Sports Configuration's `RulesetTemplateContent.ReadValues` reads the values (review #85 Q1;
-  PROGRESS tech debt "From S05"). T2a (D16's `IRulesSnapshots.Read`).
+  PROGRESS tech debt "From S05"). T2a (D16's `IRulesSnapshots.Read`). Done in T2a.
 - Q34 (does a generator change need a new format version?): S09 stores draws with their hash and re-runs them (D13).
   T5a: the reproducibility test; the owner confirms Q34's default in T5a's plan.
 - `TeamMembershipChanged.V1` has no consumer (S08 D16): T4c's eligibility consumer is the first.
@@ -477,7 +477,7 @@ Acceptance:
   Done in T1b (#170).
 - `RosterLockPolicy` holds only `FIRST_CONTEST` and `MinorConsentRequirement` only `TENANT_DEFAULT` (S05-T4a: "the
   slices that use them add more with a schema change"): T2a adds the consent values (D12); the lock policy stays until
-  S11 (Q75).
+  S11 (Q75). The consent values are done in T2a.
 
 The rest of S08's tech debt keeps its trigger in PROGRESS.md ("From S08").
 
@@ -513,3 +513,11 @@ The rest of S08's tech debt keeps its trigger in PROGRESS.md ("From S08").
   accept; refusals), the matrix. The duplicate-provider startup test no longer adds a fake `COMPETITION` provider (the
   real one would make a second). Closes the S08 carry-over "Assigning at `COMPETITION` is `AUTH_SCOPE_NOT_FOUND` for
   every competition". Review #169 Q1 (owner): `COMPETITION_NAME_TAKEN` keeps `heldBy` for a competition-scoped caller.
+- **T2a:** Sports Configuration only (D12, D16). Parameter type `date` and `nullable` on `int`/`date`
+  (`ParameterValue.Null`; a string written exactly as `yyyy-MM-dd` reads as a day, any other as a code);
+  `MinorConsentRequirement` gains `REQUIRED`, `RECOMMENDED`, `OFF` and may be a tenant's choice; `FOOTBALL_LEAGUE@2` and
+  `FOOTBALL_CUP@2` are new files (`football-league-2.yaml`, `football-cup-2.yaml`), version 1's rules plus the four
+  eligibility parameters; a request without a version now resolves `@2`. `IRulesSnapshots.Read` is a singleton that
+  reads no stored definition. Evidence for T2's fourth box: `RulesetVersion2Tests` (`@1` keeps the pinned demo hash
+  beside `@2`; `@2` with `max_age` 17 and `age_reference_date` 2027-01-01), `RulesetPreviewEndpointTests`
+  (`Version_2_takes_an_age_limit_with_its_reference_day_and_null_for_no_limit`, the `@1` demo pinned at `?version=1`).

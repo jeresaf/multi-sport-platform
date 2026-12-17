@@ -64,6 +64,21 @@ version they pin, which the resolver reads from the stored definitions. A templa
 definition's lineup defaults (docs/domain/sports/README.md): starters may differ from the definition's, as in
 small-sided school football, and contests read them from the snapshot, never from the definition (owner, review #84 Q2).
 
+**As built (S09-T2a, D12, Q73).** Two more parameter types: `date` (a day, written as an ISO date, `2027-01-01`; no
+`min`, `max` or `values`) and `nullable: true` on an `int` or a `date`, which lets the value be `null` (no limit, no
+day) and lets its default be `null`; `bool`, `enum` and `list` can't be nullable (the schema refuses it). In the API a
+parameter answers `nullable` and the type `DATE`; a value is `null` or a day as well as the four shapes above, and a
+string written exactly as a day reads as a day (codes are upper snake case, so the two never meet; `2027-02-30` is a
+code, refused as the wrong type). `minor_consent_required` takes `TENANT_DEFAULT`, `REQUIRED`, `RECOMMENDED` and `OFF`,
+and may be a tenant's choice (its allowed codes must be among those four). `football-league-2.yaml` and
+`football-cup-2.yaml` are `FOOTBALL_LEAGUE@2` and `FOOTBALL_CUP@2`: version 1's values and parameters, plus
+`eligibility.min_age` and `eligibility.max_age` (nullable whole numbers 5–99), `eligibility.age_reference_date` (a
+nullable day; null means the edition's first day) and `eligibility.minor_consent_required` (one of the four). The
+version 1 files don't change, so `@1` resolves to the same snapshots and hashes; a request without a version now
+resolves `@2`. `min_age ≤ max_age` is a rule between values. Eligibility applies the stricter of the edition's
+consent rule and the tenant's `minor_registration_consent` (S09 D11; ADR-0015): an edition can tighten the tenant's
+rule but never loosen it, so `OFF` leaves the tenant's setting in effect.
+
 ## Effective rules snapshot (example: football league)
 
 ```json
@@ -114,11 +129,16 @@ above (snake_case keys, every format parameter with its default filled in), cano
 `sha256:` and the hex SHA-256 of that text, so the same inputs give the same hash, whatever their order and whether a
 default is stated or left out. Nothing is stored in S05: an edition stores the canonical JSON and its hash (S09).
 
+**As built (S09-T2a, D16).** `IRulesSnapshots.Read(canonicalJson)` (Contracts' `Rulesets`) reads a stored snapshot
+back into the `RulesSnapshot` the resolver answered: sport, format with its parameters, template, the values, the text
+as given and its hash worked out again. It reads no template, format or definition, so a snapshot reads the same after
+newer versions are published. A text that isn't a snapshot throws (a stored snapshot is never invalid).
+
 `POST /api/admin/v1/ruleset-templates/{code}/preview?version=` (`ruleset.read`, not audited, a read with a body) takes
 `{ "format": { "code", "version"?, "parameters"? }, "overrides"? }` and answers the snapshot in the API's names
 (camelCase records, the same content) with its `hash`, or `422` with the first problem's code (by field) and one
-`errors` entry per field. A value that isn't a whole number, true or false, a code or a list of codes (`null`, `3.5`,
-an object) is refused on its own field like a value of the wrong type, or as `RULESET_PARAMETER_UNKNOWN` when the
+`errors` entry per field. A value that isn't a whole number, true or false, a code, a list of codes, a day or `null`
+(`3.5`, an object), or `null` for a parameter that isn't nullable, is refused on its own field like a value of the wrong type, or as `RULESET_PARAMETER_UNKNOWN` when the
 template has no such editable path. An unknown template or `version` is
 `404 RULESET_TEMPLATE_NOT_FOUND`; a missing format or format code, a `format.version` below 1 or another member is
 `400 VALIDATION_INVALID_REQUEST` on its field. There is no platform preview (S05 D16).
