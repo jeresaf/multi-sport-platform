@@ -197,9 +197,13 @@ public sealed class RulesetVersion2Tests
     [InlineData("{}")]
     [InlineData("""{"sport":{"variant":"FOOTBALL_ASSOCIATION","version":1,"hash":"sha256:00"},"format":{"code":"ROUND_ROBIN","version":1,"parameters":{}},"template":{"code":"FOOTBALL_LEAGUE","version":1}}""")]
     [InlineData("[]")]
+    [InlineData("null")]
+    [InlineData("""{"sport":[],"format":{},"template":{}}""")]
+    [InlineData("""{"sport":{"variant":"FOOTBALL_ASSOCIATION","version":"1","hash":"sha256:00"},"format":{"code":"ROUND_ROBIN","version":1,"parameters":{}},"template":{"code":"FOOTBALL_LEAGUE","version":1}}""")]
+    [InlineData("""{"sport":{"variant":"FOOTBALL_ASSOCIATION","version":1,"hash":"sha256:00"},"format":{"code":"ROUND_ROBIN","version":1,"parameters":{"cycles":1.5}},"template":{"code":"FOOTBALL_LEAGUE","version":1}}""")]
     public void Text_that_isnt_a_snapshot_throws(string json)
     {
-        Should.Throw<Exception>(() => _snapshots.Read(json));
+        Should.Throw<JsonException>(() => _snapshots.Read(json));
     }
 
     private static void ShouldBeTheSame(RulesSnapshot read, RulesSnapshot resolved)

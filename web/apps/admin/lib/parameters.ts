@@ -1,7 +1,7 @@
 // A format's or a ruleset template's parameters as the screens show them (S05 D17): the type, the default and what a
 // competition may choose, in words. Choice and list values are codes; the caller may label them (a template labels its
-// tiebreakers from the catalogue), else they are written as words from the code. A template's day is an ISO date, and a
-// nullable parameter (an age limit, S09 D12) may be null: "Not set".
+// tiebreakers from the catalogue), else they are written as words from the code. A template's day (type DATE) is an ISO
+// date, and a nullable parameter (an age limit, S09 D12) may be null: "Not set", unless the caller says what null means.
 import type { components } from "@msp/api-client";
 import { formatDay } from "./entitlements";
 import { codeLabel } from "./sport-definition";
@@ -20,21 +20,24 @@ const typeLabels: Record<ParameterType, string> = {
   DATE: "Day",
 };
 
-const isoDay = /^\d{4}-\d{2}-\d{2}$/;
-
 const isNullable = (parameter: Parameter) => "nullable" in parameter && parameter.nullable;
 
 export const parameterTypeLabel = (type: ParameterType) => typeLabels[type] ?? codeLabel(type);
 
 /**
- * A value in words: "3", "Yes", "Random", a day ("1 Jan 2027"), or a list in its order ("Points, then Wins"); "None" for
- * an empty list, "Not set" for null.
+ * A value in words: "3", "Yes", "Random", a day ("1 Jan 2027") when the parameter's type is DATE, or a list in its order
+ * ("Points, then Wins"); "None" for an empty list, `unset` ("Not set") for null.
  */
-export function parameterValueLabel(value: ParameterValue, label: ValueLabel = codeLabel): string {
-  if (value === null) return "Not set";
+export function parameterValueLabel(
+  value: ParameterValue,
+  type?: ParameterType,
+  label: ValueLabel = codeLabel,
+  unset = "Not set",
+): string {
+  if (value === null) return unset;
   if (typeof value === "boolean") return value ? "Yes" : "No";
   if (typeof value === "number") return String(value);
-  if (typeof value === "string") return isoDay.test(value) ? formatDay(value) : label(value);
+  if (typeof value === "string") return type === "DATE" ? formatDay(value) : label(value);
   return value.length > 0 ? value.map(label).join(", then ") : "None";
 }
 

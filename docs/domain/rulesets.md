@@ -135,7 +135,9 @@ default is stated or left out. Nothing is stored in S05: an edition stores the c
 back into the `RulesSnapshot` the resolver answered: sport, format with its parameters, template, the values, and the
 canonical text and hash worked out again (so the same JSON in another key order or spacing, as `jsonb` gives it back,
 reads the same). It reads no template, format or definition, so a snapshot reads the same after
-newer versions are published. A text that isn't a snapshot throws (a stored snapshot is never invalid).
+newer versions are published. A text without a snapshot's shape (a missing section or key, an unknown key, a value of
+the wrong type) throws a `JsonException`; the values aren't checked again against a template or the sport, since the
+resolver checked them before the snapshot was stored.
 
 `POST /api/admin/v1/ruleset-templates/{code}/preview?version=` (`ruleset.read`, not audited, a read with a body) takes
 `{ "format": { "code", "version"?, "parameters"? }, "overrides"? }` and answers the snapshot in the API's names

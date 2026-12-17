@@ -30,12 +30,26 @@ export function officialLabel(definition: SportDefinition | undefined, code: str
 }
 
 /**
- * A code of the template's choices or lists: a tiebreaker's catalogue label, a consent rule's words, else the code as
- * words.
+ * A code of the template's choices or lists: a tiebreaker's catalogue label, the consent rule's words for the
+ * minors' consent parameter, else the code as words.
  */
-export function rulesetValueLabel(template: RulesetTemplate, code: string): string {
-  return template.tiebreakers.find((tiebreaker) => tiebreaker.code === code)?.label ?? minorConsentLabels[code] ?? codeLabel(code);
+export function rulesetValueLabel(template: RulesetTemplate, code: string, parameter?: string): string {
+  const consent = parameter === minorConsentParameter ? minorConsentLabels[code] : undefined;
+  return consent ?? template.tiebreakers.find((tiebreaker) => tiebreaker.code === code)?.label ?? codeLabel(code);
 }
+
+/** What a template parameter left unset means (S09 D11): no age limit, or ages worked out on the edition's first day. */
+export function rulesetUnsetLabel(parameter: string): string | undefined {
+  return unsetLabels[parameter];
+}
+
+const minorConsentParameter = "eligibility.minor_consent_required";
+
+const unsetLabels: Readonly<Record<string, string>> = {
+  "eligibility.min_age": "No limit",
+  "eligibility.max_age": "No limit",
+  "eligibility.age_reference_date": "The edition's first day",
+};
 
 /**
  * The minors' consent rules (S09 D12) in words. The stricter of the edition's rule and the organisation's setting

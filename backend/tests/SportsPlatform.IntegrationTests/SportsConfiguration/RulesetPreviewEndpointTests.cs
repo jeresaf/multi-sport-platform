@@ -317,7 +317,7 @@ public sealed class RulesetPreviewEndpointTests(PostgresFixture fixture) : Datab
             ("overrides.roster.min", "RULESET_PARAMETER_OUT_OF_RANGE")),
         ["a consent rule that doesn't exist"] = League("""{ "eligibility.minor_consent_required": "SOMETIMES" }""",
             ("overrides.eligibility.minor_consent_required", "RULESET_PARAMETER_OUT_OF_RANGE")),
-        ["a format parameter that is no parameter value at all"] = new("FOOTBALL_LEAGUE", """{ "format": { "code": "ROUND_ROBIN", "parameters": { "cycles": null } } }""",
+        ["null for a format parameter"] = new("FOOTBALL_LEAGUE", """{ "format": { "code": "ROUND_ROBIN", "parameters": { "cycles": null } } }""",
             [("format.parameters.cycles", "FORMAT_PARAMETER_INVALID")]),
     };
 

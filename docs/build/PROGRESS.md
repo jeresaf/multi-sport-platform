@@ -779,9 +779,8 @@ Each item names where it gets done.
 
 **S09 — competitions and editions** (carried over by the S08 slice review, 2026-12-12;
 docs/build/slices/S09-competitions-editions.md, "Carried over from S08")
-- ~~A Contracts-level reader of a stored snapshot~~ — done in S09-T2a (`IRulesSnapshots.Read`, S09 D16).
-  (`CanonicalJson` → `RulesSnapshot`) for Competitions and Contest Operations; today only the module's
-  `RulesetTemplateContent.ReadValues` reads the values (review #85 Q1; moved from "From S05").
+- ~~A Contracts-level reader of a stored snapshot (`CanonicalJson` → `RulesSnapshot`) for Competitions and Contest
+  Operations~~ — done in S09-T2a (`IRulesSnapshots.Read`, S09 D16; review #85 Q1).
 
 **S08 — team operations** (carried over by the S07 slice review, 2026-12-02;
 docs/build/slices/S08-team-operations.md, "Carried over from S07")

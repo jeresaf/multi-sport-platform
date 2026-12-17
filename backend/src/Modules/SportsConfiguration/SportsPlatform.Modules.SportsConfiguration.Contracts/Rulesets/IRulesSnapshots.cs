@@ -9,8 +9,10 @@ public interface IRulesSnapshots
 {
     /// <summary>
     /// The snapshot in <paramref name="canonicalJson"/>, with its canonical text and hash worked out again from it (the
-    /// same JSON in another key order or spacing, as <c>jsonb</c> gives it back, reads the same). A text that isn't a
-    /// snapshot the resolver wrote throws: a stored snapshot is never invalid.
+    /// same JSON in another key order or spacing, as <c>jsonb</c> gives it back, reads the same). A text without a
+    /// snapshot's shape (a missing section or key, an unknown key, a value of the wrong type) throws a
+    /// <see cref="System.Text.Json.JsonException"/>. The values are not checked again against a template or the sport:
+    /// the resolver checked them before the snapshot was stored, and only what the resolver answered is stored.
     /// </summary>
     RulesSnapshot Read(string canonicalJson);
 }

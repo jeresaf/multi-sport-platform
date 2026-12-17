@@ -16,6 +16,7 @@ import {
   officialLabel,
   periodLabel,
   positionLabel,
+  rulesetUnsetLabel,
   rulesetValueLabel,
   type RulesetTemplate,
 } from "@/lib/rulesets";
@@ -113,7 +114,11 @@ export function RulesetTemplateView({
         <p className="text-muted-foreground">
           A competition may change these when it uses the template; every other rule stays as below.
         </p>
-        <ParametersTable parameters={template.parameters} valueLabel={(code) => rulesetValueLabel(template, code)} />
+        <ParametersTable
+          parameters={template.parameters}
+          valueLabel={(code, parameter) => rulesetValueLabel(template, code, parameter)}
+          unsetLabel={rulesetUnsetLabel}
+        />
       </ViewerSection>
 
       <section className="grid gap-6">
@@ -278,7 +283,7 @@ export function RulesetTemplateView({
               [
                 "Age worked out on",
                 rule(
-                  eligibility.ageReferenceDate ? formatDay(eligibility.ageReferenceDate) : "Not set",
+                  eligibility.ageReferenceDate ? formatDay(eligibility.ageReferenceDate) : "The edition's first day",
                   "eligibility.age_reference_date",
                 ),
               ],

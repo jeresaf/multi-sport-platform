@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { quickBout, ringLeague } from "@/test/ruleset-templates";
 import { ringball } from "@/test/sport-definitions";
-import { ageLabel, namesByCode, officialLabel, periodLabel, positionLabel, rulesetValueLabel } from "./rulesets";
+import {
+  ageLabel,
+  namesByCode,
+  officialLabel,
+  periodLabel,
+  positionLabel,
+  rulesetUnsetLabel,
+  rulesetValueLabel,
+} from "./rulesets";
 
 describe("ruleset template words", () => {
   it("labels periods, positions, groups and officials from the definition, else writes the code as words", () => {
@@ -18,6 +26,21 @@ describe("ruleset template words", () => {
     expect(rulesetValueLabel(ringLeague, "COIN_TOSS")).toBe("Toss of a coin");
     expect(rulesetValueLabel(ringLeague, "FAR_RINGS")).toBe("Far rings");
     expect(rulesetValueLabel(quickBout, "EXTRA_PERIODS_SUDDEN_DEATH")).toBe("Extra periods sudden death");
+  });
+
+  it("words a consent rule only for the minors' consent parameter", () => {
+    expect(rulesetValueLabel(ringLeague, "OFF", "eligibility.minor_consent_required")).toBe(
+      "Nothing beyond the organisation's settings",
+    );
+    expect(rulesetValueLabel(ringLeague, "OFF", "contest.overtime")).toBe("Off");
+    expect(rulesetValueLabel(ringLeague, "REQUIRED")).toBe("Required");
+    expect(rulesetValueLabel(ringLeague, "RECOMMENDED")).toBe("Recommended");
+  });
+
+  it("says what an unset age limit or reference day means", () => {
+    expect(rulesetUnsetLabel("eligibility.max_age")).toBe("No limit");
+    expect(rulesetUnsetLabel("eligibility.age_reference_date")).toBe("The edition's first day");
+    expect(rulesetUnsetLabel("contest.overtime")).toBeUndefined();
   });
 
   it("writes age bounds in words", () => {

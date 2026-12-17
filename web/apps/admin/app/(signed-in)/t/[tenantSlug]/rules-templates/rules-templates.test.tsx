@@ -250,15 +250,15 @@ describe("a rules template", () => {
     openTemplate("RING_LEAGUE", "", reads, { "GET /api/admin/v1/ruleset-templates/RING_LEAGUE": { status: 200, body: eligible } });
 
     await screen.findByRole("heading", { level: 1, name: "Ring league" });
-    expect(cells("Oldest age")).toEqual(["Whole number", "Not set", "5 to 99, or not set"]);
-    expect(cells("Age reference day")).toEqual(["Day", "Not set", "Any day, or not set"]);
+    expect(cells("Oldest age")).toEqual(["Whole number", "No limit", "5 to 99, or not set"]);
+    expect(cells("Age reference day")).toEqual(["Day", "The edition's first day", "Any day, or not set"]);
     expect(cells("Guardian consent for minors")).toEqual([
       "One of a list",
       "Recommended, or required if the organisation's settings say so",
       "One of: As the organisation's settings say, Required, Recommended, or required if the organisation's settings say so, " +
         "Nothing beyond the organisation's settings",
     ]);
-    expect(fact("Age worked out on")).toMatch(/^Not set/);
+    expect(fact("Age worked out on")).toMatch(/^The edition's first day/);
     expect(fact("Consent for minors")).toMatch(/^Recommended, or required if the organisation's settings say so/);
   });
 
@@ -392,7 +392,7 @@ describe("a rules template", () => {
     expect(fact("Officials at least")).toBe("None");
     expect(fact("Tiebreakers")).toBe("Points");
     expect(fact("Age")).toBe("No limit");
-    expect(fact("Age worked out on")).toBe("Not set");
+    expect(fact("Age worked out on")).toBe("The edition's first day");
     expect(fact("Scorer corrections")).toBe("Not after the end");
     expect(screen.queryByText(/a competition may change it/)).toBeNull();
   });

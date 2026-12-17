@@ -20,7 +20,20 @@ public sealed class RulesSnapshots : IRulesSnapshots
     public RulesSnapshot Read(string canonicalJson)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(canonicalJson);
-        var root = JsonNode.Parse(canonicalJson)?.AsObject() ?? throw new JsonException("A rules snapshot is null.");
+        try
+        {
+            return ReadSnapshot(canonicalJson);
+        }
+        catch (Exception exception) when (exception is InvalidOperationException or FormatException)
+        {
+            // A node of another kind than expected (an array for an object, text for a number): not a snapshot's shape.
+            throw new JsonException($"A rules snapshot has the wrong shape: {exception.Message}", exception);
+        }
+    }
+
+    private static RulesSnapshot ReadSnapshot(string canonicalJson)
+    {
+        var root = JsonNode.Parse(canonicalJson) as JsonObject ?? throw new JsonException("A rules snapshot is a JSON object.");
 
         var sport = Required(root, "sport");
         var format = Required(root, "format");

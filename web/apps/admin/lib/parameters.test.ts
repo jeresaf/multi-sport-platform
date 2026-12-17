@@ -23,8 +23,10 @@ describe("parameters in words", () => {
     expect(parameterValueLabel("BY_ENTRY_TIME")).toBe("By entry time");
     expect(parameterValueLabel(["MOST_WINS", "FEWEST_LOSSES"])).toBe("Most wins, then Fewest losses");
     expect(parameterValueLabel([])).toBe("None");
-    expect(parameterValueLabel("2027-01-01")).toBe("1 Jan 2027");
+    expect(parameterValueLabel("2027-01-01", "DATE")).toBe("1 Jan 2027");
+    expect(parameterValueLabel("2027-01-01", "CHOICE", (code) => `Code ${code}`)).toBe("Code 2027-01-01");
     expect(parameterValueLabel(null)).toBe("Not set");
+    expect(parameterValueLabel(null, "DATE", undefined, "The edition's first day")).toBe("The edition's first day");
   });
 
   it("says a nullable parameter may be left unset", () => {
@@ -36,7 +38,7 @@ describe("parameters in words", () => {
 
   it("takes the caller's labels for codes", () => {
     const label = (code: string) => ({ MOST_WINS: "Wins", FEWEST_LOSSES: "Losses" })[code] ?? code;
-    expect(parameterValueLabel(["MOST_WINS", "FEWEST_LOSSES"], label)).toBe("Wins, then Losses");
+    expect(parameterValueLabel(["MOST_WINS", "FEWEST_LOSSES"], "LIST", label)).toBe("Wins, then Losses");
     expect(parameterAllowed(parameter("CHOICE", { values: ["MOST_WINS"] }), label)).toBe("One of: Wins");
   });
 
