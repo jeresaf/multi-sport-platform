@@ -474,6 +474,7 @@ Acceptance:
   T5a: the reproducibility test; the owner confirms Q34's default in T5a's plan.
 - `TeamMembershipChanged.V1` has no consumer (S08 D16): T4c's eligibility consumer is the first.
 - Assigning at `COMPETITION` is `AUTH_SCOPE_NOT_FOUND` for every competition (S08-T3a): T1b registers the provider.
+  Done in T1b (#170).
 - `RosterLockPolicy` holds only `FIRST_CONTEST` and `MinorConsentRequirement` only `TENANT_DEFAULT` (S05-T4a: "the
   slices that use them add more with a schema change"): T2a adds the consent values (D12); the lock policy stays until
   S11 (Q75).

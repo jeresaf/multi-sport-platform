@@ -139,8 +139,8 @@ assigning: one that can't be held at its scope is `400 AUTH_ROLE_NOT_ASSIGNABLE`
 AUTH_SCOPE_NOT_FOUND` on that role's `roles[i].scopeId`. An invitation may carry a team or competition role alone, and
 it takes a staff user's seat as any other. Each role is stored with its scope (`identity.invitation_roles`,
 append-only); the responses, the invitee's lookup and the audit metadata keep `roleCodes` and add `roles`. Accepting
-grants each role as invited, at a team archived since the invitation as well, as an assignment stays when its team is
-archived later (owner, S08-T3b).
+grants each role as invited, at a team or competition archived since the invitation as well, as an assignment stays
+when its scope is archived later (owner, S08-T3b).
 
 **Authorization matrix (S03-T5b).** `AuthorizationMatrixTests` reads the app's endpoints and, for every admin and
 platform endpoint with an action, checks that a user holding every other role of the action's scope gets
@@ -187,7 +187,8 @@ A **role** = set of action codes. A **role assignment** = (membership, role, sco
 
 Owning modules implement `IScopeChainProvider` in their Contracts: given a resource (e.g. contest ID) they return
 its chain (`contest → edition → competition → tenant`, and the participating team IDs). The evaluator grants an
-action if any assignment's scope appears in the chain and the role includes the action. As built: the interface is
+action if any assignment's scope appears in the chain and the role includes the action. As built: the providers live
+in their module (`Features/…`), not in Contracts, since no other module calls them directly; the interface is
 in BuildingBlocks (`GetAncestorsAsync`, `ExistsAsync` for assigning, S08-T3a, and `GetNamesAsync`, S08-T5d3, through
 `ScopeChains.NamesAsync`); Registry's `TeamScopeChain` is the first provider (no ancestors; a team exists when it is
 in the tenant and not archived; a team of any status is named with its current name and category, "Kisaasi Kestrels
