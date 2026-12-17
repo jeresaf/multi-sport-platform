@@ -313,7 +313,7 @@ public sealed class CapabilitiesTests(PostgresFixture fixture) : DatabaseTest(fi
         var resourceId = Guid.CreateVersion7();
         var member = await CreateMemberAsync(App.Services, kmsa, MailboxOf(role, "kmsa.example"), Ct, (role, scopeType, resourceId));
         using var client = App.ClientFor(member.UserId, kmsa);
-        string[] everyMember = ["sport.read", "tenant.capabilities.read", "tenant.settings.read", "tenant.sport.read"];
+        string[] everyMember = ["format.read", "ruleset.read", "sport.read", "tenant.capabilities.read", "tenant.settings.read", "tenant.sport.read"];
 
         using var tenantWide = await client.GetAsync(TenantCapabilitiesPath, Ct);
         using var onTheirResource = await client.GetAsync(

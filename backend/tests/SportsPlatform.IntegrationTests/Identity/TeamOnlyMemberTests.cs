@@ -48,7 +48,8 @@ public sealed class TeamOnlyMemberTests(PostgresFixture fixture) : DatabaseTest(
 
         // Tenant-wide, only what every member reads; for the team, the team manager's actions too (Q65).
         var tenantWide = await CapabilitiesAsync(manager, string.Empty);
-        tenantWide.Actions.ShouldBe(["sport.read", "tenant.capabilities.read", "tenant.settings.read", "tenant.sport.read"], ignoreOrder: true);
+        tenantWide.Actions.ShouldBe(
+            ["format.read", "ruleset.read", "sport.read", "tenant.capabilities.read", "tenant.settings.read", "tenant.sport.read"], ignoreOrder: true);
         var atTeam = await CapabilitiesAsync(manager, $"?scopeType=TEAM&scopeId={kestrels.Id}");
         atTeam.Actions.ShouldContain("player_membership.create");
         atTeam.Actions.ShouldContain("tenant.settings.read");

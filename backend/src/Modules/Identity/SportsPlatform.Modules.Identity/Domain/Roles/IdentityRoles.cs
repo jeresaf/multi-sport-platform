@@ -41,7 +41,8 @@ public static class IdentityRoles
     // Everyone working in the tenant uses the sport's words (S05 D14): every role holding the settings read.
     private const string _sportRead = "sport.read";
 
-    // Formats and ruleset templates go with the sport's words (S05 D14): the same roles.
+    // Formats and ruleset templates go with the sport's words (S05 D14): the same roles. Both are also granted to every
+    // member (S09 D14), so a member whose roles are all at a competition reads them as well.
     private const string _formatRead = "format.read";
     private const string _rulesetRead = "ruleset.read";
 
