@@ -511,4 +511,4 @@ The rest of S08's tech debt keeps its trigger in PROGRESS.md ("From S08").
   `CompetitionScopeChainTests`, `MemberEndpointsTests` and `ScopedInvitationTests` (assign, invite, lookup name,
   accept; refusals), the matrix. The duplicate-provider startup test no longer adds a fake `COMPETITION` provider (the
   real one would make a second). Closes the S08 carry-over "Assigning at `COMPETITION` is `AUTH_SCOPE_NOT_FOUND` for
-  every competition".
+  every competition". Review #169 Q1 (owner): `COMPETITION_NAME_TAKEN` keeps `heldBy` for a competition-scoped caller.
