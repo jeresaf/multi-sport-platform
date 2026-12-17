@@ -254,8 +254,9 @@ describe("a rules template", () => {
     expect(cells("Age reference day")).toEqual(["Day", "Not set", "Any day, or not set"]);
     expect(cells("Guardian consent for minors")).toEqual([
       "One of a list",
-      "Recommended",
-      "One of: The organisation's setting, Required, Recommended, Nothing more than the organisation's setting",
+      "Recommended, or required if the organisation's settings say so",
+      "One of: As the organisation's settings say, Required, Recommended, or required if the organisation's settings say so, " +
+        "Nothing beyond the organisation's settings",
     ]);
     expect(fact("Age worked out on")).toMatch(/^Not set/);
     expect(fact("Consent for minors")).toMatch(/^Recommended, or required if the organisation's settings say so/);

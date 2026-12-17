@@ -34,13 +34,18 @@ export function officialLabel(definition: SportDefinition | undefined, code: str
  * words.
  */
 export function rulesetValueLabel(template: RulesetTemplate, code: string): string {
-  return template.tiebreakers.find((tiebreaker) => tiebreaker.code === code)?.label ?? consentChoiceLabels[code] ?? codeLabel(code);
+  return template.tiebreakers.find((tiebreaker) => tiebreaker.code === code)?.label ?? minorConsentLabels[code] ?? codeLabel(code);
 }
 
-// The minors' consent rules a competition may pick (S09 D12), where the code's words would mislead.
-const consentChoiceLabels: Readonly<Record<string, string>> = {
-  TENANT_DEFAULT: "The organisation's setting",
-  OFF: "Nothing more than the organisation's setting",
+/**
+ * The minors' consent rules (S09 D12) in words. The stricter of the edition's rule and the organisation's setting
+ * applies (ADR-0015): an edition can't loosen it.
+ */
+export const minorConsentLabels: Readonly<Record<string, string>> = {
+  TENANT_DEFAULT: "As the organisation's settings say",
+  REQUIRED: "Required",
+  RECOMMENDED: "Recommended, or required if the organisation's settings say so",
+  OFF: "Nothing beyond the organisation's settings",
 };
 
 /** Age bounds in words: "No limit", "16 to 19", "At least 16", "At most 19". */
