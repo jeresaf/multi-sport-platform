@@ -114,7 +114,11 @@ test("a viewer reads a rules template and opens its sport", async ({ page, reque
   await first.click();
 
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
-  await expect(page.getByText(/Version 1 · published/)).toBeVisible();
+  // The latest version: @2 adds the eligibility parameters (S09 D12).
+  await expect(page.getByText(/Version 2 · published/)).toBeVisible();
+  await expect(
+    page.getByRole("row").filter({ has: page.getByRole("rowheader", { name: /^Age reference day/ }) }).getByRole("cell").nth(2),
+  ).toHaveText("Any day, or not set");
   for (const heading of ["Overview", "Parameters", "Rules", "Tiebreakers"]) {
     await expect(page.getByRole("heading", { level: 2, name: heading })).toBeVisible();
   }
