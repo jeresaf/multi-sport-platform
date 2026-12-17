@@ -356,7 +356,8 @@ isn't archived, kept if archived later), a description and a logo. `POST`/`GET /
 directory: `q`, `variant`, `status`, archived left out by default, keyset paging by name), `GET`/`PUT
 …/{competitionId}`, `POST …/{competitionId}/status` (reason always), `GET …/status-changes` and `PUT`/`DELETE
 …/logo` (`COMPETITION_LOGO`, public, the rules of a team badge). Endpoints with `{competitionId}` are scoped by the
-competition; the scope provider and competition-scoped roles are S09-T1b.
+competition. **S09-T1b:** `CompetitionScopeChain` provides the `COMPETITION` scope (no ancestors; a role is held at a
+competition of the tenant that isn't archived; named by its name), so Identity assigns and invites at a competition.
 **Absorbs:** pack specs 16, 18–22. Owner's system: **Competition Management System** (+ roster data).
 
 ## 8. Match Operations
