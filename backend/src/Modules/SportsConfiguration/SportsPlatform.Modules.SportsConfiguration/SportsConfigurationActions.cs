@@ -5,7 +5,8 @@ namespace SportsPlatform.Modules.SportsConfiguration;
 /// <summary>The Sports Configuration module's actions; exported to docs/generated/actions.md by the CLI.</summary>
 public static class SportsConfigurationActions
 {
-    // Global configuration, no tenant data: no read is audited (S05 D14).
+    // Global configuration, no tenant data: no read is audited (S05 D14). Every member reads the three, at any scope (S08
+    // D14; S09 D14 for formats and templates, so a competition-only manager reads the wizard's choices and amends rules).
     public static readonly ActionDefinition SportRead = new(
         "sport.read",
         "View the published sport definitions: periods, events, positions and roles, statistics, scorer pad.",
@@ -23,7 +24,8 @@ public static class SportsConfigurationActions
         AuditRequirement.None,
         since: "S05",
         scopableBy: [AssignmentScope.Tenant],
-        availableWhenReadOnly: true);
+        availableWhenReadOnly: true,
+        grantedToEveryMember: true);
 
     public static readonly ActionDefinition RulesetRead = new(
         "ruleset.read",
@@ -32,7 +34,8 @@ public static class SportsConfigurationActions
         AuditRequirement.None,
         since: "S05",
         scopableBy: [AssignmentScope.Tenant],
-        availableWhenReadOnly: true);
+        availableWhenReadOnly: true,
+        grantedToEveryMember: true);
 
     // Platform staff read every kind of global configuration with one action (D14): definitions, formats, templates.
     public static readonly ActionDefinition PlatformSportRead = new(

@@ -15,9 +15,10 @@ internal static class AssignRoleEndpoint
         .WithSummary("Give a member a role")
         .WithDescription(
             "Assigns a tenant role (`roleCode`, e.g. REGISTRAR) to an active or suspended member, tenant-wide (`scopeType` " +
-            "TENANT, the default, without `scopeId`) or at a team (`scopeType` TEAM and the team's `scopeId`; TEAM_MANAGER " +
-            "only). A team that isn't in the tenant, or is archived, is AUTH_SCOPE_NOT_FOUND on `scopeId`; competitions and " +
-            "contests take no roles yet. A role held tenant-wide and at a team are two assignments. Only an owner grants TENANT_OWNER. " +
+            "TENANT, the default, without `scopeId`), at a team (`scopeType` TEAM and the team's `scopeId`; TEAM_MANAGER only) or " +
+            "at a competition (`scopeType` COMPETITION and its `scopeId`; COMPETITION_MANAGER, RESULTS_OFFICER, SCORER, DATA_ENTRY). " +
+            "A team or competition that isn't in the tenant, or is archived, is AUTH_SCOPE_NOT_FOUND on `scopeId`; contests take " +
+            "no roles yet. A role held tenant-wide and at a team are two assignments. Only an owner grants TENANT_OWNER. " +
             $"Returns the member. {MemberEndpoints.VersionNote}")
         .RequireAction(IdentityActions.RoleAssign)
         .AcceptsIfMatch()

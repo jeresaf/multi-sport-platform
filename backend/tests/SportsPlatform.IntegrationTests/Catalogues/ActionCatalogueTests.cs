@@ -68,7 +68,7 @@ public sealed class ActionCatalogueTests
         access.GetProperty("availableWhenReadOnly").GetBoolean().ShouldBeTrue();
         actions.Where(action => action.GetProperty("grantedToEveryMember").GetBoolean())
             .Select(action => action.GetProperty("code").GetString())
-            .ShouldBe(["tenant.capabilities.read", "sport.read", "tenant.settings.read", "tenant.sport.read"], ignoreOrder: true);
+            .ShouldBe(["tenant.capabilities.read", "sport.read", "format.read", "ruleset.read", "tenant.settings.read", "tenant.sport.read"], ignoreOrder: true);
         read.GetProperty("since").GetString().ShouldBe("S01");
     }
 

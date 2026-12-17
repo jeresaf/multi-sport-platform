@@ -368,11 +368,11 @@ Deliver:
   matrix).
 
 Acceptance:
-- [ ] A competition of a variant the tenant hasn't enabled and a second one with the same name key are refused with
+- [x] A competition of a variant the tenant hasn't enabled and a second one with the same name key are refused with
       their codes (tests).
-- [ ] Assigning or inviting a Competition manager at an unknown, another tenant's or an archived competition is
+- [x] Assigning or inviting a Competition manager at an unknown, another tenant's or an archived competition is
       `AUTH_SCOPE_NOT_FOUND`; at an existing one it works (tests).
-- [ ] Every new table has RLS and an isolation sample; the exception list is unchanged.
+- [x] Every new table has RLS and an isolation sample; the exception list is unchanged.
 
 ### T2 — Editions and rules (~3 PRs, about 1,700 lines)
 Deliver:
@@ -474,6 +474,7 @@ Acceptance:
   T5a: the reproducibility test; the owner confirms Q34's default in T5a's plan.
 - `TeamMembershipChanged.V1` has no consumer (S08 D16): T4c's eligibility consumer is the first.
 - Assigning at `COMPETITION` is `AUTH_SCOPE_NOT_FOUND` for every competition (S08-T3a): T1b registers the provider.
+  Done in T1b (#170).
 - `RosterLockPolicy` holds only `FIRST_CONTEST` and `MinorConsentRequirement` only `TENANT_DEFAULT` (S05-T4a: "the
   slices that use them add more with a schema change"): T2a adds the consent values (D12); the lock policy stays until
   S11 (Q75).
@@ -499,3 +500,16 @@ The rest of S08's tech debt keeps its trigger in PROGRESS.md ("From S08").
 ## Implementation notes
 
 (The builder adds notes here as tasks merge.)
+
+- **T1a (#169):** the module, competitions (create, update, lifecycle, logo) and their reads. Evidence for T1's first
+  and third boxes: `CreateCompetitionTests` (`COMPETITION_SPORT_NOT_ENABLED`, `COMPETITION_NAME_TAKEN`), the
+  `CompetitionSample` and `CompetitionStatusChangeSample` isolation samples, `RlsCoverageTests` unchanged.
+- **T1b:** `CompetitionScopeChain` in Competitions (as Registry's `TeamScopeChain`, not in Contracts): no ancestors;
+  exists = in the tenant and not archived (an inactive competition takes roles); named by its name, whatever its
+  status. `format.read` and `ruleset.read` are `grantedToEveryMember`. `AuthorizationMatrixTests` runs the team and
+  competition passes through one routine; a competition-only manager gets `403` on `GET /competitions` and `POST
+  /competitions` (D24), so T6e's **My competitions** reads `me.assignments`, as My teams. Tests:
+  `CompetitionScopeChainTests`, `MemberEndpointsTests` and `ScopedInvitationTests` (assign, invite, lookup name,
+  accept; refusals), the matrix. The duplicate-provider startup test no longer adds a fake `COMPETITION` provider (the
+  real one would make a second). Closes the S08 carry-over "Assigning at `COMPETITION` is `AUTH_SCOPE_NOT_FOUND` for
+  every competition". Review #169 Q1 (owner): `COMPETITION_NAME_TAKEN` keeps `heldBy` for a competition-scoped caller.

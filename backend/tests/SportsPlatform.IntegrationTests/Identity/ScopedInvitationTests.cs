@@ -7,6 +7,7 @@ using SportsPlatform.IntegrationTests.Api;
 using SportsPlatform.IntegrationTests.Audit;
 using SportsPlatform.IntegrationTests.Infrastructure;
 using SportsPlatform.IntegrationTests.Tenancy;
+using SportsPlatform.Modules.Competitions.Domain.Competitions;
 using SportsPlatform.Modules.Identity.Domain.Roles;
 using SportsPlatform.Modules.Identity.Features.Account.GetMe;
 using SportsPlatform.Modules.Identity.Features.Invitations;
@@ -14,6 +15,7 @@ using SportsPlatform.Modules.Identity.Features.Invitations.AcceptInvitation;
 using SportsPlatform.Modules.Identity.Features.Invitations.LookupInvitation;
 using SportsPlatform.Modules.Registry.Domain.Teams;
 using SportsPlatform.Modules.Tenancy.Contracts.Tenants;
+using static SportsPlatform.IntegrationTests.Competitions.CompetitionRequests;
 using static SportsPlatform.IntegrationTests.Identity.InvitationRequests;
 using static SportsPlatform.IntegrationTests.Identity.MemberRequests;
 using static SportsPlatform.IntegrationTests.Identity.MembershipTestData;
@@ -24,12 +26,13 @@ namespace SportsPlatform.IntegrationTests.Identity;
 
 /// <summary>
 /// Invitations with scoped roles (S08 D14, Q61): <c>roles: [{ code, scopeType, scopeId }]</c> beside the codes-only form;
-/// a team role may come alone; a team the tenant doesn't have, or has archived, is <c>AUTH_SCOPE_NOT_FOUND</c>; accepting
-/// grants each role as invited.
+/// a team or competition role may come alone; a team or competition (S09 D17) the tenant doesn't have, or has archived, is
+/// <c>AUTH_SCOPE_NOT_FOUND</c>; accepting grants each role as invited.
 /// </summary>
 public sealed class ScopedInvitationTests(PostgresFixture fixture) : DatabaseTest(fixture)
 {
     private const string _joanEmail = "joan.nansubuga@kmsa.example";
+    private const string _mosesEmail = "moses.okello@kmsa.example";
 
     [Fact]
     public async Task A_team_manager_is_invited_at_their_team_alone_and_joins_holding_it_there()
@@ -104,13 +107,15 @@ public sealed class ScopedInvitationTests(PostgresFixture fixture) : DatabaseTes
     }
 
     [Fact]
-    public async Task A_team_the_tenant_doesnt_have_or_has_archived_is_not_found_on_that_roles_scope()
+    public async Task A_team_or_competition_the_tenant_doesnt_have_or_has_archived_is_not_found_on_that_roles_scope()
     {
         var (kmsa, _, owner) = await KmsaWithOwnerAsync();
         var elssc = await TenantTestData.SaveTenantAsync(App.Services, "elssc", TenantStatus.Active, Ct);
         var kestrels = await SaveTeamAsync(App.Services, kmsa, "Kisaasi Kestrels FC");
         var nomads = await SaveTeamAsync(App.Services, kmsa, "Nakawa Nomads FC", status: TeamStatus.Archived);
         var stMarys = await SaveTeamAsync(App.Services, elssc, "St. Mary's Kitende");
+        var under17Cup = await SaveCompetitionAsync(App.Services, kmsa, "Metro Under-17 Cup", status: CompetitionStatus.Archived);
+        var festival = await SaveCompetitionAsync(App.Services, elssc, "Inter-Schools Football Festival");
 
         Task<HttpResponseMessage> InviteAtAsync(string scopeType, Guid scopeId) => owner.PostAsJsonAsync(
             InvitationsPath,
@@ -121,7 +126,7 @@ public sealed class ScopedInvitationTests(PostgresFixture fixture) : DatabaseTes
                 {
                     new { code = IdentityRoles.Viewer },
                     new { code = IdentityRoles.TeamManager, scopeType = "TEAM", scopeId = kestrels.Id },
-                    // A role held at a competition: no module provides competitions yet, so none is found (D14).
+                    // The role under test: at a team, or a competition manager at a competition (S09 D17).
                     new { code = scopeType == "TEAM" ? IdentityRoles.TeamManager : IdentityRoles.CompetitionManager, scopeType, scopeId },
                 },
             },
@@ -129,7 +134,8 @@ public sealed class ScopedInvitationTests(PostgresFixture fixture) : DatabaseTes
 
         foreach (var (scopeType, scopeId) in new[]
                  {
-                     ("TEAM", nomads.Id), ("TEAM", stMarys.Id), ("TEAM", Guid.CreateVersion7()), ("COMPETITION", Guid.CreateVersion7()),
+                     ("TEAM", nomads.Id), ("TEAM", stMarys.Id), ("TEAM", Guid.CreateVersion7()),
+                     ("COMPETITION", under17Cup.Id), ("COMPETITION", festival.Id), ("COMPETITION", Guid.CreateVersion7()),
                  })
         {
             using var refused = await InviteAtAsync(scopeType, scopeId);
@@ -140,6 +146,43 @@ public sealed class ScopedInvitationTests(PostgresFixture fixture) : DatabaseTes
         (await CountAsync("SELECT count(*) FROM identity.invitations")).ShouldBe(0);
         (await AuditTestData.EntriesAsync(App.Services, Ct)).Where(e => e.ActionCode == "membership.invite")
             .ShouldAllBe(e => e.Outcome == AuditOutcome.Failure);
+    }
+
+    // S09 D17: "She invites Moses Okello as Competition manager — Metro Football League" (the slice's demo).
+    [Fact]
+    public async Task A_competition_manager_is_invited_at_their_competition_alone_and_joins_holding_it_there()
+    {
+        var (kmsa, grace, owner) = await KmsaWithOwnerAsync();
+        var metroFootballLeague = await SaveCompetitionAsync(App.Services, kmsa, "Metro Football League");
+
+        using var response = await owner.PostAsJsonAsync(
+            InvitationsPath,
+            new
+            {
+                email = _mosesEmail,
+                roles = new object[] { new { code = IdentityRoles.CompetitionManager, scopeType = "COMPETITION", scopeId = metroFootballLeague.Id } },
+            },
+            Ct);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Created, await response.Content.ReadAsStringAsync(Ct));
+        (await response.ReadInvitationAsync(Ct)).Roles.ShouldBe(
+            [new(IdentityRoles.CompetitionManager, AssignmentScope.Competition, metroFootballLeague.Id)]);
+        await AccountTestData.DeliverOutboxAsync(App.Services, Ct);
+        var token = TokenOf(App.Emails.Sent[^1]);
+        using var anonymous = App.CreateClient();
+        using var lookup = await anonymous.LookupInvitationAsync(token, Ct);
+        (await lookup.Content.ReadFromJsonAsync<LookupInvitationResponse>(Json, Ct)).ShouldNotBeNull().Roles.ShouldBe(
+            [new(IdentityRoles.CompetitionManager, AssignmentScope.Competition, metroFootballLeague.Id, "Metro Football League")]);
+
+        using var accept = await anonymous.AcceptInvitationAsync(token, TestPasswords.New(), Ct);
+        accept.StatusCode.ShouldBe(HttpStatusCode.OK, await accept.Content.ReadAsStringAsync(Ct));
+        var accepted = (await accept.Content.ReadFromJsonAsync<AcceptInvitationResponse>(Json, Ct)).ShouldNotBeNull();
+        (await QueryAsync(
+            DatabaseRoles.Platform,
+            "SELECT role_code, scope_type, scope_id, granted_by FROM identity.role_assignments WHERE membership_id = @m",
+            r => (r.GetString(0), r.GetString(1), r.GetGuid(2), r.GetGuid(3)),
+            new Npgsql.NpgsqlParameter("m", accepted.MembershipId)))
+            .ShouldBe([(IdentityRoles.CompetitionManager, "COMPETITION", metroFootballLeague.Id, grace.UserId)]);
     }
 
     [Fact]

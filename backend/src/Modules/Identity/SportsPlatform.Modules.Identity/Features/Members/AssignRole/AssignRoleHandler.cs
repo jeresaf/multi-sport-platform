@@ -10,7 +10,7 @@ namespace SportsPlatform.Modules.Identity.Features.Members.AssignRole;
 /// <summary>
 /// Gives a member a tenant role, tenant-wide or at one resource (S08 D14). An unknown role, a platform role or a scope
 /// the role can't be held at is <c>AUTH_ROLE_NOT_ASSIGNABLE</c>; a resource its module doesn't know in the tenant (an
-/// unknown, another tenant's or an archived team; any competition or contest until their modules provide them) is
+/// unknown, another tenant's or an archived team or competition, S09 D17; any contest until its module provides them) is
 /// <c>AUTH_SCOPE_NOT_FOUND</c>. Only an owner grants <c>TENANT_OWNER</c>. Takes effect on the member's next request.
 /// </summary>
 public sealed class AssignRoleHandler(
@@ -27,10 +27,10 @@ public sealed class AssignRoleHandler(
         }
 
         // Asked before the membership is loaded (the change runs inside it), and answered only from the change: an unknown
-        // member, a stale version and a removed membership are refused first, as for any other assignment. A team archived
-        // between this read and the save keeps the assignment, as one archived later does (D14; review #152 R2). A role
-        // already held at a team archived since is AUTH_SCOPE_NOT_FOUND, not ALREADY_ASSIGNED: the team takes no role now
-        // (review #152 R3).
+        // member, a stale version and a removed membership are refused first, as for any other assignment. A team or
+        // competition archived between this read and the save keeps the assignment, as one archived later does (D14;
+        // review #152 R2). A role already held at a team or competition archived since is AUTH_SCOPE_NOT_FOUND, not
+        // ALREADY_ASSIGNED: it takes no role now (review #152 R3).
         var scopeFound = scopeType == AssignmentScope.Tenant
             || await scopeChains.ExistsAsync(new ScopeRef(scopeType, request.ScopeId!.Value), cancellationToken);
 

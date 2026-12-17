@@ -539,7 +539,7 @@ export interface paths {
         put?: never;
         /**
          * Give a member a role
-         * @description Assigns a tenant role (`roleCode`, e.g. REGISTRAR) to an active or suspended member, tenant-wide (`scopeType` TENANT, the default, without `scopeId`) or at a team (`scopeType` TEAM and the team's `scopeId`; TEAM_MANAGER only). A team that isn't in the tenant, or is archived, is AUTH_SCOPE_NOT_FOUND on `scopeId`; competitions and contests take no roles yet. A role held tenant-wide and at a team are two assignments. Only an owner grants TENANT_OWNER. Returns the member. Send `version` or `If-Match` from the last read to get 409 AUTH_CONCURRENCY_CONFLICT if the member changed since.
+         * @description Assigns a tenant role (`roleCode`, e.g. REGISTRAR) to an active or suspended member, tenant-wide (`scopeType` TENANT, the default, without `scopeId`), at a team (`scopeType` TEAM and the team's `scopeId`; TEAM_MANAGER only) or at a competition (`scopeType` COMPETITION and its `scopeId`; COMPETITION_MANAGER, RESULTS_OFFICER, SCORER, DATA_ENTRY). A team or competition that isn't in the tenant, or is archived, is AUTH_SCOPE_NOT_FOUND on `scopeId`; contests take no roles yet. A role held tenant-wide and at a team are two assignments. Only an owner grants TENANT_OWNER. Returns the member. Send `version` or `If-Match` from the last read to get 409 AUTH_CONCURRENCY_CONFLICT if the member changed since.
          */
         post: operations["AssignRole"];
         delete?: never;
@@ -583,7 +583,7 @@ export interface paths {
         put?: never;
         /**
          * Invite a person to the tenant
-         * @description Invites `email` to join the tenant named by `X-Tenant-Id` with either `roleCodes` (tenant roles, tenant-wide) or `roles` (each `code` with its `scopeType`: TENANT, the default, without `scopeId`, or TEAM with the team's `scopeId`, TEAM_MANAGER only); an invitation may carry a team role alone. A role that can't be held at its scope is AUTH_ROLE_NOT_ASSIGNABLE on `roles[i].code` (or `roleCodes[i]`). A team that isn't in the tenant, or is archived, is AUTH_SCOPE_NOT_FOUND on that role's `scopeId`; competitions and contests take no roles yet. Accepting grants each role as invited. Only an owner invites with TENANT_OWNER or replaces a pending invitation that has it. A person who is already a member (active or suspended) can't be invited. Every member who isn't removed and every pending invitation takes one of the plan's staff users (MAX_STAFF_USERS); an invitation past the limit is ENTITLEMENT_QUOTA_EXCEEDED, and one that replaces a pending invitation to the same email adds no one. The invitation lasts 7 days; the email with its link goes out shortly after (one link at a time: a resent email's link replaces the earlier one). A pending invitation to the same email is revoked and replaced.
+         * @description Invites `email` to join the tenant named by `X-Tenant-Id` with either `roleCodes` (tenant roles, tenant-wide) or `roles` (each `code` with its `scopeType`: TENANT, the default, without `scopeId`; TEAM with the team's `scopeId`, TEAM_MANAGER only; or COMPETITION with the competition's `scopeId`, COMPETITION_MANAGER, RESULTS_OFFICER, SCORER or DATA_ENTRY); an invitation may carry a team or competition role alone. A role that can't be held at its scope is AUTH_ROLE_NOT_ASSIGNABLE on `roles[i].code` (or `roleCodes[i]`). A team or competition that isn't in the tenant, or is archived, is AUTH_SCOPE_NOT_FOUND on that role's `scopeId`; contests take no roles yet. Accepting grants each role as invited. Only an owner invites with TENANT_OWNER or replaces a pending invitation that has it. A person who is already a member (active or suspended) can't be invited. Every member who isn't removed and every pending invitation takes one of the plan's staff users (MAX_STAFF_USERS); an invitation past the limit is ENTITLEMENT_QUOTA_EXCEEDED, and one that replaces a pending invitation to the same email adds no one. The invitation lasts 7 days; the email with its link goes out shortly after (one link at a time: a resent email's link replaces the earlier one). A pending invitation to the same email is revoked and replaced.
          */
         post: operations["InviteMember"];
         delete?: never;
@@ -3358,7 +3358,8 @@ export interface components {
         };
         /**
          * @description A role to give a member: its code and scope (`TENANT` when not sent, without `scopeId`; `TEAM` with the
-         *     team's ID, S08 D14). `version`, when sent, must be the membership's current one.
+         *     team's ID, S08 D14; `COMPETITION` with the competition's ID, S09 D17). `version`, when sent, must be the
+         *     membership's current one.
          */
         AssignRoleRequest: {
             roleCode: null | string;
@@ -4365,7 +4366,10 @@ export interface components {
             /** Format: uint32 */
             version: number;
         };
-        /** @description A role an invitation grants: its code and scope (`TENANT` without `scopeId`, or `TEAM` and the team). */
+        /**
+         * @description A role an invitation grants: its code and scope (`TENANT` without `scopeId`, `TEAM` and the team, or
+         *     `COMPETITION` and the competition).
+         */
         InvitationRoleResponse: {
             code: string;
             scopeType: components["schemas"]["AssignmentScope"];
@@ -4391,7 +4395,10 @@ export interface components {
         InviteOwnerRequest: {
             email: null | string;
         };
-        /** @description A role to invite with: its code and scope (`TENANT` when not sent, without `scopeId`; `TEAM` with the team's ID). */
+        /**
+         * @description A role to invite with: its code and scope (`TENANT` when not sent, without `scopeId`; `TEAM` with the
+         *     team's ID; `COMPETITION` with the competition's ID).
+         */
         InviteRoleRequest: {
             code: null | string;
             scopeType?: null | components["schemas"]["AssignmentScope"];

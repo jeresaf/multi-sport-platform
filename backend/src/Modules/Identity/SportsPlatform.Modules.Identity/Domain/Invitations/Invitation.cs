@@ -11,7 +11,8 @@ namespace SportsPlatform.Modules.Identity.Domain.Invitations;
 /// An invitation to join a tenant with roles (<c>identity.invitations</c>, tenant-owned, S03 D8, D12). Status:
 /// <c>PENDING → ACCEPTED | REVOKED</c>; <c>EXPIRED</c> is derived from <see cref="ExpiresAt"/>, 7 days after it was made,
 /// and is final. The token is made when the email is sent (D13): only its SHA-256 is stored, and a newer one replaces
-/// it. Each role is stored with its scope (<see cref="InvitationRole"/>): tenant-wide, or at a team (S08 D14, Q61).
+/// it. Each role is stored with its scope (<see cref="InvitationRole"/>): tenant-wide, or at a team (S08 D14, Q61) or a
+/// competition (S09 D17).
 /// </summary>
 public sealed class Invitation : AggregateRoot, ITenantOwned
 {

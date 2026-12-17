@@ -8,11 +8,13 @@ using SportsPlatform.IntegrationTests.Api;
 using SportsPlatform.IntegrationTests.Audit;
 using SportsPlatform.IntegrationTests.Infrastructure;
 using SportsPlatform.IntegrationTests.Tenancy;
+using SportsPlatform.Modules.Competitions.Domain.Competitions;
 using SportsPlatform.Modules.Identity.Domain.Memberships;
 using SportsPlatform.Modules.Identity.Domain.Roles;
 using SportsPlatform.Modules.Identity.Features.Members.ListMembers;
 using SportsPlatform.Modules.Registry.Domain.Teams;
 using SportsPlatform.Modules.Tenancy.Contracts.Tenants;
+using static SportsPlatform.IntegrationTests.Competitions.CompetitionRequests;
 using static SportsPlatform.IntegrationTests.Identity.MemberRequests;
 using static SportsPlatform.IntegrationTests.Identity.MembershipTestData;
 using static SportsPlatform.IntegrationTests.Registry.PeopleRequests;
@@ -244,7 +246,7 @@ public sealed class MemberEndpointsTests(PostgresFixture fixture) : DatabaseTest
         await again.ShouldBeProblemAsync(HttpStatusCode.Conflict, "AUTH_ROLE_ALREADY_ASSIGNED");
         await unknown.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "AUTH_ROLE_NOT_ASSIGNABLE");
         await platform.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "AUTH_ROLE_NOT_ASSIGNABLE");
-        // No module provides competitions yet, so none can take a role (owner, S08-T3a).
+        // A competition the tenant doesn't have takes no role (S09 D17; the competition tests are below).
         await competition.ShouldBeProblemAsync(HttpStatusCode.UnprocessableEntity, "AUTH_SCOPE_NOT_FOUND");
         await empty.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "VALIDATION_INVALID_REQUEST");
     }
@@ -299,6 +301,48 @@ public sealed class MemberEndpointsTests(PostgresFixture fixture) : DatabaseTest
 
         await tenantWithId.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "AUTH_ROLE_NOT_ASSIGNABLE");
         await unknownMember.ShouldBeProblemAsync(HttpStatusCode.NotFound, "AUTH_MEMBERSHIP_NOT_FOUND");
+    }
+
+    // S09 D17: a competition-scoped role is assigned at a competition of the tenant that isn't archived (an inactive one
+    // takes it); a competition role is named "COMPETITION", a team role can't be held there.
+    [Fact]
+    public async Task A_competition_manager_is_assigned_at_a_competition_of_the_tenant_that_isnt_archived()
+    {
+        var (kmsa, grace) = await KmsaWithOwnerAsync();
+        var elssc = await TenantTestData.SaveTenantAsync(App.Services, "elssc", TenantStatus.Active, Ct);
+        var metroFootballLeague = await SaveCompetitionAsync(App.Services, kmsa, "Metro Football League");
+        var metroWomensLeague = await SaveCompetitionAsync(App.Services, kmsa, "Metro Women's League", status: CompetitionStatus.Inactive);
+        var under17Cup = await SaveCompetitionAsync(App.Services, kmsa, "Metro Under-17 Cup", status: CompetitionStatus.Archived);
+        var festival = await SaveCompetitionAsync(App.Services, elssc, "Inter-Schools Football Festival");
+        var moses = await CreateMemberAsync(App.Services, kmsa, "moses.okello@kmsa.example", Ct);
+        using var client = App.ClientFor(grace.UserId, kmsa);
+
+        Task<HttpResponseMessage> AssignAsync(string roleCode, Guid scopeId) => client.PostAsJsonAsync(
+            $"{MemberPath(moses.MembershipId)}/roles", new { roleCode, scopeType = "COMPETITION", scopeId }, Ct);
+        using var assigned = await AssignAsync(IdentityRoles.CompetitionManager, metroFootballLeague.Id);
+        using var inactive = await AssignAsync(IdentityRoles.ResultsOfficer, metroWomensLeague.Id);
+        using var again = await AssignAsync(IdentityRoles.CompetitionManager, metroFootballLeague.Id);
+        using var archived = await AssignAsync(IdentityRoles.CompetitionManager, under17Cup.Id);
+        using var otherTenant = await AssignAsync(IdentityRoles.CompetitionManager, festival.Id);
+        using var unknown = await AssignAsync(IdentityRoles.CompetitionManager, Guid.CreateVersion7());
+        using var teamRole = await AssignAsync(IdentityRoles.TeamManager, metroFootballLeague.Id);
+
+        assigned.StatusCode.ShouldBe(HttpStatusCode.Created, await assigned.Content.ReadAsStringAsync(Ct));
+        inactive.StatusCode.ShouldBe(HttpStatusCode.Created, await inactive.Content.ReadAsStringAsync(Ct));
+        (await inactive.ReadMemberAsync(Ct)).Roles.Select(r => (r.RoleCode, r.ScopeType, r.ScopeId)).ShouldBe(
+            [
+                (IdentityRoles.CompetitionManager, AssignmentScope.Competition, metroFootballLeague.Id),
+                (IdentityRoles.ResultsOfficer, AssignmentScope.Competition, metroWomensLeague.Id),
+            ],
+            ignoreOrder: true);
+        await again.ShouldBeProblemAsync(HttpStatusCode.Conflict, "AUTH_ROLE_ALREADY_ASSIGNED");
+        foreach (var refused in new[] { archived, otherTenant, unknown })
+        {
+            Fields(await refused.ShouldBeProblemAsync(HttpStatusCode.UnprocessableEntity, "AUTH_SCOPE_NOT_FOUND"))
+                .ShouldBe([("scopeId", "AUTH_SCOPE_NOT_FOUND")]);
+        }
+
+        await teamRole.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "AUTH_ROLE_NOT_ASSIGNABLE");
     }
 
     [Fact]

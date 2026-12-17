@@ -68,13 +68,16 @@ sign-out, `me`, passwords, invitation acceptance). The evaluator (`IdentityAutho
 to every signed-in user; those marked `allowsAnonymous` also to anonymous callers. They have no tenant and no step 1.
 
 **The context every member reads (S08-T3b, D14, Q61).** `tenant.capabilities.read`, `tenant.settings.read`,
-`sport.read` and `tenant.sport.read` are marked `grantedToEveryMember`: an active member holding any tenant role, at any
-scope, may perform them, so a member whose only roles are at teams gets the shell, the settings, the sport's words and
-their capabilities. The evaluator and the capabilities decide it with the same rule (`HeldRoles.Allows`); a member
-without any role, a suspended one and a platform role get none of it. Only a tenant read available while read-only may
-carry the flag (a rule in `ActionDefinition`). Every other tenant-wide read (`GET /people`, the members) stays `403`.
-`GET /api/account/v1/me` lists, for each tenant, `assignments: [{ roleCode, scopeType, scopeId }]` beside the role
-codes, so the admin app finds a team manager's teams.
+`sport.read` and `tenant.sport.read` are marked `grantedToEveryMember`: an active member holding any tenant role, at
+any scope, may perform them, so a member whose only roles are at teams gets the shell, the settings, the sport's
+words and their capabilities. `format.read` and `ruleset.read` carry the flag too (S09-T1b, D14: global
+configuration, as `sport.read`), so a member whose only roles are at a competition reads the formats and rules
+templates the edition wizard offers and its rules amendments need. The evaluator and the capabilities decide it with
+the same rule (`HeldRoles.Allows`); a member without any role, a suspended one and a platform role get none of it.
+Only a tenant read available while read-only may carry the flag (a rule in `ActionDefinition`). Every other
+tenant-wide read (`GET /people`, the members) stays `403`. `GET /api/account/v1/me` lists, for each tenant,
+`assignments: [{ roleCode, scopeType, scopeId }]` beside the role codes, so the admin app finds a team manager's
+teams.
 
 **Platform actions (S03-T3).** The evaluator allows a platform action when the user holds an unrevoked platform role
 (`identity.platform_role_assignments`) that includes it, read per request (no claims cache). Platform roles grant no
@@ -85,8 +88,9 @@ tenant actions.
 such that: the role includes the action; the assignment's scope type is in the action's `scopable_by` (so a
 competition-scoped `COMPETITION_MANAGER` gets no `TENANT`-only action, #45 N1); and the scope is the tenant
 (`TENANT`, no scope ID) or appears in the scope chain of the request's resource (`AuthorizationRequest.Scope`): the
-resource itself plus what its module's `IScopeChainProvider` returns above it (Registry provides `TEAM` from S08-T3a;
-`ScopeChains` holds them, one per resource type, checked when the Host starts).
+resource itself plus what its module's `IScopeChainProvider` returns above it (Registry provides `TEAM` from S08-T3a,
+Competitions `COMPETITION` from S09-T1b; `ScopeChains` holds them, one per resource type, checked when the Host
+starts).
 
 **The scope in requests (S08-T3a, D14).** An endpoint that works on one resource names where its ID comes from:
 `.RequireAction(action).ScopedBy(AssignmentScope.Team, "teamId")` (endpoint metadata, also on a route group). The
@@ -112,12 +116,13 @@ Two rules that the handlers check after authorization:
   so two owners removing each other at once can't both succeed.
 Assigning (S08-T3a, D14): `POST …/members/{id}/roles` takes `scopeType` (`TENANT` by default, without `scopeId`) and,
 below the tenant, `scopeId` (required: `400 VALIDATION_INVALID_REQUEST`). A role that can't be held at that scope type
-(only `TEAM_MANAGER` is held at `TEAM`; `TEAM_MANAGER` isn't held tenant-wide), an unknown role or a platform role is
+(only `TEAM_MANAGER` is held at `TEAM`; `TEAM_MANAGER` isn't held tenant-wide; `COMPETITION_MANAGER`,
+`RESULTS_OFFICER`, `SCORER` and `DATA_ENTRY` are held at `COMPETITION`), an unknown role or a platform role is
 `400 AUTH_ROLE_NOT_ASSIGNABLE`. Identity then asks the scope type's provider (`IScopeChainProvider.ExistsAsync`): a
-team that isn't in the tenant or is `ARCHIVED` is `422 AUTH_SCOPE_NOT_FOUND` on `scopeId`, and so is every competition
-and contest until their modules provide them (owner, S08-T3a). A role held tenant-wide and at a team are two
+team or (S09-T1b) competition that isn't in the tenant or is `ARCHIVED` is `422 AUTH_SCOPE_NOT_FOUND` on `scopeId`,
+and so is every contest until its module provides them (owner, S08-T3a). A role held tenant-wide and at a team are two
 assignments. A team manager keeps the assignment if the team is archived later; Registry refuses changes to an archived
-team, and the memberships' own rules apply.
+team, and the memberships' own rules apply. The same holds for a competition and Competitions' rules.
 
 **Invitations (S03-T4c, D12).** `/api/admin/v1/invitations` invites a person by email with roles
 (`membership.invite`), lists and reads invitations (`membership.read`) and revokes them (`invitation.revoke`); owner
@@ -130,12 +135,12 @@ S03-T5b; docs/domain/state-machines.md).
 Scoped invitations (S08-T3b, D14, Q61): the body takes either `roleCodes` (each tenant-wide, as before) or `roles: [{
 code, scopeType, scopeId }]` (`scopeType` `TENANT` by default), exactly one of the two. Each role is checked as when
 assigning: one that can't be held at its scope is `400 AUTH_ROLE_NOT_ASSIGNABLE` on `roles[i].code` (or `roleCodes[i]`;
-#153 review, owner), and a team that isn't in the tenant
-or is `ARCHIVED` is `422 AUTH_SCOPE_NOT_FOUND` on that role's `roles[i].scopeId`. An invitation may carry a team role
-alone, and it takes a staff user's seat as any other. Each role is stored with its scope (`identity.invitation_roles`,
+#153 review, owner), and a team or (S09-T1b) competition that isn't in the tenant or is `ARCHIVED` is `422
+AUTH_SCOPE_NOT_FOUND` on that role's `roles[i].scopeId`. An invitation may carry a team or competition role alone, and
+it takes a staff user's seat as any other. Each role is stored with its scope (`identity.invitation_roles`,
 append-only); the responses, the invitee's lookup and the audit metadata keep `roleCodes` and add `roles`. Accepting
-grants each role as invited, at a team archived since the invitation as well, as an assignment stays when its team is
-archived later (owner, S08-T3b).
+grants each role as invited, at a team or competition archived since the invitation as well, as an assignment stays
+when its scope is archived later (owner, S08-T3b).
 
 **Authorization matrix (S03-T5b).** `AuthorizationMatrixTests` reads the app's endpoints and, for every admin and
 platform endpoint with an action, checks that a user holding every other role of the action's scope gets
@@ -182,12 +187,19 @@ A **role** = set of action codes. A **role assignment** = (membership, role, sco
 
 Owning modules implement `IScopeChainProvider` in their Contracts: given a resource (e.g. contest ID) they return
 its chain (`contest → edition → competition → tenant`, and the participating team IDs). The evaluator grants an
-action if any assignment's scope appears in the chain and the role includes the action. As built: the interface is in
-BuildingBlocks (`GetAncestorsAsync`, `ExistsAsync` for assigning, S08-T3a, and `GetNamesAsync`, S08-T5d3, through
-`ScopeChains.NamesAsync`); Registry's `TeamScopeChain` is the first provider (no ancestors; a team exists when it is in
-the tenant and not archived; a team of any status is named with its current name and category, "Kisaasi Kestrels FC
-Senior Men"). The anonymous invitation lookup names each scoped role that way (`roles[].scopeName`, null for a
-tenant-wide role or a scope its module can't name), so Identity names teams without referencing Registry.
+action if any assignment's scope appears in the chain and the role includes the action. As built: the providers live
+in their module (`Features/…`), not in Contracts, since no other module calls them directly; the interface is
+in BuildingBlocks (`GetAncestorsAsync`, `ExistsAsync` for assigning, S08-T3a, and `GetNamesAsync`, S08-T5d3, through
+`ScopeChains.NamesAsync`); Registry's `TeamScopeChain` is the first provider (no ancestors; a team exists when it is
+in the tenant and not archived; a team of any status is named with its current name and category, "Kisaasi Kestrels
+FC Senior Men"). Competitions' `CompetitionScopeChain` is the second (S09-T1b, D17): no ancestors (a governing
+organisation doesn't grant its competitions' actions); a competition exists when it is in the tenant and not
+archived (an inactive one takes roles); a competition of any status is named with its name ("Metro Football
+League"). An archived team's or competition's members keep their assignments; the owning module's rules refuse
+changes to it. The anonymous invitation lookup names each scoped role that way (`roles[].scopeName`, null for a
+tenant-wide role or a scope its module can't name), so Identity names teams and competitions without referencing
+Registry or Competitions. Assigning or inviting at a `CONTEST` is `AUTH_SCOPE_NOT_FOUND` until a module provides
+contests.
 
 ### System roles (defined in code; tenant-custom roles later)
 
@@ -269,9 +281,11 @@ available while read-only) for every tenant-wide role but `TEAM_MANAGER`: `TENAN
 `COMPETITION_MANAGER`, `REGISTRAR`, `RESULTS_OFFICER`, `DATA_ENTRY`, `VIEWER` and `SCORER`. `competition.create`
 (audit `REQUIRED`, scopable by `TENANT` only), `competition.update` (`REQUIRED`), `competition.status.change`
 (`REQUIRED_WITH_REASON` for every move, owner on the plan) and `competition.logo.set` / `.logo.remove` (`REQUIRED`;
-the set names `STORAGE_GB`, as a team image) for `TENANT_OWNER`, `TENANT_ADMIN` and `COMPETITION_MANAGER`, each `grantedWith:
-competition.read` and not available while read-only. All but the create are scopable by `TENANT` and `COMPETITION`,
-and their endpoints are scoped by the route's `competitionId`; assigning a role at a competition comes with S09-T1b.
+the set names `STORAGE_GB`, as a team image) for `TENANT_OWNER`, `TENANT_ADMIN` and `COMPETITION_MANAGER`, each
+`grantedWith: competition.read` and not available while read-only. All but the create are scopable by `TENANT` and
+`COMPETITION`, and their endpoints are scoped by the route's `competitionId`; roles are assigned at a competition from
+S09-T1b. `COMPETITION_NAME_TAKEN`'s `heldBy` (the other competition's ID and name, both `PUBLIC`) is answered to a
+competition-scoped manager too (owner, S09-T1b, review #169 Q1).
 
 Team operations (S08 D11, D13): `player_membership.read` and `staff_assignment.read` (audit `NONE`, available while
 read-only) for every role holding `team.read`; `player_membership.create`, `.update`, `.reinstate`, `.end` and

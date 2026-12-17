@@ -59,8 +59,8 @@ public static class IdentityErrors
         "AUTH_ROLE_NOT_ASSIGNABLE", "This role can't be assigned at this scope.", ErrorKind.Validation);
 
     /// <summary>
-    /// The scope's resource can't take a role (S08 D14): no team with this ID in the tenant, or an archived one. A scope
-    /// type no module provides yet (competitions, contests) has none (owner, S08-T3a). Answered on <c>scopeId</c>.
+    /// The scope's resource can't take a role (S08 D14, S09 D17): no team or competition with this ID in the tenant, or an
+    /// archived one. A scope type no module provides yet (contests) has none (owner, S08-T3a). Answered on <c>scopeId</c>.
     /// </summary>
     public static readonly Error ScopeNotFound = new(
         "AUTH_SCOPE_NOT_FOUND", "There is no such team, competition or contest in this tenant to assign the role at.", ErrorKind.Unprocessable);
