@@ -292,7 +292,7 @@
       "allowsAnonymous": false,
       "availableWhenBlocked": false,
       "availableWhenReadOnly": true,
-      "grantedToEveryMember": false,
+      "grantedToEveryMember": true,
       "since": "S05"
     },
     {
@@ -1318,7 +1318,7 @@
       "allowsAnonymous": false,
       "availableWhenBlocked": false,
       "availableWhenReadOnly": true,
-      "grantedToEveryMember": false,
+      "grantedToEveryMember": true,
       "since": "S05"
     },
     {
