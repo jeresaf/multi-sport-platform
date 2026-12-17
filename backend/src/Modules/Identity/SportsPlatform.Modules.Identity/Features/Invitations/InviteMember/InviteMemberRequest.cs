@@ -14,6 +14,9 @@ public sealed record InviteMemberRequest(
     IReadOnlyList<string>? RoleCodes = null,
     IReadOnlyList<InviteRoleRequest?>? Roles = null);
 
-/// <summary>A role to invite with: its code and scope (<c>TENANT</c> when not sent, without <c>scopeId</c>; <c>TEAM</c> with the team's ID).</summary>
+/// <summary>
+/// A role to invite with: its code and scope (<c>TENANT</c> when not sent, without <c>scopeId</c>; <c>TEAM</c> with the
+/// team's ID; <c>COMPETITION</c> with the competition's ID).
+/// </summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record InviteRoleRequest(string? Code, AssignmentScope? ScopeType = null, Guid? ScopeId = null);

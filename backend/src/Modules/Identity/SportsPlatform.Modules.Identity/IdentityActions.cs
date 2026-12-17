@@ -94,7 +94,7 @@ public static class IdentityActions
 
     public static readonly ActionDefinition RoleAssign = new(
         "role.assign",
-        "Give a member a role, tenant-wide (other scopes later). Only an owner grants TENANT_OWNER.",
+        "Give a member a role, tenant-wide or at a team or competition. Only an owner grants TENANT_OWNER.",
         ActionScope.Tenant,
         AuditRequirement.Required,
         since: "S03",

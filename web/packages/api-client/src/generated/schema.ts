@@ -3358,7 +3358,8 @@ export interface components {
         };
         /**
          * @description A role to give a member: its code and scope (`TENANT` when not sent, without `scopeId`; `TEAM` with the
-         *     team's ID, S08 D14). `version`, when sent, must be the membership's current one.
+         *     team's ID, S08 D14; `COMPETITION` with the competition's ID, S09 D17). `version`, when sent, must be the
+         *     membership's current one.
          */
         AssignRoleRequest: {
             roleCode: null | string;
@@ -4365,7 +4366,10 @@ export interface components {
             /** Format: uint32 */
             version: number;
         };
-        /** @description A role an invitation grants: its code and scope (`TENANT` without `scopeId`, or `TEAM` and the team). */
+        /**
+         * @description A role an invitation grants: its code and scope (`TENANT` without `scopeId`, `TEAM` and the team, or
+         *     `COMPETITION` and the competition).
+         */
         InvitationRoleResponse: {
             code: string;
             scopeType: components["schemas"]["AssignmentScope"];
@@ -4391,7 +4395,10 @@ export interface components {
         InviteOwnerRequest: {
             email: null | string;
         };
-        /** @description A role to invite with: its code and scope (`TENANT` when not sent, without `scopeId`; `TEAM` with the team's ID). */
+        /**
+         * @description A role to invite with: its code and scope (`TENANT` when not sent, without `scopeId`; `TEAM` with the
+         *     team's ID; `COMPETITION` with the competition's ID).
+         */
         InviteRoleRequest: {
             code: null | string;
             scopeType?: null | components["schemas"]["AssignmentScope"];

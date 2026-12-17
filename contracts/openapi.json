@@ -20187,7 +20187,7 @@
           }
         },
         "additionalProperties": false,
-        "description": "A role to give a member: its code and scope (`TENANT` when not sent, without `scopeId`; `TEAM` with the\nteam's ID, S08 D14). `version`, when sent, must be the membership's current one."
+        "description": "A role to give a member: its code and scope (`TENANT` when not sent, without `scopeId`; `TEAM` with the\nteam's ID, S08 D14; `COMPETITION` with the competition's ID, S09 D17). `version`, when sent, must be the\nmembership's current one."
       },
       "AthleteProfileResponse": {
         "required": [
@@ -23476,7 +23476,7 @@
             "format": "uuid"
           }
         },
-        "description": "A role an invitation grants: its code and scope (`TENANT` without `scopeId`, or `TEAM` and the team)."
+        "description": "A role an invitation grants: its code and scope (`TENANT` without `scopeId`, `TEAM` and the team, or\n`COMPETITION` and the competition)."
       },
       "InvitationState": {
         "enum": [
@@ -23568,7 +23568,7 @@
           }
         },
         "additionalProperties": false,
-        "description": "A role to invite with: its code and scope (`TENANT` when not sent, without `scopeId`; `TEAM` with the team's ID)."
+        "description": "A role to invite with: its code and scope (`TENANT` when not sent, without `scopeId`; `TEAM` with the\nteam's ID; `COMPETITION` with the competition's ID)."
       },
       "JsonElement": { },
       "LanguageResponse": {

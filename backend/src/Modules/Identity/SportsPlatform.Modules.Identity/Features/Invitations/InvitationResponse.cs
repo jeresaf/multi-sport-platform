@@ -40,7 +40,10 @@ public sealed record InvitationResponse(
     }
 }
 
-/// <summary>A role an invitation grants: its code and scope (<c>TENANT</c> without <c>scopeId</c>, or <c>TEAM</c> and the team).</summary>
+/// <summary>
+/// A role an invitation grants: its code and scope (<c>TENANT</c> without <c>scopeId</c>, <c>TEAM</c> and the team, or
+/// <c>COMPETITION</c> and the competition).
+/// </summary>
 public sealed record InvitationRoleResponse(string Code, AssignmentScope ScopeType, Guid? ScopeId)
 {
     public static IReadOnlyList<InvitationRoleResponse> From(Invitation invitation)

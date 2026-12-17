@@ -68,7 +68,7 @@ public sealed class InviteHandler(
     /// only an owner (or the system actor, for seeds) invites with <c>TENANT_OWNER</c>, or replaces a pending invitation
     /// that carries it (<c>AUTH_OWNER_REQUIRED</c>); an invitation that would take the tenant past <c>MAX_STAFF_USERS</c> is
     /// <c>ENTITLEMENT_QUOTA_EXCEEDED</c> (replacing a pending invitation to the same email adds no one). An invitation with
-    /// a team role alone takes a seat as any other.
+    /// a team or competition role alone takes a seat as any other.
     /// </summary>
     public async Task<InviteMemberOutcome> InviteMemberAsync(InviteMemberRequest request, CancellationToken cancellationToken)
     {
@@ -99,8 +99,8 @@ public sealed class InviteHandler(
             return new InviteMemberOutcome(IdentityErrors.OwnerRequired);
         }
 
-        // Checked when invited, and not again when accepted: accepting grants each role as invited, at a team archived
-        // since as well, as an assignment stays when its team is archived later (owner, S08-T3b plan).
+        // Checked when invited, and not again when accepted: accepting grants each role as invited, at a team or
+        // competition archived since as well, as an assignment stays when its scope is archived later (owner, S08-T3b plan).
         for (index = 0; index < invited.Count; index++)
         {
             if (invited[index] is { ScopeId: { } scopeId } below
