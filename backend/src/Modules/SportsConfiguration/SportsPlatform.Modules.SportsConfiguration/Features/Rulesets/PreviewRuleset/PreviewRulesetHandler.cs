@@ -13,7 +13,7 @@ namespace SportsPlatform.Modules.SportsConfiguration.Features.Rulesets.PreviewRu
 /// </summary>
 public sealed class PreviewRulesetHandler(IRulesetResolver resolver, IRulesetTemplates templates)
 {
-    private const string _expected = "must be a whole number, true or false, a code, or a list of codes";
+    private const string _expected = "must be a whole number, true or false, a code, a list of codes, a day (2027-01-01) or null";
 
     public async Task<RulesetResolution> HandleAsync(
         string code, int? version, PreviewRulesetBody body, CancellationToken cancellationToken)

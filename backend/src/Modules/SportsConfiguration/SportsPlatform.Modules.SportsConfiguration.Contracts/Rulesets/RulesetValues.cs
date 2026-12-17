@@ -85,9 +85,22 @@ public sealed record RulesetEligibility(
     DateOnly? AgeReferenceDate,
     MinorConsentRequirement MinorConsentRequired);
 
-/// <summary>Whether a minor needs a guardian's consent to take part; the registry slices add the others.</summary>
+/// <summary>
+/// Whether a minor needs a guardian's consent to take part (ADR-0015, S09 D11–D12). Eligibility applies the stricter of
+/// this and the tenant's <c>minor_registration_consent</c>, so an edition can tighten the tenant's rule but never loosen
+/// it: <c>OFF</c> leaves the tenant's setting in effect.
+/// </summary>
 public enum MinorConsentRequirement
 {
     /// <summary>As the tenant's settings say (<c>minor_registration_consent</c>).</summary>
     TenantDefault,
+
+    /// <summary>Without an active consent the person is ineligible.</summary>
+    Required,
+
+    /// <summary>Without an active consent the person is eligible with a condition.</summary>
+    Recommended,
+
+    /// <summary>The edition asks for nothing more than the tenant does.</summary>
+    Off,
 }

@@ -56,7 +56,9 @@ public sealed record TiebreakerResponse(string Code, string Label, string Descri
 
 /// <summary>
 /// A parameter a competition may change: <c>min</c> and <c>max</c> for a number; <c>values</c> for a choice or a list
-/// (the codes a list may hold, each once, in any order); empty otherwise. <c>default</c> is the template's value.
+/// (the codes a list may hold, each once, in any order); empty otherwise. A <c>nullable</c> number or day may also be
+/// <c>null</c> (no limit, no day). <c>default</c> is the template's value (a day as <c>2027-01-01</c>; <c>null</c> only
+/// when nullable).
 /// </summary>
 public sealed record RulesetParameterResponse(
     RulesetParameterType Type,
@@ -65,6 +67,7 @@ public sealed record RulesetParameterResponse(
     int? Min,
     int? Max,
     IReadOnlyList<string> Values,
+    bool Nullable,
     ParameterValue Default)
 {
     public static RulesetParameterResponse From(ParameterDefinition parameter)
@@ -76,16 +79,18 @@ public sealed record RulesetParameterResponse(
             ParameterType.Flag => RulesetParameterType.Flag,
             ParameterType.Choice => RulesetParameterType.Choice,
             ParameterType.List => RulesetParameterType.List,
+            ParameterType.Date => RulesetParameterType.Date,
             _ => throw new InvalidOperationException($"Unknown parameter type {parameter.Type}."),
         };
-        return new RulesetParameterResponse(type, parameter.Label, parameter.Description, parameter.Min, parameter.Max, parameter.Values, parameter.Default);
+        return new RulesetParameterResponse(type, parameter.Label, parameter.Description, parameter.Min, parameter.Max, parameter.Values, parameter.Nullable, parameter.Default);
     }
 }
 
-/// <summary>A template parameter's type in the API; the files write <c>enum</c>, <c>bool</c>, <c>list</c>, <c>int</c>.</summary>
+/// <summary>A template parameter's type in the API; the files write <c>enum</c>, <c>date</c>, <c>bool</c>, <c>list</c>, <c>int</c>.</summary>
 public enum RulesetParameterType
 {
     Choice,
+    Date,
     Flag,
     List,
     Number,

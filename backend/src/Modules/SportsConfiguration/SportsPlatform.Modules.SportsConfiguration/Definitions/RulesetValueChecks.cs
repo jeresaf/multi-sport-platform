@@ -25,6 +25,13 @@ public static class RulesetValueChecks
     /// <summary>The path of the contest's default coverage level.</summary>
     public const string CoverageDefaultPath = "contest.coverage_default";
 
+    /// <summary>The path of the minors' consent rule (a choice of <see cref="MinorConsentRequirement"/>'s codes, S09 D12).</summary>
+    public const string MinorConsentRequiredPath = "eligibility.minor_consent_required";
+
+    /// <summary>The codes <see cref="MinorConsentRequirement"/> is written as (<c>TENANT_DEFAULT</c>, <c>REQUIRED</c>, …).</summary>
+    public static IReadOnlyList<string> MinorConsentCodes { get; } =
+        [.. Enum.GetNames<MinorConsentRequirement>().Select(System.Text.Json.JsonNamingPolicy.SnakeCaseUpper.ConvertName)];
+
     public static IReadOnlyList<RulesetValueProblem> Check(RulesetValues values, SportDefinition sport, Func<string, TiebreakerDefinition?> tiebreakers)
     {
         ArgumentNullException.ThrowIfNull(values);

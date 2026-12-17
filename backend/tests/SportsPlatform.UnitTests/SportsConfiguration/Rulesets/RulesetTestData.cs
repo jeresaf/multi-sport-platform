@@ -27,6 +27,11 @@ internal static class RulesetTestData
 
     public static RulesetTemplate Cup { get; } = Read("football-cup.yaml");
 
+    /// <summary>Version 2 of the league (S09 D12): version 1's rules with the eligibility rules editable.</summary>
+    public static RulesetTemplate League2 { get; } = Read("football-league-2.yaml");
+
+    public static RulesetTemplate Cup2 { get; } = Read("football-cup-2.yaml");
+
     public static IReadOnlyList<FormatDefinition> Formats { get; } =
         [GeneratorTestData.RoundRobin, GeneratorTestData.Knockout, GeneratorTestData.SingleContest];
 

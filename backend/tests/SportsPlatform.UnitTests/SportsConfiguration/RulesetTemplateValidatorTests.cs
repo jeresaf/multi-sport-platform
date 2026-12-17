@@ -11,6 +11,10 @@ public sealed class RulesetTemplateValidatorTests
 
     private const string _cup = "football-cup.yaml";
 
+    private const string _league2 = "football-league-2.yaml";
+
+    private const string _cup2 = "football-cup-2.yaml";
+
     private static readonly RulesetTemplateFiles _files = new();
 
     private static readonly RulesetReferences _references =
@@ -19,7 +23,7 @@ public sealed class RulesetTemplateValidatorTests
     [Fact]
     public void The_embedded_templates_are_valid()
     {
-        _files.Names.ShouldBe([_cup, _league]);
+        _files.Names.ShouldBe([_cup2, _cup, _league2, _league]);
         foreach (var file in _files.Names)
         {
             RulesetTemplateValidator.Validate(file, _files.Read(file), _references).ShouldBeEmpty(file);
@@ -131,6 +135,29 @@ public sealed class RulesetTemplateValidatorTests
             root => Values(root)["eligibility"]!["age_reference_date"] = "1 January 2027",
             ["football-league.yaml: $.values.eligibility.age_reference_date: The string value is not a match for the indicated regular expression"]
         },
+        {
+            "a nullable flag (only a number or a day may be null)",
+            root => Editable(root)["eligibility.membership_required"] = new JsonObject { ["type"] = "bool", ["label"] = "Members only", ["nullable"] = true },
+            ["football-league.yaml: $.editable.eligibility.membership_required.nullable: not allowed for this type"]
+        },
+        {
+            "a nullable choice",
+            root => Editable(root)["contest.coverage_default"] = new JsonObject
+            {
+                ["type"] = "enum", ["label"] = "Coverage", ["values"] = new JsonArray("STANDARD"), ["nullable"] = true,
+            },
+            ["football-league.yaml: $.editable.contest.coverage_default.nullable: not allowed for this type"]
+        },
+        {
+            "a day parameter with bounds",
+            root => Editable(root)["eligibility.age_reference_date"] = new JsonObject { ["type"] = "date", ["label"] = "Day", ["min"] = 1, ["nullable"] = true },
+            ["football-league.yaml: $.editable.eligibility.age_reference_date.min: not allowed for this type"]
+        },
+        {
+            "an unknown minors' consent rule",
+            root => Values(root)["eligibility"]!["minor_consent_required"] = "SOMETIMES",
+            ["football-league.yaml: $.values.eligibility.minor_consent_required: Value should match one of the values specified by the enum"]
+        },
     };
 
     [Theory]
@@ -163,9 +190,34 @@ public sealed class RulesetTemplateValidatorTests
             ["football-league.yaml: $.editable.roster.min: the value at values.roster.min is not an enum"]
         },
         {
-            "a null value isn't editable", _league,
+            "a null value is editable only by a nullable parameter", _league,
             root => Editable(root)["eligibility.min_age"] = new JsonObject { ["type"] = "int", ["label"] = "Youngest", ["min"] = 0, ["max"] = 99 },
-            ["football-league.yaml: $.editable.eligibility.min_age: the value at values.eligibility.min_age is not an int"]
+            ["football-league.yaml: $.editable.eligibility.min_age: the value at values.eligibility.min_age is null, and the parameter isn't nullable"]
+        },
+        {
+            "a nullable number's bounds are in order, with no value to hold", _league2,
+            root => Parameter(root, "eligibility.min_age")["min"] = 100,
+            ["football-league-2.yaml: $.editable.eligibility.min_age.max: 99 is below min (100)"]
+        },
+        {
+            "a nullable number's value, when set, is within its bounds", _league2,
+            root => Values(root)["eligibility"]!["min_age"] = 3,
+            ["football-league-2.yaml: $.editable.eligibility.min_age: the value at values.eligibility.min_age (3) is outside 5..99"]
+        },
+        {
+            "a nullable parameter names a value that may be null", _league2,
+            root => Parameter(root, "roster.min")["nullable"] = true,
+            ["football-league-2.yaml: $.editable.roster.min.nullable: values.roster.min can't be null"]
+        },
+        {
+            "a day parameter's value is a day", _league2,
+            root => Editable(root)["roster.min"] = new JsonObject { ["type"] = "date", ["label"] = "Smallest squad" },
+            ["football-league-2.yaml: $.editable.roster.min: the value at values.roster.min is not a date"]
+        },
+        {
+            "a minors' consent rule a tenant may pick is one of the rules", _cup2,
+            root => Parameter(root, "eligibility.minor_consent_required")["values"]!.AsArray().Add("SOMETIMES"),
+            ["football-cup-2.yaml: $.editable.eligibility.minor_consent_required.values: \"SOMETIMES\" is not a minors' consent rule (TENANT_DEFAULT, REQUIRED, RECOMMENDED, OFF)"]
         },
         {
             "a number's bounds are in order", _league,
@@ -214,7 +266,7 @@ public sealed class RulesetTemplateValidatorTests
         {
             "only paths whose codes are checked may be choices or lists", _league,
             root => Editable(root)["operations.readiness"] = new JsonObject { ["type"] = "list", ["label"] = "Readiness", ["values"] = new JsonArray("LINEUPS_APPROVED", "OFFICIALS_MINIMUM", "VENUE_SET") },
-            ["football-league.yaml: $.editable.operations.readiness: values.operations.readiness can't be a tenant's choice: only standings.tiebreakers, contest.tie_resolution and contest.coverage_default are"]
+            ["football-league.yaml: $.editable.operations.readiness: values.operations.readiness can't be a tenant's choice: only standings.tiebreakers, contest.tie_resolution, contest.coverage_default and eligibility.minor_consent_required are"]
         },
         {
             "a coverage level a tenant may pick is one the sport has", _league,

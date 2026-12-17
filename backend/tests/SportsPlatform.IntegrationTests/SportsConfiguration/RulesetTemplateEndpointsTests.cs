@@ -40,7 +40,7 @@ public sealed class RulesetTemplateEndpointsTests(PostgresFixture fixture) : Dat
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         (await response.Content.ReadFromJsonAsync<ListRulesetTemplatesResponse>(Json, Ct)).ShouldNotBeNull().Items
             .Select(template => (template.Code, template.Name, template.Version))
-            .ShouldBe([("FOOTBALL_CUP", "Football cup", 1), (_league, "Football league", 1)]);
+            .ShouldBe([("FOOTBALL_CUP", "Football cup", 2), (_league, "Football league", 2)]);
         (await AuditTestData.EntriesAsync(App.Services, Ct)).ShouldBeEmpty();
     }
 
@@ -55,11 +55,11 @@ public sealed class RulesetTemplateEndpointsTests(PostgresFixture fixture) : Dat
         var template = (await response.Content.ReadFromJsonAsync<RulesetTemplateResponse>(Json, Ct)).ShouldNotBeNull();
         var stored = (await QueryAsync(
             DatabaseRoles.App,
-            "SELECT content_hash FROM config.ruleset_templates WHERE code = 'FOOTBALL_LEAGUE' AND version = 1",
+            "SELECT content_hash FROM config.ruleset_templates WHERE code = 'FOOTBALL_LEAGUE' AND version = 2",
             reader => reader.GetString(0))).ShouldHaveSingleItem();
         template.ShouldSatisfyAllConditions(
             t => t.Code.ShouldBe(_league),
-            t => t.Version.ShouldBe(1),
+            t => t.Version.ShouldBe(2),
             t => t.ContentHash.ShouldBe(stored),
             t => t.Sport.ShouldBe(new RulesetSportResponse("FOOTBALL_ASSOCIATION", 1)),
             t => t.Formats.ShouldBe(["ROUND_ROBIN", "SINGLE_CONTEST"]),
@@ -81,11 +81,22 @@ public sealed class RulesetTemplateEndpointsTests(PostgresFixture fixture) : Dat
         parameters.EnumerateObject().Select(p => p.Name).ShouldBe(
         [
             "standings.points.win", "standings.tiebreakers", "contest.period_seconds.FIRST_HALF", "contest.period_seconds.SECOND_HALF",
-            "lineup.bench_max", "substitutions.max", "roster.min", "roster.max",
+            "lineup.bench_max", "substitutions.max", "roster.min", "roster.max", "eligibility.min_age", "eligibility.max_age",
+            "eligibility.age_reference_date", "eligibility.minor_consent_required",
         ], ignoreOrder: true);
         var win = parameters.GetProperty("standings.points.win");
         (win.GetProperty("type").GetString(), win.GetProperty("min").GetInt32(), win.GetProperty("max").GetInt32(), win.GetProperty("default").GetInt32())
             .ShouldBe(("NUMBER", 1, 5, 3));
+        win.GetProperty("nullable").GetBoolean().ShouldBeFalse();
+        var youngest = parameters.GetProperty("eligibility.min_age");
+        (youngest.GetProperty("type").GetString(), youngest.GetProperty("nullable").GetBoolean(), youngest.GetProperty("default").ValueKind)
+            .ShouldBe(("NUMBER", true, JsonValueKind.Null));
+        var day = parameters.GetProperty("eligibility.age_reference_date");
+        (day.GetProperty("type").GetString(), day.GetProperty("nullable").GetBoolean(), day.GetProperty("default").ValueKind)
+            .ShouldBe(("DATE", true, JsonValueKind.Null));
+        var consent = parameters.GetProperty("eligibility.minor_consent_required");
+        (consent.GetProperty("type").GetString(), consent.GetProperty("default").GetString()).ShouldBe(("CHOICE", "TENANT_DEFAULT"));
+        consent.GetProperty("values").EnumerateArray().Select(v => v.GetString()).ShouldBe(["TENANT_DEFAULT", "REQUIRED", "RECOMMENDED", "OFF"]);
         var tiebreakers = parameters.GetProperty("standings.tiebreakers");
         tiebreakers.GetProperty("type").GetString().ShouldBe("LIST");
         tiebreakers.GetProperty("default").EnumerateArray().Select(v => v.GetString()).ShouldBe(
@@ -121,7 +132,7 @@ public sealed class RulesetTemplateEndpointsTests(PostgresFixture fixture) : Dat
     }
 
     [Theory]
-    [InlineData(_league + "?version=2")]
+    [InlineData(_league + "?version=3")]
     [InlineData("NETBALL_LEAGUE")]
     [InlineData("football_league")]
     public async Task An_unknown_template_or_version_is_not_found(string path)
