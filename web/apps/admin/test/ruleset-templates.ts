@@ -19,7 +19,7 @@ export const ringLeague: RulesetTemplate = {
   sport: { variant: "RINGBALL_SEVENS", version: 2 },
   formats: ["LADDER_CLIMB", "SHOWDOWN"],
   parameters: {
-    "standings.points.win": { type: "NUMBER", label: "Points for a bout won", description: null, min: 2, max: 4, values: [], default: 3 },
+    "standings.points.win": { type: "NUMBER", label: "Points for a bout won", description: null, min: 2, max: 4, values: [], nullable: false, default: 3 },
     "standings.tiebreakers": {
       type: "LIST",
       label: "Tiebreakers",
@@ -27,6 +27,7 @@ export const ringLeague: RulesetTemplate = {
       min: null,
       max: null,
       values: ["POINTS", "RING_DIFFERENCE", "FAR_RINGS", "COIN_TOSS"],
+      nullable: false,
       default: ["POINTS", "RING_DIFFERENCE", "COIN_TOSS"],
     },
     "contest.coverage_default": {
@@ -36,6 +37,7 @@ export const ringLeague: RulesetTemplate = {
       min: null,
       max: null,
       values: ["STANDARD", "DETAILED"],
+      nullable: false,
       default: "DETAILED",
     },
     "standings.h2h_reapply": {
@@ -45,6 +47,7 @@ export const ringLeague: RulesetTemplate = {
       min: null,
       max: null,
       values: [],
+      nullable: false,
       default: false,
     },
     "contest.period_seconds.FIRST_SPELL": {
@@ -54,6 +57,7 @@ export const ringLeague: RulesetTemplate = {
       min: 300,
       max: 900,
       values: [],
+      nullable: false,
       default: 600,
     },
   },

@@ -206,6 +206,61 @@ describe("a rules template", () => {
     expect(cells("Head-to-head again among crews still level")).toEqual(["Yes or no", "No", "Either"]);
   });
 
+  // S09 D12: a template whose eligibility rules a competition may set (an optional age, an optional day, a consent rule).
+  it("shows optional ages and a day as not set, and the consent rule in words", async () => {
+    const eligible = {
+      ...ringLeague,
+      parameters: {
+        "eligibility.max_age": {
+          type: "NUMBER",
+          label: "Oldest age",
+          description: null,
+          min: 5,
+          max: 99,
+          values: [],
+          nullable: true,
+          default: null,
+        },
+        "eligibility.age_reference_date": {
+          type: "DATE",
+          label: "Age reference day",
+          description: null,
+          min: null,
+          max: null,
+          values: [],
+          nullable: true,
+          default: null,
+        },
+        "eligibility.minor_consent_required": {
+          type: "CHOICE",
+          label: "Guardian consent for minors",
+          description: null,
+          min: null,
+          max: null,
+          values: ["TENANT_DEFAULT", "REQUIRED", "RECOMMENDED", "OFF"],
+          nullable: false,
+          default: "RECOMMENDED",
+        },
+      },
+      values: {
+        ...ringLeague.values,
+        eligibility: { ...ringLeague.values.eligibility, ageReferenceDate: null, minorConsentRequired: "RECOMMENDED" },
+      },
+    } satisfies typeof ringLeague;
+    openTemplate("RING_LEAGUE", "", reads, { "GET /api/admin/v1/ruleset-templates/RING_LEAGUE": { status: 200, body: eligible } });
+
+    await screen.findByRole("heading", { level: 1, name: "Ring league" });
+    expect(cells("Oldest age")).toEqual(["Whole number", "Not set", "5 to 99, or not set"]);
+    expect(cells("Age reference day")).toEqual(["Day", "Not set", "Any day, or not set"]);
+    expect(cells("Guardian consent for minors")).toEqual([
+      "One of a list",
+      "Recommended",
+      "One of: The organisation's setting, Required, Recommended, Nothing more than the organisation's setting",
+    ]);
+    expect(fact("Age worked out on")).toMatch(/^Not set/);
+    expect(fact("Consent for minors")).toMatch(/^Recommended, or required if the organisation's settings say so/);
+  });
+
   it("shows every rule in the pinned definition's words, marking those a competition may change", async () => {
     openTemplate();
 

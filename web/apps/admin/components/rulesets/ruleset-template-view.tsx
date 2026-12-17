@@ -24,7 +24,13 @@ const linkClass = "inline-flex min-h-11 items-center text-primary underline-offs
 
 const yesNo = (value: boolean) => (value ? "Yes" : "No");
 
-const minorConsentLabels: Record<string, string> = { TENANT_DEFAULT: "As the organisation's settings say" };
+const minorConsentLabels: Record<string, string> = {
+  TENANT_DEFAULT: "As the organisation's settings say",
+  // The stricter of the edition's rule and the organisation's setting applies (ADR-0015): an edition can't loosen it.
+  REQUIRED: "Required",
+  RECOMMENDED: "Recommended, or required if the organisation's settings say so",
+  OFF: "Nothing beyond the organisation's settings",
+};
 
 export function RulesetTemplateView({
   template,

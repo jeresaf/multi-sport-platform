@@ -1,7 +1,9 @@
 // A format's or a ruleset template's parameters as the screens show them (S05 D17): the type, the default and what a
 // competition may choose, in words. Choice and list values are codes; the caller may label them (a template labels its
-// tiebreakers from the catalogue), else they are written as words from the code.
+// tiebreakers from the catalogue), else they are written as words from the code. A template's day is an ISO date, and a
+// nullable parameter (an age limit, S09 D12) may be null: "Not set".
 import type { components } from "@msp/api-client";
+import { formatDay } from "./entitlements";
 import { codeLabel } from "./sport-definition";
 
 type Schemas = components["schemas"];
@@ -15,21 +17,40 @@ const typeLabels: Record<ParameterType, string> = {
   FLAG: "Yes or no",
   CHOICE: "One of a list",
   LIST: "Ordered list",
+  DATE: "Day",
 };
+
+const isoDay = /^\d{4}-\d{2}-\d{2}$/;
+
+const isNullable = (parameter: Parameter) => "nullable" in parameter && parameter.nullable;
 
 export const parameterTypeLabel = (type: ParameterType) => typeLabels[type] ?? codeLabel(type);
 
-/** A value in words: "3", "Yes", "Random", or a list in its order ("Points, then Wins"); "None" for an empty list. */
+/**
+ * A value in words: "3", "Yes", "Random", a day ("1 Jan 2027"), or a list in its order ("Points, then Wins"); "None" for
+ * an empty list, "Not set" for null.
+ */
 export function parameterValueLabel(value: ParameterValue, label: ValueLabel = codeLabel): string {
+  if (value === null) return "Not set";
   if (typeof value === "boolean") return value ? "Yes" : "No";
   if (typeof value === "number") return String(value);
-  if (typeof value === "string") return label(value);
+  if (typeof value === "string") return isoDay.test(value) ? formatDay(value) : label(value);
   return value.length > 0 ? value.map(label).join(", then ") : "None";
 }
 
-/** What a competition may choose: a number's range, a choice's or a list's values; "Either" for a flag (its type says yes or no). */
+/**
+ * What a competition may choose: a number's range, a choice's or a list's values, any day; "Either" for a flag (its type
+ * says yes or no). A nullable parameter may also be left unset.
+ */
 export function parameterAllowed(parameter: Parameter, label: ValueLabel = codeLabel): string {
+  const allowed = allowedValues(parameter, label);
+  return isNullable(parameter) ? `${allowed}, or not set` : allowed;
+}
+
+function allowedValues(parameter: Parameter, label: ValueLabel): string {
   switch (parameter.type) {
+    case "DATE":
+      return "Any day";
     case "NUMBER":
       return numberRange(parameter.min, parameter.max);
     case "FLAG":

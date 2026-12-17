@@ -29,10 +29,19 @@ export function officialLabel(definition: SportDefinition | undefined, code: str
   return definition?.officialRoles.find((role) => role.code === code)?.label ?? codeLabel(code);
 }
 
-/** A code of the template's choices or lists: a tiebreaker's catalogue label, else the code as words. */
+/**
+ * A code of the template's choices or lists: a tiebreaker's catalogue label, a consent rule's words, else the code as
+ * words.
+ */
 export function rulesetValueLabel(template: RulesetTemplate, code: string): string {
-  return template.tiebreakers.find((tiebreaker) => tiebreaker.code === code)?.label ?? codeLabel(code);
+  return template.tiebreakers.find((tiebreaker) => tiebreaker.code === code)?.label ?? consentChoiceLabels[code] ?? codeLabel(code);
 }
+
+// The minors' consent rules a competition may pick (S09 D12), where the code's words would mislead.
+const consentChoiceLabels: Readonly<Record<string, string>> = {
+  TENANT_DEFAULT: "The organisation's setting",
+  OFF: "Nothing more than the organisation's setting",
+};
 
 /** Age bounds in words: "No limit", "16 to 19", "At least 16", "At most 19". */
 export function ageLabel(min: number | null, max: number | null): string {
