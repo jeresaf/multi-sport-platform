@@ -4655,10 +4655,12 @@ export interface components {
             assignments: components["schemas"]["MeAssignmentResponse"][];
         };
         /**
-         * @description Whether a minor needs a guardian's consent to take part; the registry slices add the others.
+         * @description Whether a minor needs a guardian's consent to take part (ADR-0015, S09 D11–D12). Eligibility applies the stricter of
+         *     this and the tenant's `minor_registration_consent`, so an edition can tighten the tenant's rule but never loosen
+         *     it: MinorConsentRequirement.Off is the tenant's setting in effect.
          * @enum {unknown}
          */
-        MinorConsentRequirement: "TENANT_DEFAULT";
+        MinorConsentRequirement: "TENANT_DEFAULT" | "REQUIRED" | "RECOMMENDED" | "OFF";
         /**
          * @description Whether a guardian's consent is needed before a minor is registered for a competition (Q11). Consent before public
          *     exposure is always required, whatever this says.
@@ -4942,8 +4944,8 @@ export interface components {
             nextCursor: null | string;
             hasMore: boolean;
         };
-        /** @description A parameter's value, by the parameter's type: a whole number (NUMBER), true or false (FLAG), one of its values (CHOICE), or an ordered list of its values, each once (LIST). */
-        ParameterValue: number | boolean | string | string[];
+        /** @description A parameter's value, by the parameter's type: a whole number (NUMBER), true or false (FLAG), one of its values (CHOICE), an ordered list of its values, each once (LIST), or a day as an ISO date (DATE); null for a nullable parameter left empty. */
+        ParameterValue: number | boolean | string | string[] | null;
         /** @enum {unknown} */
         PeriodClock: "COUNT_UP" | "COUNT_DOWN" | "NONE";
         PersonAliasResponse: {
@@ -5225,11 +5227,11 @@ export interface components {
                 /** Format: int32 */
                 version?: null | number;
                 parameters?: null | {
-                    [key: string]: number | boolean | string | string[];
+                    [key: string]: number | boolean | string | string[] | null;
                 };
             };
             overrides?: null | {
-                [key: string]: number | boolean | string | string[];
+                [key: string]: number | boolean | string | string[] | null;
             };
         };
         ProblemDetails: {
@@ -5615,7 +5617,9 @@ export interface components {
         };
         /**
          * @description A parameter a competition may change: `min` and `max` for a number; `values` for a choice or a list
-         *     (the codes a list may hold, each once, in any order); empty otherwise. `default` is the template's value.
+         *     (the codes a list may hold, each once, in any order); empty otherwise. A `nullable` number or day may also be
+         *     `null` (no limit, no day). `default` is the template's value (a day as `2027-01-01`; `null` only
+         *     when nullable).
          */
         RulesetParameterResponse: {
             type: components["schemas"]["RulesetParameterType"];
@@ -5626,13 +5630,14 @@ export interface components {
             /** Format: int32 */
             max: null | number;
             values: string[];
+            nullable: boolean;
             default: components["schemas"]["ParameterValue"];
         };
         /**
-         * @description A template parameter's type in the API; the files write `enum`, `bool`, `list`, `int`.
+         * @description A template parameter's type in the API; the files write `enum`, `date`, `bool`, `list`, `int`.
          * @enum {unknown}
          */
-        RulesetParameterType: "CHOICE" | "FLAG" | "LIST" | "NUMBER";
+        RulesetParameterType: "CHOICE" | "DATE" | "FLAG" | "LIST" | "NUMBER";
         RulesetRosterResponse: {
             /** Format: int32 */
             min: number;
@@ -5703,7 +5708,7 @@ export interface components {
             /** Format: int32 */
             version: number;
             parameters: {
-                [key: string]: number | boolean | string | string[];
+                [key: string]: number | boolean | string | string[] | null;
             };
         };
         /**

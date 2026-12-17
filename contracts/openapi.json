@@ -24443,9 +24443,12 @@
       },
       "MinorConsentRequirement": {
         "enum": [
-          "TENANT_DEFAULT"
+          "TENANT_DEFAULT",
+          "REQUIRED",
+          "RECOMMENDED",
+          "OFF"
         ],
-        "description": "Whether a minor needs a guardian's consent to take part; the registry slices add the others."
+        "description": "Whether a minor needs a guardian's consent to take part (ADR-0015, S09 D11–D12). Eligibility applies the stricter of\nthis and the tenant's `minor_registration_consent`, so an edition can tighten the tenant's rule but never loosen\nit: MinorConsentRequirement.Off is the tenant's setting in effect."
       },
       "MinorRegistrationConsent": {
         "enum": [
@@ -25339,9 +25342,12 @@
             "items": {
               "type": "string"
             }
+          },
+          {
+            "type": "null"
           }
         ],
-        "description": "A parameter's value, by the parameter's type: a whole number (NUMBER), true or false (FLAG), one of its values (CHOICE), or an ordered list of its values, each once (LIST)."
+        "description": "A parameter's value, by the parameter's type: a whole number (NUMBER), true or false (FLAG), one of its values (CHOICE), an ordered list of its values, each once (LIST), or a day as an ISO date (DATE); null for a nullable parameter left empty."
       },
       "PeriodClock": {
         "enum": [
@@ -26316,9 +26322,12 @@
                       "items": {
                         "type": "string"
                       }
+                    },
+                    {
+                      "type": "null"
                     }
                   ],
-                  "description": "A parameter's value, by the parameter's type: a whole number (NUMBER), true or false (FLAG), one of its values (CHOICE), or an ordered list of its values, each once (LIST)."
+                  "description": "A parameter's value, by the parameter's type: a whole number (NUMBER), true or false (FLAG), one of its values (CHOICE), an ordered list of its values, each once (LIST), or a day as an ISO date (DATE); null for a nullable parameter left empty."
                 }
               }
             },
@@ -26347,9 +26356,12 @@
                   "items": {
                     "type": "string"
                   }
+                },
+                {
+                  "type": "null"
                 }
               ],
-              "description": "A parameter's value, by the parameter's type: a whole number (NUMBER), true or false (FLAG), one of its values (CHOICE), or an ordered list of its values, each once (LIST)."
+              "description": "A parameter's value, by the parameter's type: a whole number (NUMBER), true or false (FLAG), one of its values (CHOICE), an ordered list of its values, each once (LIST), or a day as an ISO date (DATE); null for a nullable parameter left empty."
             }
           }
         },
@@ -27650,6 +27662,7 @@
           "min",
           "max",
           "values",
+          "nullable",
           "default"
         ],
         "type": "object",
@@ -27686,20 +27699,24 @@
               "type": "string"
             }
           },
+          "nullable": {
+            "type": "boolean"
+          },
           "default": {
             "$ref": "#/components/schemas/ParameterValue"
           }
         },
-        "description": "A parameter a competition may change: `min` and `max` for a number; `values` for a choice or a list\n(the codes a list may hold, each once, in any order); empty otherwise. `default` is the template's value."
+        "description": "A parameter a competition may change: `min` and `max` for a number; `values` for a choice or a list\n(the codes a list may hold, each once, in any order); empty otherwise. A `nullable` number or day may also be\n`null` (no limit, no day). `default` is the template's value (a day as `2027-01-01`; `null` only\nwhen nullable)."
       },
       "RulesetParameterType": {
         "enum": [
           "CHOICE",
+          "DATE",
           "FLAG",
           "LIST",
           "NUMBER"
         ],
-        "description": "A template parameter's type in the API; the files write `enum`, `bool`, `list`, `int`."
+        "description": "A template parameter's type in the API; the files write `enum`, `date`, `bool`, `list`, `int`."
       },
       "RulesetRosterResponse": {
         "required": [
@@ -27933,9 +27950,12 @@
                   "items": {
                     "type": "string"
                   }
+                },
+                {
+                  "type": "null"
                 }
               ],
-              "description": "A parameter's value, by the parameter's type: a whole number (NUMBER), true or false (FLAG), one of its values (CHOICE), or an ordered list of its values, each once (LIST)."
+              "description": "A parameter's value, by the parameter's type: a whole number (NUMBER), true or false (FLAG), one of its values (CHOICE), an ordered list of its values, each once (LIST), or a day as an ISO date (DATE); null for a nullable parameter left empty."
             }
           }
         },
