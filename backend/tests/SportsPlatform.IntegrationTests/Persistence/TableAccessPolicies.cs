@@ -135,6 +135,10 @@ public static class TableAccessPolicies
         ["competition.competitions"] = TableAccess.ReadWrite,
         ["competition.competition_status_changes"] = TableAccess.AppendOnly,
 
+        // Editions (S09-T2b, RLS): cancelled, never deleted; the status history is kept for ever.
+        ["competition.editions"] = TableAccess.ReadWrite,
+        ["competition.edition_status_changes"] = TableAccess.AppendOnly,
+
         ["identity.outbox_messages"] = TableAccess.ReadWrite,
         ["registry.outbox_messages"] = TableAccess.ReadWrite,
         ["registry.inbox_messages"] = TableAccess.ReadWrite,

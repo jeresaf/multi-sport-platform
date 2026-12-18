@@ -110,8 +110,8 @@ public sealed class RoleCatalogueTests
         var json = RoleCatalogueExport.ToJson(_roles);
 
         markdown.ShouldContain("**Actions** is what a role grants today; **Description** is the role's purpose");
-        markdown.ShouldContain("| `VIEWER` | TENANT | TENANT | `competition.read`, `format.read`, `membership.read`, `organisation.read`, `person.read`, `player_membership.read`, `ruleset.read`, `sport.read`, `staff_assignment.read`, `team.read`, `team_policy.read`, `tenant.capabilities.read`, `tenant.settings.read`, `tenant.sport.read`, `tenant.subscription.read`, `venue.read` | Read-only admin. |\n");
-        markdown.ShouldContain("| `SCORER` | TENANT | TENANT, COMPETITION, CONTEST | `competition.read`, `format.read`, `ruleset.read`, `sport.read`, `tenant.capabilities.read`, `tenant.settings.read`, `tenant.sport.read` |");
+        markdown.ShouldContain("| `VIEWER` | TENANT | TENANT | `competition.read`, `edition.read`, `format.read`, `membership.read`, `organisation.read`, `person.read`, `player_membership.read`, `ruleset.read`, `sport.read`, `staff_assignment.read`, `team.read`, `team_policy.read`, `tenant.capabilities.read`, `tenant.settings.read`, `tenant.sport.read`, `tenant.subscription.read`, `venue.read` | Read-only admin. |\n");
+        markdown.ShouldContain("| `SCORER` | TENANT | TENANT, COMPETITION, CONTEST | `competition.read`, `edition.read`, `format.read`, `ruleset.read`, `sport.read`, `tenant.capabilities.read`, `tenant.settings.read`, `tenant.sport.read` |");
         markdown.ShouldContain("| `TEAM_MANAGER` | TENANT | TEAM | `player_membership.candidates`, `player_membership.create`, `player_membership.end`, `player_membership.read`, `player_membership.reinstate`, `player_membership.suspend`, `player_membership.update`, `staff_assignment.candidates`, `staff_assignment.create`, `staff_assignment.end`, `staff_assignment.read`, `staff_assignment.reinstate`, `staff_assignment.suspend`, `team.badge.remove`, `team.badge.set`, `team.logo.remove`, `team.logo.set`, `team.read` |");
         markdown.ShouldContain("| `PLATFORM_SUPPORT` | PLATFORM | — | `plan.read`, `platform.audit.read`, `platform.capabilities.read`, `platform.outbox.read`, `platform.sport.read`, `subscription.read`, `tenant.read` |");
         markdown.ShouldNotContain("\r");
@@ -127,7 +127,7 @@ public sealed class RoleCatalogueTests
         owner.GetProperty("actions").EnumerateArray().Select(action => action.GetString()).ShouldBe(
         [
             "athlete_profile.create", "athlete_profile.status.change", "athlete_profile.update", "competition.create", "competition.logo.remove", "competition.logo.set", "competition.read",
-            "competition.status.change", "competition.update", "format.read", "invitation.revoke", "membership.invite", "membership.read", "membership.remove", "membership.restore",
+            "competition.status.change", "competition.update", "edition.create", "edition.read", "edition.update", "format.read", "invitation.revoke", "membership.invite", "membership.read", "membership.remove", "membership.restore",
             "membership.suspend", "official_profile.create", "official_profile.status.change", "official_profile.update", "organisation.alias.add",
             "organisation.alias.remove", "organisation.create", "organisation.duplicate_check", "organisation.external_id.add",
             "organisation.external_id.end", "organisation.logo.remove", "organisation.logo.set", "organisation.parent.set", "organisation.read", "organisation.status.change", "organisation.update", "person.alias.add", "person.alias.remove", "person.archive", "person.consent.record", "person.consent.withdraw",

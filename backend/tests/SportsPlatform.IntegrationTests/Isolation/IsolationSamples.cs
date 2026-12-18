@@ -7,6 +7,7 @@ using SportsPlatform.BuildingBlocks.Entitlements;
 using SportsPlatform.IntegrationTests.Messaging;
 using SportsPlatform.IntegrationTests.Persistence;
 using SportsPlatform.Modules.Competitions.Domain.Competitions;
+using SportsPlatform.Modules.Competitions.Domain.Editions;
 using SportsPlatform.Modules.Identity.Domain.Invitations;
 using SportsPlatform.Modules.Identity.Domain.Memberships;
 using SportsPlatform.Modules.Identity.Domain.Roles;
@@ -104,6 +105,8 @@ public static class IsolationSamples
         new TeamPolicySample(),
         new CompetitionSample(),
         new CompetitionStatusChangeSample(),
+        new EditionSample(),
+        new EditionStatusChangeSample(),
     ];
 
     public static IIsolationSample For(Type entityType) =>
@@ -886,8 +889,57 @@ public static class IsolationSamples
                 : null;
     }
 
+    /// <summary>Competitions: an edition; it points at its competition.</summary>
+    private sealed class EditionSample : IIsolationSample
+    {
+        public Type EntityType => typeof(Edition);
+
+        public Entity Add(DbContext context)
+        {
+            var competition = CompetitionsSamples.NewCompetition("Metro Football League");
+            context.Add(competition);
+            var edition = CompetitionsSamples.NewEdition(competition.Id, "2027");
+            context.Add(edition);
+            return edition;
+        }
+
+        public Entity? Referencing(IForeignKey foreignKey, Guid principalId) =>
+            foreignKey.PrincipalEntityType.ClrType == typeof(Competition) ? CompetitionsSamples.NewEdition(principalId, "2028") : null;
+    }
+
+    /// <summary>Competitions: the history row a new edition gets; it points at its edition.</summary>
+    private sealed class EditionStatusChangeSample : IIsolationSample
+    {
+        public Type EntityType => typeof(EditionStatusChange);
+
+        public Entity Add(DbContext context)
+        {
+            var competition = CompetitionsSamples.NewCompetition("Metro Under-17 Cup");
+            context.Add(competition);
+            var edition = CompetitionsSamples.NewEdition(competition.Id, "2027");
+            context.Add(edition);
+            return edition.StatusHistory.Single();
+        }
+
+        public Entity? Referencing(IForeignKey foreignKey, Guid principalId) =>
+            foreignKey.PrincipalEntityType.ClrType == typeof(Edition)
+                ? new EditionStatusChange(
+                    principalId, EditionStatus.Draft, EditionStatus.Cancelled, "Not held this year", SystemActor.Instance, RegistrySamples.Now)
+                : null;
+    }
+
     private static class CompetitionsSamples
     {
+        public static Edition NewEdition(Guid competitionId, string label) => Edition.Create(
+            competitionId,
+            new EditionDetails(label, new DateOnly(2027, 2, 6), new DateOnly(2027, 11, 27), null, null, EditionEntryMode.Direct),
+            new EditionRules(
+                "FOOTBALL_LEAGUE", 2, "ROUND_ROBIN", 1, "{}", "{}", """{"format":{}}""",
+                "sha256:" + new string('a', 64)),
+            Edition.ProposeSlug(label),
+            SystemActor.Instance,
+            RegistrySamples.Now);
+
         public static Competition NewCompetition(string name) => Competition.Create(
             "TESTBALL_FULL",
             new CompetitionDetails(name, null, null, null),

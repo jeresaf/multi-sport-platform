@@ -45,7 +45,7 @@ public sealed class CreateCompetitionTests(PostgresFixture fixture) : Competitio
         response.Headers.Location!.ToString().ShouldBe(CompetitionPath(id));
         response.Headers.ETag!.Tag.ShouldBe($"\"{competition.GetProperty("version").GetUInt32()}\"");
         competition.EnumerateObject().Select(property => property.Name).ShouldBe(
-            ["id", "variant", "name", "shortName", "slug", "governingOrganisation", "description", "status", "logo", "version"]);
+            ["id", "variant", "name", "shortName", "slug", "governingOrganisation", "description", "status", "logo", "editions", "version"]);
         (competition.GetProperty("variant").GetString(), competition.GetProperty("name").GetString(),
                 competition.GetProperty("shortName").GetString(), competition.GetProperty("slug").GetString())
             .ShouldBe((TestballFull, "Metro Football League", "MFL", "metro-football-league"));
