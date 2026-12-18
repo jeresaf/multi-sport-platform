@@ -70,13 +70,7 @@ public sealed class CreateEditionHandler(
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
         await EditionChanges.LockEditionsAsync(context, tenantId, cancellationToken);
 
-        // Checked again under a share lock on the competition's row: a status change committed since the first read is
-        // seen, and one that starts now waits for this transaction, so an archived competition never gains an edition.
-        var lockedStatus = await context.Set<Competition>()
-            .FromSql($"SELECT * FROM competition.competitions WHERE id = {competitionId} FOR SHARE")
-            .AsNoTracking()
-            .Select(c => (CompetitionStatus?)c.Status)
-            .SingleOrDefaultAsync(cancellationToken);
+        var lockedStatus = await EditionChanges.LockCompetitionAsync(context, competitionId, cancellationToken);
         if (lockedStatus != CompetitionStatus.Active)
         {
             return (null, (lockedStatus is null ? CompetitionsErrors.CompetitionNotFound : CompetitionsErrors.CompetitionUnavailable).ToProblem());

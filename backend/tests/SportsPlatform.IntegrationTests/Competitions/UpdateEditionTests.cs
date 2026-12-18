@@ -203,6 +203,32 @@ public sealed class UpdateEditionTests(PostgresFixture fixture) : EditionsTest(f
         }
     }
 
+    // D14, D17: a competition manager assigned at one competition manages its editions and gets 403 on another's.
+    [Fact]
+    public async Task A_competition_manager_manages_only_their_own_competition_s_editions()
+    {
+        var (kmsa, owner) = await FootballTenantAsync("kmsa", IdentityRoles.TenantOwner);
+        var league = await LeagueAsync(owner);
+        var cup = await LeagueAsync(owner, "Metro Under-17 Cup");
+        var other = await CreateEditionAsync(owner, cup, Edition2027());
+        var manager = await CreateMemberAsync(
+            App.Services, kmsa, "moses.okello@kmsa.example", Ct, (IdentityRoles.CompetitionManager, AssignmentScope.Competition, league));
+        var client = App.ClientFor(manager.UserId, kmsa);
+
+        var own = await CreateEditionAsync(client, league, Edition2027());
+        using var read = await client.GetAsync(EditionPath(league, IdOf(own)), Ct);
+        using var change = await client.PutAsJsonAsync(EditionPath(league, IdOf(own)), Edition2027("2027 season"), Ct);
+        read.StatusCode.ShouldBe(HttpStatusCode.OK);
+        change.StatusCode.ShouldBe(HttpStatusCode.OK, await change.Content.ReadAsStringAsync(Ct));
+
+        using var create = await client.PostAsJsonAsync(EditionsPath(cup), Edition2027("2028"), Ct);
+        using var readOther = await client.GetAsync(EditionPath(cup, IdOf(other)), Ct);
+        using var changeOther = await client.PutAsJsonAsync(EditionPath(cup, IdOf(other)), Edition2027("2027 season"), Ct);
+        await create.ShouldBeProblemAsync(HttpStatusCode.Forbidden, "AUTH_FORBIDDEN");
+        await readOther.ShouldBeProblemAsync(HttpStatusCode.Forbidden, "AUTH_FORBIDDEN");
+        await changeOther.ShouldBeProblemAsync(HttpStatusCode.Forbidden, "AUTH_FORBIDDEN");
+    }
+
     // A team manager reads no edition yet: their door comes with S09-T3 (D15).
     [Fact]
     public async Task A_team_manager_neither_reads_nor_changes_editions()

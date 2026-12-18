@@ -7,6 +7,7 @@ using SportsPlatform.BuildingBlocks.Api;
 using SportsPlatform.BuildingBlocks.Persistence;
 using SportsPlatform.BuildingBlocks.Results;
 using SportsPlatform.Modules.Competitions.Domain;
+using SportsPlatform.Modules.Competitions.Domain.Competitions;
 using SportsPlatform.Modules.Competitions.Domain.Editions;
 using SportsPlatform.Modules.Competitions.Features.Competitions;
 using SportsPlatform.Modules.Competitions.Features.Editions.GetEdition;
@@ -109,7 +110,20 @@ internal static class EditionChanges
         return problem;
     }
 
-    /// <summary><c>ENTITLEMENT_QUOTA_EXCEEDED</c> ("Your plan allows N active editions.") when the tenant is at its limit.</summary>
+    /// <summary>
+    /// The competition's status, read under a share lock on its row (null when not found): a status change committed
+    /// before it is seen, and one that starts later waits for the caller's transaction, so an edition is never added to or
+    /// changed under a competition archived at the same moment.
+    /// </summary>
+    public static Task<CompetitionStatus?> LockCompetitionAsync(
+        CompetitionsDbContext context, Guid competitionId, CancellationToken cancellationToken) =>
+        context.Set<Competition>()
+            .FromSql($"SELECT * FROM competition.competitions WHERE id = {competitionId} FOR SHARE")
+            .AsNoTracking()
+            .Select(c => (CompetitionStatus?)c.Status)
+            .SingleOrDefaultAsync(cancellationToken);
+
+    /// <summary><c>ENTITLEMENT_QUOTA_EXCEEDED</c> ("The limit is N active editions.") when the tenant is at its limit.</summary>
     public static async Task<FieldRefusal?> CheckQuotaAsync(
         EditionCount editions, IEntitlements entitlements, CancellationToken cancellationToken)
     {
@@ -120,7 +134,7 @@ internal static class EditionChanges
         }
 
         var limit = await entitlements.GetLimitAsync(EditionCount.Code, cancellationToken);
-        return new(quota.Error, Detail: $"Your plan allows {limit} active editions.");
+        return new(quota.Error, Detail: limit == 1 ? "The limit is 1 active edition." : $"The limit is {limit} active editions.");
     }
 
     /// <summary>The first free slug proposed from <paramref name="label"/> among every edition of the competition.</summary>

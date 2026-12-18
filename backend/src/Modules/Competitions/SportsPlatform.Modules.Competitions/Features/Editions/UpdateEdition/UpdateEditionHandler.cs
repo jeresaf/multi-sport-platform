@@ -55,8 +55,24 @@ public sealed class UpdateEditionHandler(
             return invalid;
         }
 
+        // Resolved before the lock: the resolver reads no edition, so the tenant's lock isn't held while it works.
+        var (rules, unresolved) = await rulesResolver.ResolveAsync(competition.Variant, body.Rules!, cancellationToken);
+        if (rules is null)
+        {
+            return unresolved;
+        }
+
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
         await EditionChanges.LockEditionsAsync(context, tenantId, cancellationToken);
+        if (await EditionChanges.LockCompetitionAsync(context, competitionId, cancellationToken) is not { } lockedStatus)
+        {
+            return CompetitionsErrors.CompetitionNotFound.ToProblem();
+        }
+
+        if (lockedStatus == CompetitionStatus.Archived)
+        {
+            return CompetitionsErrors.CompetitionArchived.ToProblem();
+        }
 
         // Read after the lock: a new statement, so in READ COMMITTED it sees every change committed before it.
         var (edition, notLoaded) = await EditionChanges.LoadAsync(
@@ -64,12 +80,6 @@ public sealed class UpdateEditionHandler(
         if (edition is null)
         {
             return notLoaded!.ToProblem();
-        }
-
-        var (rules, unresolved) = await rulesResolver.ResolveAsync(competition.Variant, body.Rules!, cancellationToken);
-        if (rules is null)
-        {
-            return unresolved;
         }
 
         if (Edition.LabelKeyOf(details.Label) != edition.LabelKey

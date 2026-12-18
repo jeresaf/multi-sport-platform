@@ -16,7 +16,7 @@ namespace SportsPlatform.IntegrationTests.Competitions;
 
 /// <summary>
 /// <c>MAX_ACTIVE_EDITIONS</c> (S09 D4; T2 acceptance 3): every edition that isn't cancelled takes a place, whatever its
-/// competition; a create at the limit is <c>403 ENTITLEMENT_QUOTA_EXCEEDED</c> ("Your plan allows N active editions.")
+/// competition; a create at the limit is <c>403 ENTITLEMENT_QUOTA_EXCEEDED</c> ("The limit is N active editions.")
 /// under <c>competition.editions:&lt;tenantId&gt;</c>, so two creates at the limit don't both pass; a cancelled edition
 /// frees its place. STANDARD allows eight; ELSSC's event pass is an override of one (pilot-customer.md).
 /// </summary>
@@ -37,7 +37,7 @@ public sealed class EditionQuotaTests(PostgresFixture fixture) : EditionsTest(fi
         using var ninth = await owner.PostAsJsonAsync(EditionsPath(cup), Edition2027(), Ct);
 
         var problem = await ninth.ShouldBeProblemAsync(HttpStatusCode.Forbidden, "ENTITLEMENT_QUOTA_EXCEEDED");
-        problem.GetProperty("detail").GetString().ShouldBe("Your plan allows 8 active editions.");
+        problem.GetProperty("detail").GetString().ShouldBe("The limit is 8 active editions.");
         (await CountAsync(kmsa)).ShouldBe(8);
 
         await CancelDirectlyAsync(kmsa, IdOf(eighth));
@@ -56,7 +56,7 @@ public sealed class EditionQuotaTests(PostgresFixture fixture) : EditionsTest(fi
         using var second = await owner.PostAsJsonAsync(EditionsPath(festival), Edition2027("2028"), Ct);
 
         var problem = await second.ShouldBeProblemAsync(HttpStatusCode.Forbidden, "ENTITLEMENT_QUOTA_EXCEEDED");
-        problem.GetProperty("detail").GetString().ShouldBe("Your plan allows 1 active editions.");
+        problem.GetProperty("detail").GetString().ShouldBe("The limit is 1 active edition.");
     }
 
     // D22: the count and the save happen under the editions' lock, so the second create sees the first's edition.
