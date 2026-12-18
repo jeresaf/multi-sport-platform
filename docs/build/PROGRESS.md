@@ -7,13 +7,13 @@ at the start of every review.
 
 - **Current slice:** S09 — Competitions and editions (docs/build/slices/S09-competitions-editions.md, written by the S08
   slice review). S00–S08 are done
-- **Current task:** S09-T2b — editions with draft rules, the `MAX_ACTIVE_EDITIONS` quota and the reads
-- **Next:** S09-T2c — the edition's lifecycle, freezing and amending the rules, `EditionRulesFrozen` and `EditionRulesAmended`
+- **Current task:** S09-T2c — the edition's lifecycle, freezing and amending the rules, `EditionRulesFrozen` and `EditionRulesAmended`
+- **Next:** S09-T3a — registrations and entrants
 - **Blocked on:** —
 
 ## Next up
 
-1. S09-T2c — the edition's lifecycle, freezing and amending the rules, `EditionRulesFrozen` and `EditionRulesAmended`
+1. S09-T3a — registrations and entrants
 
 ## Log
 
