@@ -249,6 +249,60 @@
       "since": "S09"
     },
     {
+      "code": "edition.create",
+      "module": "Competitions",
+      "description": "Add a draft edition to an active competition: its label, dates, registration days, entry mode and rules (a ruleset template of the competition's sport, a format and the changes the template allows).",
+      "scope": "TENANT",
+      "scopableBy": [
+        "TENANT",
+        "COMPETITION"
+      ],
+      "audit": "REQUIRED",
+      "entitlement": "MAX_ACTIVE_EDITIONS",
+      "idempotent": false,
+      "allowsAnonymous": false,
+      "availableWhenBlocked": false,
+      "availableWhenReadOnly": false,
+      "grantedToEveryMember": false,
+      "since": "S09"
+    },
+    {
+      "code": "edition.read",
+      "module": "Competitions",
+      "description": "View a competition's editions: label, slug, dates, registration days, entry mode, status and the rules asked for, with the snapshot's hash.",
+      "scope": "TENANT",
+      "scopableBy": [
+        "TENANT",
+        "COMPETITION"
+      ],
+      "audit": "NONE",
+      "entitlement": null,
+      "idempotent": false,
+      "allowsAnonymous": false,
+      "availableWhenBlocked": false,
+      "availableWhenReadOnly": true,
+      "grantedToEveryMember": false,
+      "since": "S09"
+    },
+    {
+      "code": "edition.update",
+      "module": "Competitions",
+      "description": "Change a draft edition's label, dates, registration days, entry mode and rules; the rules are resolved again.",
+      "scope": "TENANT",
+      "scopableBy": [
+        "TENANT",
+        "COMPETITION"
+      ],
+      "audit": "REQUIRED",
+      "entitlement": null,
+      "idempotent": false,
+      "allowsAnonymous": false,
+      "availableWhenBlocked": false,
+      "availableWhenReadOnly": false,
+      "grantedToEveryMember": false,
+      "since": "S09"
+    },
+    {
       "code": "entitlement.override",
       "module": "Tenancy",
       "description": "Give a tenant its own value of an entitlement in place of its plan's, with a reason, optionally until a date; replaces an earlier override of it.",

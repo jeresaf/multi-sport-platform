@@ -2431,7 +2431,7 @@ export interface paths {
         };
         /**
          * Get a competition
-         * @description A competition of the tenant named by `X-Tenant-Id`, whatever its status: variant, name and short name, slug, governing organisation (id, display name and its status now), description, status, logo (signed URLs) and `version` (also the `ETag`).
+         * @description A competition of the tenant named by `X-Tenant-Id`, whatever its status: variant, name and short name, slug, governing organisation (id, display name and its status now), description, status, logo (signed URLs), its editions (every status, the latest start first: label, slug, dates, entry mode, status) and `version` (also the `ETag`; a change to an edition doesn't move it).
          */
         get: operations["GetCompetition"];
         /**
@@ -2505,6 +2505,54 @@ export interface paths {
          * @description Removes the competition's logo, whatever its status; a competition without one is COMPETITION_LOGO_NOT_FOUND. Send `If-Match` from the last read to get 409 COMPETITION_CONCURRENCY_CONFLICT if the competition changed since. Answers the competition as GET /competitions/{competitionId} does; its version moves.
          */
         delete: operations["RemoveCompetitionLogo"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/v1/competitions/{competitionId}/editions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add an edition
+         * @description Adds a DRAFT edition to the competition, which must be ACTIVE (else 409 COMPETITION_UNAVAILABLE). `label` (up to 50 characters, e.g. 2027) is required; another edition of the competition that isn't cancelled with the same label, ignoring case and extra spaces, is 409 EDITION_LABEL_TAKEN with that edition in `heldBy`. `endDate` is on or after `startDate`; `registrationOpensOn` and `registrationClosesOn` are optional and informative (nothing opens or closes by itself), each on or before `endDate`, opening on or before closing (else EDITION_DATES_INVALID on the field). `entryMode` is REGISTRATION (teams apply) or DIRECT (the competition enters them).
+         *
+         *     `rules` is what POST /ruleset-templates/{code}/preview takes, with the template in `rules.template`: a template of the competition's sport (else EDITION_TEMPLATE_VARIANT_MISMATCH; an unknown code or version is EDITION_TEMPLATE_NOT_FOUND), one of its formats with its parameters and the changes it allows. The versions used are kept (a later template version never changes the edition), and the same request gives the preview's snapshot and `hash`. A rule the resolver refuses is 422 with its code (as the preview's: RULESET_PARAMETER_UNKNOWN, RULESET_PARAMETER_OUT_OF_RANGE, RULESET_INCOMPATIBLE_FORMAT, RULESET_UNKNOWN_TIEBREAKER, RULESET_TIE_RESOLUTION_UNSUPPORTED or FORMAT_PARAMETER_INVALID) and one `errors` entry per field under `rules.` (`rules.overrides.lineup.bench_max`, `rules.format.parameters.cycles`).
+         *
+         *     The tenant's editions that aren't cancelled count toward MAX_ACTIVE_EDITIONS (403 ENTITLEMENT_QUOTA_EXCEEDED at the limit). The slug is made from the label, with -2, -3… when taken, and never changes. Answers the edition as GET …/editions/{editionId} does.
+         */
+        post: operations["CreateEdition"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/v1/competitions/{competitionId}/editions/{editionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get an edition
+         * @description An edition of the competition, whatever its status: label, slug, dates, registration days, entry mode, status, the rules it asked for (`rules`: the template and format at the versions used, the format's parameters and the overrides as sent, and the snapshot's `hash`) and `version` (also the `ETag`). An edition of another competition is EDITION_NOT_FOUND.
+         */
+        get: operations["GetEdition"];
+        /**
+         * Change a draft edition
+         * @description Replaces a DRAFT edition's `label`, dates, registration days, `entryMode` and `rules` (what isn't sent is cleared), with the rules of POST …/editions: the rules are resolved again, so versions left out pin the latest ones, and a rule the resolver refuses is 422 with its code (RULESET_PARAMETER_UNKNOWN, RULESET_PARAMETER_OUT_OF_RANGE, RULESET_INCOMPATIBLE_FORMAT, RULESET_UNKNOWN_TIEBREAKER, RULESET_TIE_RESOLUTION_UNSUPPORTED or FORMAT_PARAMETER_INVALID) on its field under `rules.`. A label another edition of the competition that isn't cancelled has is 409 EDITION_LABEL_TAKEN with `heldBy`. The slug never changes. An archived competition's edition is COMPETITION_ARCHIVED. Send `version` or `If-Match` from the last read to get 409 EDITION_CONCURRENCY_CONFLICT if the edition changed since. Answers the edition as GET …/editions/{editionId} does.
+         */
+        put: operations["UpdateEdition"];
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -3732,7 +3780,9 @@ export interface components {
          * @description A competition as the admin reads it (S09 D18). The name, short name, slug, variant, governing organisation and status
          *     are fields the public pages may show (D19); the description, the logo's signed URLs and the version are
          *     `INTERNAL`, so a public read must not reuse this DTO whole. The governing organisation is a summary of the
-         *     tenant's record, whatever its status now (null without one). A new or removed logo moves the version.
+         *     tenant's record, whatever its status now (null without one). A new or removed logo moves the version. The editions
+         *     are every edition of the competition, the latest start first (S09 D18); a change to an edition doesn't move the
+         *     competition's version.
          */
         CompetitionResponse: {
             /** Format: uuid */
@@ -3745,6 +3795,7 @@ export interface components {
             description: null | string;
             status: components["schemas"]["CompetitionStatus"];
             logo: null | components["schemas"]["CompetitionImageResponse"];
+            editions: components["schemas"]["EditionSummaryResponse"][];
             /** Format: uint32 */
             version: number;
         };
@@ -3857,6 +3908,52 @@ export interface components {
             /** Format: uuid */
             governingOrganisationId?: null | string;
             description?: null | string;
+        };
+        /**
+         * @description A new edition as the API documents it (S09 D3, D5): a label, the edition's days, the registration days (optional,
+         *     informative), the entry mode and the rules. The endpoint reads it as CreateEditionBody, so a rules value
+         *     of the wrong shape is answered on its own field.
+         */
+        CreateEditionRequest: {
+            label: string;
+            /** Format: date */
+            startDate: string;
+            /** Format: date */
+            endDate: string;
+            /**
+             * @description How teams enter an edition (S09 D3): they apply while registration is open, or the competition enters them.
+             * @enum {unknown}
+             */
+            entryMode: "REGISTRATION" | "DIRECT";
+            /**
+             * @description What the edition asks the resolver (S09 D5), as the preview takes it: a ruleset template of the competition's sport
+             *     (its latest version when left out), one of the template's formats (its latest version when left out) with its
+             *     parameters, and the changes to the template's editable rules keyed by their dotted paths (`lineup.bench_max`).
+             */
+            rules: {
+                /** @description A ruleset template's code and a version (the latest when left out). */
+                template: {
+                    code: string;
+                    /** Format: int32 */
+                    version?: null | number;
+                };
+                /** @description A format of the template: its code, a version (the latest when left out) and its parameters by code. */
+                format: {
+                    code: string;
+                    /** Format: int32 */
+                    version?: null | number;
+                    parameters?: null | {
+                        [key: string]: number | boolean | string | string[] | null;
+                    };
+                };
+                overrides?: null | {
+                    [key: string]: number | boolean | string | string[] | null;
+                };
+            };
+            /** Format: date */
+            registrationOpensOn?: null | string;
+            /** Format: date */
+            registrationClosesOn?: null | string;
         };
         /**
          * @description A new organisation (S07 D4): its fields, an optional slug (proposed from the display name when none is sent, D9),
@@ -4096,6 +4193,109 @@ export interface components {
         DuplicateEvidenceResponse: {
             code: components["schemas"]["DuplicateEvidenceCode"];
             value: null | string;
+        };
+        /**
+         * @description The Problem Details of a create or update refused with `409`, for the OpenAPI document and the generated client:
+         *     `heldBy` is present only with `EDITION_LABEL_TAKEN`.
+         */
+        EditionConflictProblem: {
+            type?: null | string;
+            title?: null | string;
+            /** Format: int32 */
+            status?: null | number;
+            detail?: null | string;
+            instance?: null | string;
+            heldBy?: null | components["schemas"]["EditionHolderResponse"];
+            /** @description Stable error code, `<AREA>_<CONDITION>` (contracts/errors.json). Clients branch on it. */
+            code: string;
+            /** @description The request's correlation ID (also the `X-Correlation-Id` response header). */
+            correlationId: string;
+            /** @description Validation failures, one per field: `field` (camelCase) and `code`. */
+            errors?: {
+                field: string;
+                code: string;
+            }[];
+        };
+        /**
+         * @description How teams enter an edition (S09 D3): they apply while registration is open, or the competition enters them.
+         * @enum {unknown}
+         */
+        EditionEntryMode: "REGISTRATION" | "DIRECT";
+        EditionFormatResponse: {
+            code: string;
+            /** Format: int32 */
+            version: number;
+            parameters: {
+                [key: string]: number | boolean | string | string[] | null;
+            };
+        };
+        /** @description The edition that already has a label (`heldBy` with `EDITION_LABEL_TAKEN`). */
+        EditionHolderResponse: {
+            /** Format: uuid */
+            id: string;
+            label: string;
+        };
+        /**
+         * @description An edition as the admin reads it (S09 D18). The label, slug, dates and status are fields the public pages may show
+         *     (D19); the entry mode, the rules and the version are `INTERNAL`, so a public read must not reuse this DTO whole.
+         *     EditionRulesResponse EditionResponse.Rules is what the edition asked the resolver, with the versions it pinned, in the request's shape (so a
+         *     read can be sent back as an update), and the snapshot's hash. The checklist's facts (entrants, rosters, structure)
+         *     come with the tasks that build them.
+         */
+        EditionResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            competitionId: string;
+            label: string;
+            slug: string;
+            /** Format: date */
+            startDate: string;
+            /** Format: date */
+            endDate: string;
+            /** Format: date */
+            registrationOpensOn: null | string;
+            /** Format: date */
+            registrationClosesOn: null | string;
+            entryMode: components["schemas"]["EditionEntryMode"];
+            status: components["schemas"]["EditionStatus"];
+            rules: components["schemas"]["EditionRulesResponse"];
+            /** Format: uint32 */
+            version: number;
+        };
+        /** @description The rules an edition asked for (S09 D5): the template and format at the versions used, the format's parameters and the overrides as sent, and the snapshot's hash. */
+        EditionRulesResponse: {
+            template: components["schemas"]["EditionTemplateResponse"];
+            format: components["schemas"]["EditionFormatResponse"];
+            overrides: {
+                [key: string]: number | boolean | string | string[] | null;
+            };
+            hash: string;
+        };
+        /**
+         * @description An edition's status as S09 builds it (S09 D4, docs/domain/state-machines.md "Edition"). `COMPLETED`,
+         *     `CLOSED` and `ARCHIVED` need results and come with S13. Every status but EditionStatus.Cancelled takes a
+         *     place of `MAX_ACTIVE_EDITIONS`.
+         * @enum {unknown}
+         */
+        EditionStatus: "DRAFT" | "REGISTRATION_OPEN" | "REGISTRATION_CLOSED" | "IN_PROGRESS" | "CANCELLED";
+        /** @description An edition in its competition's list (S09 D18): what the competition page shows of it. */
+        EditionSummaryResponse: {
+            /** Format: uuid */
+            id: string;
+            label: string;
+            slug: string;
+            /** Format: date */
+            startDate: string;
+            /** Format: date */
+            endDate: string;
+            entryMode: components["schemas"]["EditionEntryMode"];
+            status: components["schemas"]["EditionStatus"];
+        };
+        EditionTemplateResponse: {
+            code: string;
+            /** Format: int32 */
+            version: number;
         };
         /**
          * @description A tenant's value of one entitlement today and where it comes from: `DEFAULT`, `PLAN` (the current period's
@@ -6594,6 +6794,53 @@ export interface components {
             /** Format: uuid */
             governingOrganisationId?: null | string;
             description?: null | string;
+            /** Format: uint32 */
+            version?: null | number;
+        };
+        /**
+         * @description A draft edition's details and rules, replaced whole (S09 D5): what isn't sent is cleared. `version`, when sent,
+         *     must be the edition's current one (or `If-Match`).
+         */
+        UpdateEditionRequest: {
+            label: string;
+            /** Format: date */
+            startDate: string;
+            /** Format: date */
+            endDate: string;
+            /**
+             * @description How teams enter an edition (S09 D3): they apply while registration is open, or the competition enters them.
+             * @enum {unknown}
+             */
+            entryMode: "REGISTRATION" | "DIRECT";
+            /**
+             * @description What the edition asks the resolver (S09 D5), as the preview takes it: a ruleset template of the competition's sport
+             *     (its latest version when left out), one of the template's formats (its latest version when left out) with its
+             *     parameters, and the changes to the template's editable rules keyed by their dotted paths (`lineup.bench_max`).
+             */
+            rules: {
+                /** @description A ruleset template's code and a version (the latest when left out). */
+                template: {
+                    code: string;
+                    /** Format: int32 */
+                    version?: null | number;
+                };
+                /** @description A format of the template: its code, a version (the latest when left out) and its parameters by code. */
+                format: {
+                    code: string;
+                    /** Format: int32 */
+                    version?: null | number;
+                    parameters?: null | {
+                        [key: string]: number | boolean | string | string[] | null;
+                    };
+                };
+                overrides?: null | {
+                    [key: string]: number | boolean | string | string[] | null;
+                };
+            };
+            /** Format: date */
+            registrationOpensOn?: null | string;
+            /** Format: date */
+            registrationClosesOn?: null | string;
             /** Format: uint32 */
             version?: null | number;
         };
@@ -16391,6 +16638,226 @@ export interface operations {
             };
             /** @description Problem Details; `code`: `COMPETITION_CONCURRENCY_CONFLICT` */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    CreateEdition: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                competitionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateEditionRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    /** @description The resource's `version`, quoted (a strong entity tag). Send it back as `If-Match`. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EditionResponse"];
+                };
+            };
+            /** @description Problem Details; `code`: `VALIDATION_INVALID_REQUEST`, `VALIDATION_MALFORMED_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_CSRF_REQUIRED`, `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `ENTITLEMENT_QUOTA_EXCEEDED`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`, `TENANT_READ_ONLY` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `COMPETITION_NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `COMPETITION_UNAVAILABLE`, `EDITION_LABEL_TAKEN` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["EditionConflictProblem"];
+                };
+            };
+            /** @description Problem Details; `code`: `EDITION_DATES_INVALID`, `EDITION_TEMPLATE_NOT_FOUND`, `EDITION_TEMPLATE_VARIANT_MISMATCH` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetEdition: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                competitionId: string;
+                editionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    /** @description The resource's `version`, quoted (a strong entity tag). Send it back as `If-Match`. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EditionResponse"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `EDITION_NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    UpdateEdition: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The `ETag` of the last read (or `*`). If the resource changed since, the change fails with 409 `*_CONCURRENCY_CONFLICT`; a body `version`, if also sent, must match too. */
+                "If-Match"?: string;
+            };
+            path: {
+                competitionId: string;
+                editionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateEditionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    /** @description The resource's `version`, quoted (a strong entity tag). Send it back as `If-Match`. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EditionResponse"];
+                };
+            };
+            /** @description Problem Details; `code`: `VALIDATION_INVALID_REQUEST`, `VALIDATION_MALFORMED_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_CSRF_REQUIRED`, `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`, `TENANT_READ_ONLY` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `COMPETITION_NOT_FOUND`, `EDITION_NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `COMPETITION_ARCHIVED`, `EDITION_CONCURRENCY_CONFLICT`, `EDITION_LABEL_TAKEN` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["EditionConflictProblem"];
+                };
+            };
+            /** @description Problem Details; `code`: `EDITION_DATES_INVALID`, `EDITION_TEMPLATE_NOT_FOUND`, `EDITION_TEMPLATE_VARIANT_MISMATCH` */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

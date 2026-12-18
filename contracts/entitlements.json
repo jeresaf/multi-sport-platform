@@ -176,7 +176,9 @@
         }
       },
       "enforcedBy": "Competitions",
-      "actions": [],
+      "actions": [
+        "edition.create"
+      ],
       "since": "S04"
     },
     {
