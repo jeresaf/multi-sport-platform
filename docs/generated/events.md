@@ -8,6 +8,8 @@ additive, and a breaking change is a new version. An event without consumers is 
 | Event | Version | Producer | Payload | Consumers |
 |---|---|---|---|---|
 | `AuditRecorded` | 1 | Platform | `entryId: uuid`, `actionCode: string`, `outcome: string (enum AuditOutcome: SUCCESS \| FAILURE \| DENIED)`, `errorCode: string?`, `actorKind: string (enum ActorKind: USER \| SYSTEM \| ANONYMOUS)`, `actorId: uuid`, `tenantId: uuid?`, `entityType: string?`, `entityId: uuid?`, `occurredAt: instant`, `source: string (enum AuditSource: API \| SYSTEM)`, `correlationId: string?`, `reason: string?`, `metadata: string?` | `platform.audit` |
+| `EditionRulesAmended` | 1 | Competitions | `tenantId: uuid`, `competitionId: uuid`, `editionId: uuid`, `version: integer`, `previousVersion: integer`, `hash: string`, `effectiveFrom: instant` | — |
+| `EditionRulesFrozen` | 1 | Competitions | `tenantId: uuid`, `competitionId: uuid`, `editionId: uuid`, `version: integer`, `hash: string`, `effectiveFrom: instant` | — |
 | `InvitationIssued` | 1 | Identity | `invitationId: uuid` | `identity.invitation_email` |
 | `PasswordResetRequested` | 1 | Identity | `userId: uuid` | `identity.password_reset_email` |
 | `TeamMembershipChanged` | 1 | Team Operations | `tenantId: uuid`, `membershipId: uuid`, `kind: string (enum MembershipKind: PLAYER \| STAFF)`, `teamId: uuid`, `personId: uuid`, `variant: string`, `status: string (enum MembershipStatus: ACTIVE \| SUSPENDED \| ENDED)`, `startDate: date`, `endDate: date?`, `change: string (enum MembershipChange: CREATED \| UPDATED \| SUSPENDED \| REINSTATED \| ENDED \| VOIDED)` | — |

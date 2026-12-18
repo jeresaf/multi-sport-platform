@@ -247,6 +247,24 @@
       "owner": "Competitions"
     },
     {
+      "code": "EDITION_RULES_FROZEN",
+      "status": 409,
+      "message": "The edition's rules are frozen: change them with an amendment and a reason.",
+      "owner": "Competitions"
+    },
+    {
+      "code": "EDITION_RULES_UNCHANGED",
+      "status": 422,
+      "message": "The amendment gives the same rules as the current version.",
+      "owner": "Competitions"
+    },
+    {
+      "code": "EDITION_STATUS_INVALID",
+      "status": 409,
+      "message": "The edition's status doesn't allow this: a move its lifecycle doesn't have, a change to a cancelled edition, or a change only a draft takes.",
+      "owner": "Competitions"
+    },
+    {
       "code": "EDITION_TEMPLATE_NOT_FOUND",
       "status": 422,
       "message": "There is no ruleset template with this code, or no such version of it.",

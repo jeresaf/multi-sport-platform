@@ -81,6 +81,87 @@
       ]
     },
     {
+      "name": "EditionRulesAmended",
+      "version": 1,
+      "module": "Competitions",
+      "payload": [
+        {
+          "name": "tenantId",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "competitionId",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "editionId",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "version",
+          "type": "integer",
+          "nullable": false
+        },
+        {
+          "name": "previousVersion",
+          "type": "integer",
+          "nullable": false
+        },
+        {
+          "name": "hash",
+          "type": "string",
+          "nullable": false
+        },
+        {
+          "name": "effectiveFrom",
+          "type": "instant",
+          "nullable": false
+        }
+      ],
+      "consumers": []
+    },
+    {
+      "name": "EditionRulesFrozen",
+      "version": 1,
+      "module": "Competitions",
+      "payload": [
+        {
+          "name": "tenantId",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "competitionId",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "editionId",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "version",
+          "type": "integer",
+          "nullable": false
+        },
+        {
+          "name": "hash",
+          "type": "string",
+          "nullable": false
+        },
+        {
+          "name": "effectiveFrom",
+          "type": "instant",
+          "nullable": false
+        }
+      ],
+      "consumers": []
+    },
+    {
       "name": "InvitationIssued",
       "version": 1,
       "module": "Identity",
