@@ -384,14 +384,14 @@ Deliver:
   T2c (lifecycle, freeze, amend, events).
 
 Acceptance:
-- [ ] An edition is created with `FOOTBALL_LEAGUE` and a changed bench size; the stored snapshot equals the preview's
+- [x] An edition is created with `FOOTBALL_LEAGUE` and a changed bench size; the stored snapshot equals the preview's
       for the same request (hash compared) (test).
 - [ ] Leaving `DRAFT` freezes version 1: a rules change is `EDITION_RULES_FROZEN`; an amendment stores version 2 with
       its reason and keeps version 1 unchanged (tests, including the row's bytes).
 - [ ] `MAX_ACTIVE_EDITIONS` refuses the ninth active edition on STANDARD and the second under ELSSC's override;
       cancelling frees a place (tests).
 - [x] `@1` templates still resolve as before; `@2` takes an age limit with its reference date (tests).
-- [ ] A new edition of an inactive or archived competition is `COMPETITION_UNAVAILABLE` (test).
+- [x] A new edition of an inactive or archived competition is `COMPETITION_UNAVAILABLE` (test).
 
 ### T3 — Registrations and entrants (~2 PRs, about 1,200 lines)
 Deliver:
@@ -521,3 +521,15 @@ The rest of S08's tech debt keeps its trigger in PROGRESS.md ("From S08").
   reads no stored definition. Evidence for T2's fourth box: `RulesetVersion2Tests` (`@1` keeps the pinned demo hash
   beside `@2`; `@2` with `max_age` 17 and `age_reference_date` 2027-01-01), `RulesetPreviewEndpointTests`
   (`Version_2_takes_an_age_limit_with_its_reference_day_and_null_for_no_limit`, the `@1` demo pinned at `?version=1`).
+- **T2b:** editions with draft rules, the quota and the reads (D3–D5, D14, D15, D18, D22). Owner-approved defaults:
+  `edition_status_changes` now, with the creation row; `422 EDITION_TEMPLATE_NOT_FOUND` on `rules.template.code` (on
+  `rules.template.version` when only that version is missing); `409 EDITION_LABEL_TAKEN` with `heldBy`; registration
+  days on or before the end (they may be before the start), opens ≤ closes, else `EDITION_DATES_INVALID` on the field;
+  an archived competition's editions can't be changed (`COMPETITION_ARCHIVED`), an inactive one's can; the preview's
+  body reader moved into Sports Configuration Contracts (`IRulesetJsonResolver`); the full snapshot read (`…/rules`)
+  waits for T2c, the edition read shows the request and the hash; `entryMode` changes only in `DRAFT`. Resolver
+  problems come back under `rules.` (`rules.format.parameters.<code>`, `rules.overrides.<path>`). Evidence for T2's
+  first box: `CreateEditionTests.An_edition_is_created_with_a_changed_bench_size_and_stores_the_preview_s_snapshot` ( hash
+  compared, and the stored text's SHA-256); fifth box: `CreateEditionTests` (`COMPETITION_UNAVAILABLE` for inactive
+  and archived). Third box partly: `EditionQuotaTests` refuses the ninth on STANDARD and the second under ELSSC's
+  override; a cancel is set in SQL until T2c's `edition.cancel`, so the box stays open.

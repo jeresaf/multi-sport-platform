@@ -286,6 +286,10 @@ the set names `STORAGE_GB`, as a team image) for `TENANT_OWNER`, `TENANT_ADMIN` 
 `COMPETITION`, and their endpoints are scoped by the route's `competitionId`; roles are assigned at a competition from
 S09-T1b. `COMPETITION_NAME_TAKEN`'s `heldBy` (the other competition's ID and name, both `PUBLIC`) is answered to a
 competition-scoped manager too (owner, S09-T1b, review #169 Q1).
+Editions (S09-T2b): `edition.read` (audit `NONE`, available while read-only) for every role holding
+`competition.read`; `edition.create` (audit `REQUIRED`, entitlement `MAX_ACTIVE_EDITIONS`) and `edition.update`
+(`REQUIRED`) for `TENANT_OWNER`, `TENANT_ADMIN` and `COMPETITION_MANAGER`, `grantedWith: edition.read`. All three are
+scopable by `TENANT` and `COMPETITION` and scoped by the route's `competitionId`.
 
 Team operations (S08 D11, D13): `player_membership.read` and `staff_assignment.read` (audit `NONE`, available while
 read-only) for every role holding `team.read`; `player_membership.create`, `.update`, `.reinstate`, `.end` and
