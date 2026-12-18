@@ -2,7 +2,9 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using SportsPlatform.BuildingBlocks.Actions;
+using SportsPlatform.BuildingBlocks.Auditing;
 using SportsPlatform.IntegrationTests.Api;
+using SportsPlatform.IntegrationTests.Audit;
 using SportsPlatform.IntegrationTests.Identity;
 using SportsPlatform.IntegrationTests.Infrastructure;
 using SportsPlatform.IntegrationTests.Registry;
@@ -49,6 +51,10 @@ public sealed class UpdateEditionTests(PostgresFixture fixture) : EditionsTest(f
         rules.GetProperty("hash").GetString().ShouldBe((await preview.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("hash").GetString());
         updated.GetProperty("version").GetUInt32().ShouldNotBe(edition.GetProperty("version").GetUInt32());
         response.Headers.ETag!.Tag.ShouldBe($"\"{updated.GetProperty("version").GetUInt32()}\"");
+
+        await AccountTestData.DeliverOutboxAsync(App.Services, Ct);
+        var entry = (await AuditTestData.EntriesAsync(App.Services, Ct)).Single(e => e.ActionCode == "edition.update");
+        (entry.EntityType, entry.EntityId, entry.Outcome).ShouldBe(("Edition", IdOf(edition), AuditOutcome.Success));
     }
 
     [Fact]
