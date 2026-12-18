@@ -24,7 +24,9 @@ Decision: ADR-0009.
   the aggregate as `aggregate_type`/`aggregate_id`. Every command and seeder that changes the aggregate then publishes
   without code of its own. Example: Team Operations' `TeamMembershipChanged.V1` (S08-T4a), one per change of a
   membership or assignment; a move changes two aggregates and publishes two. Competitions' `EditionRulesFrozen.V1` and
-  `EditionRulesAmended.V1` (S09-T2c) come from one domain event, `EditionRulesVersionAdded`, split by version.
+  `EditionRulesAmended.V1` (S09-T2c) come from one domain event, `EditionRulesVersionAdded`, split by version;
+  `RegistrationApproved.V1` and `EntrantRemoved.V1` (S09-T3a) come from the registration's own two, with the
+  registration as the aggregate.
 
 ### Outbox / inbox
 

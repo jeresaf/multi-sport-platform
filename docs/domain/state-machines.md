@@ -344,6 +344,17 @@ DRAFT ──submit──► SUBMITTED ──approve──► APPROVED ──with
 (direct entry by a competition manager creates the registration as APPROVED)
 ```
 
+As built (S09-T3a, D8, Q76): also `DRAFT | SUBMITTED → WITHDRAWN` (a team withdraws its application before the
+decision). A direct entry (`registration.enter`) is created `APPROVED` with `source` `DIRECT`, in an edition that is
+`DRAFT`, `REGISTRATION_OPEN` or `REGISTRATION_CLOSED`; an application (`source` `APPLIED`) starts `DRAFT` (the team's
+routes, S09-T3b). Approve, reject and waitlist need the edition `REGISTRATION_OPEN` or `REGISTRATION_CLOSED`; withdraw
+and disqualify need it not `CANCELLED` (owner, S09-T3a plan); otherwise `409 EDITION_STATUS_INVALID`. Any other move is
+`409 REGISTRATION_STATUS_INVALID`. Every move adds a row to `competition.registration_status_changes`. A registration
+in any status but `WITHDRAWN` and `REJECTED` holds its team's place in the edition (`REGISTRATION_EXISTS`): a
+disqualified team can't register again. An `APPROVED` registration is an entrant; approving or entering one beyond the
+format's `participants.max` is `409 EDITION_ENTRANTS_FULL`. Becoming an entrant publishes `RegistrationApproved.V1`;
+an entrant withdrawn or disqualified publishes `EntrantRemoved.V1`.
+
 ### Roster (belongs to an approved registration, ADR-0008)
 
 ```text

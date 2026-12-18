@@ -343,7 +343,8 @@ fixtures and standings), **rosters** and roster members, eligibility evaluations
 groups/pools, rounds, bracket slots, seeding and draw records.
 **Provides:** `ICompetitionStructure` (edition, effective rules snapshot, stages/groups/rounds/slots,
 approved entrants), `IRosters` (eligible roster members for lineups), scope chain for authorization, events
-(`EditionRulesFrozen`, `EditionRulesAmended`, `RegistrationApproved`, `RosterLocked`, `StageStructurePublished`).
+(`EditionRulesFrozen`, `EditionRulesAmended`, `RegistrationApproved`, `EntrantRemoved`, `RosterLocked`,
+`StageStructurePublished`).
 **Does not own:** fixtures and results (Match Operations), standings (Progression).
 **First slice:** S09.
 **As built (S09-T1a):** schema `competition`; it references the Contracts of Platform (media), Registry (the governing
@@ -381,6 +382,18 @@ Configuration's `IRulesSnapshots` and answered as its `RulesSnapshotResponse` (m
 Contracts so both answer one shape). Events (Contracts' `Editions`): `EditionRulesFrozen.V1` and
 `EditionRulesAmended.V1` (IDs, version, hash, `effectiveFrom`), published from the edition's domain event; no consumer
 yet.
+**S09-T3a:** `competition.registrations` (RLS, the child of an edition; `team_id` without a foreign key, checked
+through Registry's `ITeamDirectory`; with `registration_status_changes`, append-only): status, source (`DIRECT`,
+`APPLIED`), submitted and decided instants, the decision's reason, a note. One registration per team and edition that
+isn't withdrawn or rejected (checked under `competition.registrations:<tenantId>`, backed by a partial unique index;
+`REGISTRATION_EXISTS` with `current`). The competition's door under `…/editions/{editionId}/registrations`: `POST` (a
+direct entry, `APPROVED` at once), `POST …/{registrationId}/approve|reject|waitlist|withdraw|disqualify`, `GET` (the list,
+`status` filter) and `GET …/{registrationId}` (with its history), each team named as it was on the edition's start.
+Every change share-locks the competition's and the edition's rows; approving and entering count the entrants against
+the format's `participants.max` (Sports Configuration's `IFormatDefinitions`; `EDITION_ENTRANTS_FULL`). The edition read
+counts approved, submitted and waitlisted registrations. Events (Contracts' `Registrations`):
+`RegistrationApproved.V1` and `EntrantRemoved.V1` (IDs and `removal`: `WITHDRAWN` or `DISQUALIFIED`), published from
+the registration's domain events; no consumer yet. The team's door comes with S09-T3b.
 **Absorbs:** pack specs 16, 18–22. Owner's system: **Competition Management System** (+ roster data).
 
 ## 8. Match Operations
