@@ -1,7 +1,11 @@
 using System.Text.Json;
-using SportsPlatform.BuildingBlocks.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using SportsPlatform.BuildingBlocks.Persistence.Messaging;
+using SportsPlatform.BuildingBlocks.Tenancy;
 using SportsPlatform.IntegrationTests.Infrastructure;
 using SportsPlatform.IntegrationTests.Tenancy;
+using SportsPlatform.Modules.Competitions.Infrastructure;
 using static SportsPlatform.IntegrationTests.Competitions.CompetitionRequests;
 using static SportsPlatform.IntegrationTests.Competitions.EditionRequests;
 
@@ -28,14 +32,24 @@ public abstract class EditionsTest(PostgresFixture fixture) : CompetitionsTest(f
         return competition.GetProperty("id").GetGuid();
     }
 
-    /// <summary>
-    /// Marks an edition cancelled in the database: the lifecycle comes with S09-T2c, and a cancelled edition is what the
-    /// label and quota rules look past.
-    /// </summary>
-    protected Task<int> CancelDirectlyAsync(Guid tenantId, Guid editionId) => ExecuteAsync(
-        DatabaseRoles.App,
-        $"SELECT set_config('app.tenant_id', '{tenantId}', false); " +
-        $"UPDATE competition.editions SET status = 'CANCELLED' WHERE id = '{editionId}'");
+    /// <summary>The 2027 edition with registration (teams apply) instead of direct entry.</summary>
+    protected static Dictionary<string, object?> RegistrationEdition(string label = "2027")
+    {
+        var body = Edition2027(label);
+        body["entryMode"] = "REGISTRATION";
+        return body;
+    }
+
+    /// <summary>The tenant's edition rules events in the Competitions outbox, in order.</summary>
+    protected async Task<List<OutboxMessage>> RulesEventsAsync(Guid tenantId)
+    {
+        await using var scope = App.Services.CreateAsyncScope();
+        scope.ServiceProvider.GetRequiredService<TenantContext>().Set(tenantId);
+        return await scope.ServiceProvider.GetRequiredService<CompetitionsDbContext>().Set<OutboxMessage>().AsNoTracking()
+            .Where(m => m.EventName == "EditionRulesFrozen" || m.EventName == "EditionRulesAmended")
+            .OrderBy(m => m.Sequence)
+            .ToListAsync(Ct);
+    }
 
     protected static Guid IdOf(JsonElement element) => element.GetProperty("id").GetGuid();
 }

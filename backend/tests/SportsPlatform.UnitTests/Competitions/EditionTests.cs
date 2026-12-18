@@ -1,11 +1,12 @@
 using SportsPlatform.BuildingBlocks.Actors;
+using SportsPlatform.Modules.Competitions;
 using SportsPlatform.Modules.Competitions.Domain.Editions;
 
 namespace SportsPlatform.UnitTests.Competitions;
 
 /// <summary>
-/// Editions (S09-T2b; D3, D5): a new draft with its keys, rules and first history row, the label key, the slug, the
-/// dates that fit together, and replacing a draft's details and rules.
+/// Editions (S09-T2b, T2c; D3–D7): a new draft with its keys, rules and first history row, the label key, the slug, the
+/// dates that fit together, replacing a draft's details and rules, the lifecycle, freezing and amending the rules.
 /// </summary>
 public sealed class EditionTests
 {
@@ -73,10 +74,147 @@ public sealed class EditionTests
     {
         var edition = Edition.Create(_competitionId, Season2027(), Rules(), "2027", SystemActor.Instance, _now);
 
-        edition.UpdateDraft(Season2027() with { Label = "2027 season", EntryMode = EditionEntryMode.Direct }, Rules(benchMax: 5));
+        edition.Update(Season2027() with { Label = "2027 season", EntryMode = EditionEntryMode.Direct }, Rules(benchMax: 5))
+            .IsSuccess.ShouldBeTrue();
 
         (edition.Label, edition.LabelKey, edition.Slug, edition.EntryMode).ShouldBe(("2027 season", "2027 season", "2027", EditionEntryMode.Direct));
         edition.Rules.ShouldBe(Rules(benchMax: 5));
         edition.StatusHistory.ShouldHaveSingleItem();
+        edition.RulesVersions.ShouldBeEmpty();
+        edition.CurrentRulesVersion.ShouldBeNull();
+    }
+
+    [Theory]
+    [InlineData(EditionStatus.Draft, EditionStatus.RegistrationOpen, true)]
+    [InlineData(EditionStatus.RegistrationOpen, EditionStatus.RegistrationClosed, true)]
+    [InlineData(EditionStatus.Draft, EditionStatus.InProgress, true)]
+    [InlineData(EditionStatus.RegistrationClosed, EditionStatus.InProgress, true)]
+    [InlineData(EditionStatus.Draft, EditionStatus.Cancelled, true)]
+    [InlineData(EditionStatus.RegistrationOpen, EditionStatus.Cancelled, true)]
+    [InlineData(EditionStatus.RegistrationClosed, EditionStatus.Cancelled, true)]
+    [InlineData(EditionStatus.InProgress, EditionStatus.Cancelled, true)]
+    [InlineData(EditionStatus.Draft, EditionStatus.RegistrationClosed, false)]
+    [InlineData(EditionStatus.RegistrationOpen, EditionStatus.InProgress, false)]
+    [InlineData(EditionStatus.RegistrationClosed, EditionStatus.RegistrationOpen, false)]
+    [InlineData(EditionStatus.RegistrationOpen, EditionStatus.Draft, false)]
+    [InlineData(EditionStatus.InProgress, EditionStatus.RegistrationClosed, false)]
+    [InlineData(EditionStatus.Cancelled, EditionStatus.Draft, false)]
+    [InlineData(EditionStatus.Cancelled, EditionStatus.Cancelled, false)]
+    public void The_lifecycle_allows_only_the_moves_as_built(EditionStatus from, EditionStatus to, bool allowed) =>
+        EditionTransitions.IsAllowed(from, to).ShouldBe(allowed);
+
+    [Fact]
+    public void Opening_registration_freezes_the_draft_rules_as_version_1_once()
+    {
+        var edition = Draft();
+
+        edition.OpenRegistration(SystemActor.Instance, _now).IsSuccess.ShouldBeTrue();
+        edition.CloseRegistration(SystemActor.Instance, _now.AddDays(1)).IsSuccess.ShouldBeTrue();
+
+        edition.Status.ShouldBe(EditionStatus.RegistrationClosed);
+        edition.CurrentRulesVersion.ShouldBe(1);
+        var version = edition.RulesVersions.ShouldHaveSingleItem();
+        (version.EditionId, version.Version, version.Reason, version.EffectiveFrom).ShouldBe((edition.Id, 1, null, _now));
+        version.Rules.ShouldBe(Rules());
+        edition.StatusHistory.Select(c => (c.FromStatus, c.ToStatus)).ShouldBe(
+        [
+            (null, EditionStatus.Draft),
+            (EditionStatus.Draft, EditionStatus.RegistrationOpen),
+            (EditionStatus.RegistrationOpen, EditionStatus.RegistrationClosed),
+        ]);
+        var frozen = edition.DomainEvents.OfType<EditionRulesVersionAdded>().ShouldHaveSingleItem();
+        frozen.ShouldBe(new EditionRulesVersionAdded(edition.Id, _competitionId, 1, null, Rules().Hash, _now));
+    }
+
+    [Fact]
+    public void Cancelling_a_draft_freezes_its_rules_and_keeps_the_reason()
+    {
+        var edition = Draft();
+
+        edition.Cancel("  Season moved to 2028 ", SystemActor.Instance, _now).IsSuccess.ShouldBeTrue();
+
+        edition.Status.ShouldBe(EditionStatus.Cancelled);
+        edition.StatusHistory[^1].Reason.ShouldBe("Season moved to 2028");
+        edition.CurrentRulesVersion.ShouldBe(1);
+        edition.Cancel("Again", SystemActor.Instance, _now).Error.ShouldBe(CompetitionsErrors.EditionStatusInvalid);
+    }
+
+    [Fact]
+    public void A_direct_entry_edition_does_not_open_registration_and_a_draft_does_not_close_it()
+    {
+        var direct = Draft(EditionEntryMode.Direct);
+
+        direct.OpenRegistration(SystemActor.Instance, _now).Error.ShouldBe(CompetitionsErrors.EditionStatusInvalid);
+        direct.CloseRegistration(SystemActor.Instance, _now).Error.ShouldBe(CompetitionsErrors.EditionStatusInvalid);
+        direct.Status.ShouldBe(EditionStatus.Draft);
+        direct.RulesVersions.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void Frozen_rules_refuse_a_change_but_the_details_still_change()
+    {
+        var edition = Open();
+
+        edition.Update(Season2027(), Rules(benchMax: 5)).Error.ShouldBe(CompetitionsErrors.EditionRulesFrozen);
+        edition.Update(Season2027() with { EntryMode = EditionEntryMode.Direct }, Rules()).Error
+            .ShouldBe(CompetitionsErrors.EditionStatusInvalid);
+        edition.Update(Season2027() with { Label = "2027/28" }, Rules()).IsSuccess.ShouldBeTrue();
+
+        edition.Label.ShouldBe("2027/28");
+        edition.Rules.ShouldBe(Rules());
+    }
+
+    [Fact]
+    public void A_cancelled_edition_takes_no_change()
+    {
+        var edition = Draft();
+        edition.Cancel("Not held", SystemActor.Instance, _now);
+
+        edition.Update(Season2027() with { Label = "2027 again" }, Rules()).Error.ShouldBe(CompetitionsErrors.EditionStatusInvalid);
+        edition.AmendRules(Rules(benchMax: 5), "Board", SystemActor.Instance, _now).Error.ShouldBe(CompetitionsErrors.EditionStatusInvalid);
+        edition.Label.ShouldBe("2027");
+    }
+
+    [Fact]
+    public void An_amendment_stores_the_next_version_and_keeps_the_earlier_ones()
+    {
+        var edition = Open();
+        var later = _now.AddDays(30);
+
+        edition.AmendRules(Rules(benchMax: 9), " Board decision, 12 January ", SystemActor.Instance, later).IsSuccess.ShouldBeTrue();
+
+        edition.CurrentRulesVersion.ShouldBe(2);
+        edition.Rules.ShouldBe(Rules(benchMax: 9));
+        edition.RulesVersions.Select(v => (v.Version, v.Reason, v.Hash, v.EffectiveFrom)).ShouldBe(
+        [
+            (1, null, Rules().Hash, _now),
+            (2, "Board decision, 12 January", Rules(benchMax: 9).Hash, later),
+        ]);
+        edition.DomainEvents.OfType<EditionRulesVersionAdded>().Last()
+            .ShouldBe(new EditionRulesVersionAdded(edition.Id, _competitionId, 2, 1, Rules(benchMax: 9).Hash, later));
+    }
+
+    [Fact]
+    public void An_amendment_needs_frozen_rules_different_rules_and_the_same_template_and_format()
+    {
+        Draft().AmendRules(Rules(benchMax: 5), "Board", SystemActor.Instance, _now).Error.ShouldBe(CompetitionsErrors.EditionStatusInvalid);
+
+        var edition = Open();
+        edition.AmendRules(Rules(), "Board", SystemActor.Instance, _now).Error.ShouldBe(CompetitionsErrors.EditionRulesUnchanged);
+        Should.Throw<ArgumentException>(() =>
+            edition.AmendRules(Rules(benchMax: 5) with { ParametersJson = """{"cycles":1}""" }, "Board", SystemActor.Instance, _now));
+        Should.Throw<ArgumentException>(() =>
+            edition.AmendRules(Rules(benchMax: 5) with { TemplateVersion = 1 }, "Board", SystemActor.Instance, _now));
+        edition.CurrentRulesVersion.ShouldBe(1);
+    }
+
+    private static Edition Draft(EditionEntryMode entryMode = EditionEntryMode.Registration) =>
+        Edition.Create(_competitionId, Season2027() with { EntryMode = entryMode }, Rules(), "2027", SystemActor.Instance, _now);
+
+    private static Edition Open()
+    {
+        var edition = Draft();
+        edition.OpenRegistration(SystemActor.Instance, _now).IsSuccess.ShouldBeTrue();
+        return edition;
     }
 }

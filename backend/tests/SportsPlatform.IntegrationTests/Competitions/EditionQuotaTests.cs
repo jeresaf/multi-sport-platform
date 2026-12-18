@@ -40,7 +40,7 @@ public sealed class EditionQuotaTests(PostgresFixture fixture) : EditionsTest(fi
         problem.GetProperty("detail").GetString().ShouldBe("The limit is 8 active editions.");
         (await CountAsync(kmsa)).ShouldBe(8);
 
-        await CancelDirectlyAsync(kmsa, IdOf(eighth));
+        await CancelEditionAsync(owner, league, IdOf(eighth), "Season moved to 2028");
         await CreateEditionAsync(owner, cup, Edition2027());
         (await CountAsync(kmsa)).ShouldBe(9);
     }

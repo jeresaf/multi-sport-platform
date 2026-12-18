@@ -71,7 +71,7 @@ public static class CompetitionsActions
     public static readonly ActionDefinition EditionRead = new(
         "edition.read",
         "View a competition's editions: label, slug, dates, registration days, entry mode, status and the rules asked for, " +
-        "with the snapshot's hash.",
+        "with the snapshot's hash, and every frozen version of the rules with its snapshot and reason.",
         ActionScope.Tenant,
         AuditRequirement.None,
         since: "S09",
@@ -91,9 +91,48 @@ public static class CompetitionsActions
 
     public static readonly ActionDefinition EditionUpdate = new(
         "edition.update",
-        "Change a draft edition's label, dates, registration days, entry mode and rules; the rules are resolved again.",
+        "Change an edition's label, dates and registration days, and while it is a draft its entry mode and rules (resolved " +
+        "again); a cancelled edition takes no change.",
         ActionScope.Tenant,
         AuditRequirement.Required,
+        since: "S09",
+        scopableBy: _competitionScopes,
+        grantedWith: ["edition.read"]);
+
+    public static readonly ActionDefinition EditionRegistrationOpen = new(
+        "edition.registration.open",
+        "Open registration for a draft edition that teams register for; its rules freeze as version 1.",
+        ActionScope.Tenant,
+        AuditRequirement.Required,
+        since: "S09",
+        scopableBy: _competitionScopes,
+        grantedWith: ["edition.read"]);
+
+    public static readonly ActionDefinition EditionRegistrationClose = new(
+        "edition.registration.close",
+        "Close an edition's open registration.",
+        ActionScope.Tenant,
+        AuditRequirement.Required,
+        since: "S09",
+        scopableBy: _competitionScopes,
+        grantedWith: ["edition.read"]);
+
+    public static readonly ActionDefinition EditionCancel = new(
+        "edition.cancel",
+        "Cancel an edition that isn't cancelled, with a reason; it keeps everything it had and frees its place among the " +
+        "active editions. A draft's rules freeze as version 1.",
+        ActionScope.Tenant,
+        AuditRequirement.RequiredWithReason,
+        since: "S09",
+        scopableBy: _competitionScopes,
+        grantedWith: ["edition.read"]);
+
+    public static readonly ActionDefinition EditionRulesAmend = new(
+        "edition.rules.amend",
+        "Amend an edition's frozen rules with a reason: new changes to the template's editable rules, stored as the next " +
+        "version, effective from now; earlier versions are kept.",
+        ActionScope.Tenant,
+        AuditRequirement.RequiredWithReason,
         since: "S09",
         scopableBy: _competitionScopes,
         grantedWith: ["edition.read"]);

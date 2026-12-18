@@ -4,6 +4,8 @@ using Microsoft.Extensions.DependencyInjection;
 using SportsPlatform.BuildingBlocks.Actions;
 using SportsPlatform.BuildingBlocks.Modules;
 using SportsPlatform.BuildingBlocks.Persistence;
+using SportsPlatform.BuildingBlocks.Persistence.Messaging;
+using SportsPlatform.Modules.Competitions.Domain.Editions;
 using SportsPlatform.Modules.Competitions.Features.Competitions;
 using SportsPlatform.Modules.Competitions.Features.Competitions.ChangeCompetitionStatus;
 using SportsPlatform.Modules.Competitions.Features.Competitions.CreateCompetition;
@@ -13,8 +15,11 @@ using SportsPlatform.Modules.Competitions.Features.Competitions.ListCompetitionS
 using SportsPlatform.Modules.Competitions.Features.Competitions.Logo;
 using SportsPlatform.Modules.Competitions.Features.Competitions.UpdateCompetition;
 using SportsPlatform.Modules.Competitions.Features.Editions;
+using SportsPlatform.Modules.Competitions.Features.Editions.AmendEditionRules;
+using SportsPlatform.Modules.Competitions.Features.Editions.ChangeEditionStatus;
 using SportsPlatform.Modules.Competitions.Features.Editions.CreateEdition;
 using SportsPlatform.Modules.Competitions.Features.Editions.GetEdition;
+using SportsPlatform.Modules.Competitions.Features.Editions.GetEditionRules;
 using SportsPlatform.Modules.Competitions.Features.Editions.UpdateEdition;
 using SportsPlatform.Modules.Competitions.Features.Media;
 using SportsPlatform.Modules.Competitions.Infrastructure;
@@ -26,7 +31,8 @@ namespace SportsPlatform.Modules.Competitions;
 /// Competitions: competitions, their editions with frozen rules, entrants, rosters, eligibility and structure
 /// (docs/architecture/modules.md; S09). Every table is tenant-owned. S09-T1a: competitions (create, update, lifecycle,
 /// logo, the directory, one competition and its history); S09-T1b: the <c>COMPETITION</c> scope chain; S09-T2b:
-/// editions with draft rules and <c>MAX_ACTIVE_EDITIONS</c>.
+/// editions with draft rules and <c>MAX_ACTIVE_EDITIONS</c>; S09-T2c: the edition's lifecycle, frozen and amended rules
+/// and their events.
 /// </summary>
 public sealed class CompetitionsModule : IModule
 {
@@ -62,6 +68,13 @@ public sealed class CompetitionsModule : IModule
         services.AddScoped<GetEditionHandler>();
         services.AddSingleton<IValidator<CreateEditionBody>, CreateEditionBodyValidator>();
         services.AddSingleton<IValidator<UpdateEditionBody>, UpdateEditionBodyValidator>();
+        services.AddScoped<ChangeEditionStatusHandler>();
+        services.AddScoped<AmendEditionRulesHandler>();
+        services.AddScoped<GetEditionRulesHandler>();
+        services.AddSingleton<IValidator<ChangeEditionRegistrationRequest>, ChangeEditionRegistrationRequestValidator>();
+        services.AddSingleton<IValidator<CancelEditionRequest>, CancelEditionRequestValidator>();
+        services.AddSingleton<IValidator<AmendEditionRulesBody>, AmendEditionRulesBodyValidator>();
+        services.AddDomainEventSubscriber<EditionRulesVersionAdded, PublishEditionRulesEvents>();
     }
 
     public void MapEndpoints(ApiEndpointGroups groups)
@@ -81,5 +94,8 @@ public sealed class CompetitionsModule : IModule
         CreateEditionEndpoint.Map(editions);
         GetEditionEndpoint.Map(editions);
         UpdateEditionEndpoint.Map(editions);
+        ChangeEditionStatusEndpoints.Map(editions);
+        GetEditionRulesEndpoint.Map(editions);
+        AmendEditionRulesEndpoint.Map(editions);
     }
 }

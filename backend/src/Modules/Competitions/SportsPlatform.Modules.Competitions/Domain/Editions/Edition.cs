@@ -1,5 +1,6 @@
 using SportsPlatform.BuildingBlocks.Actors;
 using SportsPlatform.BuildingBlocks.Domain;
+using SportsPlatform.BuildingBlocks.Results;
 
 namespace SportsPlatform.Modules.Competitions.Domain.Editions;
 
@@ -8,12 +9,15 @@ namespace SportsPlatform.Modules.Competitions.Domain.Editions;
 /// (AR-23), nor do its competition or its slug (made from the first label, unique in the competition among every status).
 /// The label is kept as entered and as a key (<see cref="LabelKeyOf"/>): two editions of one competition that aren't
 /// cancelled can't share a key (the use case checks it under a lock). Created <c>DRAFT</c>, with the rules the resolver
-/// answered (D5). S09-T2c adds the lifecycle, freezing and amending; until then every edition is a draft and an update
-/// replaces its details and rules. The status history is its child.
+/// answered (D5). It moves along <see cref="EditionTransitions"/> (D4); when it first leaves <c>DRAFT</c> its rules
+/// freeze into version 1 of <see cref="RulesVersions"/> (D6), and amendments add the next versions (D7). The edition's
+/// <c>Rules…</c> members always hold the current rules: the draft's, or the latest version's. The status history and the
+/// rules versions are its children (both append-only: only new rows are added, so neither needs loading to change).
 /// </summary>
 public sealed class Edition : AggregateRoot, ITenantOwned
 {
     private readonly List<EditionStatusChange> _statusHistory = [];
+    private readonly List<EditionRulesVersion> _rulesVersions = [];
 
     private Edition()
     {
@@ -72,9 +76,18 @@ public sealed class Edition : AggregateRoot, ITenantOwned
     /// <summary><c>sha256:</c> and the hex SHA-256 of <see cref="RulesCanonicalJson"/>.</summary>
     public string RulesHash { get; private set; } = string.Empty;
 
+    /// <summary>The current frozen version (D6), or null while the rules are a draft's.</summary>
+    public int? CurrentRulesVersion { get; private set; }
+
+    /// <summary>Whether the rules are frozen: only an amendment changes them now.</summary>
+    public bool RulesFrozen => CurrentRulesVersion is not null;
+
     public IReadOnlyList<EditionStatusChange> StatusHistory => _statusHistory;
 
-    /// <summary>The draft rules as one value.</summary>
+    /// <summary>The versions added through this instance (the stored ones are read by query, not loaded).</summary>
+    public IReadOnlyList<EditionRulesVersion> RulesVersions => _rulesVersions;
+
+    /// <summary>The current rules as one value.</summary>
     public EditionRules Rules => new(
         RulesTemplateCode, RulesTemplateVersion, RulesFormatCode, RulesFormatVersion, RulesParametersJson, RulesOverridesJson,
         RulesCanonicalJson, RulesHash);
@@ -106,18 +119,80 @@ public sealed class Edition : AggregateRoot, ITenantOwned
     }
 
     /// <summary>
-    /// Replaces a draft's details and rules (S09 D5): the request is resolved again whenever it changes. Only a draft
-    /// exists until S09-T2c, which limits the change once the rules are frozen (D6).
+    /// Changes the edition's details and, while it is a draft, its rules (S09 D5, D6). A cancelled edition takes no
+    /// change, and the entry mode changes only in <c>DRAFT</c> (<c>EDITION_STATUS_INVALID</c>). Once the rules are frozen,
+    /// <paramref name="rules"/> must be the current ones (the same hash): anything else is <c>EDITION_RULES_FROZEN</c>.
     /// </summary>
-    public void UpdateDraft(EditionDetails details, EditionRules rules)
+    public Result Update(EditionDetails details, EditionRules rules)
     {
-        if (Status != EditionStatus.Draft)
+        ArgumentNullException.ThrowIfNull(details);
+        ArgumentNullException.ThrowIfNull(rules);
+        if (Status == EditionStatus.Cancelled || (Status != EditionStatus.Draft && details.EntryMode != EntryMode))
         {
-            throw new InvalidOperationException("Only a draft edition takes new rules.");
+            return Result.Failure(CompetitionsErrors.EditionStatusInvalid);
+        }
+
+        if (RulesFrozen && !string.Equals(rules.Hash, RulesHash, StringComparison.Ordinal))
+        {
+            return Result.Failure(CompetitionsErrors.EditionRulesFrozen);
         }
 
         Apply(details);
+        if (!RulesFrozen)
+        {
+            Apply(rules);
+        }
+
+        return Result.Success();
+    }
+
+    /// <summary><c>DRAFT → REGISTRATION_OPEN</c> (D4): only an edition teams register for.</summary>
+    public Result OpenRegistration(ICurrentActor actor, DateTimeOffset now) =>
+        EntryMode == EditionEntryMode.Registration
+            ? MoveTo(EditionStatus.RegistrationOpen, null, actor, now)
+            : Result.Failure(CompetitionsErrors.EditionStatusInvalid);
+
+    /// <summary><c>REGISTRATION_OPEN → REGISTRATION_CLOSED</c> (D4).</summary>
+    public Result CloseRegistration(ICurrentActor actor, DateTimeOffset now) =>
+        MoveTo(EditionStatus.RegistrationClosed, null, actor, now);
+
+    /// <summary>Any status but <c>CANCELLED</c> → <c>CANCELLED</c>, with a reason (D4); the edition keeps everything it had.</summary>
+    public Result Cancel(string reason, ICurrentActor actor, DateTimeOffset now)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(reason);
+        return MoveTo(EditionStatus.Cancelled, reason.Trim(), actor, now);
+    }
+
+    /// <summary>
+    /// Stores the next rules version with its reason (S09 D7): only in <c>REGISTRATION_OPEN</c>, <c>REGISTRATION_CLOSED</c>
+    /// and <c>IN_PROGRESS</c> (<c>EDITION_STATUS_INVALID</c> otherwise), and only when the rules differ from the current
+    /// version's (<c>EDITION_RULES_UNCHANGED</c>). The use case resolved <paramref name="rules"/> against the pinned
+    /// template and format with the current parameters: only the overrides may differ. Effective from <paramref name="now"/>.
+    /// </summary>
+    public Result AmendRules(EditionRules rules, string reason, ICurrentActor actor, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(rules);
+        ArgumentException.ThrowIfNullOrWhiteSpace(reason);
+        if (!EditionTransitions.TakesAmendments(Status) || CurrentRulesVersion is not { } current)
+        {
+            return Result.Failure(CompetitionsErrors.EditionStatusInvalid);
+        }
+
+        if (rules.TemplateCode != RulesTemplateCode || rules.TemplateVersion != RulesTemplateVersion
+            || rules.FormatCode != RulesFormatCode || rules.FormatVersion != RulesFormatVersion
+            || rules.ParametersJson != RulesParametersJson)
+        {
+            throw new ArgumentException("An amendment changes the overrides only.", nameof(rules));
+        }
+
+        if (string.Equals(rules.Hash, RulesHash, StringComparison.Ordinal))
+        {
+            return Result.Failure(CompetitionsErrors.EditionRulesUnchanged);
+        }
+
         Apply(rules);
+        AddRulesVersion(current + 1, reason.Trim(), actor, now);
+        return Result.Success();
     }
 
     /// <summary>The slug proposed for an edition labelled <paramref name="label"/>.</summary>
@@ -126,6 +201,35 @@ public sealed class Edition : AggregateRoot, ITenantOwned
     /// <summary>The key two labels are compared by: trimmed, inner whitespace collapsed, lower-cased (invariant).</summary>
     public static string LabelKeyOf(string? label) =>
         string.Join(' ', (label ?? string.Empty).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)).ToLowerInvariant();
+
+    private Result MoveTo(EditionStatus to, string? reason, ICurrentActor actor, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(actor);
+        if (!EditionTransitions.IsAllowed(Status, to))
+        {
+            return Result.Failure(CompetitionsErrors.EditionStatusInvalid);
+        }
+
+        var from = Status;
+        Status = to;
+        _statusHistory.Add(new EditionStatusChange(Id, from, to, reason, actor, now));
+
+        // ADR-0006, D6: the rules freeze when the edition first leaves DRAFT, whatever it moves to (owner, S09-T2c plan).
+        if (from == EditionStatus.Draft && !RulesFrozen)
+        {
+            AddRulesVersion(1, null, actor, now);
+        }
+
+        return Result.Success();
+    }
+
+    private void AddRulesVersion(int version, string? reason, ICurrentActor actor, DateTimeOffset now)
+    {
+        var previous = CurrentRulesVersion;
+        _rulesVersions.Add(new EditionRulesVersion(Id, version, Rules, reason, actor, now));
+        CurrentRulesVersion = version;
+        Raise(new EditionRulesVersionAdded(Id, CompetitionId, version, previous, RulesHash, now));
+    }
 
     private void Apply(EditionDetails details)
     {

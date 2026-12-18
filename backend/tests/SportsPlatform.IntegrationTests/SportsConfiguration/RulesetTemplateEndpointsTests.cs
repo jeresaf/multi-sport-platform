@@ -8,6 +8,7 @@ using SportsPlatform.IntegrationTests.Audit;
 using SportsPlatform.IntegrationTests.Infrastructure;
 using SportsPlatform.IntegrationTests.Tenancy;
 using SportsPlatform.Modules.SportsConfiguration;
+using SportsPlatform.Modules.SportsConfiguration.Contracts.Rulesets;
 using SportsPlatform.Modules.SportsConfiguration.Features.Rulesets;
 using SportsPlatform.Modules.SportsConfiguration.Features.Rulesets.ListRulesetTemplates;
 using SportsPlatform.Modules.Tenancy.Contracts.Tenants;

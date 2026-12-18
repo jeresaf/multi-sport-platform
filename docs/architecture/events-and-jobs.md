@@ -23,7 +23,8 @@ Decision: ADR-0009.
   change, and an `IDomainEventSubscriber<T>` writes the integration event to the module's outbox in the same save, with
   the aggregate as `aggregate_type`/`aggregate_id`. Every command and seeder that changes the aggregate then publishes
   without code of its own. Example: Team Operations' `TeamMembershipChanged.V1` (S08-T4a), one per change of a
-  membership or assignment; a move changes two aggregates and publishes two.
+  membership or assignment; a move changes two aggregates and publishes two. Competitions' `EditionRulesFrozen.V1` and
+  `EditionRulesAmended.V1` (S09-T2c) come from one domain event, `EditionRulesVersionAdded`, split by version.
 
 ### Outbox / inbox
 

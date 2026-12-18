@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using SportsPlatform.BuildingBlocks.Api;
 using SportsPlatform.BuildingBlocks.Persistence;
 using SportsPlatform.BuildingBlocks.Results;
@@ -12,6 +13,7 @@ using SportsPlatform.Modules.Competitions.Domain.Editions;
 using SportsPlatform.Modules.Competitions.Features.Competitions;
 using SportsPlatform.Modules.Competitions.Features.Editions.GetEdition;
 using SportsPlatform.Modules.Competitions.Infrastructure;
+using SportsPlatform.Modules.Competitions.Infrastructure.Configurations;
 using SportsPlatform.Modules.Tenancy.Contracts.Entitlements;
 
 namespace SportsPlatform.Modules.Competitions.Features.Editions;
@@ -46,7 +48,8 @@ internal static class EditionProblems
         CommonErrors.InvalidRequest, CompetitionsErrors.CompetitionNotFound, CompetitionsErrors.CompetitionArchived,
         CompetitionsErrors.EditionNotFound, CompetitionsErrors.EditionConcurrencyConflict, CompetitionsErrors.EditionDatesInvalid,
         CompetitionsErrors.EditionLabelTaken, CompetitionsErrors.EditionTemplateNotFound,
-        CompetitionsErrors.EditionTemplateVariantMismatch,
+        CompetitionsErrors.EditionTemplateVariantMismatch, CompetitionsErrors.EditionStatusInvalid,
+        CompetitionsErrors.EditionRulesFrozen,
     ];
 
     /// <summary>The resolver's codes, as the endpoint descriptions name them.</summary>
@@ -175,6 +178,99 @@ internal static class EditionChanges
         return RowVersion.IsSatisfied(context.Entry(edition).Property<uint>(AuditColumns.Version).CurrentValue, version, ifMatch)
             ? (edition, null)
             : (null, new(CompetitionsErrors.EditionConcurrencyConflict));
+    }
+
+    /// <summary>
+    /// Loads the edition of <paramref name="competitionId"/> (version-checked), applies <paramref name="change"/> and saves
+    /// it in one transaction, under a share lock on the competition's row: an archived competition's edition is
+    /// <c>COMPETITION_ARCHIVED</c>, and an archive that starts meanwhile waits. Null when saved and committed; otherwise the
+    /// refusal (the change's error without a field).
+    /// </summary>
+    public static async Task<ProblemHttpResult?> ChangeAsync(
+        CompetitionsDbContext context,
+        Guid competitionId,
+        Guid editionId,
+        uint? version,
+        IfMatch ifMatch,
+        Func<Edition, Result> change,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(change);
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+        if (await LockCompetitionAsync(context, competitionId, cancellationToken) is not { } status)
+        {
+            return CompetitionsErrors.CompetitionNotFound.ToProblem();
+        }
+
+        if (status == CompetitionStatus.Archived)
+        {
+            return CompetitionsErrors.CompetitionArchived.ToProblem();
+        }
+
+        var (edition, notLoaded) = await LoadAsync(context, competitionId, editionId, version, ifMatch, cancellationToken);
+        if (edition is null)
+        {
+            return notLoaded!.ToProblem();
+        }
+
+        var changed = change(edition);
+        if (changed.IsFailure)
+        {
+            return changed.Error.ToProblem();
+        }
+
+        var saved = await SaveRulesChangeAsync(context, cancellationToken);
+        if (saved.IsFailure)
+        {
+            return saved.Error.ToProblem();
+        }
+
+        // The audit counts as recorded once saved: a client hanging up now must not roll the change back unaudited.
+        await transaction.CommitAsync(CancellationToken.None);
+        return null;
+    }
+
+    /// <summary>
+    /// Saves a change that may add a rules version. Two requests that read the same edition at once (leaving
+    /// <c>DRAFT</c> or amending, without <c>version</c> or <c>If-Match</c>) both add the same version number: the
+    /// second meets the unique index and answers <c>EDITION_CONCURRENCY_CONFLICT</c>, as a stale row version does.
+    /// </summary>
+    public static async Task<Result> SaveRulesChangeAsync(CompetitionsDbContext context, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        try
+        {
+            return await context.SaveChangesResultAsync(cancellationToken);
+        }
+        catch (DbUpdateException exception) when (exception.InnerException is PostgresException
+        {
+            SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: EditionRulesVersionConfiguration.VersionIndex,
+        })
+        {
+            return Result.Failure(CompetitionsErrors.EditionConcurrencyConflict);
+        }
+    }
+
+    /// <summary>
+    /// Reads <c>If-Match</c>, runs <paramref name="change"/> and answers the saved edition as <c>GET
+    /// …/editions/{editionId}</c> does, or the refusal.
+    /// </summary>
+    public static async Task<Results<Ok<EditionResponse>, ProblemHttpResult>> AnswerAsync(
+        Guid competitionId, Guid editionId, GetEditionHandler read, HttpContext httpContext, Func<IfMatch, Task<ProblemHttpResult?>> change)
+    {
+        ArgumentNullException.ThrowIfNull(httpContext);
+        ArgumentNullException.ThrowIfNull(change);
+        if (!RowVersion.TryReadIfMatch(httpContext.Request, out var ifMatch, out var malformed))
+        {
+            return malformed;
+        }
+
+        if (await change(ifMatch) is { } refusal)
+        {
+            return refusal;
+        }
+
+        return TypedResults.Ok(await ReadAsync(read, competitionId, editionId, httpContext.Response));
     }
 
     /// <summary>Answers the saved edition as <c>GET …/editions/{editionId}</c> does, with its <c>ETag</c>.</summary>

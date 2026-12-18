@@ -64,4 +64,20 @@ public static class CompetitionsErrors
         "EDITION_TEMPLATE_VARIANT_MISMATCH",
         "The ruleset template is for another sport than the competition's.",
         ErrorKind.Unprocessable);
+
+    public static readonly Error EditionStatusInvalid = new(
+        "EDITION_STATUS_INVALID",
+        "The edition's status doesn't allow this: a move its lifecycle doesn't have, a change to a cancelled edition, or a " +
+        "change only a draft takes.",
+        ErrorKind.Conflict);
+
+    public static readonly Error EditionRulesFrozen = new(
+        "EDITION_RULES_FROZEN",
+        "The edition's rules are frozen: change them with an amendment and a reason.",
+        ErrorKind.Conflict);
+
+    public static readonly Error EditionRulesUnchanged = new(
+        "EDITION_RULES_UNCHANGED",
+        "The amendment gives the same rules as the current version.",
+        ErrorKind.Unprocessable);
 }

@@ -139,6 +139,9 @@ public static class TableAccessPolicies
         ["competition.editions"] = TableAccess.ReadWrite,
         ["competition.edition_status_changes"] = TableAccess.AppendOnly,
 
+        // Edition rules versions (S09-T2c, RLS; ADR-0006): frozen and amended rules are never changed or removed.
+        ["competition.edition_rules"] = TableAccess.AppendOnly,
+
         ["identity.outbox_messages"] = TableAccess.ReadWrite,
         ["registry.outbox_messages"] = TableAccess.ReadWrite,
         ["registry.inbox_messages"] = TableAccess.ReadWrite,

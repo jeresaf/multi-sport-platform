@@ -127,7 +127,8 @@ public sealed class RoleCatalogueTests
         owner.GetProperty("actions").EnumerateArray().Select(action => action.GetString()).ShouldBe(
         [
             "athlete_profile.create", "athlete_profile.status.change", "athlete_profile.update", "competition.create", "competition.logo.remove", "competition.logo.set", "competition.read",
-            "competition.status.change", "competition.update", "edition.create", "edition.read", "edition.update", "format.read", "invitation.revoke", "membership.invite", "membership.read", "membership.remove", "membership.restore",
+            "competition.status.change", "competition.update", "edition.cancel", "edition.create", "edition.read", "edition.registration.close",
+            "edition.registration.open", "edition.rules.amend", "edition.update", "format.read", "invitation.revoke", "membership.invite", "membership.read", "membership.remove", "membership.restore",
             "membership.suspend", "official_profile.create", "official_profile.status.change", "official_profile.update", "organisation.alias.add",
             "organisation.alias.remove", "organisation.create", "organisation.duplicate_check", "organisation.external_id.add",
             "organisation.external_id.end", "organisation.logo.remove", "organisation.logo.set", "organisation.parent.set", "organisation.read", "organisation.status.change", "organisation.update", "person.alias.add", "person.alias.remove", "person.archive", "person.consent.record", "person.consent.withdraw",

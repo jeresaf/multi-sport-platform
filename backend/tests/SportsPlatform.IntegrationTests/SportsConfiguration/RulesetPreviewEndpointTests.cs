@@ -12,7 +12,6 @@ using SportsPlatform.IntegrationTests.Tenancy;
 using SportsPlatform.Modules.SportsConfiguration;
 using SportsPlatform.Modules.SportsConfiguration.Contracts.Parameters;
 using SportsPlatform.Modules.SportsConfiguration.Contracts.Rulesets;
-using SportsPlatform.Modules.SportsConfiguration.Features.Rulesets.PreviewRuleset;
 using SportsPlatform.Modules.Tenancy.Contracts.Tenants;
 
 namespace SportsPlatform.IntegrationTests.SportsConfiguration;

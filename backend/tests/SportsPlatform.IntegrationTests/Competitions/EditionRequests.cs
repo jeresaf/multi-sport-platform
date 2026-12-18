@@ -17,6 +17,16 @@ internal static class EditionRequests
 
     public static string EditionPath(Guid competitionId, Guid editionId) => $"{EditionsPath(competitionId)}/{editionId}";
 
+    public static string EditionRulesPath(Guid competitionId, Guid editionId) => $"{EditionPath(competitionId, editionId)}/rules";
+
+    public static string AmendmentsPath(Guid competitionId, Guid editionId) => $"{EditionRulesPath(competitionId, editionId)}/amendments";
+
+    public static string OpenRegistrationPath(Guid competitionId, Guid editionId) => $"{EditionPath(competitionId, editionId)}/registration/open";
+
+    public static string CloseRegistrationPath(Guid competitionId, Guid editionId) => $"{EditionPath(competitionId, editionId)}/registration/close";
+
+    public static string CancelPath(Guid competitionId, Guid editionId) => $"{EditionPath(competitionId, editionId)}/cancel";
+
     public static string PreviewPath(string templateCode) => $"/api/admin/v1/ruleset-templates/{templateCode}/preview";
 
     /// <summary>The rules of the pilot customer's league (pilot-customer.md): a double round robin with a smaller bench.</summary>
@@ -52,6 +62,30 @@ internal static class EditionRequests
         var ct = TestContext.Current.CancellationToken;
         using var response = await client.PostAsJsonAsync(EditionsPath(competitionId), body, ct);
         response.StatusCode.ShouldBe(HttpStatusCode.Created, await response.Content.ReadAsStringAsync(ct));
+        return await response.Content.ReadFromJsonAsync<JsonElement>(ct);
+    }
+
+    /// <summary>Cancels an edition over HTTP (S09 D4) and answers it.</summary>
+    public static Task<JsonElement> CancelEditionAsync(HttpClient client, Guid competitionId, Guid editionId, string reason) =>
+        PostOkAsync(client, CancelPath(competitionId, editionId), new Dictionary<string, object?> { ["reason"] = reason });
+
+    /// <summary>Opens registration over HTTP (S09 D4) and answers the edition.</summary>
+    public static Task<JsonElement> OpenRegistrationAsync(HttpClient client, Guid competitionId, Guid editionId) =>
+        PostOkAsync(client, OpenRegistrationPath(competitionId, editionId), new Dictionary<string, object?>());
+
+    /// <summary>Amends the rules over HTTP (S09 D7) and answers the edition.</summary>
+    public static Task<JsonElement> AmendRulesAsync(HttpClient client, Guid competitionId, Guid editionId, int benchMax, string reason) =>
+        PostOkAsync(client, AmendmentsPath(competitionId, editionId), new Dictionary<string, object?>
+        {
+            ["overrides"] = new Dictionary<string, object?> { ["lineup.bench_max"] = benchMax },
+            ["reason"] = reason,
+        });
+
+    private static async Task<JsonElement> PostOkAsync(HttpClient client, string path, Dictionary<string, object?> body)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        using var response = await client.PostAsJsonAsync(path, body, ct);
+        response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(ct));
         return await response.Content.ReadFromJsonAsync<JsonElement>(ct);
     }
 

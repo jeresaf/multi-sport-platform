@@ -386,9 +386,9 @@ Deliver:
 Acceptance:
 - [x] An edition is created with `FOOTBALL_LEAGUE` and a changed bench size; the stored snapshot equals the preview's
       for the same request (hash compared) (test).
-- [ ] Leaving `DRAFT` freezes version 1: a rules change is `EDITION_RULES_FROZEN`; an amendment stores version 2 with
+- [x] Leaving `DRAFT` freezes version 1: a rules change is `EDITION_RULES_FROZEN`; an amendment stores version 2 with
       its reason and keeps version 1 unchanged (tests, including the row's bytes).
-- [ ] `MAX_ACTIVE_EDITIONS` refuses the ninth active edition on STANDARD and the second under ELSSC's override;
+- [x] `MAX_ACTIVE_EDITIONS` refuses the ninth active edition on STANDARD and the second under ELSSC's override;
       cancelling frees a place (tests).
 - [x] `@1` templates still resolve as before; `@2` takes an age limit with its reference date (tests).
 - [x] A new edition of an inactive or archived competition is `COMPETITION_UNAVAILABLE` (test).
@@ -533,3 +533,17 @@ The rest of S08's tech debt keeps its trigger in PROGRESS.md ("From S08").
   compared, and the stored text's SHA-256); fifth box: `CreateEditionTests` (`COMPETITION_UNAVAILABLE` for inactive
   and archived). Third box partly: `EditionQuotaTests` refuses the ninth on STANDARD and the second under ELSSC's
   override; a cancel is set in SQL until T2c's `edition.cancel`, so the box stays open.
+- **T2c:** the edition's lifecycle, freezing and amending (D4, D6, D7, D18's `…/rules`). Owner-approved defaults (plan
+  2026-12-18): `edition.start` stays with T5b with the structure's publish freeze (its readiness needs entrants and a
+  published structure); cancelling a draft freezes its rules too (ADR-0006's "leaves `DRAFT`"); an update after the
+  freeze must send the current rules (the same hash, else `409 EDITION_RULES_FROZEN` on `rules`), may change the label,
+  dates and registration days, and not the entry mode (`409 EDITION_STATUS_INVALID` on `entryMode`); a cancelled edition
+  takes no change; the edition's `rules_*` columns mirror the current version and `current_rules_version` names it;
+  `RulesSnapshotResponse` and `RulesetValuesResponse` moved to Sports Configuration's Contracts (the OpenAPI schema names
+  are unchanged); routes `POST …/registration/open`, `…/registration/close`, `…/cancel`, `…/rules/amendments` (problems
+  under `overrides.`), `GET …/rules`. Builder: every edition change refuses an archived competition's edition
+  (`COMPETITION_ARCHIVED`, as T2b's update); `EDITION_STATUS_INVALID`, `EDITION_RULES_FROZEN`, `EDITION_RULES_UNCHANGED`
+  added. Evidence for T2's second box: `EditionRulesTests.Leaving_draft_freezes_version_1_and_an_amendment_stores_version_2_keeping_version_1_unchanged`
+  (version 1's whole row as text before and after the amendment); third box: `EditionQuotaTests` now cancels through
+  `edition.cancel`. Other tests: `EditionLifecycleTests`, `EditionRulesTests`, `EditionTests` (unit), the
+  `EditionRulesVersion` isolation sample and table policy.

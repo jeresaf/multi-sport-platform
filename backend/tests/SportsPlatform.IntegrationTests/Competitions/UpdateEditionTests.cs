@@ -155,7 +155,7 @@ public sealed class UpdateEditionTests(PostgresFixture fixture) : EditionsTest(f
         earlier["endDate"] = "2026-11-28";
         var first = await CreateEditionAsync(owner, league, earlier);
         var second = await CreateEditionAsync(owner, league, Edition2027());
-        await CancelDirectlyAsync(kmsa, IdOf(first));
+        await CancelEditionAsync(owner, league, IdOf(first), "Season moved to 2028");
 
         var competition = await owner.ReadJsonAsync(CompetitionPath(league), Ct);
 

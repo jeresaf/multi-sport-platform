@@ -47,6 +47,9 @@ the message is the default title and may change.
 | `EDITION_DATES_INVALID` | 422 | The edition ends before it starts, a registration day is after the edition's end, or registration closes before it opens. | Competitions |
 | `EDITION_LABEL_TAKEN` | 409 | Another edition of this competition that isn't cancelled already has this label. | Competitions |
 | `EDITION_NOT_FOUND` | 404 | The edition was not found in this competition. | Competitions |
+| `EDITION_RULES_FROZEN` | 409 | The edition's rules are frozen: change them with an amendment and a reason. | Competitions |
+| `EDITION_RULES_UNCHANGED` | 422 | The amendment gives the same rules as the current version. | Competitions |
+| `EDITION_STATUS_INVALID` | 409 | The edition's status doesn't allow this: a move its lifecycle doesn't have, a change to a cancelled edition, or a change only a draft takes. | Competitions |
 | `EDITION_TEMPLATE_NOT_FOUND` | 422 | There is no ruleset template with this code, or no such version of it. | Competitions |
 | `EDITION_TEMPLATE_VARIANT_MISMATCH` | 422 | The ruleset template is for another sport than the competition's. | Competitions |
 | `ENTITLEMENT_QUOTA_EXCEEDED` | 403 | The tenant has reached a limit of its plan. | Tenancy |

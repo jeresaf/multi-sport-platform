@@ -249,6 +249,24 @@
       "since": "S09"
     },
     {
+      "code": "edition.cancel",
+      "module": "Competitions",
+      "description": "Cancel an edition that isn't cancelled, with a reason; it keeps everything it had and frees its place among the active editions. A draft's rules freeze as version 1.",
+      "scope": "TENANT",
+      "scopableBy": [
+        "TENANT",
+        "COMPETITION"
+      ],
+      "audit": "REQUIRED_WITH_REASON",
+      "entitlement": null,
+      "idempotent": false,
+      "allowsAnonymous": false,
+      "availableWhenBlocked": false,
+      "availableWhenReadOnly": false,
+      "grantedToEveryMember": false,
+      "since": "S09"
+    },
+    {
       "code": "edition.create",
       "module": "Competitions",
       "description": "Add a draft edition to an active competition: its label, dates, registration days, entry mode and rules (a ruleset template of the competition's sport, a format and the changes the template allows).",
@@ -269,7 +287,7 @@
     {
       "code": "edition.read",
       "module": "Competitions",
-      "description": "View a competition's editions: label, slug, dates, registration days, entry mode, status and the rules asked for, with the snapshot's hash.",
+      "description": "View a competition's editions: label, slug, dates, registration days, entry mode, status and the rules asked for, with the snapshot's hash, and every frozen version of the rules with its snapshot and reason.",
       "scope": "TENANT",
       "scopableBy": [
         "TENANT",
@@ -285,9 +303,63 @@
       "since": "S09"
     },
     {
+      "code": "edition.registration.close",
+      "module": "Competitions",
+      "description": "Close an edition's open registration.",
+      "scope": "TENANT",
+      "scopableBy": [
+        "TENANT",
+        "COMPETITION"
+      ],
+      "audit": "REQUIRED",
+      "entitlement": null,
+      "idempotent": false,
+      "allowsAnonymous": false,
+      "availableWhenBlocked": false,
+      "availableWhenReadOnly": false,
+      "grantedToEveryMember": false,
+      "since": "S09"
+    },
+    {
+      "code": "edition.registration.open",
+      "module": "Competitions",
+      "description": "Open registration for a draft edition that teams register for; its rules freeze as version 1.",
+      "scope": "TENANT",
+      "scopableBy": [
+        "TENANT",
+        "COMPETITION"
+      ],
+      "audit": "REQUIRED",
+      "entitlement": null,
+      "idempotent": false,
+      "allowsAnonymous": false,
+      "availableWhenBlocked": false,
+      "availableWhenReadOnly": false,
+      "grantedToEveryMember": false,
+      "since": "S09"
+    },
+    {
+      "code": "edition.rules.amend",
+      "module": "Competitions",
+      "description": "Amend an edition's frozen rules with a reason: new changes to the template's editable rules, stored as the next version, effective from now; earlier versions are kept.",
+      "scope": "TENANT",
+      "scopableBy": [
+        "TENANT",
+        "COMPETITION"
+      ],
+      "audit": "REQUIRED_WITH_REASON",
+      "entitlement": null,
+      "idempotent": false,
+      "allowsAnonymous": false,
+      "availableWhenBlocked": false,
+      "availableWhenReadOnly": false,
+      "grantedToEveryMember": false,
+      "since": "S09"
+    },
+    {
       "code": "edition.update",
       "module": "Competitions",
-      "description": "Change a draft edition's label, dates, registration days, entry mode and rules; the rules are resolved again.",
+      "description": "Change an edition's label, dates and registration days, and while it is a draft its entry mode and rules (resolved again); a cancelled edition takes no change.",
       "scope": "TENANT",
       "scopableBy": [
         "TENANT",
