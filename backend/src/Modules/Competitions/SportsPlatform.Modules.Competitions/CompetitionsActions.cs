@@ -136,4 +136,69 @@ public static class CompetitionsActions
         since: "S09",
         scopableBy: _competitionScopes,
         grantedWith: ["edition.read"]);
+
+    public static readonly ActionDefinition RegistrationRead = new(
+        "registration.read",
+        "View an edition's registrations (entrants among them): the team, status, how it began, its dates, note and " +
+        "decision reason, with each one's status history.",
+        ActionScope.Tenant,
+        AuditRequirement.None,
+        since: "S09",
+        scopableBy: _competitionScopes,
+        availableWhenReadOnly: true);
+
+    public static readonly ActionDefinition RegistrationEnter = new(
+        "registration.enter",
+        "Enter a team in an edition directly, as an entrant (approved at once), within the format's entrant limit; not " +
+        "while the edition is in progress or cancelled.",
+        ActionScope.Tenant,
+        AuditRequirement.Required,
+        since: "S09",
+        scopableBy: _competitionScopes,
+        grantedWith: ["registration.read"]);
+
+    public static readonly ActionDefinition RegistrationApprove = new(
+        "registration.approve",
+        "Approve a submitted or waitlisted registration: the team becomes an entrant, within the format's entrant limit.",
+        ActionScope.Tenant,
+        AuditRequirement.Required,
+        since: "S09",
+        scopableBy: _competitionScopes,
+        grantedWith: ["registration.read"]);
+
+    public static readonly ActionDefinition RegistrationReject = new(
+        "registration.reject",
+        "Reject a submitted registration, with a reason.",
+        ActionScope.Tenant,
+        AuditRequirement.RequiredWithReason,
+        since: "S09",
+        scopableBy: _competitionScopes,
+        grantedWith: ["registration.read"]);
+
+    public static readonly ActionDefinition RegistrationWaitlist = new(
+        "registration.waitlist",
+        "Put a submitted registration on the waiting list; it can be approved later.",
+        ActionScope.Tenant,
+        AuditRequirement.Required,
+        since: "S09",
+        scopableBy: _competitionScopes,
+        grantedWith: ["registration.read"]);
+
+    public static readonly ActionDefinition RegistrationWithdraw = new(
+        "registration.withdraw",
+        "Withdraw a registration that is a draft, submitted, waitlisted or approved (an entrant leaves the edition).",
+        ActionScope.Tenant,
+        AuditRequirement.Required,
+        since: "S09",
+        scopableBy: _competitionScopes,
+        grantedWith: ["registration.read"]);
+
+    public static readonly ActionDefinition RegistrationDisqualify = new(
+        "registration.disqualify",
+        "Disqualify an entrant, with a reason; it leaves the edition.",
+        ActionScope.Tenant,
+        AuditRequirement.RequiredWithReason,
+        since: "S09",
+        scopableBy: _competitionScopes,
+        grantedWith: ["registration.read"]);
 }

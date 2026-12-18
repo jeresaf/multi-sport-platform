@@ -6,6 +6,7 @@ using SportsPlatform.BuildingBlocks.Modules;
 using SportsPlatform.BuildingBlocks.Persistence;
 using SportsPlatform.BuildingBlocks.Persistence.Messaging;
 using SportsPlatform.Modules.Competitions.Domain.Editions;
+using SportsPlatform.Modules.Competitions.Domain.Registrations;
 using SportsPlatform.Modules.Competitions.Features.Competitions;
 using SportsPlatform.Modules.Competitions.Features.Competitions.ChangeCompetitionStatus;
 using SportsPlatform.Modules.Competitions.Features.Competitions.CreateCompetition;
@@ -22,6 +23,11 @@ using SportsPlatform.Modules.Competitions.Features.Editions.GetEdition;
 using SportsPlatform.Modules.Competitions.Features.Editions.GetEditionRules;
 using SportsPlatform.Modules.Competitions.Features.Editions.UpdateEdition;
 using SportsPlatform.Modules.Competitions.Features.Media;
+using SportsPlatform.Modules.Competitions.Features.Registrations;
+using SportsPlatform.Modules.Competitions.Features.Registrations.DecideRegistration;
+using SportsPlatform.Modules.Competitions.Features.Registrations.EnterTeam;
+using SportsPlatform.Modules.Competitions.Features.Registrations.GetRegistration;
+using SportsPlatform.Modules.Competitions.Features.Registrations.ListRegistrations;
 using SportsPlatform.Modules.Competitions.Infrastructure;
 using SportsPlatform.Modules.Tenancy.Contracts.Entitlements;
 
@@ -32,7 +38,7 @@ namespace SportsPlatform.Modules.Competitions;
 /// (docs/architecture/modules.md; S09). Every table is tenant-owned. S09-T1a: competitions (create, update, lifecycle,
 /// logo, the directory, one competition and its history); S09-T1b: the <c>COMPETITION</c> scope chain; S09-T2b:
 /// editions with draft rules and <c>MAX_ACTIVE_EDITIONS</c>; S09-T2c: the edition's lifecycle, frozen and amended rules
-/// and their events.
+/// and their events; S09-T3a: direct entry, the competition's decisions on registrations, their reads and events.
 /// </summary>
 public sealed class CompetitionsModule : IModule
 {
@@ -75,6 +81,18 @@ public sealed class CompetitionsModule : IModule
         services.AddSingleton<IValidator<CancelEditionRequest>, CancelEditionRequestValidator>();
         services.AddSingleton<IValidator<AmendEditionRulesBody>, AmendEditionRulesBodyValidator>();
         services.AddDomainEventSubscriber<EditionRulesVersionAdded, PublishEditionRulesEvents>();
+
+        services.AddScoped<RegistrationReader>();
+        services.AddScoped<GetRegistrationHandler>();
+        services.AddScoped<ListRegistrationsHandler>();
+        services.AddScoped<EnterTeamHandler>();
+        services.AddScoped<DecideRegistrationHandler>();
+        services.AddSingleton<IValidator<ListRegistrationsRequest>, ListRegistrationsRequestValidator>();
+        services.AddSingleton<IValidator<EnterTeamRequest>, EnterTeamRequestValidator>();
+        services.AddSingleton<IValidator<RegistrationDecisionRequest>, RegistrationDecisionRequestValidator>();
+        services.AddSingleton<IValidator<RegistrationReasonRequest>, RegistrationReasonRequestValidator>();
+        services.AddDomainEventSubscriber<RegistrationBecameEntrant, PublishRegistrationEvents>();
+        services.AddDomainEventSubscriber<RegistrationEntrantRemoved, PublishRegistrationEvents>();
     }
 
     public void MapEndpoints(ApiEndpointGroups groups)
@@ -97,5 +115,11 @@ public sealed class CompetitionsModule : IModule
         ChangeEditionStatusEndpoints.Map(editions);
         GetEditionRulesEndpoint.Map(editions);
         AmendEditionRulesEndpoint.Map(editions);
+
+        var registrations = RegistrationsEndpoints.Group(editions);
+        EnterTeamEndpoint.Map(registrations);
+        ListRegistrationsEndpoint.Map(registrations);
+        GetRegistrationEndpoint.Map(registrations);
+        DecideRegistrationEndpoints.Map(registrations);
     }
 }

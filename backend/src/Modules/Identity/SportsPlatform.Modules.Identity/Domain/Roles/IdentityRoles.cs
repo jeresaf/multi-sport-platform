@@ -111,13 +111,16 @@ public static class IdentityRoles
         "venue.external_id.add", "venue.external_id.end",
     ];
 
-    // A competition's and its editions' reads and changes (S09 D14): every role that reads competitions gets the reads; the tenant's
-    // administrators and the competition manager hold the changes, all scopable by COMPETITION but the create.
-    private static readonly string[] _competitionReads = ["competition.read", "edition.read"];
+    // A competition's, its editions' and their registrations' reads and changes (S09 D14): every role that reads
+    // competitions gets the reads; the tenant's administrators and the competition manager hold the changes, all
+    // scopable by COMPETITION but the create.
+    private static readonly string[] _competitionReads = ["competition.read", "edition.read", "registration.read"];
     private static readonly string[] _competitionChanges =
     [
         "competition.update", "competition.status.change", "competition.logo.set", "competition.logo.remove", "edition.create",
         "edition.update", "edition.registration.open", "edition.registration.close", "edition.cancel", "edition.rules.amend",
+        "registration.enter", "registration.approve", "registration.reject", "registration.waitlist", "registration.withdraw",
+        "registration.disqualify",
     ];
 
     // What a team manager does at their team (S08 D13, Q65): read it, set and remove its logo and badge, and every

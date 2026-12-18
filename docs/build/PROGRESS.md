@@ -7,13 +7,13 @@ at the start of every review.
 
 - **Current slice:** S09 — Competitions and editions (docs/build/slices/S09-competitions-editions.md, written by the S08
   slice review). S00–S08 are done
-- **Current task:** S09-T2c — the edition's lifecycle, freezing and amending the rules, `EditionRulesFrozen` and `EditionRulesAmended`
-- **Next:** S09-T3a — registrations and entrants
+- **Current task:** S09-T3a — registrations and entrants: direct entry and the competition's decisions, `RegistrationApproved` and `EntrantRemoved`
+- **Next:** S09-T3b — the team's door, entrant candidates, `open-editions` and `competition-entries`
 - **Blocked on:** —
 
 ## Next up
 
-1. S09-T3a — registrations and entrants
+1. S09-T3b — the team's door, entrant candidates and the team's reads
 
 ## Log
 

@@ -757,6 +757,185 @@ namespace SportsPlatform.Modules.Competitions.Infrastructure.Migrations
                     b.HasAnnotation("SportsPlatform:AppendOnly", true);
                 });
 
+            modelBuilder.Entity("SportsPlatform.Modules.Competitions.Domain.Registrations.Registration", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset?>("DecidedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("decided_at")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<string>("DecisionReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("decision_reason")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<Guid>("EditionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("edition_id");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("note")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("source")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status")
+                        .HasAnnotation("pii", "PUBLIC");
+
+                    b.Property<DateTimeOffset?>("SubmittedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("submitted_at")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<Guid>("TeamId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("team_id")
+                        .HasAnnotation("pii", "PUBLIC");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_registrations");
+
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_registrations_tenant_id_id");
+
+                    b.HasIndex("TenantId", "TeamId")
+                        .HasDatabaseName("ix_registrations_tenant_id_team_id");
+
+                    b.HasIndex("TenantId", "EditionId", "Status")
+                        .HasDatabaseName("ix_registrations_tenant_id_edition_id_status");
+
+                    b.HasIndex("TenantId", "EditionId", "TeamId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_registrations_tenant_id_edition_id_team_id_place")
+                        .HasFilter("status NOT IN ('WITHDRAWN', 'REJECTED')");
+
+                    b.ToTable("registrations", "competition", t =>
+                        {
+                            t.HasCheckConstraint("ck_registrations_note", "note IS NULL OR btrim(note) <> ''");
+
+                            t.HasCheckConstraint("ck_registrations_reason", "(status IN ('REJECTED', 'DISQUALIFIED')) = (decision_reason IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_registrations_source", "source IN ('DIRECT', 'APPLIED')");
+
+                            t.HasCheckConstraint("ck_registrations_status", "status IN ('DRAFT', 'SUBMITTED', 'APPROVED', 'REJECTED', 'WAITLISTED', 'WITHDRAWN', 'DISQUALIFIED')");
+                        });
+                });
+
+            modelBuilder.Entity("SportsPlatform.Modules.Competitions.Domain.Registrations.RegistrationStatusChange", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("actor_id");
+
+                    b.Property<string>("ActorKind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("actor_kind");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<string>("FromStatus")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("from_status")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<DateTimeOffset>("OccurredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("occurred_at");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("reason")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<Guid>("RegistrationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("registration_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<string>("ToStatus")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("to_status")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.HasKey("Id")
+                        .HasName("pk_registration_status_changes");
+
+                    b.HasIndex("TenantId", "RegistrationId", "OccurredAt")
+                        .HasDatabaseName("ix_registration_status_changes_tenant_id_registration_id_occur");
+
+                    b.ToTable("registration_status_changes", "competition", t =>
+                        {
+                            t.HasCheckConstraint("ck_registration_status_changes_actor_kind", "actor_kind IN ('USER', 'SYSTEM', 'ANONYMOUS')");
+
+                            t.HasCheckConstraint("ck_registration_status_changes_from_status", "from_status IN ('DRAFT', 'SUBMITTED', 'APPROVED', 'REJECTED', 'WAITLISTED', 'WITHDRAWN', 'DISQUALIFIED')");
+
+                            t.HasCheckConstraint("ck_registration_status_changes_to_status", "to_status IN ('DRAFT', 'SUBMITTED', 'APPROVED', 'REJECTED', 'WAITLISTED', 'WITHDRAWN', 'DISQUALIFIED')");
+                        });
+
+                    b.HasAnnotation("SportsPlatform:AppendOnly", true);
+                });
+
             modelBuilder.Entity("SportsPlatform.Modules.Competitions.Domain.Competitions.CompetitionStatusChange", b =>
                 {
                     b.HasOne("SportsPlatform.Modules.Competitions.Domain.Competitions.Competition", null)
@@ -801,6 +980,28 @@ namespace SportsPlatform.Modules.Competitions.Infrastructure.Migrations
                         .HasConstraintName("fk_edition_status_changes_editions_tenant_id_edition_id");
                 });
 
+            modelBuilder.Entity("SportsPlatform.Modules.Competitions.Domain.Registrations.Registration", b =>
+                {
+                    b.HasOne("SportsPlatform.Modules.Competitions.Domain.Editions.Edition", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "EditionId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_registrations_editions_tenant_id_edition_id");
+                });
+
+            modelBuilder.Entity("SportsPlatform.Modules.Competitions.Domain.Registrations.RegistrationStatusChange", b =>
+                {
+                    b.HasOne("SportsPlatform.Modules.Competitions.Domain.Registrations.Registration", null)
+                        .WithMany("StatusHistory")
+                        .HasForeignKey("TenantId", "RegistrationId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_registration_status_changes_registrations_tenant_id_registr");
+                });
+
             modelBuilder.Entity("SportsPlatform.Modules.Competitions.Domain.Competitions.Competition", b =>
                 {
                     b.Navigation("StatusHistory");
@@ -810,6 +1011,11 @@ namespace SportsPlatform.Modules.Competitions.Infrastructure.Migrations
                 {
                     b.Navigation("RulesVersions");
 
+                    b.Navigation("StatusHistory");
+                });
+
+            modelBuilder.Entity("SportsPlatform.Modules.Competitions.Domain.Registrations.Registration", b =>
+                {
                     b.Navigation("StatusHistory");
                 });
 #pragma warning restore 612, 618
