@@ -11,6 +11,7 @@ using SportsPlatform.IntegrationTests.Infrastructure;
 using SportsPlatform.IntegrationTests.Registry;
 using SportsPlatform.Modules.Competitions.Contracts.Editions;
 using SportsPlatform.Modules.Identity.Domain.Roles;
+using static SportsPlatform.IntegrationTests.Competitions.CompetitionRequests;
 using static SportsPlatform.IntegrationTests.Competitions.EditionRequests;
 
 namespace SportsPlatform.IntegrationTests.Competitions;
@@ -147,6 +148,69 @@ public sealed class EditionRulesTests(PostgresFixture fixture) : EditionsTest(fi
         FieldsOf(await unchanged.ShouldBeProblemAsync(HttpStatusCode.UnprocessableEntity, "EDITION_RULES_UNCHANGED")).ShouldBe(["overrides"]);
     }
 
+    // Two moves out of one draft at once both add version 1: the later one is a conflict, never a 500. When they
+    // don't overlap, the later one finds the edition open (EDITION_STATUS_INVALID); either way one version is stored.
+    [Fact]
+    public async Task Two_moves_out_of_one_draft_at_once_freeze_one_version()
+    {
+        var (kmsa, owner) = await FootballTenantAsync("kmsa", IdentityRoles.TenantOwner);
+        var league = await LeagueAsync(owner);
+        // Several drafts, a pair of moves on each, all at once: at least some pairs overlap.
+        List<Guid> drafts = [];
+        foreach (var label in new[] { "2027", "2028", "2029", "2030", "2031" })
+        {
+            drafts.Add(IdOf(await CreateEditionAsync(owner, league, RegistrationEdition(label))));
+        }
+
+        var pairs = await Task.WhenAll(drafts.Select(id => Task.WhenAll(
+            owner.PostAsync(OpenRegistrationPath(league, id), null, Ct),
+            owner.PostAsync(OpenRegistrationPath(league, id), null, Ct))));
+
+        foreach (var (responses, id) in pairs.Zip(drafts))
+        {
+            await ShouldBeOneSuccessAndOneOfAsync(responses, HttpStatusCode.Conflict, "EDITION_CONCURRENCY_CONFLICT", "EDITION_STATUS_INVALID");
+            (await RulesRowsAsync(kmsa, id)).ShouldHaveSingleItem();
+        }
+
+        (await RulesEventsAsync(kmsa)).Count(m => m.EventName == "EditionRulesFrozen").ShouldBe(drafts.Count);
+    }
+
+    // Two amendments at once both add version 2: the later one is a conflict. When they don't overlap, the later
+    // one changes nothing (EDITION_RULES_UNCHANGED); either way one amendment is stored.
+    [Fact]
+    public async Task Two_amendments_at_once_store_one_version()
+    {
+        var (kmsa, owner) = await FootballTenantAsync("kmsa", IdentityRoles.TenantOwner);
+        var league = await LeagueAsync(owner);
+        var edition = await CreateEditionAsync(owner, league, RegistrationEdition());
+        await OpenRegistrationAsync(owner, league, IdOf(edition));
+
+        var responses = await Task.WhenAll(
+            owner.PostAsJsonAsync(AmendmentsPath(league, IdOf(edition)), Amendment(9), Ct),
+            owner.PostAsJsonAsync(AmendmentsPath(league, IdOf(edition)), Amendment(9), Ct));
+
+        var refused = responses.Single(r => r.StatusCode != HttpStatusCode.OK);
+        var code = refused.StatusCode == HttpStatusCode.Conflict ? "EDITION_CONCURRENCY_CONFLICT" : "EDITION_RULES_UNCHANGED";
+        await ShouldBeOneSuccessAndOneOfAsync(responses, refused.StatusCode, code);
+        (await RulesRowsAsync(kmsa, IdOf(edition))).Count.ShouldBe(2);
+        (await RulesEventsAsync(kmsa)).Select(m => m.EventName).ShouldBe(["EditionRulesFrozen", "EditionRulesAmended"]);
+    }
+
+    [Fact]
+    public async Task An_archived_competition_s_edition_takes_no_amendment()
+    {
+        var (kmsa, owner) = await FootballTenantAsync("kmsa", IdentityRoles.TenantOwner);
+        var league = await LeagueAsync(owner);
+        var edition = await CreateEditionAsync(owner, league, RegistrationEdition());
+        await OpenRegistrationAsync(owner, league, IdOf(edition));
+        await MoveCompetitionAsync(owner, league, "ARCHIVED", "No season this year");
+
+        using var archived = await owner.PostAsJsonAsync(AmendmentsPath(league, IdOf(edition)), Amendment(9), Ct);
+
+        await archived.ShouldBeProblemAsync(HttpStatusCode.Conflict, "COMPETITION_ARCHIVED");
+        (await RulesRowsAsync(kmsa, IdOf(edition))).ShouldHaveSingleItem();
+    }
+
     // D7: only the overrides and the reason; resolver problems on their field under overrides.
     [Fact]
     public async Task An_amendment_takes_only_overrides_and_a_reason_and_answers_rule_problems_on_their_field()
@@ -225,6 +289,25 @@ public sealed class EditionRulesTests(PostgresFixture fixture) : EditionsTest(fi
         else
         {
             await amend.ShouldBeProblemAsync(HttpStatusCode.Forbidden, "AUTH_FORBIDDEN");
+        }
+    }
+
+    private static async Task ShouldBeOneSuccessAndOneOfAsync(HttpResponseMessage[] responses, HttpStatusCode status, params string[] codes)
+    {
+        try
+        {
+            responses.Count(r => r.StatusCode == HttpStatusCode.OK).ShouldBe(1, string.Join(", ", responses.Select(r => r.StatusCode)));
+            var refused = responses.Single(r => r.StatusCode != HttpStatusCode.OK);
+            refused.StatusCode.ShouldBe(status, await refused.Content.ReadAsStringAsync(Ct));
+            var problem = await refused.Content.ReadFromJsonAsync<JsonElement>(Ct);
+            problem.GetProperty("code").GetString().ShouldBeOneOf(codes);
+        }
+        finally
+        {
+            foreach (var response in responses)
+            {
+                response.Dispose();
+            }
         }
     }
 

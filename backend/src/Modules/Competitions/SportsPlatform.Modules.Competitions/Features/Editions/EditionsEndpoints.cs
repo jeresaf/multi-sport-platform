@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using SportsPlatform.BuildingBlocks.Api;
 using SportsPlatform.BuildingBlocks.Persistence;
 using SportsPlatform.BuildingBlocks.Results;
@@ -12,6 +13,7 @@ using SportsPlatform.Modules.Competitions.Domain.Editions;
 using SportsPlatform.Modules.Competitions.Features.Competitions;
 using SportsPlatform.Modules.Competitions.Features.Editions.GetEdition;
 using SportsPlatform.Modules.Competitions.Infrastructure;
+using SportsPlatform.Modules.Competitions.Infrastructure.Configurations;
 using SportsPlatform.Modules.Tenancy.Contracts.Entitlements;
 
 namespace SportsPlatform.Modules.Competitions.Features.Editions;
@@ -217,7 +219,7 @@ internal static class EditionChanges
             return changed.Error.ToProblem();
         }
 
-        var saved = await context.SaveChangesResultAsync(cancellationToken);
+        var saved = await SaveRulesChangeAsync(context, cancellationToken);
         if (saved.IsFailure)
         {
             return saved.Error.ToProblem();
@@ -226,6 +228,27 @@ internal static class EditionChanges
         // The audit counts as recorded once saved: a client hanging up now must not roll the change back unaudited.
         await transaction.CommitAsync(CancellationToken.None);
         return null;
+    }
+
+    /// <summary>
+    /// Saves a change that may add a rules version. Two requests that read the same edition at once (leaving
+    /// <c>DRAFT</c> or amending, without <c>version</c> or <c>If-Match</c>) both add the same version number: the
+    /// second meets the unique index and answers <c>EDITION_CONCURRENCY_CONFLICT</c>, as a stale row version does.
+    /// </summary>
+    public static async Task<Result> SaveRulesChangeAsync(CompetitionsDbContext context, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        try
+        {
+            return await context.SaveChangesResultAsync(cancellationToken);
+        }
+        catch (DbUpdateException exception) when (exception.InnerException is PostgresException
+        {
+            SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: EditionRulesVersionConfiguration.VersionIndex,
+        })
+        {
+            return Result.Failure(CompetitionsErrors.EditionConcurrencyConflict);
+        }
     }
 
     /// <summary>

@@ -1,14 +1,10 @@
 using Microsoft.AspNetCore.Http.HttpResults;
-using Microsoft.EntityFrameworkCore;
-using Npgsql;
 using SportsPlatform.BuildingBlocks.Actors;
 using SportsPlatform.BuildingBlocks.Api;
 using SportsPlatform.BuildingBlocks.Auditing;
-using SportsPlatform.BuildingBlocks.Results;
 using SportsPlatform.Modules.Competitions.Domain.Competitions;
 using SportsPlatform.Modules.Competitions.Domain.Editions;
 using SportsPlatform.Modules.Competitions.Infrastructure;
-using SportsPlatform.Modules.Competitions.Infrastructure.Configurations;
 
 namespace SportsPlatform.Modules.Competitions.Features.Editions.AmendEditionRules;
 
@@ -73,20 +69,8 @@ public sealed class AmendEditionRulesHandler(
                 .ToProblem();
         }
 
-        Result saved;
-        try
-        {
-            saved = await context.SaveChangesResultAsync(cancellationToken);
-        }
-        catch (DbUpdateException exception) when (exception.InnerException is PostgresException
-        {
-            SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: EditionRulesVersionConfiguration.VersionIndex,
-        })
-        {
-            // Another amendment took the number first: the edition this one read has changed since.
-            return CompetitionsErrors.EditionConcurrencyConflict.ToProblem();
-        }
-
+        // Another amendment that took the number first answers EDITION_CONCURRENCY_CONFLICT.
+        var saved = await EditionChanges.SaveRulesChangeAsync(context, cancellationToken);
         if (saved.IsFailure)
         {
             return saved.Error.ToProblem();
