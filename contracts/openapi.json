@@ -17877,6 +17877,20 @@
               "REGISTRATION_TEAM_UNAVAILABLE"
             ]
           },
+          "422": {
+            "description": "Problem Details; `code`: `REGISTRATION_TEAM_NOT_FOUND`, `REGISTRATION_TEAM_VARIANT_MISMATCH`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "REGISTRATION_TEAM_NOT_FOUND",
+              "REGISTRATION_TEAM_VARIANT_MISMATCH"
+            ]
+          },
           "400": {
             "description": "Problem Details; `code`: `VALIDATION_INVALID_REQUEST`, `VALIDATION_MALFORMED_REQUEST`",
             "content": {

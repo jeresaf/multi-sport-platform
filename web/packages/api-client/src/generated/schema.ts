@@ -17950,6 +17950,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Problem Details; `code`: `REGISTRATION_TEAM_NOT_FOUND`, `REGISTRATION_TEAM_VARIANT_MISMATCH` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     RejectRegistration: {
