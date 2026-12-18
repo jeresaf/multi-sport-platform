@@ -245,6 +245,37 @@ public sealed class RegistrationTests(PostgresFixture fixture) : CompetitionsTes
     }
 
     [Fact]
+    public async Task An_entry_and_an_approval_at_once_for_the_last_place_give_one_entrant()
+    {
+        // SINGLE_CONTEST takes two participants; one is in.
+        var (kmsa, manager, league, edition) = await LeagueAsync(formatCode: "SINGLE_CONTEST");
+        await EnterTeamAsync(manager, league, edition, await TeamAsync(kmsa, "Kisaasi Kestrels FC"));
+        var swifts = await TeamAsync(kmsa, "Ntinda Swifts FC");
+        var application = await SaveApplicationAsync(App.Services, kmsa, edition, await TeamAsync(kmsa, "Bukoto Comets FC"));
+
+        var responses = await Task.WhenAll(
+            manager.PostAsJsonAsync(RegistrationsPath(league, edition), new { teamId = swifts }, Ct),
+            manager.PostAsJsonAsync(DecisionPath(league, edition, application.Id, "approve"), new { }, Ct));
+
+        try
+        {
+            responses.Count(r => r.IsSuccessStatusCode).ShouldBe(1);
+            await responses.Single(r => !r.IsSuccessStatusCode).ShouldBeProblemAsync(HttpStatusCode.Conflict, "EDITION_ENTRANTS_FULL");
+        }
+        finally
+        {
+            foreach (var response in responses)
+            {
+                response.Dispose();
+            }
+        }
+
+        await using var scope = ScopeFor(App.Services, kmsa, out var context);
+        (await context.Set<Registration>().CountAsync(r => r.EditionId == edition && r.Status == RegistrationStatus.Approved, Ct))
+            .ShouldBe(2);
+    }
+
+    [Fact]
     public async Task The_edition_s_status_and_the_registration_s_status_decide_what_is_allowed()
     {
         var (kmsa, manager, league, draft) = await LeagueAsync(status: EditionStatus.Draft);
@@ -298,15 +329,19 @@ public sealed class RegistrationTests(PostgresFixture fixture) : CompetitionsTes
     }
 
     [Fact]
-    public async Task Approving_a_team_suspended_since_it_applied_is_refused()
+    public async Task Approving_a_team_suspended_since_it_applied_is_refused_after_the_edition_s_status()
     {
         var (kmsa, manager, league, edition) = await LeagueAsync();
+        var draft = (await SaveEditionAsync(App.Services, kmsa, league, "2028")).Id;
         var suspended = await TeamAsync(kmsa, "Kisaasi Kestrels FC", status: RegistryTeamStatus.Suspended);
         var application = await SaveApplicationAsync(App.Services, kmsa, edition, suspended);
+        var inDraft = await SaveApplicationAsync(App.Services, kmsa, draft, suspended);
 
         using var response = await manager.PostAsJsonAsync(DecisionPath(league, edition, application.Id, "approve"), new { }, Ct);
+        using var draftResponse = await manager.PostAsJsonAsync(DecisionPath(league, draft, inDraft.Id, "approve"), new { }, Ct);
 
         await response.ShouldBeProblemAsync(HttpStatusCode.Conflict, "REGISTRATION_TEAM_UNAVAILABLE");
+        await draftResponse.ShouldBeProblemAsync(HttpStatusCode.Conflict, "EDITION_STATUS_INVALID");
     }
 
     [Fact]

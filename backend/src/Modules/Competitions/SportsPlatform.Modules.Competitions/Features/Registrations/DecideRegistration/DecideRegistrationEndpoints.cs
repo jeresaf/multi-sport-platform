@@ -51,7 +51,8 @@ internal static class DecideRegistrationEndpoints
                 "team must still be active or inactive (else 409 REGISTRATION_TEAM_UNAVAILABLE), and an edition with as many " +
                 "entrants as its format takes is 409 EDITION_ENTRANTS_FULL. " + _common)
             .Decision(CompetitionsActions.RegistrationApprove, CommonErrors.InvalidRequest, [
-                .. _errors, CompetitionsErrors.RegistrationTeamUnavailable, CompetitionsErrors.EditionEntrantsFull])
+                .. _errors, CompetitionsErrors.RegistrationTeamNotFound, CompetitionsErrors.RegistrationTeamVariantMismatch,
+                CompetitionsErrors.RegistrationTeamUnavailable, CompetitionsErrors.EditionEntrantsFull])
             .ValidateRequest<RegistrationDecisionRequest>(CommonErrors.InvalidRequest);
 
         registrations

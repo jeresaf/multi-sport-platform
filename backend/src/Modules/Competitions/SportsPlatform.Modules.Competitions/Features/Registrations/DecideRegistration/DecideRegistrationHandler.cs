@@ -34,16 +34,17 @@ public sealed class DecideRegistrationHandler(
         CancellationToken cancellationToken) =>
         ChangeAsync(competitionId, editionId, registrationId, request?.Version, ifMatch, null, async (variant, edition, registration) =>
         {
-            if (await RegistrationChanges.CheckTeamAsync(teams, registration.TeamId, variant, null, cancellationToken) is { } team)
-            {
-                return team.ToProblem();
-            }
-
-            // Only an approval that the edition and the registration's status allow counts toward the limit.
+            // The edition's and the registration's status come first; a refusal is never saved, so the move made here
+            // is dropped if the team or the limit refuses it.
             var approved = registration.Approve(edition, actor, timeProvider.GetUtcNow());
             if (approved.IsFailure)
             {
                 return approved.Error.ToProblem();
+            }
+
+            if (await RegistrationChanges.CheckTeamAsync(teams, registration.TeamId, variant, null, cancellationToken) is { } team)
+            {
+                return team.ToProblem();
             }
 
             return await RegistrationChanges.CheckEntrantLimitAsync(context, formats, edition, cancellationToken);
