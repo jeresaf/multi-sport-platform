@@ -8,6 +8,7 @@ using SportsPlatform.IntegrationTests.Messaging;
 using SportsPlatform.IntegrationTests.Persistence;
 using SportsPlatform.Modules.Competitions.Domain.Competitions;
 using SportsPlatform.Modules.Competitions.Domain.Editions;
+using SportsPlatform.Modules.Competitions.Domain.Registrations;
 using SportsPlatform.Modules.Identity.Domain.Invitations;
 using SportsPlatform.Modules.Identity.Domain.Memberships;
 using SportsPlatform.Modules.Identity.Domain.Roles;
@@ -108,6 +109,8 @@ public static class IsolationSamples
         new EditionSample(),
         new EditionStatusChangeSample(),
         new EditionRulesVersionSample(),
+        new RegistrationSample(),
+        new RegistrationStatusChangeSample(),
     ];
 
     public static IIsolationSample For(Type entityType) =>
@@ -952,8 +955,56 @@ public static class IsolationSamples
                 : null;
     }
 
+    /// <summary>Competitions: a team entered directly in a draft edition; it points at its edition (S09-T3a).</summary>
+    private sealed class RegistrationSample : IIsolationSample
+    {
+        public Type EntityType => typeof(Registration);
+
+        public Entity Add(DbContext context)
+        {
+            var competition = CompetitionsSamples.NewCompetition("Metro Football League");
+            context.Add(competition);
+            var edition = CompetitionsSamples.NewEdition(competition.Id, "2027");
+            context.Add(edition);
+            var registration = CompetitionsSamples.Enter(edition);
+            context.Add(registration);
+            return registration;
+        }
+
+        public Entity? Referencing(IForeignKey foreignKey, Guid principalId) =>
+            foreignKey.PrincipalEntityType.ClrType == typeof(Edition)
+                ? Registration.Apply(principalId, Guid.CreateVersion7(), null, SystemActor.Instance, RegistrySamples.Now)
+                : null;
+    }
+
+    /// <summary>Competitions: the first row of a direct entry's history; it points at its registration (S09-T3a).</summary>
+    private sealed class RegistrationStatusChangeSample : IIsolationSample
+    {
+        public Type EntityType => typeof(RegistrationStatusChange);
+
+        public Entity Add(DbContext context)
+        {
+            var competition = CompetitionsSamples.NewCompetition("Metro Rugby League");
+            context.Add(competition);
+            var edition = CompetitionsSamples.NewEdition(competition.Id, "2027");
+            context.Add(edition);
+            var registration = CompetitionsSamples.Enter(edition);
+            context.Add(registration);
+            return registration.StatusHistory.Single();
+        }
+
+        public Entity? Referencing(IForeignKey foreignKey, Guid principalId) =>
+            foreignKey.PrincipalEntityType.ClrType == typeof(Registration)
+                ? new RegistrationStatusChange(
+                    principalId, RegistrationStatus.Approved, RegistrationStatus.Withdrawn, null, SystemActor.Instance, RegistrySamples.Now)
+                : null;
+    }
+
     private static class CompetitionsSamples
     {
+        public static Registration Enter(Edition edition) =>
+            Registration.Enter(edition, Guid.CreateVersion7(), null, SystemActor.Instance, RegistrySamples.Now).Value;
+
         public static Edition NewEdition(Guid competitionId, string label) => Edition.Create(
             competitionId,
             new EditionDetails(label, new DateOnly(2027, 2, 6), new DateOnly(2027, 11, 27), null, null, EditionEntryMode.Direct),

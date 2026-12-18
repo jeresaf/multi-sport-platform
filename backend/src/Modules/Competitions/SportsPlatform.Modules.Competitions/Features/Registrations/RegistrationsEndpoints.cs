@@ -90,7 +90,7 @@ internal static class RegistrationChanges
         CompetitionsDbContext context, Guid competitionId, Guid editionId, CancellationToken cancellationToken)
     {
         var edition = await context.Set<Edition>()
-            .FromSql($"SELECT * FROM competition.editions WHERE id = {editionId} FOR SHARE")
+            .FromSql($"SELECT *, xmin FROM competition.editions WHERE id = {editionId} FOR SHARE")
             .AsNoTracking()
             .SingleOrDefaultAsync(cancellationToken);
         return edition is null || edition.CompetitionId != competitionId
