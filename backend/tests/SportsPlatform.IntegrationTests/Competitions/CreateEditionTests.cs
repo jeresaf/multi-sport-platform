@@ -210,7 +210,7 @@ public sealed class CreateEditionTests(PostgresFixture fixture) : EditionsTest(f
         sameSlug.GetProperty("slug").GetString().ShouldBe("season-2027-2");
 
         // A cancelled edition's label is free again; its slug stays its own (D3).
-        await CancelDirectlyAsync(kmsa, IdOf(first));
+        await CancelEditionAsync(owner, league, IdOf(first), "Season moved to 2028");
         var again = await CreateEditionAsync(owner, league, Edition2027("Season 2027"));
         again.GetProperty("slug").GetString().ShouldBe("season-2027-3");
         await using var scope = ScopeFor(App.Services, kmsa, out var context);

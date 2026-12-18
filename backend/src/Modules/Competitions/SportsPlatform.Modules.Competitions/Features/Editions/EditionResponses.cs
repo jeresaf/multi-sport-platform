@@ -1,9 +1,11 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using SportsPlatform.BuildingBlocks.Actors;
 using SportsPlatform.BuildingBlocks.Api;
 using SportsPlatform.BuildingBlocks.Privacy;
 using SportsPlatform.Modules.Competitions.Domain.Editions;
 using SportsPlatform.Modules.SportsConfiguration.Contracts.Parameters;
+using SportsPlatform.Modules.SportsConfiguration.Contracts.Rulesets;
 
 namespace SportsPlatform.Modules.Competitions.Features.Editions;
 
@@ -35,12 +37,17 @@ public sealed record EditionResponse(
     }
 }
 
-/// <summary>The rules an edition asked for (S09 D5): the template and format at the versions used, the format's parameters and the overrides as sent, and the snapshot's hash.</summary>
+/// <summary>
+/// The rules an edition asked for (S09 D5–D7): the template and format at the versions used, the format's parameters and
+/// the overrides as sent, and the snapshot's hash; <c>currentVersion</c> is the frozen version they are (null while the
+/// edition is a draft and its rules can still change).
+/// </summary>
 public sealed record EditionRulesResponse(
     EditionTemplateResponse Template,
     EditionFormatResponse Format,
     IReadOnlyDictionary<string, ParameterValue> Overrides,
-    string Hash);
+    string Hash,
+    int? CurrentVersion);
 
 public sealed record EditionTemplateResponse(string Code, int Version);
 
@@ -70,3 +77,30 @@ public sealed class EditionConflictProblem : ProblemDetails
     [PersonalData(PersonalDataClass.Public)]
     public EditionHolderResponse? HeldBy { get; init; }
 }
+
+/// <summary>
+/// An edition's rules as <c>GET …/rules</c> answers them (S09 D6, D7, D18), all <c>INTERNAL</c> (D19). While the edition is
+/// a draft, <c>draft</c> is the snapshot its rules resolve to now and <c>versions</c> is empty; once frozen, <c>draft</c> is
+/// null and <c>versions</c> holds every version, newest first, the first of them current.
+/// </summary>
+public sealed record EditionRulesReadResponse(
+    [property: PersonalData(PersonalDataClass.Internal)] bool Frozen,
+    [property: PersonalData(PersonalDataClass.Internal)] int? CurrentVersion,
+    [property: PersonalData(PersonalDataClass.Internal)] RulesSnapshotResponse? Draft,
+    [property: PersonalData(PersonalDataClass.Internal)] IReadOnlyList<EditionRulesVersionResponse> Versions);
+
+/// <summary>
+/// One frozen version of an edition's rules: what was asked of the resolver (as the edition's <c>rules</c>), the reason
+/// (null for version 1), when it took effect, who stored it, and the snapshot in the API's names with its hash.
+/// </summary>
+public sealed record EditionRulesVersionResponse(
+    [property: PersonalData(PersonalDataClass.Internal)] int Version,
+    [property: PersonalData(PersonalDataClass.Internal)] EditionTemplateResponse Template,
+    [property: PersonalData(PersonalDataClass.Internal)] EditionFormatResponse Format,
+    [property: PersonalData(PersonalDataClass.Internal)] IReadOnlyDictionary<string, ParameterValue> Overrides,
+    [property: PersonalData(PersonalDataClass.Internal)] string Hash,
+    [property: PersonalData(PersonalDataClass.Internal)] string? Reason,
+    [property: PersonalData(PersonalDataClass.Internal)] DateTimeOffset EffectiveFrom,
+    [property: PersonalData(PersonalDataClass.Internal)] ActorKind ActorKind,
+    [property: PersonalData(PersonalDataClass.Internal)] Guid ActorId,
+    [property: PersonalData(PersonalDataClass.Internal)] RulesSnapshotResponse Snapshot);

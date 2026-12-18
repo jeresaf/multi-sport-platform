@@ -107,6 +107,7 @@ public static class IsolationSamples
         new CompetitionStatusChangeSample(),
         new EditionSample(),
         new EditionStatusChangeSample(),
+        new EditionRulesVersionSample(),
     ];
 
     public static IIsolationSample For(Type entityType) =>
@@ -925,6 +926,29 @@ public static class IsolationSamples
             foreignKey.PrincipalEntityType.ClrType == typeof(Edition)
                 ? new EditionStatusChange(
                     principalId, EditionStatus.Draft, EditionStatus.Cancelled, "Not held this year", SystemActor.Instance, RegistrySamples.Now)
+                : null;
+    }
+
+    /// <summary>Competitions: version 1 of a cancelled draft's rules (frozen as it left DRAFT); it points at its edition.</summary>
+    private sealed class EditionRulesVersionSample : IIsolationSample
+    {
+        public Type EntityType => typeof(EditionRulesVersion);
+
+        public Entity Add(DbContext context)
+        {
+            var competition = CompetitionsSamples.NewCompetition("Metro Women's League");
+            context.Add(competition);
+            var edition = CompetitionsSamples.NewEdition(competition.Id, "2027");
+            edition.Cancel("Not held this year", SystemActor.Instance, RegistrySamples.Now);
+            context.Add(edition);
+            return edition.RulesVersions.Single();
+        }
+
+        public Entity? Referencing(IForeignKey foreignKey, Guid principalId) =>
+            foreignKey.PrincipalEntityType.ClrType == typeof(Edition)
+                ? new EditionRulesVersion(
+                    principalId, 1, CompetitionsSamples.NewEdition(Guid.CreateVersion7(), "2027").Rules, null, SystemActor.Instance,
+                    RegistrySamples.Now)
                 : null;
     }
 

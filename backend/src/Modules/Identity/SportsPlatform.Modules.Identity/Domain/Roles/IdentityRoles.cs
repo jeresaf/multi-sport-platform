@@ -117,7 +117,7 @@ public static class IdentityRoles
     private static readonly string[] _competitionChanges =
     [
         "competition.update", "competition.status.change", "competition.logo.set", "competition.logo.remove", "edition.create",
-        "edition.update",
+        "edition.update", "edition.registration.open", "edition.registration.close", "edition.cancel", "edition.rules.amend",
     ];
 
     // What a team manager does at their team (S08 D13, Q65): read it, set and remove its logo and badge, and every

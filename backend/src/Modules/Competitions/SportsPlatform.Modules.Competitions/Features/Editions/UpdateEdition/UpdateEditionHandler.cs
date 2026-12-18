@@ -13,12 +13,13 @@ using SportsPlatform.Modules.Competitions.Infrastructure.Configurations;
 namespace SportsPlatform.Modules.Competitions.Features.Editions.UpdateEdition;
 
 /// <summary>
-/// Replaces a draft edition's details and rules (S09 D3, D5): the rules are resolved again for the competition's variant,
-/// so a request without versions pins the latest ones. An archived competition's editions take no change
+/// Replaces an edition's details and, while it is a draft, its rules (S09 D3, D5, D6): the rules are resolved again for the
+/// competition's variant, so a request without versions pins the latest ones. Once the rules are frozen they must resolve
+/// to the current version's hash (<c>EDITION_RULES_FROZEN</c> on <c>rules</c> otherwise; amending changes them), and the
+/// entry mode can't change (<c>EDITION_STATUS_INVALID</c> on <c>entryMode</c>); a cancelled edition takes no change. An archived competition's editions take no change
 /// (<c>COMPETITION_ARCHIVED</c>); an inactive one's may still be prepared. In a transaction holding
 /// <c>competition.editions:&lt;tenantId&gt;</c>, a new label is checked against the competition's other editions that
-/// aren't cancelled (<c>EDITION_LABEL_TAKEN</c>). The slug never changes. The version guards the change. Every edition is
-/// a draft until S09-T2c adds the lifecycle and the frozen rules.
+/// aren't cancelled (<c>EDITION_LABEL_TAKEN</c>). The slug never changes. The version guards the change.
 /// </summary>
 public sealed class UpdateEditionHandler(
     CompetitionsDbContext context,
@@ -88,7 +89,16 @@ public sealed class UpdateEditionHandler(
             return taken;
         }
 
-        edition.UpdateDraft(details, rules);
+        var updated = edition.Update(details, rules);
+        if (updated.IsFailure)
+        {
+            // A cancelled edition takes nothing; otherwise the refusal is the entry mode's or the frozen rules'.
+            var field = updated.Error == CompetitionsErrors.EditionRulesFrozen ? "rules"
+                : edition.Status == EditionStatus.Cancelled ? null
+                : "entryMode";
+            return new FieldRefusal(updated.Error, field).ToProblem();
+        }
+
         Result saved;
         try
         {

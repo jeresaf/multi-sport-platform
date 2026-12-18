@@ -46,7 +46,8 @@ internal static class EditionProblems
         CommonErrors.InvalidRequest, CompetitionsErrors.CompetitionNotFound, CompetitionsErrors.CompetitionArchived,
         CompetitionsErrors.EditionNotFound, CompetitionsErrors.EditionConcurrencyConflict, CompetitionsErrors.EditionDatesInvalid,
         CompetitionsErrors.EditionLabelTaken, CompetitionsErrors.EditionTemplateNotFound,
-        CompetitionsErrors.EditionTemplateVariantMismatch,
+        CompetitionsErrors.EditionTemplateVariantMismatch, CompetitionsErrors.EditionStatusInvalid,
+        CompetitionsErrors.EditionRulesFrozen,
     ];
 
     /// <summary>The resolver's codes, as the endpoint descriptions name them.</summary>
@@ -175,6 +176,78 @@ internal static class EditionChanges
         return RowVersion.IsSatisfied(context.Entry(edition).Property<uint>(AuditColumns.Version).CurrentValue, version, ifMatch)
             ? (edition, null)
             : (null, new(CompetitionsErrors.EditionConcurrencyConflict));
+    }
+
+    /// <summary>
+    /// Loads the edition of <paramref name="competitionId"/> (version-checked), applies <paramref name="change"/> and saves
+    /// it in one transaction, under a share lock on the competition's row: an archived competition's edition is
+    /// <c>COMPETITION_ARCHIVED</c>, and an archive that starts meanwhile waits. Null when saved and committed; otherwise the
+    /// refusal (the change's error without a field).
+    /// </summary>
+    public static async Task<ProblemHttpResult?> ChangeAsync(
+        CompetitionsDbContext context,
+        Guid competitionId,
+        Guid editionId,
+        uint? version,
+        IfMatch ifMatch,
+        Func<Edition, Result> change,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(change);
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+        if (await LockCompetitionAsync(context, competitionId, cancellationToken) is not { } status)
+        {
+            return CompetitionsErrors.CompetitionNotFound.ToProblem();
+        }
+
+        if (status == CompetitionStatus.Archived)
+        {
+            return CompetitionsErrors.CompetitionArchived.ToProblem();
+        }
+
+        var (edition, notLoaded) = await LoadAsync(context, competitionId, editionId, version, ifMatch, cancellationToken);
+        if (edition is null)
+        {
+            return notLoaded!.ToProblem();
+        }
+
+        var changed = change(edition);
+        if (changed.IsFailure)
+        {
+            return changed.Error.ToProblem();
+        }
+
+        var saved = await context.SaveChangesResultAsync(cancellationToken);
+        if (saved.IsFailure)
+        {
+            return saved.Error.ToProblem();
+        }
+
+        // The audit counts as recorded once saved: a client hanging up now must not roll the change back unaudited.
+        await transaction.CommitAsync(CancellationToken.None);
+        return null;
+    }
+
+    /// <summary>
+    /// Reads <c>If-Match</c>, runs <paramref name="change"/> and answers the saved edition as <c>GET
+    /// …/editions/{editionId}</c> does, or the refusal.
+    /// </summary>
+    public static async Task<Results<Ok<EditionResponse>, ProblemHttpResult>> AnswerAsync(
+        Guid competitionId, Guid editionId, GetEditionHandler read, HttpContext httpContext, Func<IfMatch, Task<ProblemHttpResult?>> change)
+    {
+        ArgumentNullException.ThrowIfNull(httpContext);
+        ArgumentNullException.ThrowIfNull(change);
+        if (!RowVersion.TryReadIfMatch(httpContext.Request, out var ifMatch, out var malformed))
+        {
+            return malformed;
+        }
+
+        if (await change(ifMatch) is { } refusal)
+        {
+            return refusal;
+        }
+
+        return TypedResults.Ok(await ReadAsync(read, competitionId, editionId, httpContext.Response));
     }
 
     /// <summary>Answers the saved edition as <c>GET …/editions/{editionId}</c> does, with its <c>ETag</c>.</summary>

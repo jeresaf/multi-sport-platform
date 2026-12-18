@@ -37,14 +37,16 @@ public sealed class GetEditionHandler(CompetitionsDbContext context)
             new EditionTemplateResponse(e.RulesTemplateCode, e.RulesTemplateVersion),
             new EditionFormatResponse(e.RulesFormatCode, e.RulesFormatVersion, ValuesOf(e.RulesParametersJson)),
             ValuesOf(e.RulesOverridesJson),
-            e.RulesHash);
+            e.RulesHash,
+            e.CurrentRulesVersion);
         return Result.Success(new EditionResponse(
             e.Id, e.CompetitionId, e.Label, e.Slug, e.StartDate, e.EndDate, e.RegistrationOpensOn, e.RegistrationClosesOn,
             e.EntryMode, e.Status, rules, found.Version));
     }
 
+    /// <summary>A stored JSON object of rules values (parameters or overrides) by code or path.</summary>
     // Stored only after the resolver read every value, so each one reads again.
-    private static Dictionary<string, ParameterValue> ValuesOf(string json) =>
+    internal static Dictionary<string, ParameterValue> ValuesOf(string json) =>
         JsonSerializer.Deserialize<Dictionary<string, ParameterValue>>(json)
             ?? throw new InvalidOperationException("An edition's stored rules values are a JSON object.");
 }
@@ -58,7 +60,8 @@ internal static class GetEditionEndpoint
         .WithDescription(
             "An edition of the competition, whatever its status: label, slug, dates, registration days, entry mode, status, " +
             "the rules it asked for (`rules`: the template and format at the versions used, the format's parameters and " +
-            "the overrides as sent, and the snapshot's `hash`) and `version` (also the `ETag`). An edition of another " +
+            "the overrides as sent, the snapshot's `hash`, and `currentVersion`: the frozen version they are, null while the " +
+            "edition is a draft) and `version` (also the `ETag`). An edition of another " +
             "competition is EDITION_NOT_FOUND.")
         .RequireAction(CompetitionsActions.EditionRead)
         .ScopedBy(AssignmentScope.Competition, CompetitionsEndpoints.CompetitionIdRouteValue)

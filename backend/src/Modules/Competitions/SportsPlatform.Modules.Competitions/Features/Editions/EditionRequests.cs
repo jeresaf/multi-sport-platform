@@ -22,7 +22,8 @@ public sealed record CreateEditionRequest(
     DateOnly? RegistrationClosesOn = null);
 
 /// <summary>
-/// A draft edition's details and rules, replaced whole (S09 D5): what isn't sent is cleared. <c>version</c>, when sent,
+/// An edition's details and rules, replaced whole (S09 D5, D6): what isn't sent is cleared; once the rules are frozen
+/// they must be the current ones. <c>version</c>, when sent,
 /// must be the edition's current one (or <c>If-Match</c>).
 /// </summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]

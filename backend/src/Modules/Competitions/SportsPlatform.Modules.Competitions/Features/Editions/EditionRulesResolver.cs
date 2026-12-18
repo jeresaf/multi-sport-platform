@@ -12,7 +12,8 @@ namespace SportsPlatform.Modules.Competitions.Features.Editions;
 /// (<c>EDITION_TEMPLATE_NOT_FOUND</c> on <c>rules.template.code</c>, or on <c>rules.template.version</c> when only that
 /// version is missing) and be for the competition's variant (<c>EDITION_TEMPLATE_VARIANT_MISMATCH</c>); every resolver
 /// problem is answered on its field under <c>rules.</c> (<c>rules.overrides.lineup.bench_max</c>). The versions the
-/// resolver used are pinned.
+/// resolver used are pinned. An amendment (D7) is resolved against the edition's pinned template and format with its
+/// stored parameters; its problems are answered under <c>overrides.</c>, its body's field.
 /// </summary>
 public sealed class EditionRulesResolver(IRulesetTemplates templates, IRulesetJsonResolver resolver)
 {
@@ -44,7 +45,7 @@ public sealed class EditionRulesResolver(IRulesetTemplates templates, IRulesetJs
             cancellationToken);
         if (resolution.Snapshot is not { } snapshot)
         {
-            return (null, ToProblem(resolution.Problems));
+            return (null, ToProblem(resolution.Problems, _prefix));
         }
 
         return (new EditionRules(
@@ -58,12 +59,40 @@ public sealed class EditionRulesResolver(IRulesetTemplates templates, IRulesetJs
             snapshot.Hash), null);
     }
 
-    // Ordered by field, one per field (RulesetResolution): the first one's code, every field in errors, as the preview.
-    private static ProblemHttpResult ToProblem(IReadOnlyList<RulesetProblem> problems)
+    /// <summary>
+    /// The edition's rules with <paramref name="overrides"/> in place of its current ones (S09 D7): the template, format
+    /// and their versions as pinned, and the stored parameters, kept as stored text so only the overrides can differ.
+    /// </summary>
+    public async Task<(EditionRules? Rules, ProblemHttpResult? Refusal)> ResolveAmendmentAsync(
+        Edition edition, IReadOnlyDictionary<string, JsonElement>? overrides, CancellationToken cancellationToken)
     {
-        var problem = problems[0].Error.ToProblem(string.Join(" ", problems.Select(p => $"{_prefix}{p.Field}: {p.Message}.")));
+        ArgumentNullException.ThrowIfNull(edition);
+        var parameters = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(edition.RulesParametersJson)
+            ?? throw new InvalidOperationException("An edition's stored parameters are a JSON object.");
+        var resolution = await resolver.ResolveAsync(
+            new RulesetJsonRequest(
+                edition.RulesTemplateCode, edition.RulesTemplateVersion, edition.RulesFormatCode, edition.RulesFormatVersion,
+                parameters, overrides),
+            cancellationToken);
+        if (resolution.Snapshot is not { } snapshot)
+        {
+            return (null, ToProblem(resolution.Problems, string.Empty));
+        }
+
+        return (edition.Rules with
+        {
+            OverridesJson = JsonSerializer.Serialize(overrides ?? new Dictionary<string, JsonElement>()),
+            CanonicalJson = snapshot.CanonicalJson,
+            Hash = snapshot.Hash,
+        }, null);
+    }
+
+    // Ordered by field, one per field (RulesetResolution): the first one's code, every field in errors, as the preview.
+    private static ProblemHttpResult ToProblem(IReadOnlyList<RulesetProblem> problems, string prefix)
+    {
+        var problem = problems[0].Error.ToProblem(string.Join(" ", problems.Select(p => $"{prefix}{p.Field}: {p.Message}.")));
         problem.ProblemDetails.Extensions[ProblemFields.Errors] = problems
-            .Select(p => new FieldError(_prefix + p.Field, p.Error.Code))
+            .Select(p => new FieldError(prefix + p.Field, p.Error.Code))
             .ToList();
         return problem;
     }
