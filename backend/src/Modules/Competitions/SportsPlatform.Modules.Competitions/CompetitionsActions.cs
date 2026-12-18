@@ -67,4 +67,34 @@ public static class CompetitionsActions
         since: "S09",
         scopableBy: _competitionScopes,
         grantedWith: ["competition.read"]);
+
+    public static readonly ActionDefinition EditionRead = new(
+        "edition.read",
+        "View a competition's editions: label, slug, dates, registration days, entry mode, status and the rules asked for, " +
+        "with the snapshot's hash.",
+        ActionScope.Tenant,
+        AuditRequirement.None,
+        since: "S09",
+        scopableBy: _competitionScopes,
+        availableWhenReadOnly: true);
+
+    public static readonly ActionDefinition EditionCreate = new(
+        "edition.create",
+        "Add a draft edition to an active competition: its label, dates, registration days, entry mode and rules (a ruleset " +
+        "template of the competition's sport, a format and the changes the template allows).",
+        ActionScope.Tenant,
+        AuditRequirement.Required,
+        since: "S09",
+        scopableBy: _competitionScopes,
+        entitlement: "MAX_ACTIVE_EDITIONS",
+        grantedWith: ["edition.read"]);
+
+    public static readonly ActionDefinition EditionUpdate = new(
+        "edition.update",
+        "Change a draft edition's label, dates, registration days, entry mode and rules; the rules are resolved again.",
+        ActionScope.Tenant,
+        AuditRequirement.Required,
+        since: "S09",
+        scopableBy: _competitionScopes,
+        grantedWith: ["edition.read"]);
 }

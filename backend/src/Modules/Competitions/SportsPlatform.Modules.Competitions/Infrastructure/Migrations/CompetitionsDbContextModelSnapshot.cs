@@ -372,6 +372,260 @@ namespace SportsPlatform.Modules.Competitions.Infrastructure.Migrations
                     b.HasAnnotation("SportsPlatform:AppendOnly", true);
                 });
 
+            modelBuilder.Entity("SportsPlatform.Modules.Competitions.Domain.Editions.Edition", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("CompetitionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("competition_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateOnly>("EndDate")
+                        .HasColumnType("date")
+                        .HasColumnName("end_date")
+                        .HasAnnotation("pii", "PUBLIC");
+
+                    b.Property<string>("EntryMode")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("entry_mode")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<string>("Label")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("label")
+                        .HasAnnotation("pii", "PUBLIC");
+
+                    b.Property<string>("LabelKey")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("label_key")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<DateOnly?>("RegistrationClosesOn")
+                        .HasColumnType("date")
+                        .HasColumnName("registration_closes_on")
+                        .HasAnnotation("pii", "PUBLIC");
+
+                    b.Property<DateOnly?>("RegistrationOpensOn")
+                        .HasColumnType("date")
+                        .HasColumnName("registration_opens_on")
+                        .HasAnnotation("pii", "PUBLIC");
+
+                    b.Property<string>("RulesCanonicalJson")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("rules_canonical_json")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<string>("RulesFormatCode")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("rules_format_code")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<int>("RulesFormatVersion")
+                        .HasColumnType("integer")
+                        .HasColumnName("rules_format_version")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<string>("RulesHash")
+                        .IsRequired()
+                        .HasMaxLength(71)
+                        .HasColumnType("character varying(71)")
+                        .HasColumnName("rules_hash")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<string>("RulesOverridesJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("rules_overrides")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<string>("RulesParametersJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("rules_parameters")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<string>("RulesTemplateCode")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("rules_template_code")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<int>("RulesTemplateVersion")
+                        .HasColumnType("integer")
+                        .HasColumnName("rules_template_version")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<string>("Slug")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("slug")
+                        .UseCollation("C")
+                        .HasAnnotation("pii", "PUBLIC");
+
+                    b.Property<DateOnly>("StartDate")
+                        .HasColumnType("date")
+                        .HasColumnName("start_date")
+                        .HasAnnotation("pii", "PUBLIC");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status")
+                        .HasAnnotation("pii", "PUBLIC");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_editions");
+
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_editions_tenant_id_id");
+
+                    b.HasIndex("TenantId", "Status")
+                        .HasDatabaseName("ix_editions_tenant_id_status");
+
+                    b.HasIndex("TenantId", "CompetitionId", "LabelKey")
+                        .IsUnique()
+                        .HasDatabaseName("ux_editions_tenant_id_competition_id_label_key")
+                        .HasFilter("status <> 'CANCELLED'");
+
+                    b.HasIndex("TenantId", "CompetitionId", "Slug")
+                        .IsUnique()
+                        .HasDatabaseName("ux_editions_tenant_id_competition_id_slug");
+
+                    b.ToTable("editions", "competition", t =>
+                        {
+                            t.HasCheckConstraint("ck_editions_dates", "end_date >= start_date");
+
+                            t.HasCheckConstraint("ck_editions_entry_mode", "entry_mode IN ('REGISTRATION', 'DIRECT')");
+
+                            t.HasCheckConstraint("ck_editions_label_key", "label_key <> ''");
+
+                            t.HasCheckConstraint("ck_editions_registration_days", "(registration_opens_on IS NULL OR registration_opens_on <= end_date) AND (registration_closes_on IS NULL OR registration_closes_on <= end_date) AND (registration_opens_on IS NULL OR registration_closes_on IS NULL OR registration_opens_on <= registration_closes_on)");
+
+                            t.HasCheckConstraint("ck_editions_rules_hash", "rules_hash ~ '^sha256:[0-9a-f]{64}$'");
+
+                            t.HasCheckConstraint("ck_editions_rules_inputs", "jsonb_typeof(rules_parameters) = 'object' AND jsonb_typeof(rules_overrides) = 'object'");
+
+                            t.HasCheckConstraint("ck_editions_rules_versions", "rules_template_version >= 1 AND rules_format_version >= 1");
+
+                            t.HasCheckConstraint("ck_editions_slug", "slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$' AND char_length(slug) BETWEEN 2 AND 80");
+
+                            t.HasCheckConstraint("ck_editions_status", "status IN ('DRAFT', 'REGISTRATION_OPEN', 'REGISTRATION_CLOSED', 'IN_PROGRESS', 'CANCELLED')");
+                        });
+                });
+
+            modelBuilder.Entity("SportsPlatform.Modules.Competitions.Domain.Editions.EditionStatusChange", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("actor_id");
+
+                    b.Property<string>("ActorKind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("actor_kind");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<Guid>("EditionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("edition_id");
+
+                    b.Property<string>("FromStatus")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("from_status")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<DateTimeOffset>("OccurredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("occurred_at");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("reason")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<string>("ToStatus")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("to_status")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.HasKey("Id")
+                        .HasName("pk_edition_status_changes");
+
+                    b.HasIndex("TenantId", "EditionId", "OccurredAt")
+                        .HasDatabaseName("ix_edition_status_changes_tenant_id_edition_id_occurred_at");
+
+                    b.ToTable("edition_status_changes", "competition", t =>
+                        {
+                            t.HasCheckConstraint("ck_edition_status_changes_actor_kind", "actor_kind IN ('USER', 'SYSTEM', 'ANONYMOUS')");
+
+                            t.HasCheckConstraint("ck_edition_status_changes_from_status", "from_status IN ('DRAFT', 'REGISTRATION_OPEN', 'REGISTRATION_CLOSED', 'IN_PROGRESS', 'CANCELLED')");
+
+                            t.HasCheckConstraint("ck_edition_status_changes_to_status", "to_status IN ('DRAFT', 'REGISTRATION_OPEN', 'REGISTRATION_CLOSED', 'IN_PROGRESS', 'CANCELLED')");
+                        });
+
+                    b.HasAnnotation("SportsPlatform:AppendOnly", true);
+                });
+
             modelBuilder.Entity("SportsPlatform.Modules.Competitions.Domain.Competitions.CompetitionStatusChange", b =>
                 {
                     b.HasOne("SportsPlatform.Modules.Competitions.Domain.Competitions.Competition", null)
@@ -383,7 +637,34 @@ namespace SportsPlatform.Modules.Competitions.Infrastructure.Migrations
                         .HasConstraintName("fk_competition_status_changes_competitions_tenant_id_competiti");
                 });
 
+            modelBuilder.Entity("SportsPlatform.Modules.Competitions.Domain.Editions.Edition", b =>
+                {
+                    b.HasOne("SportsPlatform.Modules.Competitions.Domain.Competitions.Competition", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "CompetitionId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_editions_competitions_tenant_id_competition_id");
+                });
+
+            modelBuilder.Entity("SportsPlatform.Modules.Competitions.Domain.Editions.EditionStatusChange", b =>
+                {
+                    b.HasOne("SportsPlatform.Modules.Competitions.Domain.Editions.Edition", null)
+                        .WithMany("StatusHistory")
+                        .HasForeignKey("TenantId", "EditionId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_edition_status_changes_editions_tenant_id_edition_id");
+                });
+
             modelBuilder.Entity("SportsPlatform.Modules.Competitions.Domain.Competitions.Competition", b =>
+                {
+                    b.Navigation("StatusHistory");
+                });
+
+            modelBuilder.Entity("SportsPlatform.Modules.Competitions.Domain.Editions.Edition", b =>
                 {
                     b.Navigation("StatusHistory");
                 });

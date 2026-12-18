@@ -4,6 +4,7 @@ using SportsPlatform.BuildingBlocks.Persistence;
 using SportsPlatform.BuildingBlocks.Results;
 using SportsPlatform.BuildingBlocks.Tenancy;
 using SportsPlatform.Modules.Competitions.Domain.Competitions;
+using SportsPlatform.Modules.Competitions.Domain.Editions;
 
 namespace SportsPlatform.Modules.Competitions.Infrastructure;
 
@@ -32,6 +33,11 @@ public static class CompetitionsConcurrencyConflicts
     public static Error? For(Type type)
     {
         ArgumentNullException.ThrowIfNull(type);
-        return type == typeof(Competition) ? CompetitionsErrors.CompetitionConcurrencyConflict : null;
+        if (type == typeof(Competition))
+        {
+            return CompetitionsErrors.CompetitionConcurrencyConflict;
+        }
+
+        return type == typeof(Edition) ? CompetitionsErrors.EditionConcurrencyConflict : null;
     }
 }

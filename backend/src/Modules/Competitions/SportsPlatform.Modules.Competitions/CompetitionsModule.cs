@@ -12,15 +12,21 @@ using SportsPlatform.Modules.Competitions.Features.Competitions.ListCompetitions
 using SportsPlatform.Modules.Competitions.Features.Competitions.ListCompetitionStatusChanges;
 using SportsPlatform.Modules.Competitions.Features.Competitions.Logo;
 using SportsPlatform.Modules.Competitions.Features.Competitions.UpdateCompetition;
+using SportsPlatform.Modules.Competitions.Features.Editions;
+using SportsPlatform.Modules.Competitions.Features.Editions.CreateEdition;
+using SportsPlatform.Modules.Competitions.Features.Editions.GetEdition;
+using SportsPlatform.Modules.Competitions.Features.Editions.UpdateEdition;
 using SportsPlatform.Modules.Competitions.Features.Media;
 using SportsPlatform.Modules.Competitions.Infrastructure;
+using SportsPlatform.Modules.Tenancy.Contracts.Entitlements;
 
 namespace SportsPlatform.Modules.Competitions;
 
 /// <summary>
 /// Competitions: competitions, their editions with frozen rules, entrants, rosters, eligibility and structure
 /// (docs/architecture/modules.md; S09). Every table is tenant-owned. S09-T1a: competitions (create, update, lifecycle,
-/// logo, the directory, one competition and its history); S09-T1b: the <c>COMPETITION</c> scope chain.
+/// logo, the directory, one competition and its history); S09-T1b: the <c>COMPETITION</c> scope chain; S09-T2b:
+/// editions with draft rules and <c>MAX_ACTIVE_EDITIONS</c>.
 /// </summary>
 public sealed class CompetitionsModule : IModule
 {
@@ -48,6 +54,14 @@ public sealed class CompetitionsModule : IModule
         services.AddSingleton<IValidator<UpdateCompetitionRequest>, UpdateCompetitionRequestValidator>();
         services.AddSingleton<IValidator<ChangeCompetitionStatusRequest>, ChangeCompetitionStatusRequestValidator>();
         services.AddSingleton<IValidator<ListCompetitionsRequest>, ListCompetitionsRequestValidator>();
+
+        services.AddScoped<EditionRulesResolver>();
+        services.AddQuotaUsage<EditionCount>(EditionCount.Code);
+        services.AddScoped<CreateEditionHandler>();
+        services.AddScoped<UpdateEditionHandler>();
+        services.AddScoped<GetEditionHandler>();
+        services.AddSingleton<IValidator<CreateEditionBody>, CreateEditionBodyValidator>();
+        services.AddSingleton<IValidator<UpdateEditionBody>, UpdateEditionBodyValidator>();
     }
 
     public void MapEndpoints(ApiEndpointGroups groups)
@@ -62,5 +76,10 @@ public sealed class CompetitionsModule : IModule
         ChangeCompetitionStatusEndpoint.Map(competitions);
         ListCompetitionStatusChangesEndpoint.Map(competitions);
         CompetitionLogoEndpoints.Map(competitions);
+
+        var editions = EditionsEndpoints.Group(competitions);
+        CreateEditionEndpoint.Map(editions);
+        GetEditionEndpoint.Map(editions);
+        UpdateEditionEndpoint.Map(editions);
     }
 }

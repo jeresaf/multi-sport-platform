@@ -1,0 +1,105 @@
+using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+using SportsPlatform.BuildingBlocks.Api;
+using SportsPlatform.BuildingBlocks.Auditing;
+using SportsPlatform.BuildingBlocks.Results;
+using SportsPlatform.BuildingBlocks.Tenancy;
+using SportsPlatform.Modules.Competitions.Domain.Competitions;
+using SportsPlatform.Modules.Competitions.Domain.Editions;
+using SportsPlatform.Modules.Competitions.Infrastructure;
+using SportsPlatform.Modules.Competitions.Infrastructure.Configurations;
+
+namespace SportsPlatform.Modules.Competitions.Features.Editions.UpdateEdition;
+
+/// <summary>
+/// Replaces a draft edition's details and rules (S09 D3, D5): the rules are resolved again for the competition's variant,
+/// so a request without versions pins the latest ones. An archived competition's editions take no change
+/// (<c>COMPETITION_ARCHIVED</c>); an inactive one's may still be prepared. In a transaction holding
+/// <c>competition.editions:&lt;tenantId&gt;</c>, a new label is checked against the competition's other editions that
+/// aren't cancelled (<c>EDITION_LABEL_TAKEN</c>). The slug never changes. The version guards the change. Every edition is
+/// a draft until S09-T2c adds the lifecycle and the frozen rules.
+/// </summary>
+public sealed class UpdateEditionHandler(
+    CompetitionsDbContext context,
+    EditionRulesResolver rulesResolver,
+    ITenantContext tenantContext,
+    AuditScope audit)
+{
+    /// <summary>Null when saved and committed; otherwise the refusal.</summary>
+    public async Task<ProblemHttpResult?> HandleAsync(
+        Guid competitionId, Guid editionId, UpdateEditionBody body, IfMatch ifMatch, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(body);
+        var tenantId = tenantContext.TenantId
+            ?? throw new InvalidOperationException("An edition is changed under the request's tenant.");
+        audit.Describe(EditionsEndpoints.EntityType, editionId);
+
+        var competition = await context.Set<Competition>().AsNoTracking()
+            .Where(c => c.Id == competitionId)
+            .Select(c => new { c.Variant, c.Status })
+            .SingleOrDefaultAsync(cancellationToken);
+        if (competition is null)
+        {
+            return CompetitionsErrors.CompetitionNotFound.ToProblem();
+        }
+
+        if (competition.Status == CompetitionStatus.Archived)
+        {
+            return CompetitionsErrors.CompetitionArchived.ToProblem();
+        }
+
+        var (details, invalid) = EditionChanges.DetailsOf(body);
+        if (details is null)
+        {
+            return invalid;
+        }
+
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+        await EditionChanges.LockEditionsAsync(context, tenantId, cancellationToken);
+
+        // Read after the lock: a new statement, so in READ COMMITTED it sees every change committed before it.
+        var (edition, notLoaded) = await EditionChanges.LoadAsync(
+            context, competitionId, editionId, body.Version, ifMatch, cancellationToken);
+        if (edition is null)
+        {
+            return notLoaded!.ToProblem();
+        }
+
+        var (rules, unresolved) = await rulesResolver.ResolveAsync(competition.Variant, body.Rules!, cancellationToken);
+        if (rules is null)
+        {
+            return unresolved;
+        }
+
+        if (Edition.LabelKeyOf(details.Label) != edition.LabelKey
+            && await EditionChanges.CheckLabelAsync(context, competitionId, details.Label, edition.Id, cancellationToken) is { } taken)
+        {
+            return taken;
+        }
+
+        edition.UpdateDraft(details, rules);
+        Result saved;
+        try
+        {
+            saved = await context.SaveChangesResultAsync(cancellationToken);
+        }
+        catch (DbUpdateException exception) when (exception.InnerException is PostgresException
+        {
+            SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: EditionConfiguration.LabelKeyIndex,
+        })
+        {
+            // Not reachable while every write of a label holds the lock; kept so a missed lock can't answer 500.
+            return new FieldRefusal(CompetitionsErrors.EditionLabelTaken, "label").ToProblem();
+        }
+
+        if (saved.IsFailure)
+        {
+            return saved.Error.ToProblem();
+        }
+
+        // The audit counts as recorded once saved: a client hanging up now must not roll the change back unaudited.
+        await transaction.CommitAsync(CancellationToken.None);
+        return null;
+    }
+}

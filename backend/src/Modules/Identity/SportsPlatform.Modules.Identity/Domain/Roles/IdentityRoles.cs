@@ -111,12 +111,13 @@ public static class IdentityRoles
         "venue.external_id.add", "venue.external_id.end",
     ];
 
-    // A competition's reads and changes (S09 D14): every role that reads competitions gets the read; the tenant's
+    // A competition's and its editions' reads and changes (S09 D14): every role that reads competitions gets the reads; the tenant's
     // administrators and the competition manager hold the changes, all scopable by COMPETITION but the create.
-    private const string _competitionRead = "competition.read";
+    private static readonly string[] _competitionReads = ["competition.read", "edition.read"];
     private static readonly string[] _competitionChanges =
     [
-        "competition.update", "competition.status.change", "competition.logo.set", "competition.logo.remove",
+        "competition.update", "competition.status.change", "competition.logo.set", "competition.logo.remove", "edition.create",
+        "edition.update",
     ];
 
     // What a team manager does at their team (S08 D13, Q65): read it, set and remove its logo and badge, and every
@@ -130,7 +131,7 @@ public static class IdentityRoles
     private static readonly string[] _tenantAdministration =
     [
         _personRead, _personReadPrivate, .. _personChanges, _organisationRead, .. _organisationChanges, _teamRead, .. _teamChanges, _playerMembershipRead, .. _playerMembershipChanges, _staffAssignmentRead, .. _staffAssignmentChanges, _teamPolicyRead, _venueRead, .. _venueChanges,
-        _competitionRead, "competition.create", .. _competitionChanges,
+        .. _competitionReads, "competition.create", .. _competitionChanges,
         _tenantSettingsRead, _tenantSettingsUpdate, _capabilitiesRead, _sportRead, _formatRead, _rulesetRead, _tenantSportRead,
         "tenant.sport.enable", "tenant.sport.disable", _membershipRead, "membership.suspend", "membership.restore", "membership.remove", "role.assign", "role.revoke",
         "membership.invite", "invitation.revoke", _subscriptionRead, "team_policy.update",
@@ -183,16 +184,16 @@ public static class IdentityRoles
             _tenantAdministration, [AssignmentScope.Tenant]),
         new(Registrar, RoleScope.Tenant,
             "People, organisations, teams and venues: create, update, duplicate review; no merges.",
-            [.. _tenantContext, _personRead, _personReadPrivate, .. _personChanges, _organisationRead, .. _organisationChanges, _teamRead, .. _teamChanges, _playerMembershipRead, .. _playerMembershipChanges, _staffAssignmentRead, .. _staffAssignmentChanges, _teamPolicyRead, _venueRead, .. _venueChanges, _competitionRead], [AssignmentScope.Tenant]),
+            [.. _tenantContext, _personRead, _personReadPrivate, .. _personChanges, _organisationRead, .. _organisationChanges, _teamRead, .. _teamChanges, _playerMembershipRead, .. _playerMembershipChanges, _staffAssignmentRead, .. _staffAssignmentChanges, _teamPolicyRead, _venueRead, .. _venueChanges, .. _competitionReads], [AssignmentScope.Tenant]),
         new(CompetitionManager, RoleScope.Tenant,
             "Competitions, editions, registrations, roster approval, stages, fixtures, officials, contest admin, standings recalculation.",
-            [.. _tenantContext, _personRead, _organisationRead, _teamRead, _playerMembershipRead, _staffAssignmentRead, _teamPolicyRead, _venueRead, _competitionRead, "competition.create", .. _competitionChanges], [AssignmentScope.Tenant, AssignmentScope.Competition]),
+            [.. _tenantContext, _personRead, _organisationRead, _teamRead, _playerMembershipRead, _staffAssignmentRead, _teamPolicyRead, _venueRead, .. _competitionReads, "competition.create", .. _competitionChanges], [AssignmentScope.Tenant, AssignmentScope.Competition]),
         new(ResultsOfficer, RoleScope.Tenant,
             "Result approve, reject, reopen and correct; progression overrides with a reason.",
-            [.. _tenantContext, _personRead, _organisationRead, _teamRead, _playerMembershipRead, _staffAssignmentRead, _teamPolicyRead, _venueRead, _competitionRead], [AssignmentScope.Tenant, AssignmentScope.Competition]),
+            [.. _tenantContext, _personRead, _organisationRead, _teamRead, _playerMembershipRead, _staffAssignmentRead, _teamPolicyRead, _venueRead, .. _competitionReads], [AssignmentScope.Tenant, AssignmentScope.Competition]),
         new(Scorer, RoleScope.Tenant,
             "Contest check-in, start, periods and clock; timeline record and correct; result submit.",
-            [.. _tenantContext, _competitionRead], [AssignmentScope.Tenant, AssignmentScope.Competition, AssignmentScope.Contest]),
+            [.. _tenantContext, .. _competitionReads], [AssignmentScope.Tenant, AssignmentScope.Competition, AssignmentScope.Contest]),
 
         // Assigned at a team only: tenant-wide actions such as the settings and the capabilities are not its to grant
         // (owner, S03-T3, T5). It holds its team's actions (S08 D13, Q65); the context reads come from the actions every
@@ -202,9 +203,9 @@ public static class IdentityRoles
             _teamManagement, [AssignmentScope.Team]),
         new(DataEntry, RoleScope.Tenant,
             "Historical results entry and import dry runs (running an import needs COMPETITION_MANAGER or TENANT_ADMIN).",
-            [.. _tenantContext, _personRead, _organisationRead, _teamRead, _playerMembershipRead, _staffAssignmentRead, _teamPolicyRead, _venueRead, _competitionRead], [AssignmentScope.Tenant, AssignmentScope.Competition]),
+            [.. _tenantContext, _personRead, _organisationRead, _teamRead, _playerMembershipRead, _staffAssignmentRead, _teamPolicyRead, _venueRead, .. _competitionReads], [AssignmentScope.Tenant, AssignmentScope.Competition]),
         new(Viewer, RoleScope.Tenant,
             "Read-only admin.",
-            [.. _tenantContext, _membershipRead, _subscriptionRead, _personRead, _organisationRead, _teamRead, _playerMembershipRead, _staffAssignmentRead, _teamPolicyRead, _venueRead, _competitionRead], [AssignmentScope.Tenant]),
+            [.. _tenantContext, _membershipRead, _subscriptionRead, _personRead, _organisationRead, _teamRead, _playerMembershipRead, _staffAssignmentRead, _teamPolicyRead, _venueRead, .. _competitionReads], [AssignmentScope.Tenant]),
     ];
 }
