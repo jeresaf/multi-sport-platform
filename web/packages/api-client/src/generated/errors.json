@@ -217,6 +217,48 @@
       "owner": "Competitions"
     },
     {
+      "code": "COMPETITION_UNAVAILABLE",
+      "status": 409,
+      "message": "The competition is inactive or archived: make it active before adding an edition.",
+      "owner": "Competitions"
+    },
+    {
+      "code": "EDITION_CONCURRENCY_CONFLICT",
+      "status": 409,
+      "message": "The edition was changed by someone else. Reload and try again.",
+      "owner": "Competitions"
+    },
+    {
+      "code": "EDITION_DATES_INVALID",
+      "status": 422,
+      "message": "The edition ends before it starts, a registration day is after the edition's end, or registration closes before it opens.",
+      "owner": "Competitions"
+    },
+    {
+      "code": "EDITION_LABEL_TAKEN",
+      "status": 409,
+      "message": "Another edition of this competition that isn't cancelled already has this label.",
+      "owner": "Competitions"
+    },
+    {
+      "code": "EDITION_NOT_FOUND",
+      "status": 404,
+      "message": "The edition was not found in this competition.",
+      "owner": "Competitions"
+    },
+    {
+      "code": "EDITION_TEMPLATE_NOT_FOUND",
+      "status": 422,
+      "message": "There is no ruleset template with this code, or no such version of it.",
+      "owner": "Competitions"
+    },
+    {
+      "code": "EDITION_TEMPLATE_VARIANT_MISMATCH",
+      "status": 422,
+      "message": "The ruleset template is for another sport than the competition's.",
+      "owner": "Competitions"
+    },
+    {
       "code": "ENTITLEMENT_QUOTA_EXCEEDED",
       "status": 403,
       "message": "The tenant has reached a limit of its plan.",

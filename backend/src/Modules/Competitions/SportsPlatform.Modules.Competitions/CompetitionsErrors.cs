@@ -35,4 +35,33 @@ public static class CompetitionsErrors
 
     public static readonly Error CompetitionLogoNotFound = new(
         "COMPETITION_LOGO_NOT_FOUND", "The competition has no logo.", ErrorKind.NotFound);
+
+    public static readonly Error CompetitionUnavailable = new(
+        "COMPETITION_UNAVAILABLE",
+        "The competition is inactive or archived: make it active before adding an edition.",
+        ErrorKind.Conflict);
+
+    public static readonly Error EditionConcurrencyConflict = new(
+        "EDITION_CONCURRENCY_CONFLICT", "The edition was changed by someone else. Reload and try again.", ErrorKind.Conflict);
+
+    public static readonly Error EditionNotFound = new(
+        "EDITION_NOT_FOUND", "The edition was not found in this competition.", ErrorKind.NotFound);
+
+    public static readonly Error EditionDatesInvalid = new(
+        "EDITION_DATES_INVALID",
+        "The edition ends before it starts, a registration day is after the edition's end, or registration closes before it opens.",
+        ErrorKind.Unprocessable);
+
+    public static readonly Error EditionLabelTaken = new(
+        "EDITION_LABEL_TAKEN",
+        "Another edition of this competition that isn't cancelled already has this label.",
+        ErrorKind.Conflict);
+
+    public static readonly Error EditionTemplateNotFound = new(
+        "EDITION_TEMPLATE_NOT_FOUND", "There is no ruleset template with this code, or no such version of it.", ErrorKind.Unprocessable);
+
+    public static readonly Error EditionTemplateVariantMismatch = new(
+        "EDITION_TEMPLATE_VARIANT_MISMATCH",
+        "The ruleset template is for another sport than the competition's.",
+        ErrorKind.Unprocessable);
 }

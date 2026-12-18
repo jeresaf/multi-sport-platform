@@ -358,6 +358,18 @@ directory: `q`, `variant`, `status`, archived left out by default, keyset paging
 …/logo` (`COMPETITION_LOGO`, public, the rules of a team badge). Endpoints with `{competitionId}` are scoped by the
 competition. **S09-T1b:** `CompetitionScopeChain` provides the `COMPETITION` scope (no ancestors; a role is held at a
 competition of the tenant that isn't archived; named by its name), so Identity assigns and invites at a competition.
+**S09-T2b:** `competition.editions` (with `edition_status_changes`, append-only; a creation row for now): a label
+(≤ 50, unique per competition among editions that aren't cancelled, by a trimmed, lower-cased key with single spaces;
+`EDITION_LABEL_TAKEN` with `heldBy`), a slug proposed from the label and never changed, start and end days, optional
+registration days (each on or before the end, opens ≤ closes), an entry mode (`REGISTRATION` or `DIRECT`) and the draft
+rules: the request (template and format codes and pinned versions, parameters, overrides as `jsonb`), the snapshot's
+canonical JSON (`text`, so its bytes stay as hashed) and its `sha256:` hash. Rules resolve through Sports
+Configuration's `IRulesetJsonResolver` (Contracts; the preview's own reader), so an edition's hash equals the preview's
+for the same request. `POST …/{competitionId}/editions` (only for an `ACTIVE` competition, else
+`COMPETITION_UNAVAILABLE`; `MAX_ACTIVE_EDITIONS` checked and counted under `competition.editions:<tenantId>`; Tenancy
+reads the count through `IQuotaUsage`), `GET`/`PUT …/editions/{editionId}` (a draft only; the rules are resolved again
+and the template's latest version pinned when the request names none), and `GET …/{competitionId}` lists its editions
+(latest start first).
 **Absorbs:** pack specs 16, 18–22. Owner's system: **Competition Management System** (+ roster data).
 
 ## 8. Match Operations

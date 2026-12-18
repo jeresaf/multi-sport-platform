@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using SportsPlatform.BuildingBlocks.Api;
 using SportsPlatform.BuildingBlocks.Privacy;
 using SportsPlatform.Modules.Competitions.Domain.Competitions;
+using SportsPlatform.Modules.Competitions.Features.Editions;
 using SportsPlatform.Modules.Competitions.Features.Media;
 using SportsPlatform.Modules.Registry.Contracts.Organisations;
 
@@ -12,7 +13,9 @@ namespace SportsPlatform.Modules.Competitions.Features.Competitions;
 /// A competition as the admin reads it (S09 D18). The name, short name, slug, variant, governing organisation and status
 /// are fields the public pages may show (D19); the description, the logo's signed URLs and the version are
 /// <c>INTERNAL</c>, so a public read must not reuse this DTO whole. The governing organisation is a summary of the
-/// tenant's record, whatever its status now (null without one). A new or removed logo moves the version.
+/// tenant's record, whatever its status now (null without one). A new or removed logo moves the version. The editions
+/// are every edition of the competition, the latest start first (S09 D18); a change to an edition doesn't move the
+/// competition's version.
 /// </summary>
 public sealed record CompetitionResponse(
     [property: PersonalData(PersonalDataClass.Public)] Guid Id,
@@ -24,6 +27,7 @@ public sealed record CompetitionResponse(
     [property: PersonalData(PersonalDataClass.Internal)] string? Description,
     [property: PersonalData(PersonalDataClass.Public)] CompetitionStatus Status,
     [property: PersonalData(PersonalDataClass.Internal)] CompetitionImageResponse? Logo,
+    [property: PersonalData(PersonalDataClass.Public)] IReadOnlyList<EditionSummaryResponse> Editions,
     [property: PersonalData(PersonalDataClass.Internal)] uint Version)
 {
     public void SetETag(HttpResponse response)

@@ -3,33 +3,34 @@ using SportsPlatform.BuildingBlocks.Results;
 using SportsPlatform.Modules.SportsConfiguration.Contracts.Parameters;
 using SportsPlatform.Modules.SportsConfiguration.Contracts.Rulesets;
 
-namespace SportsPlatform.Modules.SportsConfiguration.Features.Rulesets.PreviewRuleset;
+namespace SportsPlatform.Modules.SportsConfiguration.Features.Rulesets;
 
 /// <summary>
-/// Resolves a template at a version (the latest by default) with the body's format and changes (S05 D16). Nothing is
-/// stored. A value that isn't a whole number, true or false, a code or a list of codes is a problem on its own field,
-/// beside the resolver's problems for the values that read: <c>RULESET_PARAMETER_UNKNOWN</c> when the template has no
-/// such editable path (as the resolver would answer for a value that reads), otherwise as a value of the wrong type.
+/// <see cref="IRulesetJsonResolver"/>: resolves a template at a version (the latest by default) with a format and changes
+/// as sent (S05 D16, S09 D5). Nothing is stored. A value that isn't a whole number, true or false, a code, a list of codes,
+/// a day or null is a problem on its own field, beside the resolver's problems for the values that read:
+/// <c>RULESET_PARAMETER_UNKNOWN</c> when the template has no such editable path (as the resolver would answer for a value
+/// that reads), otherwise as a value of the wrong type.
 /// </summary>
-public sealed class PreviewRulesetHandler(IRulesetResolver resolver, IRulesetTemplates templates)
+public sealed class RulesetJsonResolver(IRulesetResolver resolver, IRulesetTemplates templates) : IRulesetJsonResolver
 {
     private const string _expected = "must be a whole number, true or false, a code, a list of codes, a day (2027-01-01) or null";
 
-    public async Task<RulesetResolution> HandleAsync(
-        string code, int? version, PreviewRulesetBody body, CancellationToken cancellationToken)
+    public async Task<RulesetResolution> ResolveAsync(RulesetJsonRequest request, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(body);
-        var format = body.Format ?? throw new InvalidOperationException("Validate the body first.");
+        ArgumentNullException.ThrowIfNull(request);
+        var code = request.TemplateCode;
+        var version = request.TemplateVersion;
 
         List<RulesetProblem> problems = [];
-        var parameters = Read(format.Parameters, "format.parameters.", _ => (SportsConfigurationErrors.FormatParameterInvalid, null), problems);
+        var parameters = Read(request.Parameters, "format.parameters.", _ => (SportsConfigurationErrors.FormatParameterInvalid, null), problems);
 
         // Only when an override doesn't read: the resolver loads the template itself (and answers a missing one).
-        var editable = body.Overrides?.Values.Any(value => TryRead(value) is null) == true
+        var editable = request.Overrides?.Values.Any(value => TryRead(value) is null) == true
             ? (await templates.GetAsync(code, version, cancellationToken))?.Editable
             : null;
         var overrides = Read(
-            body.Overrides,
+            request.Overrides,
             "overrides.",
             path => editable is not null && !editable.ContainsKey(path)
                 ? (SportsConfigurationErrors.RulesetParameterUnknown, $"{code} has no parameter {path} a competition may change")
@@ -37,7 +38,7 @@ public sealed class PreviewRulesetHandler(IRulesetResolver resolver, IRulesetTem
             problems);
 
         var resolution = await resolver.ResolveAsync(
-            new RulesetResolutionRequest(code, version, new RulesetFormatSelection(format.Code!, format.Version, parameters), overrides),
+            new RulesetResolutionRequest(code, version, new RulesetFormatSelection(request.FormatCode, request.FormatVersion, parameters), overrides),
             cancellationToken);
         return problems.Count == 0 ? resolution : RulesetResolution.Failure([.. problems, .. resolution.Problems]);
     }

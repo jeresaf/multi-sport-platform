@@ -69,7 +69,7 @@ public sealed class SportsConfigurationModule : IModule
         services.AddScoped<GetFormatHandler>();
         services.AddScoped<ListRulesetTemplatesHandler>();
         services.AddScoped<GetRulesetTemplateHandler>();
-        services.AddScoped<PreviewRulesetHandler>();
+        services.AddScoped<IRulesetJsonResolver, RulesetJsonResolver>();
         services.AddSingleton<IValidator<PreviewRulesetBody>, PreviewRulesetBodyValidator>();
         services.AddSingleton<IValidator<VersionRequest>, VersionRequestValidator>();
     }

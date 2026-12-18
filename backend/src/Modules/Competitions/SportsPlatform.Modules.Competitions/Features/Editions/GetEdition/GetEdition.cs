@@ -1,0 +1,84 @@
+using System.Text.Json;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.EntityFrameworkCore;
+using SportsPlatform.BuildingBlocks.Actions;
+using SportsPlatform.BuildingBlocks.Api;
+using SportsPlatform.BuildingBlocks.Persistence;
+using SportsPlatform.BuildingBlocks.Results;
+using SportsPlatform.Modules.Competitions.Domain.Editions;
+using SportsPlatform.Modules.Competitions.Features.Competitions;
+using SportsPlatform.Modules.Competitions.Infrastructure;
+using SportsPlatform.Modules.SportsConfiguration.Contracts.Parameters;
+
+namespace SportsPlatform.Modules.Competitions.Features.Editions.GetEdition;
+
+/// <summary>
+/// One edition of a competition of the request's tenant, whatever its status; another competition's edition, like
+/// another tenant's (RLS), is not found (S09 D15).
+/// </summary>
+public sealed class GetEditionHandler(CompetitionsDbContext context)
+{
+    public async Task<Result<EditionResponse>> HandleAsync(Guid competitionId, Guid editionId, CancellationToken cancellationToken)
+    {
+        var found = await context.Set<Edition>().AsNoTracking()
+            .Where(e => e.Id == editionId && e.CompetitionId == competitionId)
+            .Select(e => new { Edition = e, Version = EF.Property<uint>(e, AuditColumns.Version) })
+            .SingleOrDefaultAsync(cancellationToken);
+        if (found is null)
+        {
+            return CompetitionsErrors.EditionNotFound;
+        }
+
+        var e = found.Edition;
+        var rules = new EditionRulesResponse(
+            new EditionTemplateResponse(e.RulesTemplateCode, e.RulesTemplateVersion),
+            new EditionFormatResponse(e.RulesFormatCode, e.RulesFormatVersion, ValuesOf(e.RulesParametersJson)),
+            ValuesOf(e.RulesOverridesJson),
+            e.RulesHash);
+        return Result.Success(new EditionResponse(
+            e.Id, e.CompetitionId, e.Label, e.Slug, e.StartDate, e.EndDate, e.RegistrationOpensOn, e.RegistrationClosesOn,
+            e.EntryMode, e.Status, rules, found.Version));
+    }
+
+    // Stored only after the resolver read every value, so each one reads again.
+    private static Dictionary<string, ParameterValue> ValuesOf(string json) =>
+        JsonSerializer.Deserialize<Dictionary<string, ParameterValue>>(json)
+            ?? throw new InvalidOperationException("An edition's stored rules values are a JSON object.");
+}
+
+internal static class GetEditionEndpoint
+{
+    public static void Map(IEndpointRouteBuilder editions) => editions
+        .MapGet("/{editionId:guid}", HandleAsync)
+        .WithName("GetEdition")
+        .WithSummary("Get an edition")
+        .WithDescription(
+            "An edition of the competition, whatever its status: label, slug, dates, registration days, entry mode, status, " +
+            "the rules it asked for (`rules`: the template and format at the versions used, the format's parameters and " +
+            "the overrides as sent, and the snapshot's `hash`) and `version` (also the `ETag`). An edition of another " +
+            "competition is EDITION_NOT_FOUND.")
+        .RequireAction(CompetitionsActions.EditionRead)
+        .ScopedBy(AssignmentScope.Competition, CompetitionsEndpoints.CompetitionIdRouteValue)
+        .ReturnsETag()
+        .ProducesErrors(CompetitionsErrors.EditionNotFound);
+
+    private static async Task<Results<Ok<EditionResponse>, ProblemHttpResult>> HandleAsync(
+        Guid competitionId,
+        Guid editionId,
+        GetEditionHandler handler,
+        HttpResponse response,
+        CancellationToken cancellationToken)
+    {
+        var result = await handler.HandleAsync(competitionId, editionId, cancellationToken);
+        if (result.IsFailure)
+        {
+            return result.Error.ToProblem();
+        }
+
+        result.Value.SetETag(response);
+        return TypedResults.Ok(result.Value);
+    }
+}

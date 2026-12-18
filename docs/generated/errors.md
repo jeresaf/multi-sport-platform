@@ -42,6 +42,13 @@ the message is the default title and may change.
 | `COMPETITION_NOT_FOUND` | 404 | The competition was not found. | Competitions |
 | `COMPETITION_SPORT_NOT_ENABLED` | 422 | The sport isn't enabled for this organisation. | Competitions |
 | `COMPETITION_STATUS_INVALID` | 409 | The competition can't move to that status from its current one. | Competitions |
+| `COMPETITION_UNAVAILABLE` | 409 | The competition is inactive or archived: make it active before adding an edition. | Competitions |
+| `EDITION_CONCURRENCY_CONFLICT` | 409 | The edition was changed by someone else. Reload and try again. | Competitions |
+| `EDITION_DATES_INVALID` | 422 | The edition ends before it starts, a registration day is after the edition's end, or registration closes before it opens. | Competitions |
+| `EDITION_LABEL_TAKEN` | 409 | Another edition of this competition that isn't cancelled already has this label. | Competitions |
+| `EDITION_NOT_FOUND` | 404 | The edition was not found in this competition. | Competitions |
+| `EDITION_TEMPLATE_NOT_FOUND` | 422 | There is no ruleset template with this code, or no such version of it. | Competitions |
+| `EDITION_TEMPLATE_VARIANT_MISMATCH` | 422 | The ruleset template is for another sport than the competition's. | Competitions |
 | `ENTITLEMENT_QUOTA_EXCEEDED` | 403 | The tenant has reached a limit of its plan. | Tenancy |
 | `ENTITLEMENT_REQUIRED` | 403 | The tenant's plan doesn't include this feature. | Tenancy |
 | `FORMAT_DEFINITION_NOT_FOUND` | 404 | No published format matches this code, or this version of it. | SportsConfiguration |
