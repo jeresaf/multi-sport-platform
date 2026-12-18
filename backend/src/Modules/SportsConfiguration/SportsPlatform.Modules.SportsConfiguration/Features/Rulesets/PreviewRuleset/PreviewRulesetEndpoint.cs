@@ -54,7 +54,7 @@ internal static class PreviewRulesetEndpoint
         string code,
         [AsParameters] VersionRequest request,
         [FromBody] JsonElement body,
-        PreviewRulesetHandler handler,
+        IRulesetJsonResolver resolver,
         IOptions<HttpJsonOptions> json,
         HttpContext httpContext,
         CancellationToken cancellationToken)
@@ -70,7 +70,10 @@ internal static class PreviewRulesetEndpoint
             return invalid;
         }
 
-        var resolution = await handler.HandleAsync(code, request.ToVersion(), preview, cancellationToken);
+        var format = preview.Format ?? throw new InvalidOperationException("The validator requires a format.");
+        var resolution = await resolver.ResolveAsync(
+            new RulesetJsonRequest(code, request.ToVersion(), format.Code!, format.Version, format.Parameters, preview.Overrides),
+            cancellationToken);
         return resolution.Snapshot is { } snapshot
             ? TypedResults.Ok(RulesSnapshotResponse.From(snapshot))
             : ToProblem(resolution.Problems);
