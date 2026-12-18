@@ -121,6 +121,11 @@ public sealed class EditionRulesTests(PostgresFixture fixture) : EditionsTest(fi
         await CancelEditionAsync(owner, league, IdOf(edition), "Season moved to 2028");
         using var cancelled = await owner.PutAsJsonAsync(EditionPath(league, IdOf(edition)), RegistrationEdition("2027 again"), Ct);
         await cancelled.ShouldBeProblemAsync(HttpStatusCode.Conflict, "EDITION_STATUS_INVALID");
+
+        // The status is refused before the label: another edition's label still answers EDITION_STATUS_INVALID.
+        await CreateEditionAsync(owner, league, RegistrationEdition("2028 season"));
+        using var takenLabel = await owner.PutAsJsonAsync(EditionPath(league, IdOf(edition)), RegistrationEdition("2028 season"), Ct);
+        await takenLabel.ShouldBeProblemAsync(HttpStatusCode.Conflict, "EDITION_STATUS_INVALID");
     }
 
     [Fact]

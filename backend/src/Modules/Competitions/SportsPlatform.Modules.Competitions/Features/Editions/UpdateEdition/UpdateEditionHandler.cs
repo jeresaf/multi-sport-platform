@@ -56,6 +56,17 @@ public sealed class UpdateEditionHandler(
             return invalid;
         }
 
+        // A cancelled edition takes no change: refused before the rules and the label are checked, so its answer is
+        // always EDITION_STATUS_INVALID. Checked again after the lock, where a concurrent cancel is seen.
+        var currentStatus = await context.Set<Edition>().AsNoTracking()
+            .Where(e => e.CompetitionId == competitionId && e.Id == editionId)
+            .Select(e => (EditionStatus?)e.Status)
+            .SingleOrDefaultAsync(cancellationToken);
+        if (currentStatus == EditionStatus.Cancelled)
+        {
+            return new FieldRefusal(CompetitionsErrors.EditionStatusInvalid, null).ToProblem();
+        }
+
         // Resolved before the lock: the resolver reads no edition, so the tenant's lock isn't held while it works.
         var (rules, unresolved) = await rulesResolver.ResolveAsync(competition.Variant, body.Rules!, cancellationToken);
         if (rules is null)
@@ -81,6 +92,11 @@ public sealed class UpdateEditionHandler(
         if (edition is null)
         {
             return notLoaded!.ToProblem();
+        }
+
+        if (edition.Status == EditionStatus.Cancelled)
+        {
+            return new FieldRefusal(CompetitionsErrors.EditionStatusInvalid, null).ToProblem();
         }
 
         if (Edition.LabelKeyOf(details.Label) != edition.LabelKey

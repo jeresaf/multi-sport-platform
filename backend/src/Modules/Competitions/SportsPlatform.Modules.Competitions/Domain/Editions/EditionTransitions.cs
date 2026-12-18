@@ -15,7 +15,8 @@ public static class EditionTransitions
             (EditionStatus.Draft, EditionStatus.RegistrationOpen) => true,
             (EditionStatus.RegistrationOpen, EditionStatus.RegistrationClosed) => true,
             (EditionStatus.Draft or EditionStatus.RegistrationClosed, EditionStatus.InProgress) => true,
-            (not EditionStatus.Cancelled, EditionStatus.Cancelled) => true,
+            (EditionStatus.Draft or EditionStatus.RegistrationOpen or EditionStatus.RegistrationClosed or EditionStatus.InProgress,
+                EditionStatus.Cancelled) => true,
             _ => false,
         };
 
