@@ -148,6 +148,16 @@ template has no such editable path. An unknown template or `version` is
 `404 RULESET_TEMPLATE_NOT_FOUND`; a missing format or format code, a `format.version` below 1 or another member is
 `400 VALIDATION_INVALID_REQUEST` on its field. There is no platform preview (S05 D16).
 
+**Freezing and amending, as built (S09-T2c, D6, D7).** An edition's draft rules are resolved again on every update.
+When the edition first leaves `DRAFT` (opening registration, or cancelling; start and fixtures come later), the draft
+snapshot becomes version 1 of `competition.edition_rules`, byte for byte, and `EditionRulesFrozen.V1` is published.
+From then on only an amendment (`edition.rules.amend`, reason required) changes the rules: it takes new `overrides`
+only, resolved against the pinned template and format versions with the frozen parameters, and stores the next version
+with `effective_from` = the time it was stored (no back-dating); rules with the current hash are
+`422 EDITION_RULES_UNCHANGED`. `EditionRulesAmended.V1` is published. Earlier versions are never changed and stay
+readable (`GET …/editions/{editionId}/rules`); amendments are allowed in `REGISTRATION_OPEN`, `REGISTRATION_CLOSED` and
+`IN_PROGRESS`.
+
 ## Tiebreaker catalogue (Standings & Progression)
 
 Standings rows per stage/group: played, won, drawn, lost, no result, scored, conceded, difference, points

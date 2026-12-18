@@ -343,7 +343,7 @@ fixtures and standings), **rosters** and roster members, eligibility evaluations
 groups/pools, rounds, bracket slots, seeding and draw records.
 **Provides:** `ICompetitionStructure` (edition, effective rules snapshot, stages/groups/rounds/slots,
 approved entrants), `IRosters` (eligible roster members for lineups), scope chain for authorization, events
-(`EditionRulesFrozen`, `RegistrationApproved`, `RosterLocked`, `StageStructurePublished`).
+(`EditionRulesFrozen`, `EditionRulesAmended`, `RegistrationApproved`, `RosterLocked`, `StageStructurePublished`).
 **Does not own:** fixtures and results (Match Operations), standings (Progression).
 **First slice:** S09.
 **As built (S09-T1a):** schema `competition`; it references the Contracts of Platform (media), Registry (the governing
@@ -370,6 +370,17 @@ for the same request. `POST …/{competitionId}/editions` (only for an `ACTIVE` 
 reads the count through `IQuotaUsage`), `GET`/`PUT …/editions/{editionId}` (a draft only; the rules are resolved again
 and the template's latest version pinned when the request names none), and `GET …/{competitionId}` lists its editions
 (latest start first).
+**S09-T2c:** the edition's lifecycle (`POST …/editions/{editionId}/registration/open`, `…/registration/close`,
+`…/cancel` with a reason; start comes with S09-T5b) and its rules versions: `competition.edition_rules` (append-only,
+RLS), one row per version with the resolver's inputs, the snapshot's canonical text and hash, a reason (null for
+version 1), the actor and `effective_from` (the instant it was stored). The first move out of `DRAFT` stores version 1
+(cancelling a draft too); `POST …/rules/amendments` (`overrides` and a reason only; the template, format, versions and
+parameters stay) stores the next; `editions.current_rules_version` names the current one and the edition's `rules_*`
+columns mirror it. `GET …/rules` answers the draft snapshot, or every version newest first, each read through Sports
+Configuration's `IRulesSnapshots` and answered as its `RulesSnapshotResponse` (moved to Sports Configuration's
+Contracts so both answer one shape). Events (Contracts' `Editions`): `EditionRulesFrozen.V1` and
+`EditionRulesAmended.V1` (IDs, version, hash, `effectiveFrom`), published from the edition's domain event; no consumer
+yet.
 **Absorbs:** pack specs 16, 18–22. Owner's system: **Competition Management System** (+ roster data).
 
 ## 8. Match Operations

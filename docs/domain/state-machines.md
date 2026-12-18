@@ -324,6 +324,16 @@ The effective-rules snapshot is frozen when the edition first leaves `DRAFT` or 
 generated, whichever comes first (ADR-0006). `IN_PROGRESS` is entered explicitly or automatically when the first
 contest goes `LIVE`.
 
+As built (S09-T2c, D4, D6): `DRAFT → REGISTRATION_OPEN` (`edition.registration.open`, only with `entry_mode`
+`REGISTRATION`), `REGISTRATION_OPEN → REGISTRATION_CLOSED` (`edition.registration.close`), and any status but
+`CANCELLED` `→ CANCELLED` (`edition.cancel`, reason). Start (`DRAFT | REGISTRATION_CLOSED → IN_PROGRESS`, `edition.start`)
+comes with S09-T5b, where its readiness (approved entrants, a published structure) exists (owner, S09-T2c plan);
+`COMPLETED`, `CLOSED`, `ARCHIVED` and reopening come with S13. Any other move is `409 EDITION_STATUS_INVALID`. Every
+move adds a row to `competition.edition_status_changes`. The first move out of `DRAFT` freezes the rules as version 1,
+whatever it moves to: a cancelled draft's rules freeze too (owner, S09-T2c plan). Once frozen, an update changes the
+label, dates and registration days only (`EDITION_RULES_FROZEN`, `EDITION_STATUS_INVALID` on `entryMode`); a cancelled
+edition takes no change. An archived competition's editions don't move (`COMPETITION_ARCHIVED`).
+
 ### Registration (competition entry)
 
 ```text

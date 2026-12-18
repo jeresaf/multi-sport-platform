@@ -289,7 +289,10 @@ competition-scoped manager too (owner, S09-T1b, review #169 Q1).
 Editions (S09-T2b): `edition.read` (audit `NONE`, available while read-only) for every role holding
 `competition.read`; `edition.create` (audit `REQUIRED`, entitlement `MAX_ACTIVE_EDITIONS`) and `edition.update`
 (`REQUIRED`) for `TENANT_OWNER`, `TENANT_ADMIN` and `COMPETITION_MANAGER`, `grantedWith: edition.read`. All three are
-scopable by `TENANT` and `COMPETITION` and scoped by the route's `competitionId`.
+scopable by `TENANT` and `COMPETITION` and scoped by the route's `competitionId`. S09-T2c adds
+`edition.registration.open`, `edition.registration.close` (audit `REQUIRED`), `edition.cancel` and
+`edition.rules.amend` (`REQUIRED_WITH_REASON`) for the same roles, scopes and `grantedWith`; `edition.read` also reads
+the rules versions (`GET …/editions/{editionId}/rules`).
 
 Team operations (S08 D11, D13): `player_membership.read` and `staff_assignment.read` (audit `NONE`, available while
 read-only) for every role holding `team.read`; `player_membership.create`, `.update`, `.reinstate`, `.end` and
