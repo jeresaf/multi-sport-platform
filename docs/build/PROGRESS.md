@@ -189,6 +189,9 @@ at the start of every review.
 - **S09-T2c (owner, plan 2026-12-18):** cancelling a draft freezes its rules (ADR-0006's "leaves `DRAFT`" read
   literally): version 1 and `EditionRulesFrozen.V1` exist for a cancelled edition. `edition.start` stays with T5b, as the
   spec's T5 lists it.
+- **S09-T2c (owner, PR #173 review, 2026-12-18):** every edition change, cancel included, refuses an archived
+  competition's edition (`COMPETITION_ARCHIVED`). Intended: an archived competition's active editions keep counting
+  toward `MAX_ACTIVE_EDITIONS` until the competition is unarchived.
 
 - **S09-T1b (owner, 2026-12-17):** `COMPETITION_NAME_TAKEN` keeps `heldBy` (the other competition's ID and name,
   both `PUBLIC`) for a caller whose role is held at a competition only (review #169 Q1).
@@ -790,6 +793,12 @@ docs/build/slices/S09-competitions-editions.md, "Carried over from S08")
   cancelled edition) (S09-T2b pre-review).
 - `edition.start` (`DRAFT | REGISTRATION_CLOSED → IN_PROGRESS`, `422 EDITION_NOT_READY`) is S09-T5b's, with the
   structure's publish freeze (the spec's T5; confirmed in the S09-T2c plan): T2c builds no start.
+- A missing reason answers differently on the two S09-T2c reason endpoints: `POST …/cancel` gives top-level
+  `VALIDATION_REASON_REQUIRED`, `POST …/rules/amendments` gives `VALIDATION_INVALID_REQUEST` with an entry coded
+  `VALIDATION_REASON_REQUIRED` (both forms exist elsewhere: alias removals and competition status changes). Pick one
+  form for reason-only bodies and align the endpoints (PR #173 review R3, owner 2026-12-18).
+- The edition's entry-mode lock is keyed on `status != DRAFT`. When S09-T5b freezes a direct-entry draft at publish,
+  key it on `RulesFrozen` as well (S09 D6; S09-T2c pre-review).
 
 **S08 — team operations** (carried over by the S07 slice review, 2026-12-02;
 docs/build/slices/S08-team-operations.md, "Carried over from S07")
