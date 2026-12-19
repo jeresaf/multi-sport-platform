@@ -42,12 +42,14 @@ the message is the default title and may change.
 | `COMPETITION_NOT_FOUND` | 404 | The competition was not found. | Competitions |
 | `COMPETITION_SPORT_NOT_ENABLED` | 422 | The sport isn't enabled for this organisation. | Competitions |
 | `COMPETITION_STATUS_INVALID` | 409 | The competition can't move to that status from its current one. | Competitions |
+| `COMPETITION_TEAM_NOT_FOUND` | 404 | The team was not found. | Competitions |
 | `COMPETITION_UNAVAILABLE` | 409 | The competition is inactive or archived: make it active before adding an edition. | Competitions |
 | `EDITION_CONCURRENCY_CONFLICT` | 409 | The edition was changed by someone else. Reload and try again. | Competitions |
 | `EDITION_DATES_INVALID` | 422 | The edition ends before it starts, a registration day is after the edition's end, or registration closes before it opens. | Competitions |
 | `EDITION_ENTRANTS_FULL` | 409 | The edition already has as many entrants as its format takes. | Competitions |
 | `EDITION_LABEL_TAKEN` | 409 | Another edition of this competition that isn't cancelled already has this label. | Competitions |
 | `EDITION_NOT_FOUND` | 404 | The edition was not found in this competition. | Competitions |
+| `EDITION_REGISTRATION_CLOSED` | 409 | The edition's registration isn't open: a team applies and submits only while it is. | Competitions |
 | `EDITION_RULES_FROZEN` | 409 | The edition's rules are frozen: change them with an amendment and a reason. | Competitions |
 | `EDITION_RULES_UNCHANGED` | 422 | The amendment gives the same rules as the current version. | Competitions |
 | `EDITION_STATUS_INVALID` | 409 | The edition's status doesn't allow this: a move its lifecycle doesn't have, a change to a cancelled edition, or a change only a draft takes. | Competitions |

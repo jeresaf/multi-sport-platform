@@ -1415,6 +1415,42 @@
       "since": "S09"
     },
     {
+      "code": "registration.candidates",
+      "module": "Competitions",
+      "description": "Search the organisation's teams of an edition's sport that could be entered, each with its registration for the edition if it has one.",
+      "scope": "TENANT",
+      "scopableBy": [
+        "TENANT",
+        "COMPETITION"
+      ],
+      "audit": "NONE",
+      "entitlement": null,
+      "idempotent": false,
+      "allowsAnonymous": false,
+      "availableWhenBlocked": false,
+      "availableWhenReadOnly": false,
+      "grantedToEveryMember": false,
+      "since": "S09"
+    },
+    {
+      "code": "registration.create",
+      "module": "Competitions",
+      "description": "Apply for a team to an edition whose registration is open: a draft registration the team submits later.",
+      "scope": "TENANT",
+      "scopableBy": [
+        "TENANT",
+        "TEAM"
+      ],
+      "audit": "REQUIRED",
+      "entitlement": null,
+      "idempotent": false,
+      "allowsAnonymous": false,
+      "availableWhenBlocked": false,
+      "availableWhenReadOnly": false,
+      "grantedToEveryMember": false,
+      "since": "S09"
+    },
+    {
       "code": "registration.disqualify",
       "module": "Competitions",
       "description": "Disqualify an entrant, with a reason; it leaves the edition.",
@@ -1457,7 +1493,8 @@
       "scope": "TENANT",
       "scopableBy": [
         "TENANT",
-        "COMPETITION"
+        "COMPETITION",
+        "TEAM"
       ],
       "audit": "NONE",
       "entitlement": null,
@@ -1478,6 +1515,24 @@
         "COMPETITION"
       ],
       "audit": "REQUIRED_WITH_REASON",
+      "entitlement": null,
+      "idempotent": false,
+      "allowsAnonymous": false,
+      "availableWhenBlocked": false,
+      "availableWhenReadOnly": false,
+      "grantedToEveryMember": false,
+      "since": "S09"
+    },
+    {
+      "code": "registration.submit",
+      "module": "Competitions",
+      "description": "Submit a team's draft registration for the competition's decision, while the edition's registration is open.",
+      "scope": "TENANT",
+      "scopableBy": [
+        "TENANT",
+        "TEAM"
+      ],
+      "audit": "REQUIRED",
       "entitlement": null,
       "idempotent": false,
       "allowsAnonymous": false,
@@ -1511,7 +1566,8 @@
       "scope": "TENANT",
       "scopableBy": [
         "TENANT",
-        "COMPETITION"
+        "COMPETITION",
+        "TEAM"
       ],
       "audit": "REQUIRED",
       "entitlement": null,
