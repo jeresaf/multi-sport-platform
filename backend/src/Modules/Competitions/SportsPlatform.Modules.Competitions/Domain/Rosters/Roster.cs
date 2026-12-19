@@ -53,17 +53,19 @@ public sealed class Roster : AggregateRoot, ITenantOwned
 
     public int ActiveEntryCount => _entries.Count(entry => entry.IsActive);
 
-    /// <summary>The <c>DRAFT</c> roster of an approved registration, with the first row of its history.</summary>
-    public static Roster Create(Registration registration, ICurrentActor actor, DateTimeOffset now)
+    /// <summary>
+    /// The <c>DRAFT</c> roster of a registration that has just become an entrant (<see cref="RegistrationBecameEntrant"/>),
+    /// with the first row of its history: the edition and the team are the registration's.
+    /// </summary>
+    public static Roster Create(Guid registrationId, Guid editionId, Guid teamId, ICurrentActor actor, DateTimeOffset now)
     {
-        ArgumentNullException.ThrowIfNull(registration);
         ArgumentNullException.ThrowIfNull(actor);
-        if (registration.Status != RegistrationStatus.Approved)
+        if (registrationId == Guid.Empty || editionId == Guid.Empty || teamId == Guid.Empty)
         {
-            throw new InvalidOperationException("A roster belongs to an approved registration.");
+            throw new ArgumentException("A roster is a registration's, in its edition, of its team.");
         }
 
-        var roster = new Roster(registration.Id, registration.EditionId, registration.TeamId);
+        var roster = new Roster(registrationId, editionId, teamId);
         roster._statusHistory.Add(new RosterStatusChange(roster.Id, null, RosterStatus.Draft, null, actor, now));
         return roster;
     }

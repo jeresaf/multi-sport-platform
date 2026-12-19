@@ -179,7 +179,10 @@ namespace SportsPlatform.Modules.Competitions.Infrastructure.Migrations
                 FROM competition.registrations r
                 WHERE r.status = 'APPROVED'
                   AND NOT EXISTS (SELECT 1 FROM competition.rosters x WHERE x.tenant_id = r.tenant_id AND x.registration_id = r.id);
+                """);
 
+            // The history's first row reads the approval from registration_status_changes, forced too: lifted on its own.
+            migrationBuilder.UpdateTenantRowsAsOwner("competition", "registration_status_changes", """
                 INSERT INTO competition.roster_status_changes
                     (id, tenant_id, roster_id, from_status, to_status, reason, actor_kind, actor_id, occurred_at,
                      created_at, created_by)

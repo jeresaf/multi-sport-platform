@@ -18,7 +18,8 @@ public sealed class RosterEntry : Entity, ITenantOwned
     {
     }
 
-    internal RosterEntry(Guid rosterId, Guid personId, Guid membershipId, string? shirtNumber, string? position, DateOnly addedOn)
+    /// <summary>An active entry of <paramref name="rosterId"/>; the use cases add entries through <see cref="Roster.AddEntry"/>.</summary>
+    public RosterEntry(Guid rosterId, Guid personId, Guid membershipId, string? shirtNumber, string? position, DateOnly addedOn)
         : base(NewId())
     {
         if (personId == Guid.Empty)

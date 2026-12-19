@@ -27,7 +27,11 @@ public sealed class RosterTests
         return Registration.Enter(edition, Guid.CreateVersion7(), null, SystemActor.Instance, _now).Value;
     }
 
-    private static Roster NewRoster() => Roster.Create(Approved(), SystemActor.Instance, _now);
+    private static Roster NewRoster()
+    {
+        var registration = Approved();
+        return Roster.Create(registration.Id, registration.EditionId, registration.TeamId, SystemActor.Instance, _now);
+    }
 
     private static RosterEntry Add(Roster roster, string? number = null, int max = 30) =>
         roster.AddEntry(Guid.CreateVersion7(), Guid.CreateVersion7(), number, null, max, _today).Value;
@@ -48,7 +52,7 @@ public sealed class RosterTests
     {
         var registration = Approved();
 
-        var roster = Roster.Create(registration, SystemActor.Instance, _now);
+        var roster = Roster.Create(registration.Id, registration.EditionId, registration.TeamId, SystemActor.Instance, _now);
 
         roster.Status.ShouldBe(RosterStatus.Draft);
         roster.RegistrationId.ShouldBe(registration.Id);
@@ -60,12 +64,8 @@ public sealed class RosterTests
     }
 
     [Fact]
-    public void Only_an_approved_registration_has_a_roster()
-    {
-        var registration = Registration.Apply(Guid.CreateVersion7(), Guid.CreateVersion7(), null, SystemActor.Instance, _now);
-
-        Should.Throw<InvalidOperationException>(() => Roster.Create(registration, SystemActor.Instance, _now));
-    }
+    public void A_roster_needs_its_registration_edition_and_team() =>
+        Should.Throw<ArgumentException>(() => Roster.Create(Guid.CreateVersion7(), Guid.Empty, Guid.CreateVersion7(), SystemActor.Instance, _now));
 
     [Fact]
     public void A_person_is_added_once_and_a_number_is_worn_by_one_active_entry()
