@@ -56,7 +56,12 @@ public sealed class TeamDoorRegistrationTests(PostgresFixture fixture) : Competi
     [Fact]
     public async Task A_team_manager_applies_and_submits_and_the_competition_approves()
     {
-        var (_, owner, league, edition, kestrels, joan) = await SetUpAsync();
+        var (kmsa, _, league, edition, kestrels, joan) = await SetUpAsync();
+        var cup = await SaveCompetitionAsync(App.Services, kmsa, "Kampala Football Cup");
+        var moses = App.ClientFor((await CreateMemberAsync(
+            App.Services, kmsa, "moses.okello@kmsa.example", Ct, (IdentityRoles.CompetitionManager, AssignmentScope.Competition, league))).UserId, kmsa);
+        var cupManager = App.ClientFor((await CreateMemberAsync(
+            App.Services, kmsa, "ruth.akello@kmsa.example", Ct, (IdentityRoles.CompetitionManager, AssignmentScope.Competition, cup.Id))).UserId, kmsa);
 
         using var applied = await joan.PostAsJsonAsync(
             TeamRegistrationsPath(kestrels), new { editionId = edition, note = " Kit colours: green and white " }, Ct);
@@ -77,7 +82,9 @@ public sealed class TeamDoorRegistrationTests(PostgresFixture fixture) : Competi
 
         using var joanApproves = await joan.PostAsJsonAsync(DecisionPath(league, edition, id, "approve"), new { }, Ct);
         await joanApproves.ShouldBeProblemAsync(HttpStatusCode.Forbidden, "AUTH_FORBIDDEN");
-        StatusOf(await DecideAsync(owner, league, edition, id, "approve")).ShouldBe("APPROVED");
+        using var cupManagerApproves = await cupManager.PostAsJsonAsync(DecisionPath(league, edition, id, "approve"), new { }, Ct);
+        await cupManagerApproves.ShouldBeProblemAsync(HttpStatusCode.Forbidden, "AUTH_FORBIDDEN");
+        StatusOf(await DecideAsync(moses, league, edition, id, "approve")).ShouldBe("APPROVED");
         submitted.GetProperty("history").EnumerateArray().Select(c => c.GetProperty("toStatus").GetString())
             .ShouldBe(["DRAFT", "SUBMITTED"]);
 
@@ -207,6 +214,11 @@ public sealed class TeamDoorRegistrationTests(PostgresFixture fixture) : Competi
         using var twice = await joan.PostAsJsonAsync(TeamRegistrationPath(kestrels, id, "withdraw"), new { }, Ct);
         await twice.ShouldBeProblemAsync(HttpStatusCode.Conflict, "REGISTRATION_STATUS_INVALID");
         StatusOf(await ApplyAsync(joan, kestrels, edition)).ShouldBe("DRAFT");
+
+        await AccountTestData.DeliverOutboxAsync(App.Services, Ct);
+        (await AuditTestData.EntriesAsync(App.Services, Ct))
+            .Where(e => e.ActionCode == "registration.withdraw" && e.Outcome == AuditOutcome.Success)
+            .ShouldHaveSingleItem().EntityId.ShouldBe(id);
     }
 
     [Fact]
@@ -269,5 +281,18 @@ public sealed class TeamDoorRegistrationTests(PostgresFixture fixture) : Competi
 
         reads.StatusCode.ShouldBe(HttpStatusCode.OK);
         await applies.ShouldBeProblemAsync(HttpStatusCode.Forbidden, "AUTH_FORBIDDEN");
+    }
+
+    // Owner (plan 2026-12-19): a tenant-wide competition manager may apply for any team.
+    [Fact]
+    public async Task A_tenant_wide_competition_manager_applies_for_a_team()
+    {
+        var (kmsa, _, _, edition, kestrels, _) = await SetUpAsync();
+        var manager = await MemberAsync(kmsa, "kmsa", IdentityRoles.CompetitionManager);
+
+        var applied = await ApplyAsync(manager, kestrels, edition);
+
+        (StatusOf(applied), applied.GetProperty("source").GetString()).ShouldBe(("DRAFT", "APPLIED"));
+        StatusOf(await ChangeAsTeamAsync(manager, kestrels, IdOf(applied), "submit")).ShouldBe("SUBMITTED");
     }
 }
