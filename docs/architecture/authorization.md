@@ -297,8 +297,13 @@ Registrations (S09-T3a): `registration.read` (audit `NONE`, available while read
 `competition.read`; `registration.enter`, `.approve`, `.waitlist`, `.withdraw` (audit `REQUIRED`) and `.reject`,
 `.disqualify` (`REQUIRED_WITH_REASON`) for `TENANT_OWNER`, `TENANT_ADMIN` and `COMPETITION_MANAGER`, `grantedWith:
 registration.read`, scopable by `TENANT` and `COMPETITION` and scoped by the route's `competitionId` (the competition's
-door, D15). `TEAM_MANAGER`'s `registration.read`, `.create`, `.submit` and `.withdraw` at its team (the team's door)
-come with S09-T3b.
+door, D15). S09-T3b, the team's door: `registration.create` and `.submit` (audit `REQUIRED`, `grantedWith:
+registration.read`) are scopable by `TENANT` and `TEAM`; `registration.read` and `.withdraw` are also scopable by `TEAM`.
+`TEAM_MANAGER` holds `registration.read`, `.create`, `.submit` and `.withdraw` at its team, never a decision; `TENANT_OWNER`,
+`TENANT_ADMIN` and `COMPETITION_MANAGER` hold `.create` and `.submit` too (tenant-wide, so they may apply for any team;
+a competition-scoped manager can't, since neither is scopable by `COMPETITION`). `registration.candidates` (audit `NONE`,
+`TENANT` and `COMPETITION`, granted with `registration.enter`) is the direct entry's team search, so typing doesn't
+write an audit entry per request.
 
 Team operations (S08 D11, D13): `player_membership.read` and `staff_assignment.read` (audit `NONE`, available while
 read-only) for every role holding `team.read`; `player_membership.create`, `.update`, `.reinstate`, `.end` and
@@ -328,7 +333,7 @@ AUTH_FORBIDDEN` and asks the registrar (owner, review #152 R1). Another team's e
 | `COMPETITION_MANAGER` | TENANT / COMPETITION | competitions, editions, registrations, rosters approval, stages, fixtures, officials, contest admin, standings recalculation |
 | `RESULTS_OFFICER` | TENANT / COMPETITION | result approve/reject/reopen/correct, progression overrides (with reason) |
 | `SCORER` | TENANT / COMPETITION / CONTEST | contest check-in/start/periods/clock, timeline record/correct (during and shortly after the contest), result submit |
-| `TEAM_MANAGER` | TEAM | team profile (read, logo, badge), memberships, staff assignments (S08); roster draft/submit, lineup draft/submit, registration create/submit (S09+) |
+| `TEAM_MANAGER` | TEAM | team profile (read, logo, badge), memberships, staff assignments (S08); registrations: read, create, submit, withdraw (S09-T3b); roster draft/submit, lineup draft/submit (S09+) |
 | `DATA_ENTRY` | TENANT / COMPETITION | historical results entry, import dry runs (execution needs COMPETITION_MANAGER or TENANT_ADMIN) |
 | `VIEWER` | TENANT | read-only admin |
 

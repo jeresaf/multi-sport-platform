@@ -281,6 +281,9 @@ Each candidate has id, display name, birth year (the year only), age status, sta
 filter names (null without one). No action checked.
 **As built (S08-T6a):** `ITeamDirectory.FindBySlugsAsync(slugs)` in Contracts: the scope's tenant's teams with those
 slugs (current names), any status, no action checked; for Team Operations' DEMO seeder (D21).
+**As built (S09-T3b):** `ITeamDirectory.SearchAsync(text, variant, limit)` in Contracts: at most `limit` of the scope's
+tenant's teams of the variant that aren't archived, matched as the Teams directory's `q` (one shared `TeamSearch`), in
+the directory's order, with `hasMore`; no action checked; Competitions' entrant candidates (S09 D16).
 **Absorbs:** pack specs 08–14. Owner's systems: **Player Management System**, the identity half of
 **Team Management System**. Owner's rule "duplicate players within the same tenant should be avoided at all
 costs" is implemented here (docs/build/slices/S06-people-registry.md).
@@ -393,7 +396,15 @@ Every change share-locks the competition's and the edition's rows; approving and
 the format's `participants.max` (Sports Configuration's `IFormatDefinitions`; `EDITION_ENTRANTS_FULL`). The edition read
 counts approved, submitted and waitlisted registrations. Events (Contracts' `Registrations`):
 `RegistrationApproved.V1` and `EntrantRemoved.V1` (IDs and `removal`: `WITHDRAWN` or `DISQUALIFIED`), published from
-the registration's domain events; no consumer yet. The team's door comes with S09-T3b.
+the registration's domain events; no consumer yet.
+**S09-T3b:** the team's door under `/api/admin/v1/teams/{teamId}/…`, scoped by `TEAM` (D15): `GET open-editions`
+(editions of the team's variant in `REGISTRATION_OPEN` whose competition isn't archived, with the team's registration
+there), `GET competition-entries` (the team's registrations, newest first, with their editions), `POST registrations`
+(apply: a `DRAFT`, `APPLIED`), `POST registrations/{registrationId}/submit|withdraw`. Applying and submitting need
+`REGISTRATION_OPEN` (`EDITION_REGISTRATION_CLOSED`); an unknown team is `COMPETITION_TEAM_NOT_FOUND` and another team's
+registration `REGISTRATION_NOT_FOUND`. The competition's `GET …/editions/{editionId}/entrant-candidates?q=&limit=` asks
+Registry's `ITeamDirectory.SearchAsync` for the competition's variant and adds each team's registration that holds its
+place. Changes take the same locks as the competition's door.
 **Absorbs:** pack specs 16, 18–22. Owner's system: **Competition Management System** (+ roster data).
 
 ## 8. Match Operations

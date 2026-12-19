@@ -12,6 +12,13 @@ public static class CompetitionsActions
 {
     private static readonly AssignmentScope[] _competitionScopes = [AssignmentScope.Tenant, AssignmentScope.Competition];
 
+    // A registration's actions that both doors take (S09 D15): the competition's routes and the team's.
+    private static readonly AssignmentScope[] _registrationScopes =
+        [AssignmentScope.Tenant, AssignmentScope.Competition, AssignmentScope.Team];
+
+    // The team's side of a registration (S09 D14): applying and submitting, through the team's routes only.
+    private static readonly AssignmentScope[] _teamScopes = [AssignmentScope.Tenant, AssignmentScope.Team];
+
     public static readonly ActionDefinition CompetitionRead = new(
         "competition.read",
         "View the competitions: name, sport, slug, governing organisation, description, logo and status, with each one's status history.",
@@ -144,7 +151,7 @@ public static class CompetitionsActions
         ActionScope.Tenant,
         AuditRequirement.None,
         since: "S09",
-        scopableBy: _competitionScopes,
+        scopableBy: _registrationScopes,
         availableWhenReadOnly: true);
 
     public static readonly ActionDefinition RegistrationEnter = new(
@@ -155,6 +162,35 @@ public static class CompetitionsActions
         AuditRequirement.Required,
         since: "S09",
         scopableBy: _competitionScopes,
+        grantedWith: ["registration.candidates", "registration.read"]);
+
+    /// <summary>The direct entry's team search (S09 D16, D18): granted with <c>registration.enter</c>.</summary>
+    public static readonly ActionDefinition RegistrationCandidates = new(
+        "registration.candidates",
+        "Search the organisation's teams of an edition's sport that could be entered, each with its registration for the " +
+        "edition if it has one.",
+        ActionScope.Tenant,
+        AuditRequirement.None,
+        since: "S09",
+        scopableBy: _competitionScopes);
+
+    /// <summary>The created registration is answered as <c>registration.read</c> does: the read is granted with it.</summary>
+    public static readonly ActionDefinition RegistrationCreate = new(
+        "registration.create",
+        "Apply for a team to an edition whose registration is open: a draft registration the team submits later.",
+        ActionScope.Tenant,
+        AuditRequirement.Required,
+        since: "S09",
+        scopableBy: _teamScopes,
+        grantedWith: ["registration.read"]);
+
+    public static readonly ActionDefinition RegistrationSubmit = new(
+        "registration.submit",
+        "Submit a team's draft registration for the competition's decision, while the edition's registration is open.",
+        ActionScope.Tenant,
+        AuditRequirement.Required,
+        since: "S09",
+        scopableBy: _teamScopes,
         grantedWith: ["registration.read"]);
 
     public static readonly ActionDefinition RegistrationApprove = new(
@@ -190,7 +226,7 @@ public static class CompetitionsActions
         ActionScope.Tenant,
         AuditRequirement.Required,
         since: "S09",
-        scopableBy: _competitionScopes,
+        scopableBy: _registrationScopes,
         grantedWith: ["registration.read"]);
 
     public static readonly ActionDefinition RegistrationDisqualify = new(

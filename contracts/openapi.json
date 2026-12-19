@@ -17411,6 +17411,119 @@
         }
       }
     },
+    "/api/admin/v1/competitions/{competitionId}/editions/{editionId}/entrant-candidates": {
+      "get": {
+        "tags": [
+          "Competitions"
+        ],
+        "summary": "Search teams to enter in an edition",
+        "description": "The organisation's teams of the competition's sport that aren't archived, matching `q` (required, at most 100 characters) as the Teams directory does, in its order: at most `limit` (1–50, default 20), with `hasMore`. Each has its current name, category and status (suspended and disbanded teams can't be entered) and its registration for the edition that isn't withdrawn or rejected (`registration`, null when none). An edition of another competition is EDITION_NOT_FOUND.",
+        "operationId": "ListEntrantCandidates",
+        "parameters": [
+          {
+            "name": "competitionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "editionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntrantCandidatesResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem Details; `code`: `VALIDATION_INVALID_QUERY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "VALIDATION_INVALID_QUERY"
+            ]
+          },
+          "404": {
+            "description": "Problem Details; `code`: `COMPETITION_NOT_FOUND`, `EDITION_NOT_FOUND`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "COMPETITION_NOT_FOUND",
+              "EDITION_NOT_FOUND"
+            ]
+          },
+          "401": {
+            "description": "Problem Details; `code`: `AUTH_UNAUTHENTICATED`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_UNAUTHENTICATED"
+            ]
+          },
+          "403": {
+            "description": "Problem Details; `code`: `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`, `TENANT_READ_ONLY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_FORBIDDEN",
+              "AUTH_TENANT_FORBIDDEN",
+              "TENANT_BLOCKED",
+              "TENANT_PROVISIONING",
+              "TENANT_READ_ONLY"
+            ]
+          }
+        }
+      }
+    },
     "/api/admin/v1/competitions/{competitionId}/editions/{editionId}/registrations": {
       "post": {
         "tags": [
@@ -18528,6 +18641,609 @@
             "x-error-codes": [
               "VALIDATION_MALFORMED_REQUEST",
               "VALIDATION_REASON_REQUIRED"
+            ]
+          },
+          "401": {
+            "description": "Problem Details; `code`: `AUTH_UNAUTHENTICATED`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_UNAUTHENTICATED"
+            ]
+          },
+          "403": {
+            "description": "Problem Details; `code`: `AUTH_CSRF_REQUIRED`, `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`, `TENANT_READ_ONLY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_CSRF_REQUIRED",
+              "AUTH_FORBIDDEN",
+              "AUTH_TENANT_FORBIDDEN",
+              "TENANT_BLOCKED",
+              "TENANT_PROVISIONING",
+              "TENANT_READ_ONLY"
+            ]
+          }
+        }
+      }
+    },
+    "/api/admin/v1/teams/{teamId}/open-editions": {
+      "get": {
+        "tags": [
+          "Competitions"
+        ],
+        "summary": "List the editions the team may apply to",
+        "description": "Editions of the team's sport whose registration is open, in competitions that aren't archived, by competition name, then start date: each with its dates, registration days and competition, and the team's registration there that isn't withdrawn or rejected (`registration`, null when none). The team's own status isn't considered: a team that isn't active or inactive gets the same list, and applying refuses it (409 REGISTRATION_TEAM_UNAVAILABLE); read the team's status from the team. Not paged. A team that isn't the organisation's is COMPETITION_TEAM_NOT_FOUND.",
+        "operationId": "ListTeamOpenEditions",
+        "parameters": [
+          {
+            "name": "teamId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpenEditionListResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem Details; `code`: `COMPETITION_TEAM_NOT_FOUND`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "COMPETITION_TEAM_NOT_FOUND"
+            ]
+          },
+          "401": {
+            "description": "Problem Details; `code`: `AUTH_UNAUTHENTICATED`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_UNAUTHENTICATED"
+            ]
+          },
+          "403": {
+            "description": "Problem Details; `code`: `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_FORBIDDEN",
+              "AUTH_TENANT_FORBIDDEN",
+              "TENANT_BLOCKED",
+              "TENANT_PROVISIONING"
+            ]
+          }
+        }
+      }
+    },
+    "/api/admin/v1/teams/{teamId}/competition-entries": {
+      "get": {
+        "tags": [
+          "Competitions"
+        ],
+        "summary": "List the team's competition entries",
+        "description": "The team's registrations, whatever their status, newest first: status, `source`, when it was submitted and last decided, the decision's reason, the note, `version` (for submit and withdraw) and the edition with its competition. An APPROVED registration is an entrant. Not paged. A team that isn't the organisation's is COMPETITION_TEAM_NOT_FOUND.",
+        "operationId": "ListTeamCompetitionEntries",
+        "parameters": [
+          {
+            "name": "teamId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompetitionEntryListResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem Details; `code`: `COMPETITION_TEAM_NOT_FOUND`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "COMPETITION_TEAM_NOT_FOUND"
+            ]
+          },
+          "401": {
+            "description": "Problem Details; `code`: `AUTH_UNAUTHENTICATED`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_UNAUTHENTICATED"
+            ]
+          },
+          "403": {
+            "description": "Problem Details; `code`: `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_FORBIDDEN",
+              "AUTH_TENANT_FORBIDDEN",
+              "TENANT_BLOCKED",
+              "TENANT_PROVISIONING"
+            ]
+          }
+        }
+      }
+    },
+    "/api/admin/v1/teams/{teamId}/registrations": {
+      "post": {
+        "tags": [
+          "Competitions"
+        ],
+        "summary": "Apply for the team to an edition",
+        "description": "Creates the team's registration for `editionId` as a DRAFT (`source` APPLIED), to submit later. The edition's registration must be open (else 409 EDITION_REGISTRATION_CLOSED; an unknown edition is EDITION_NOT_FOUND). The team must be of the competition's sport (422 REGISTRATION_TEAM_VARIANT_MISMATCH) and active or inactive (409 REGISTRATION_TEAM_UNAVAILABLE). A team with a registration for the edition that isn't withdrawn or rejected is 409 REGISTRATION_EXISTS with it in `current`. `note` (optional, at most 500 characters) is internal. A team that isn't the organisation's is COMPETITION_TEAM_NOT_FOUND. An archived competition's edition is COMPETITION_ARCHIVED. Answers the registration as GET …/registrations/{registrationId} does.",
+        "operationId": "ApplyForTeam",
+        "parameters": [
+          {
+            "name": "teamId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplyForTeamRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "headers": {
+              "ETag": {
+                "description": "The resource's `version`, quoted (a strong entity tag). Send it back as `If-Match`.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegistrationResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem Details; `code`: `VALIDATION_INVALID_REQUEST`, `VALIDATION_MALFORMED_REQUEST`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "VALIDATION_INVALID_REQUEST",
+              "VALIDATION_MALFORMED_REQUEST"
+            ]
+          },
+          "404": {
+            "description": "Problem Details; `code`: `COMPETITION_TEAM_NOT_FOUND`, `EDITION_NOT_FOUND`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "COMPETITION_TEAM_NOT_FOUND",
+              "EDITION_NOT_FOUND"
+            ]
+          },
+          "422": {
+            "description": "Problem Details; `code`: `REGISTRATION_TEAM_VARIANT_MISMATCH`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "REGISTRATION_TEAM_VARIANT_MISMATCH"
+            ]
+          },
+          "409": {
+            "description": "Problem Details; `code`: `COMPETITION_ARCHIVED`, `EDITION_REGISTRATION_CLOSED`, `REGISTRATION_EXISTS`, `REGISTRATION_TEAM_UNAVAILABLE`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegistrationConflictProblem"
+                }
+              }
+            },
+            "x-error-codes": [
+              "COMPETITION_ARCHIVED",
+              "EDITION_REGISTRATION_CLOSED",
+              "REGISTRATION_EXISTS",
+              "REGISTRATION_TEAM_UNAVAILABLE"
+            ]
+          },
+          "401": {
+            "description": "Problem Details; `code`: `AUTH_UNAUTHENTICATED`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_UNAUTHENTICATED"
+            ]
+          },
+          "403": {
+            "description": "Problem Details; `code`: `AUTH_CSRF_REQUIRED`, `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`, `TENANT_READ_ONLY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_CSRF_REQUIRED",
+              "AUTH_FORBIDDEN",
+              "AUTH_TENANT_FORBIDDEN",
+              "TENANT_BLOCKED",
+              "TENANT_PROVISIONING",
+              "TENANT_READ_ONLY"
+            ]
+          }
+        }
+      }
+    },
+    "/api/admin/v1/teams/{teamId}/registrations/{registrationId}/submit": {
+      "post": {
+        "tags": [
+          "Competitions"
+        ],
+        "summary": "Submit the team's registration",
+        "description": "DRAFT → SUBMITTED, for the competition's decision. The body is optional. The edition's registration must be open (else 409 EDITION_REGISTRATION_CLOSED: a draft not submitted in time stays a draft). Any other move is REGISTRATION_STATUS_INVALID. The team must be of the competition's sport (422 REGISTRATION_TEAM_VARIANT_MISMATCH) and active or inactive (409 REGISTRATION_TEAM_UNAVAILABLE). A team that isn't the organisation's is COMPETITION_TEAM_NOT_FOUND. A registration of another team is REGISTRATION_NOT_FOUND. An archived competition's edition is COMPETITION_ARCHIVED. Send `version` or `If-Match` from the last read to get 409 REGISTRATION_CONCURRENCY_CONFLICT if the registration changed since. Answers the registration as GET …/registrations/{registrationId} does.",
+        "operationId": "SubmitTeamRegistration",
+        "parameters": [
+          {
+            "name": "teamId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "registrationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "The `ETag` of the last read (or `*`). If the resource changed since, the change fails with 409 `*_CONCURRENCY_CONFLICT`; a body `version`, if also sent, must match too.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/RegistrationDecisionRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "The resource's `version`, quoted (a strong entity tag). Send it back as `If-Match`.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegistrationResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem Details; `code`: `VALIDATION_INVALID_REQUEST`, `VALIDATION_MALFORMED_REQUEST`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "VALIDATION_INVALID_REQUEST",
+              "VALIDATION_MALFORMED_REQUEST"
+            ]
+          },
+          "404": {
+            "description": "Problem Details; `code`: `COMPETITION_TEAM_NOT_FOUND`, `EDITION_NOT_FOUND`, `REGISTRATION_NOT_FOUND`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "COMPETITION_TEAM_NOT_FOUND",
+              "EDITION_NOT_FOUND",
+              "REGISTRATION_NOT_FOUND"
+            ]
+          },
+          "409": {
+            "description": "Problem Details; `code`: `COMPETITION_ARCHIVED`, `EDITION_REGISTRATION_CLOSED`, `REGISTRATION_CONCURRENCY_CONFLICT`, `REGISTRATION_STATUS_INVALID`, `REGISTRATION_TEAM_UNAVAILABLE`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "COMPETITION_ARCHIVED",
+              "EDITION_REGISTRATION_CLOSED",
+              "REGISTRATION_CONCURRENCY_CONFLICT",
+              "REGISTRATION_STATUS_INVALID",
+              "REGISTRATION_TEAM_UNAVAILABLE"
+            ]
+          },
+          "422": {
+            "description": "Problem Details; `code`: `REGISTRATION_TEAM_VARIANT_MISMATCH`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "REGISTRATION_TEAM_VARIANT_MISMATCH"
+            ]
+          },
+          "401": {
+            "description": "Problem Details; `code`: `AUTH_UNAUTHENTICATED`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_UNAUTHENTICATED"
+            ]
+          },
+          "403": {
+            "description": "Problem Details; `code`: `AUTH_CSRF_REQUIRED`, `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`, `TENANT_READ_ONLY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_CSRF_REQUIRED",
+              "AUTH_FORBIDDEN",
+              "AUTH_TENANT_FORBIDDEN",
+              "TENANT_BLOCKED",
+              "TENANT_PROVISIONING",
+              "TENANT_READ_ONLY"
+            ]
+          }
+        }
+      }
+    },
+    "/api/admin/v1/teams/{teamId}/registrations/{registrationId}/withdraw": {
+      "post": {
+        "tags": [
+          "Competitions"
+        ],
+        "summary": "Withdraw the team's registration",
+        "description": "DRAFT, SUBMITTED, WAITLISTED or APPROVED → WITHDRAWN: the team pulls out (an entrant leaves the edition) and may apply again. The body is optional. The edition isn't CANCELLED (else EDITION_STATUS_INVALID). Any other move is REGISTRATION_STATUS_INVALID. A team that isn't the organisation's is COMPETITION_TEAM_NOT_FOUND. A registration of another team is REGISTRATION_NOT_FOUND. An archived competition's edition is COMPETITION_ARCHIVED. Send `version` or `If-Match` from the last read to get 409 REGISTRATION_CONCURRENCY_CONFLICT if the registration changed since. Answers the registration as GET …/registrations/{registrationId} does.",
+        "operationId": "WithdrawTeamRegistration",
+        "parameters": [
+          {
+            "name": "teamId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "registrationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "The `ETag` of the last read (or `*`). If the resource changed since, the change fails with 409 `*_CONCURRENCY_CONFLICT`; a body `version`, if also sent, must match too.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/RegistrationDecisionRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "The resource's `version`, quoted (a strong entity tag). Send it back as `If-Match`.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegistrationResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem Details; `code`: `VALIDATION_INVALID_REQUEST`, `VALIDATION_MALFORMED_REQUEST`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "VALIDATION_INVALID_REQUEST",
+              "VALIDATION_MALFORMED_REQUEST"
+            ]
+          },
+          "404": {
+            "description": "Problem Details; `code`: `COMPETITION_TEAM_NOT_FOUND`, `EDITION_NOT_FOUND`, `REGISTRATION_NOT_FOUND`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "COMPETITION_TEAM_NOT_FOUND",
+              "EDITION_NOT_FOUND",
+              "REGISTRATION_NOT_FOUND"
+            ]
+          },
+          "409": {
+            "description": "Problem Details; `code`: `COMPETITION_ARCHIVED`, `EDITION_STATUS_INVALID`, `REGISTRATION_CONCURRENCY_CONFLICT`, `REGISTRATION_STATUS_INVALID`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "COMPETITION_ARCHIVED",
+              "EDITION_STATUS_INVALID",
+              "REGISTRATION_CONCURRENCY_CONFLICT",
+              "REGISTRATION_STATUS_INVALID"
             ]
           },
           "401": {
@@ -22352,6 +23068,29 @@
         "additionalProperties": false,
         "description": "An amendment of an edition's frozen rules as the API documents it (S09 D7): the changes to the template's editable\nrules, replacing the current version's whole (`{}` for the template's own values), and why. The template, the\nformat, their versions and the format's parameters stay as frozen, so any other member is refused. The reason is kept\npermanently with the version and in the audit trail and is not redacted: it must not contain personal data.\n`version`, when sent, must be the edition's current one (or `If-Match`). Read as AmendEditionRulesBody."
       },
+      "ApplyForTeamRequest": {
+        "required": [
+          "editionId"
+        ],
+        "type": "object",
+        "properties": {
+          "editionId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "description": "A team's application (S09 D8): the edition and an optional note (at most 500 characters, kept as INTERNAL)."
+      },
       "AssignmentScope": {
         "enum": [
           "TENANT",
@@ -23610,6 +24349,81 @@
           }
         },
         "description": "The Problem Details of a create, update or unarchive refused with `409`, for the OpenAPI document and the\ngenerated client: `heldBy` is present only with `COMPETITION_NAME_TAKEN`."
+      },
+      "CompetitionEntryListResponse": {
+        "required": [
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CompetitionEntryResponse"
+            }
+          }
+        },
+        "description": "`GET /teams/{teamId}/competition-entries`."
+      },
+      "CompetitionEntryResponse": {
+        "required": [
+          "id",
+          "status",
+          "source",
+          "submittedAt",
+          "decidedAt",
+          "decisionReason",
+          "note",
+          "version",
+          "edition"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "$ref": "#/components/schemas/RegistrationStatus"
+          },
+          "source": {
+            "$ref": "#/components/schemas/RegistrationSource"
+          },
+          "submittedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "decidedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "decisionReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "edition": {
+            "$ref": "#/components/schemas/TeamDoorEditionResponse"
+          }
+        },
+        "description": "One of the team's registrations (S09 D15's `competition-entries`) with its edition. The registration's fields are\n`INTERNAL`, as the competition's read; `version` is what submit and withdraw take. Rosters join with S09-T4."
       },
       "CompetitionHolderResponse": {
         "required": [
@@ -25998,6 +26812,83 @@
         ],
         "description": "An entitlement's value, by its type: `{ enabled }` (BOOLEAN), `{ limit }` (QUOTA; null = unlimited) or `{ level }` (LEVEL; null = none)."
       },
+      "EntrantCandidateResponse": {
+        "required": [
+          "id",
+          "name",
+          "shortName",
+          "code",
+          "genderCategory",
+          "ageGroup",
+          "level",
+          "status",
+          "registration"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "shortName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "code": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "genderCategory": {
+            "$ref": "#/components/schemas/GenderCategory"
+          },
+          "ageGroup": {
+            "$ref": "#/components/schemas/AgeGroup"
+          },
+          "level": {
+            "$ref": "#/components/schemas/TeamLevel"
+          },
+          "status": {
+            "$ref": "#/components/schemas/TeamStatus"
+          },
+          "registration": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RegistrationHolderResponse"
+              }
+            ]
+          }
+        },
+        "description": "A team that could be entered (S09 D16, D18): its current name, category and status, and its registration for the\nedition that holds its place (null when none). Every team field is public (S07 D16); the registration is\n`INTERNAL`, as the registrations read."
+      },
+      "EntrantCandidatesResponse": {
+        "required": [
+          "items",
+          "hasMore"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EntrantCandidateResponse"
+            }
+          },
+          "hasMore": {
+            "type": "boolean"
+          }
+        },
+        "description": "`GET …/entrant-candidates`: at most `limit` teams, and whether more matched."
+      },
       "EventCategory": {
         "enum": [
           "SYSTEM",
@@ -27593,6 +28484,44 @@
           }
         },
         "description": "A person's work as an official (S06 D12): what they officiate as, by variant and role (codes of the variant's\ndefinition; labels from `GET /sports/{variant}`, AR-29)."
+      },
+      "OpenEditionListResponse": {
+        "required": [
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OpenEditionResponse"
+            }
+          }
+        },
+        "description": "`GET /teams/{teamId}/open-editions`."
+      },
+      "OpenEditionResponse": {
+        "required": [
+          "edition",
+          "registration"
+        ],
+        "type": "object",
+        "properties": {
+          "edition": {
+            "$ref": "#/components/schemas/TeamDoorEditionResponse"
+          },
+          "registration": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RegistrationHolderResponse"
+              }
+            ]
+          }
+        },
+        "description": "An edition the team may apply to, with the team's registration that holds its place there (null when none)."
       },
       "OrganisationAliasResponse": {
         "required": [
@@ -32869,6 +33798,81 @@
           }
         },
         "description": "A current nickname or spelling of a team (S07 D10): `INTERNAL` (D16)."
+      },
+      "TeamDoorCompetitionResponse": {
+        "required": [
+          "id",
+          "name",
+          "shortName"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "shortName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "description": "A competition as the team's reads name it: what the public pages may show (S09 D19)."
+      },
+      "TeamDoorEditionResponse": {
+        "required": [
+          "id",
+          "label",
+          "status",
+          "startDate",
+          "endDate",
+          "registrationOpensOn",
+          "registrationClosesOn",
+          "competition"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "label": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/EditionStatus"
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "endDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "registrationOpensOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "registrationClosesOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "competition": {
+            "$ref": "#/components/schemas/TeamDoorCompetitionResponse"
+          }
+        },
+        "description": "An edition as the team's reads show it, with its competition (S09 D15)."
       },
       "TeamDuplicateCandidateResponse": {
         "required": [

@@ -355,6 +355,12 @@ disqualified team can't register again. An `APPROVED` registration is an entrant
 format's `participants.max` is `409 EDITION_ENTRANTS_FULL`. Becoming an entrant publishes `RegistrationApproved.V1`;
 an entrant withdrawn or disqualified publishes `EntrantRemoved.V1`.
 
+As built (S09-T3b, D8, D15): the team applies (`registration.create`, a `DRAFT`), submits (`registration.submit`) and
+withdraws (`registration.withdraw`) through its own routes (`/teams/{teamId}/…`). Applying and submitting need the
+edition `REGISTRATION_OPEN` (else `409 EDITION_REGISTRATION_CLOSED`): a draft not submitted before registration closes
+stays a draft, and a late entry is the competition's direct entry. Submitting checks the team again (a team suspended
+since it applied is `409 REGISTRATION_TEAM_UNAVAILABLE`).
+
 ### Roster (belongs to an approved registration, ADR-0008)
 
 ```text

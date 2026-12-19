@@ -401,9 +401,9 @@ Deliver:
 - Likely T3a (direct entry, the competition's door, decisions) and T3b (the team's door, candidates, events).
 
 Acceptance:
-- [ ] A team of another variant, a disbanded team, a second registration of one team and an application while
+- [x] A team of another variant, a disbanded team, a second registration of one team and an application while
       registration is closed are refused with their codes (tests).
-- [ ] A team manager registers and submits their team and gets `403` on another team's door and on approval; a
+- [x] A team manager registers and submits their team and gets `403` on another team's door and on approval; a
       competition manager approves (authorization tests).
 - [x] Approving beyond the format's participants is `EDITION_ENTRANTS_FULL` (test).
 
@@ -565,3 +565,22 @@ The rest of S08's tech debt keeps its trigger in PROGRESS.md ("From S08").
   second box's competition-manager half: `RegistrationTests.A_competition_manager_decides_for_their_competition_only_and_a_registrar_reads`
   and the matrix's competition pass (the team manager's half is T3b's). Other tests: `RegistrationTests` (unit), the
   `Registration` and `RegistrationStatusChange` isolation samples and table policies.
+- **T3b:** the team's door, its reads and the entrant candidates (D8, D15, D16, D18). Owner-approved defaults (plan
+  2026-12-19): `registration.candidates` is its own action (audit `NONE`, granted with `registration.enter`), so the
+  search writes no audit entry per request; an unknown team in a team's route is `404 COMPETITION_TEAM_NOT_FOUND`
+  (`REGISTRATION_TEAM_NOT_FOUND` stays `422` for the direct entry's body); `TENANT_OWNER`, `TENANT_ADMIN` and
+  `COMPETITION_MANAGER` hold `registration.create` and `.submit` too (tenant-wide only: neither is scopable by
+  `COMPETITION`); `open-editions` lists editions where the team already holds a place, with that registration. Routes:
+  `GET /teams/{teamId}/open-editions`, `GET …/competition-entries` (rosters join in T4), `POST …/registrations`
+  (`{ editionId, note? }`), `POST …/registrations/{registrationId}/submit|withdraw` (`If-Match`), and the competition's
+  `GET …/editions/{editionId}/entrant-candidates?q=&limit=` (1–50, default 20, `hasMore`). Builder:
+  `EDITION_REGISTRATION_CLOSED` (409) added; Registry's `ITeamDirectory.SearchAsync` shares the directory's matching
+  (`TeamSearch`); the domain's `Apply`/`Submit` are unchanged (the handlers check the edition is open, as T3a's note on
+  `Apply` said); a change through the team's door answers with `Location` at the competition's registration path (the
+  resource's one address; a team manager reads it through `competition-entries`). Evidence for T3's first box, the
+  team's door: `TeamDoorRegistrationTests.Applying_while_registration_is_closed_a_team_of_another_sport_a_disbanded_team_and_a_second_application_are_refused`;
+  second box: `TeamDoorRegistrationTests.A_team_manager_applies_and_submits_and_the_competition_approves` and
+  `…A_team_manager_gets_403_on_another_team_s_door_and_on_the_competition_s_routes`, and the matrix's team pass (every
+  team-door route). Other tests: the rest of `TeamDoorRegistrationTests`, `EntrantCandidatesTests`,
+  `TeamDirectoryContractTests.The_search_finds_the_scopes_tenants_teams_of_a_variant_that_aren_t_archived_in_the_directory_s_order`,
+  `RoleCatalogueTests` (the new grants). No migrations, events or isolation samples (no new tables).

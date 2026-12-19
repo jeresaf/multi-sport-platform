@@ -217,6 +217,12 @@
       "owner": "Competitions"
     },
     {
+      "code": "COMPETITION_TEAM_NOT_FOUND",
+      "status": 404,
+      "message": "The team was not found.",
+      "owner": "Competitions"
+    },
+    {
       "code": "COMPETITION_UNAVAILABLE",
       "status": 409,
       "message": "The competition is inactive or archived: make it active before adding an edition.",
@@ -250,6 +256,12 @@
       "code": "EDITION_NOT_FOUND",
       "status": 404,
       "message": "The edition was not found in this competition.",
+      "owner": "Competitions"
+    },
+    {
+      "code": "EDITION_REGISTRATION_CLOSED",
+      "status": 409,
+      "message": "The edition's registration isn't open: a team applies and submits only while it is.",
       "owner": "Competitions"
     },
     {

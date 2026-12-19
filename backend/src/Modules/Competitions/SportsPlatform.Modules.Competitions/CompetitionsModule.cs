@@ -26,8 +26,10 @@ using SportsPlatform.Modules.Competitions.Features.Media;
 using SportsPlatform.Modules.Competitions.Features.Registrations;
 using SportsPlatform.Modules.Competitions.Features.Registrations.DecideRegistration;
 using SportsPlatform.Modules.Competitions.Features.Registrations.EnterTeam;
+using SportsPlatform.Modules.Competitions.Features.Registrations.EntrantCandidates;
 using SportsPlatform.Modules.Competitions.Features.Registrations.GetRegistration;
 using SportsPlatform.Modules.Competitions.Features.Registrations.ListRegistrations;
+using SportsPlatform.Modules.Competitions.Features.Registrations.TeamDoor;
 using SportsPlatform.Modules.Competitions.Infrastructure;
 using SportsPlatform.Modules.Tenancy.Contracts.Entitlements;
 
@@ -91,6 +93,11 @@ public sealed class CompetitionsModule : IModule
         services.AddSingleton<IValidator<EnterTeamRequest>, EnterTeamRequestValidator>();
         services.AddSingleton<IValidator<RegistrationDecisionRequest>, RegistrationDecisionRequestValidator>();
         services.AddSingleton<IValidator<RegistrationReasonRequest>, RegistrationReasonRequestValidator>();
+        services.AddScoped<EntrantCandidatesHandler>();
+        services.AddSingleton<IValidator<EntrantCandidatesRequest>, EntrantCandidatesRequestValidator>();
+        services.AddScoped<TeamRegistrationHandler>();
+        services.AddScoped<TeamReadsHandler>();
+        services.AddSingleton<IValidator<ApplyForTeamRequest>, ApplyForTeamRequestValidator>();
         services.AddDomainEventSubscriber<RegistrationBecameEntrant, PublishRegistrationEvents>();
         services.AddDomainEventSubscriber<RegistrationEntrantRemoved, PublishRegistrationEvents>();
     }
@@ -121,5 +128,10 @@ public sealed class CompetitionsModule : IModule
         ListRegistrationsEndpoint.Map(registrations);
         GetRegistrationEndpoint.Map(registrations);
         DecideRegistrationEndpoints.Map(registrations);
+        EntrantCandidatesEndpoint.Map(editions);
+
+        var team = TeamRegistrationsEndpoints.Group(groups.Admin);
+        TeamReadsEndpoints.Map(team);
+        TeamRegistrationEndpoints.Map(team);
     }
 }
