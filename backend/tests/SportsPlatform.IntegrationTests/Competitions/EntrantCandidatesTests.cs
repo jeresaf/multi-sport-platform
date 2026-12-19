@@ -82,7 +82,7 @@ public sealed class EntrantCandidatesTests(PostgresFixture fixture) : Competitio
     {
         var (kmsa, owner) = await TenantAsync("kmsa", IdentityRoles.TenantOwner);
         var league = await SaveCompetitionAsync(App.Services, kmsa, "Metro Football League");
-        var cup = await SaveCompetitionAsync(App.Services, kmsa, "Kampala Football Cup");
+        var cup = await SaveCompetitionAsync(App.Services, kmsa, "Metro Under-17 Cup");
         var edition = await SaveEditionAsync(App.Services, kmsa, league.Id, "2027");
         var manager = App.ClientFor((await CreateMemberAsync(
             App.Services, kmsa, "moses.okello@kmsa.example", Ct, (IdentityRoles.CompetitionManager, AssignmentScope.Competition, league.Id))).UserId, kmsa);

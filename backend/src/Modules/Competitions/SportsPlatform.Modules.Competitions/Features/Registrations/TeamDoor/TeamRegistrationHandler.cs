@@ -106,16 +106,18 @@ public sealed class TeamRegistrationHandler(
         Guid teamId, Guid registrationId, uint? version, IfMatch ifMatch, CancellationToken cancellationToken) =>
         ChangeAsync(teamId, registrationId, version, ifMatch, (team, variant, edition, registration) =>
         {
-            // A draft not submitted while registration was open stays a draft (D8): a late entry is the competition's.
-            if (edition.Status != EditionStatus.RegistrationOpen)
-            {
-                return CompetitionsErrors.EditionRegistrationClosed.ToProblem();
-            }
-
+            // The registration's own status first: only a draft is submitted (REGISTRATION_STATUS_INVALID otherwise,
+            // whatever the edition's status). A refusal is never saved, so the move made here is dropped.
             var submitted = registration.Submit(actor, timeProvider.GetUtcNow());
             if (submitted.IsFailure)
             {
                 return submitted.Error.ToProblem();
+            }
+
+            // A draft not submitted while registration was open stays a draft (D8): a late entry is the competition's.
+            if (edition.Status != EditionStatus.RegistrationOpen)
+            {
+                return CompetitionsErrors.EditionRegistrationClosed.ToProblem();
             }
 
             // The team may have been suspended or disbanded since it applied.

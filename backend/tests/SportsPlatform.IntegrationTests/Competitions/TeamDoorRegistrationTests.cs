@@ -57,7 +57,7 @@ public sealed class TeamDoorRegistrationTests(PostgresFixture fixture) : Competi
     public async Task A_team_manager_applies_and_submits_and_the_competition_approves()
     {
         var (kmsa, _, league, edition, kestrels, joan) = await SetUpAsync();
-        var cup = await SaveCompetitionAsync(App.Services, kmsa, "Kampala Football Cup");
+        var cup = await SaveCompetitionAsync(App.Services, kmsa, "Metro Under-17 Cup");
         var moses = App.ClientFor((await CreateMemberAsync(
             App.Services, kmsa, "moses.okello@kmsa.example", Ct, (IdentityRoles.CompetitionManager, AssignmentScope.Competition, league))).UserId, kmsa);
         var cupManager = App.ClientFor((await CreateMemberAsync(
@@ -171,6 +171,9 @@ public sealed class TeamDoorRegistrationTests(PostgresFixture fixture) : Competi
         var swifts = await TeamAsync(kmsa, "Ntinda Swifts FC");
         var late = IdOf(await ApplyAsync(joan, kestrels, edition));
         var suspendedDraft = IdOf(await ApplyAsync(owner, swifts, edition));
+        var ravens = await TeamAsync(kmsa, "Kyebando Ravens FC");
+        var submittedInTime = IdOf(await ApplyAsync(owner, ravens, edition));
+        await ChangeAsTeamAsync(owner, ravens, submittedInTime, "submit");
         await TeamRequests.MoveTeamAsync(owner, swifts, "SUSPENDED", "Unpaid league fees");
 
         using var suspended = await owner.PostAsJsonAsync(TeamRegistrationPath(swifts, suspendedDraft, "submit"), new { }, Ct);
@@ -180,6 +183,10 @@ public sealed class TeamDoorRegistrationTests(PostgresFixture fixture) : Competi
         close.StatusCode.ShouldBe(HttpStatusCode.OK, await close.Content.ReadAsStringAsync(Ct));
         using var tooLate = await joan.PostAsJsonAsync(TeamRegistrationPath(kestrels, late, "submit"), new { }, Ct);
         await tooLate.ShouldBeProblemAsync(HttpStatusCode.Conflict, "EDITION_REGISTRATION_CLOSED");
+
+        // A registration that isn't a draft is refused for its own status, whatever the edition's.
+        using var again = await owner.PostAsJsonAsync(TeamRegistrationPath(ravens, submittedInTime, "submit"), new { }, Ct);
+        await again.ShouldBeProblemAsync(HttpStatusCode.Conflict, "REGISTRATION_STATUS_INVALID");
 
         var entry = (await joan.ReadJsonAsync(CompetitionEntriesPath(kestrels), Ct)).GetProperty("items").EnumerateArray().Single();
         StatusOf(entry).ShouldBe("DRAFT");
@@ -227,7 +234,7 @@ public sealed class TeamDoorRegistrationTests(PostgresFixture fixture) : Competi
         var (kmsa, _, league, open, kestrels, joan) = await SetUpAsync();
         await SaveEditionAsync(App.Services, kmsa, league, "2028");
         await SaveEditionAsync(App.Services, kmsa, league, "2026", EditionStatus.RegistrationClosed);
-        var cup = await SaveCompetitionAsync(App.Services, kmsa, "Kampala Football Cup");
+        var cup = await SaveCompetitionAsync(App.Services, kmsa, "Metro Under-17 Cup");
         var cupEdition = await SaveEditionAsync(App.Services, kmsa, cup.Id, "2027", EditionStatus.RegistrationOpen);
         var shortGame = await SaveCompetitionAsync(App.Services, kmsa, "Metro Sevens", TestballShort);
         await SaveEditionAsync(App.Services, kmsa, shortGame.Id, "2027", EditionStatus.RegistrationOpen);
@@ -237,13 +244,13 @@ public sealed class TeamDoorRegistrationTests(PostgresFixture fixture) : Competi
 
         var items = (await joan.ReadJsonAsync(OpenEditionsPath(kestrels), Ct)).GetProperty("items").EnumerateArray().ToList();
 
-        items.Select(i => i.GetProperty("edition").GetProperty("id").GetGuid()).ShouldBe([cupEdition.Id, open]);
-        var leagueItem = items[1];
+        items.Select(i => i.GetProperty("edition").GetProperty("id").GetGuid()).ShouldBe([open, cupEdition.Id]);
+        var leagueItem = items[0];
         leagueItem.GetProperty("edition").GetProperty("competition").GetProperty("name").GetString().ShouldBe("Metro Football League");
         (leagueItem.GetProperty("edition").GetProperty("label").GetString(), StatusOf(leagueItem.GetProperty("edition")))
             .ShouldBe(("2027", "REGISTRATION_OPEN"));
         (IdOf(leagueItem.GetProperty("registration")), StatusOf(leagueItem.GetProperty("registration"))).ShouldBe((draft, "DRAFT"));
-        items[0].GetProperty("registration").ValueKind.ShouldBe(JsonValueKind.Null);
+        items[1].GetProperty("registration").ValueKind.ShouldBe(JsonValueKind.Null);
 
         using var unknown = await (await MemberAsync(kmsa, "kmsa", IdentityRoles.TenantAdmin)).GetAsync(OpenEditionsPath(Guid.CreateVersion7()), Ct);
         await unknown.ShouldBeProblemAsync(HttpStatusCode.NotFound, "COMPETITION_TEAM_NOT_FOUND");
