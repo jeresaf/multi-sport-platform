@@ -405,6 +405,15 @@ there), `GET competition-entries` (the team's registrations, newest first, with 
 registration `REGISTRATION_NOT_FOUND`. The competition's `GET …/editions/{editionId}/entrant-candidates?q=&limit=` asks
 Registry's `ITeamDirectory.SearchAsync` for the competition's variant and adds each team's registration that holds its
 place. Changes take the same locks as the competition's door.
+**S09-T4a1:** `competition.rosters` (RLS, one per registration by a composite one-to-one key, created `DRAFT` by a
+`RegistrationBecameEntrant` subscriber in the approval's save), `roster_entries` (a person, the membership it came from,
+a shirt number and position; `REMOVED` keeps the day and reason; partial unique indexes on the active person and number)
+and `roster_status_changes` (append-only). It now references Team Operations' Contracts (`ITeamMembers`: the team's
+players on the roster's day). Entry changes take the advisory lock `competition.rosters:<tenantId>`, then the
+competition, edition and registration rows `FOR SHARE`, so a person is on one roster per edition and a withdrawal or
+cancel can't cross a change. Routes under `…/editions/{editionId}/rosters` (list, read, candidates, entries) and
+`/teams/{teamId}/rosters/{rosterId}` (the same but the list). The edition read counts rosters by status;
+`competition-entries` shows each registration's roster.
 **Absorbs:** pack specs 16, 18–22. Owner's system: **Competition Management System** (+ roster data).
 
 ## 8. Match Operations

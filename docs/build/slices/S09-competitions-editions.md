@@ -584,3 +584,22 @@ The rest of S08's tech debt keeps its trigger in PROGRESS.md ("From S08").
   team-door route). Other tests: the rest of `TeamDoorRegistrationTests`, `EntrantCandidatesTests`,
   `TeamDirectoryContractTests.The_search_finds_the_scopes_tenants_teams_of_a_variant_that_aren_t_archived_in_the_directory_s_order`,
   `RoleCatalogueTests` (the new grants). No migrations, events or isolation samples (no new tables).
+- **T4a1:** rosters, their entries, candidates and reads (D9, D10, D14, D15, D18, D22, D24). Owner-approved split and
+  defaults (plan 2026-12-19): T4a2 builds submit, approve, return, lock and reopen with `roster.min` and
+  `RosterLocked.V1`; rosters change in every edition status but `CANCELLED` (an archived competition's are
+  `COMPETITION_ARCHIVED`); a withdrawn or disqualified registration's roster takes no change (`409
+  ROSTER_ENTRANT_REMOVED`); entry changes take no `If-Match` (an advisory lock on the tenant's rosters serialises them);
+  `eligibility.membership_required: false` waits for T4b. Tables `rosters`, `roster_entries`, `roster_status_changes`
+  (append-only) with RLS; the migration gives every registration already `APPROVED` a `DRAFT` roster and its first
+  history row (actor and instant of the approval). Routes, on the competition's door
+  (`/competitions/{id}/editions/{editionId}/rosters…`) and the team's (`/teams/{teamId}/rosters/{rosterId}…`): `GET`
+  (list: competition only), `GET …/{rosterId}` (ETag), `GET …/candidates` (the team's players on the roster's day: the
+  edition's start, or today once it has started, capped at its end), `POST …/entries` (`{ personId, shirtNumber?,
+  position? }`; a missing number or position takes the membership's), `PUT …/entries/{entryId}` (replaces both),
+  `POST …/entries/{entryId}/remove` (reason). Builder: `roster.candidates` is its own action (audit `NONE`, granted with
+  `roster.entry.add`), as T3b's `registration.candidates`, where D15 put the candidates under `roster.entry.add`;
+  `ROSTER_ENTRY_REMOVED` and `ROSTER_POSITION_UNKNOWN` (a position the sport doesn't define) added to the planned codes;
+  a taken number and a person on another roster answer with `heldBy`. The edition read gains `rosters` (counts by
+  status, entrants only) and `competition-entries` each entry's `roster` (id, status, active entries). Tests:
+  `RosterTests` (unit and integration), `RostersMigrationTests`, the `Roster`, `RosterEntry` and `RosterStatusChange`
+  isolation samples and table policies, the matrix's two passes, `RoleCatalogueTests`.

@@ -304,6 +304,12 @@ registration.read`) are scopable by `TENANT` and `TEAM`; `registration.read` and
 a competition-scoped manager can't, since neither is scopable by `COMPETITION`). `registration.candidates` (audit `NONE`,
 `TENANT` and `COMPETITION`, granted with `registration.enter`) is the direct entry's team search, so typing doesn't
 write an audit entry per request.
+Rosters (S09-T4a1, D15): `roster.read` (audit `NONE`, available while read-only) for every role holding
+`competition.read` and for `TEAM_MANAGER`; `roster.entry.add`, `.update` (audit `REQUIRED`) and `.remove`
+(`REQUIRED_WITH_REASON`) and `roster.candidates` (audit `NONE`, granted with `roster.entry.add`) for `TENANT_OWNER`,
+`TENANT_ADMIN`, `COMPETITION_MANAGER` and `TEAM_MANAGER`. All are scopable by `TENANT`, `COMPETITION` and `TEAM`: the
+competition's door (`…/editions/{editionId}/rosters…`) is scoped by the route's `competitionId`, the team's
+(`/teams/{teamId}/rosters/{rosterId}…`) by its `teamId`, and a roster of another team is `404 ROSTER_NOT_FOUND` there.
 
 Team operations (S08 D11, D13): `player_membership.read` and `staff_assignment.read` (audit `NONE`, available while
 read-only) for every role holding `team.read`; `player_membership.create`, `.update`, `.reinstate`, `.end` and

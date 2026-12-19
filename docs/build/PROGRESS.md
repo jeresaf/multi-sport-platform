@@ -817,6 +817,12 @@ docs/build/slices/S09-competitions-editions.md, "Carried over from S08")
   form for reason-only bodies and align the endpoints (PR #173 review R3, owner 2026-12-18).
 - The edition's entry-mode lock is keyed on `status != DRAFT`. When S09-T5b freezes a direct-entry draft at publish,
   key it on `RulesFrozen` as well (S09 D6; S09-T2c pre-review).
+- `eligibility.membership_required: false` isn't honoured yet: a roster takes only the team's current players (S09-T4a1,
+  owner default 4). S09-T4b, with eligibility, decides whom such a roster may take.
+- `roster.candidates` is its own action (audit `NONE`, granted with `roster.entry.add`), where D15 put the candidates
+  under `roster.entry.add` (S09-T4a1 builder choice, as T3b's `registration.candidates`): the owner confirms on review.
+- Roster entry changes take no `If-Match` (owner default 3): two editors of one roster see each other's change only on
+  reload. Revisit if the T6 roster screen needs it.
 
 **S08 — team operations** (carried over by the S07 slice review, 2026-12-02;
 docs/build/slices/S08-team-operations.md, "Carried over from S07")

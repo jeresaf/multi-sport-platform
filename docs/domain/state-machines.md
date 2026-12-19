@@ -371,6 +371,15 @@ LOCKED ──reopen (reason)──► REOPENED ──submit──► SUBMITTED
 Roster entry: `ACTIVE`, `REMOVED` (date + reason), `TRANSFERRED_OUT`. If rules say approval isn't required,
 `submit` goes straight to `APPROVED`.
 
+As built (S09-T4a1, D9, D10, D15): approving a registration (`RegistrationBecameEntrant`) creates its `DRAFT` roster in
+the same save, with the first history row; registrations approved before rosters existed got one in the migration.
+Entries change only in `DRAFT` and `REOPENED` (`409 ROSTER_STATUS_INVALID`), in an edition that isn't `CANCELLED`, and
+while the registration is `APPROVED` (a withdrawn or disqualified entrant's roster is `409 ROSTER_ENTRANT_REMOVED`). A
+person is on one roster per edition, a shirt number on one active entry per roster, and `roster.max` caps the active
+entries; `roster.min` is checked at submit. Removing an entry keeps it (`REMOVED`, the day and the reason); the person
+may be added again as a new entry. `TRANSFERRED_OUT` waits for transfers. The lifecycle moves (submit, approve, return,
+lock, reopen) come with T4a2.
+
 ### Eligibility evaluation
 
 Result: `ELIGIBLE`, `INELIGIBLE`, `CONDITIONAL`. Override → `OVERRIDDEN` (reason, by, optional expiry).
