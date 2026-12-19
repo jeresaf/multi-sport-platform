@@ -16488,7 +16488,7 @@
           "Competitions"
         ],
         "summary": "Get an edition",
-        "description": "An edition of the competition, whatever its status: label, slug, dates, registration days, entry mode, status, the rules it asked for (`rules`: the template and format at the versions used, the format's parameters and the overrides as sent, the snapshot's `hash`, and `currentVersion`: the frozen version they are, null while the edition is a draft), `registrations` (the checklist's counts: `approved` entrants, `submitted` and `waitlisted` registrations waiting for a decision) and `version` (also the `ETag`). An edition of another competition is EDITION_NOT_FOUND.",
+        "description": "An edition of the competition, whatever its status: label, slug, dates, registration days, entry mode, status, the rules it asked for (`rules`: the template and format at the versions used, the format's parameters and the overrides as sent, the snapshot's `hash`, and `currentVersion`: the frozen version they are, null while the edition is a draft), `registrations` (the checklist's counts: `approved` entrants, `submitted` and `waitlisted` registrations waiting for a decision), `rosters` (the entrants' rosters by status) and `version` (also the `ETag`). An edition of another competition is EDITION_NOT_FOUND.",
         "operationId": "GetEdition",
         "parameters": [
           {
@@ -18677,6 +18677,686 @@
         }
       }
     },
+    "/api/admin/v1/competitions/{competitionId}/editions/{editionId}/rosters": {
+      "get": {
+        "tags": [
+          "Competitions"
+        ],
+        "summary": "List an edition's rosters",
+        "description": "Every roster of the edition (one per entrant, created with the approval), by team name: the team named on the edition's start, the roster's and the registration's status, and the number of active entries. An edition of another competition is EDITION_NOT_FOUND.",
+        "operationId": "ListRosters",
+        "parameters": [
+          {
+            "name": "competitionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "editionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RosterListResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem Details; `code`: `EDITION_NOT_FOUND`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "EDITION_NOT_FOUND"
+            ]
+          },
+          "401": {
+            "description": "Problem Details; `code`: `AUTH_UNAUTHENTICATED`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_UNAUTHENTICATED"
+            ]
+          },
+          "403": {
+            "description": "Problem Details; `code`: `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_FORBIDDEN",
+              "AUTH_TENANT_FORBIDDEN",
+              "TENANT_BLOCKED",
+              "TENANT_PROVISIONING"
+            ]
+          }
+        }
+      }
+    },
+    "/api/admin/v1/competitions/{competitionId}/editions/{editionId}/rosters/{rosterId}": {
+      "get": {
+        "tags": [
+          "Competitions"
+        ],
+        "summary": "Get a roster",
+        "description": "The roster with its team, status and history, the roster limits of the edition's current rules, the active entries (person, number, position, the membership they came from; by number, those without one last) and the removed ones apart with their day and reason. A roster of another edition is ROSTER_NOT_FOUND and an edition of another competition EDITION_NOT_FOUND.",
+        "operationId": "GetRoster",
+        "parameters": [
+          {
+            "name": "rosterId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "The resource's `version`, quoted (a strong entity tag). Send it back as `If-Match`.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RosterResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem Details; `code`: `EDITION_NOT_FOUND`, `ROSTER_NOT_FOUND`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "EDITION_NOT_FOUND",
+              "ROSTER_NOT_FOUND"
+            ]
+          },
+          "401": {
+            "description": "Problem Details; `code`: `AUTH_UNAUTHENTICATED`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_UNAUTHENTICATED"
+            ]
+          },
+          "403": {
+            "description": "Problem Details; `code`: `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_FORBIDDEN",
+              "AUTH_TENANT_FORBIDDEN",
+              "TENANT_BLOCKED",
+              "TENANT_PROVISIONING"
+            ]
+          }
+        }
+      }
+    },
+    "/api/admin/v1/competitions/{competitionId}/editions/{editionId}/rosters/{rosterId}/candidates": {
+      "get": {
+        "tags": [
+          "Competitions"
+        ],
+        "summary": "List a roster's candidates",
+        "description": "The team's players on the roster's day (`onDate`: the later of the edition's start and today, and not after its end), suspended members and loans included, by shirt number: each with the membership's number and position (the entry's defaults) and `entryId` when already on this roster. A roster of another edition is ROSTER_NOT_FOUND and an edition of another competition EDITION_NOT_FOUND.",
+        "operationId": "ListRosterCandidates",
+        "parameters": [
+          {
+            "name": "rosterId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RosterCandidateListResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem Details; `code`: `EDITION_NOT_FOUND`, `ROSTER_NOT_FOUND`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "EDITION_NOT_FOUND",
+              "ROSTER_NOT_FOUND"
+            ]
+          },
+          "401": {
+            "description": "Problem Details; `code`: `AUTH_UNAUTHENTICATED`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_UNAUTHENTICATED"
+            ]
+          },
+          "403": {
+            "description": "Problem Details; `code`: `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`, `TENANT_READ_ONLY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_FORBIDDEN",
+              "AUTH_TENANT_FORBIDDEN",
+              "TENANT_BLOCKED",
+              "TENANT_PROVISIONING",
+              "TENANT_READ_ONLY"
+            ]
+          }
+        }
+      }
+    },
+    "/api/admin/v1/competitions/{competitionId}/editions/{editionId}/rosters/{rosterId}/entries": {
+      "post": {
+        "tags": [
+          "Competitions"
+        ],
+        "summary": "Add a player to a roster",
+        "description": "Adds `personId`, who must be one of the team's players on the roster's day (else 422 ROSTER_PERSON_NOT_A_MEMBER; see …/candidates). `shirtNumber` and `position` left out or null take the membership's. A person already on this roster is 409 ROSTER_PERSON_ALREADY_ADDED; one active on another roster of the edition is 409 ROSTER_PERSON_ON_ANOTHER_ROSTER with that roster and its team in `heldBy`. A roster with as many active entries as the rules' `roster.max` is 409 ROSTER_FULL. A `shirtNumber` (one to three digits, compared exactly: \"7\" and \"07\" differ) another active entry wears is 409 ROSTER_SHIRT_NUMBER_TAKEN with the entry and the person's name in `heldBy`. A `position` that isn't one of the sport's (the version the edition's rules pin) is 422 ROSTER_POSITION_UNKNOWN. A roster of another edition is ROSTER_NOT_FOUND and an edition of another competition EDITION_NOT_FOUND. Entries change only while the roster is DRAFT or REOPENED (else 409 ROSTER_STATUS_INVALID), the team is still an entrant (a withdrawn or disqualified registration's roster is 409 ROSTER_ENTRANT_REMOVED), the competition isn't archived (COMPETITION_ARCHIVED) and the edition isn't cancelled (EDITION_STATUS_INVALID). Answers the roster as GET …/rosters/{rosterId} does.",
+        "operationId": "AddRosterEntry",
+        "parameters": [
+          {
+            "name": "rosterId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddRosterEntryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "The resource's `version`, quoted (a strong entity tag). Send it back as `If-Match`.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RosterResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem Details; `code`: `VALIDATION_INVALID_REQUEST`, `VALIDATION_MALFORMED_REQUEST`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "VALIDATION_INVALID_REQUEST",
+              "VALIDATION_MALFORMED_REQUEST"
+            ]
+          },
+          "404": {
+            "description": "Problem Details; `code`: `COMPETITION_NOT_FOUND`, `EDITION_NOT_FOUND`, `ROSTER_NOT_FOUND`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "COMPETITION_NOT_FOUND",
+              "EDITION_NOT_FOUND",
+              "ROSTER_NOT_FOUND"
+            ]
+          },
+          "422": {
+            "description": "Problem Details; `code`: `ROSTER_PERSON_NOT_A_MEMBER`, `ROSTER_POSITION_UNKNOWN`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "ROSTER_PERSON_NOT_A_MEMBER",
+              "ROSTER_POSITION_UNKNOWN"
+            ]
+          },
+          "409": {
+            "description": "Problem Details; `code`: `COMPETITION_ARCHIVED`, `EDITION_STATUS_INVALID`, `ROSTER_ENTRANT_REMOVED`, `ROSTER_FULL`, `ROSTER_PERSON_ALREADY_ADDED`, `ROSTER_PERSON_ON_ANOTHER_ROSTER`, `ROSTER_SHIRT_NUMBER_TAKEN`, `ROSTER_STATUS_INVALID`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RosterConflictProblem"
+                }
+              }
+            },
+            "x-error-codes": [
+              "COMPETITION_ARCHIVED",
+              "EDITION_STATUS_INVALID",
+              "ROSTER_ENTRANT_REMOVED",
+              "ROSTER_FULL",
+              "ROSTER_PERSON_ALREADY_ADDED",
+              "ROSTER_PERSON_ON_ANOTHER_ROSTER",
+              "ROSTER_SHIRT_NUMBER_TAKEN",
+              "ROSTER_STATUS_INVALID"
+            ]
+          },
+          "401": {
+            "description": "Problem Details; `code`: `AUTH_UNAUTHENTICATED`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_UNAUTHENTICATED"
+            ]
+          },
+          "403": {
+            "description": "Problem Details; `code`: `AUTH_CSRF_REQUIRED`, `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`, `TENANT_READ_ONLY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_CSRF_REQUIRED",
+              "AUTH_FORBIDDEN",
+              "AUTH_TENANT_FORBIDDEN",
+              "TENANT_BLOCKED",
+              "TENANT_PROVISIONING",
+              "TENANT_READ_ONLY"
+            ]
+          }
+        }
+      }
+    },
+    "/api/admin/v1/competitions/{competitionId}/editions/{editionId}/rosters/{rosterId}/entries/{entryId}": {
+      "put": {
+        "tags": [
+          "Competitions"
+        ],
+        "summary": "Change a roster entry",
+        "description": "Replaces an active entry's `shirtNumber` and `position` (a field left out or null clears it). An unknown entry is ROSTER_ENTRY_NOT_FOUND, a removed one 409 ROSTER_ENTRY_REMOVED. A `shirtNumber` (one to three digits, compared exactly: \"7\" and \"07\" differ) another active entry wears is 409 ROSTER_SHIRT_NUMBER_TAKEN with the entry and the person's name in `heldBy`. A `position` that isn't one of the sport's (the version the edition's rules pin) is 422 ROSTER_POSITION_UNKNOWN. A roster of another edition is ROSTER_NOT_FOUND and an edition of another competition EDITION_NOT_FOUND. Entries change only while the roster is DRAFT or REOPENED (else 409 ROSTER_STATUS_INVALID), the team is still an entrant (a withdrawn or disqualified registration's roster is 409 ROSTER_ENTRANT_REMOVED), the competition isn't archived (COMPETITION_ARCHIVED) and the edition isn't cancelled (EDITION_STATUS_INVALID). Answers the roster as GET …/rosters/{rosterId} does.",
+        "operationId": "UpdateRosterEntry",
+        "parameters": [
+          {
+            "name": "rosterId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "entryId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateRosterEntryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "The resource's `version`, quoted (a strong entity tag). Send it back as `If-Match`.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RosterResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem Details; `code`: `VALIDATION_INVALID_REQUEST`, `VALIDATION_MALFORMED_REQUEST`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "VALIDATION_INVALID_REQUEST",
+              "VALIDATION_MALFORMED_REQUEST"
+            ]
+          },
+          "404": {
+            "description": "Problem Details; `code`: `COMPETITION_NOT_FOUND`, `EDITION_NOT_FOUND`, `ROSTER_ENTRY_NOT_FOUND`, `ROSTER_NOT_FOUND`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "COMPETITION_NOT_FOUND",
+              "EDITION_NOT_FOUND",
+              "ROSTER_ENTRY_NOT_FOUND",
+              "ROSTER_NOT_FOUND"
+            ]
+          },
+          "422": {
+            "description": "Problem Details; `code`: `ROSTER_POSITION_UNKNOWN`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "ROSTER_POSITION_UNKNOWN"
+            ]
+          },
+          "409": {
+            "description": "Problem Details; `code`: `COMPETITION_ARCHIVED`, `EDITION_STATUS_INVALID`, `ROSTER_ENTRANT_REMOVED`, `ROSTER_ENTRY_REMOVED`, `ROSTER_SHIRT_NUMBER_TAKEN`, `ROSTER_STATUS_INVALID`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RosterConflictProblem"
+                }
+              }
+            },
+            "x-error-codes": [
+              "COMPETITION_ARCHIVED",
+              "EDITION_STATUS_INVALID",
+              "ROSTER_ENTRANT_REMOVED",
+              "ROSTER_ENTRY_REMOVED",
+              "ROSTER_SHIRT_NUMBER_TAKEN",
+              "ROSTER_STATUS_INVALID"
+            ]
+          },
+          "401": {
+            "description": "Problem Details; `code`: `AUTH_UNAUTHENTICATED`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_UNAUTHENTICATED"
+            ]
+          },
+          "403": {
+            "description": "Problem Details; `code`: `AUTH_CSRF_REQUIRED`, `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`, `TENANT_READ_ONLY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_CSRF_REQUIRED",
+              "AUTH_FORBIDDEN",
+              "AUTH_TENANT_FORBIDDEN",
+              "TENANT_BLOCKED",
+              "TENANT_PROVISIONING",
+              "TENANT_READ_ONLY"
+            ]
+          }
+        }
+      }
+    },
+    "/api/admin/v1/competitions/{competitionId}/editions/{editionId}/rosters/{rosterId}/entries/{entryId}/remove": {
+      "post": {
+        "tags": [
+          "Competitions"
+        ],
+        "summary": "Remove a player from a roster",
+        "description": "Removes an active entry, with a reason (body `{ \"reason\": … }`, required, at most 500 characters, kept permanently in the entry and the audit trail: don't include personal data). The entry stays, listed with the removed ones; adding the person again makes a new entry. An unknown entry is ROSTER_ENTRY_NOT_FOUND, a removed one 409 ROSTER_ENTRY_REMOVED. A roster of another edition is ROSTER_NOT_FOUND and an edition of another competition EDITION_NOT_FOUND. Entries change only while the roster is DRAFT or REOPENED (else 409 ROSTER_STATUS_INVALID), the team is still an entrant (a withdrawn or disqualified registration's roster is 409 ROSTER_ENTRANT_REMOVED), the competition isn't archived (COMPETITION_ARCHIVED) and the edition isn't cancelled (EDITION_STATUS_INVALID). Answers the roster as GET …/rosters/{rosterId} does.",
+        "operationId": "RemoveRosterEntry",
+        "parameters": [
+          {
+            "name": "rosterId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "entryId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RemoveRosterEntryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "The resource's `version`, quoted (a strong entity tag). Send it back as `If-Match`.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RosterResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem Details; `code`: `VALIDATION_MALFORMED_REQUEST`, `VALIDATION_REASON_REQUIRED`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "VALIDATION_MALFORMED_REQUEST",
+              "VALIDATION_REASON_REQUIRED"
+            ]
+          },
+          "404": {
+            "description": "Problem Details; `code`: `COMPETITION_NOT_FOUND`, `EDITION_NOT_FOUND`, `ROSTER_ENTRY_NOT_FOUND`, `ROSTER_NOT_FOUND`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "COMPETITION_NOT_FOUND",
+              "EDITION_NOT_FOUND",
+              "ROSTER_ENTRY_NOT_FOUND",
+              "ROSTER_NOT_FOUND"
+            ]
+          },
+          "409": {
+            "description": "Problem Details; `code`: `COMPETITION_ARCHIVED`, `EDITION_STATUS_INVALID`, `ROSTER_ENTRANT_REMOVED`, `ROSTER_ENTRY_REMOVED`, `ROSTER_STATUS_INVALID`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "COMPETITION_ARCHIVED",
+              "EDITION_STATUS_INVALID",
+              "ROSTER_ENTRANT_REMOVED",
+              "ROSTER_ENTRY_REMOVED",
+              "ROSTER_STATUS_INVALID"
+            ]
+          },
+          "401": {
+            "description": "Problem Details; `code`: `AUTH_UNAUTHENTICATED`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_UNAUTHENTICATED"
+            ]
+          },
+          "403": {
+            "description": "Problem Details; `code`: `AUTH_CSRF_REQUIRED`, `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`, `TENANT_READ_ONLY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_CSRF_REQUIRED",
+              "AUTH_FORBIDDEN",
+              "AUTH_TENANT_FORBIDDEN",
+              "TENANT_BLOCKED",
+              "TENANT_PROVISIONING",
+              "TENANT_READ_ONLY"
+            ]
+          }
+        }
+      }
+    },
     "/api/admin/v1/teams/{teamId}/open-editions": {
       "get": {
         "tags": [
@@ -18758,7 +19438,7 @@
           "Competitions"
         ],
         "summary": "List the team's competition entries",
-        "description": "The team's registrations, whatever their status, newest first: status, `source`, when it was submitted and last decided, the decision's reason, the note, `version` (for submit and withdraw) and the edition with its competition. An APPROVED registration is an entrant. Not paged. A team that isn't the organisation's is COMPETITION_TEAM_NOT_FOUND.",
+        "description": "The team's registrations, whatever their status, newest first: status, `source`, when it was submitted and last decided, the decision's reason, the note, `version` (for submit and withdraw) and the edition with its competition, and `roster` (an entrant's: its ID, status and number of active entries; null before approval). An APPROVED registration is an entrant. Not paged. A team that isn't the organisation's is COMPETITION_TEAM_NOT_FOUND.",
         "operationId": "ListTeamCompetitionEntries",
         "parameters": [
           {
@@ -19244,6 +19924,605 @@
               "EDITION_STATUS_INVALID",
               "REGISTRATION_CONCURRENCY_CONFLICT",
               "REGISTRATION_STATUS_INVALID"
+            ]
+          },
+          "401": {
+            "description": "Problem Details; `code`: `AUTH_UNAUTHENTICATED`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_UNAUTHENTICATED"
+            ]
+          },
+          "403": {
+            "description": "Problem Details; `code`: `AUTH_CSRF_REQUIRED`, `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`, `TENANT_READ_ONLY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_CSRF_REQUIRED",
+              "AUTH_FORBIDDEN",
+              "AUTH_TENANT_FORBIDDEN",
+              "TENANT_BLOCKED",
+              "TENANT_PROVISIONING",
+              "TENANT_READ_ONLY"
+            ]
+          }
+        }
+      }
+    },
+    "/api/admin/v1/teams/{teamId}/rosters/{rosterId}": {
+      "get": {
+        "tags": [
+          "Competitions"
+        ],
+        "summary": "Get the team's roster",
+        "description": "The roster with its team, status and history, the roster limits of the edition's current rules, the active entries (person, number, position, the membership they came from; by number, those without one last) and the removed ones apart with their day and reason. Through the team's routes a team that isn't the organisation's is COMPETITION_TEAM_NOT_FOUND and another team's roster ROSTER_NOT_FOUND.",
+        "operationId": "GetTeamRoster",
+        "parameters": [
+          {
+            "name": "rosterId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "The resource's `version`, quoted (a strong entity tag). Send it back as `If-Match`.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RosterResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem Details; `code`: `COMPETITION_TEAM_NOT_FOUND`, `ROSTER_NOT_FOUND`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "COMPETITION_TEAM_NOT_FOUND",
+              "ROSTER_NOT_FOUND"
+            ]
+          },
+          "401": {
+            "description": "Problem Details; `code`: `AUTH_UNAUTHENTICATED`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_UNAUTHENTICATED"
+            ]
+          },
+          "403": {
+            "description": "Problem Details; `code`: `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_FORBIDDEN",
+              "AUTH_TENANT_FORBIDDEN",
+              "TENANT_BLOCKED",
+              "TENANT_PROVISIONING"
+            ]
+          }
+        }
+      }
+    },
+    "/api/admin/v1/teams/{teamId}/rosters/{rosterId}/candidates": {
+      "get": {
+        "tags": [
+          "Competitions"
+        ],
+        "summary": "List the team's roster candidates",
+        "description": "The team's players on the roster's day (`onDate`: the later of the edition's start and today, and not after its end), suspended members and loans included, by shirt number: each with the membership's number and position (the entry's defaults) and `entryId` when already on this roster. Through the team's routes a team that isn't the organisation's is COMPETITION_TEAM_NOT_FOUND and another team's roster ROSTER_NOT_FOUND.",
+        "operationId": "ListTeamRosterCandidates",
+        "parameters": [
+          {
+            "name": "rosterId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RosterCandidateListResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem Details; `code`: `COMPETITION_TEAM_NOT_FOUND`, `ROSTER_NOT_FOUND`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "COMPETITION_TEAM_NOT_FOUND",
+              "ROSTER_NOT_FOUND"
+            ]
+          },
+          "401": {
+            "description": "Problem Details; `code`: `AUTH_UNAUTHENTICATED`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_UNAUTHENTICATED"
+            ]
+          },
+          "403": {
+            "description": "Problem Details; `code`: `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`, `TENANT_READ_ONLY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_FORBIDDEN",
+              "AUTH_TENANT_FORBIDDEN",
+              "TENANT_BLOCKED",
+              "TENANT_PROVISIONING",
+              "TENANT_READ_ONLY"
+            ]
+          }
+        }
+      }
+    },
+    "/api/admin/v1/teams/{teamId}/rosters/{rosterId}/entries": {
+      "post": {
+        "tags": [
+          "Competitions"
+        ],
+        "summary": "Add a player to the team's roster",
+        "description": "Adds `personId`, who must be one of the team's players on the roster's day (else 422 ROSTER_PERSON_NOT_A_MEMBER; see …/candidates). `shirtNumber` and `position` left out or null take the membership's. A person already on this roster is 409 ROSTER_PERSON_ALREADY_ADDED; one active on another roster of the edition is 409 ROSTER_PERSON_ON_ANOTHER_ROSTER with that roster and its team in `heldBy`. A roster with as many active entries as the rules' `roster.max` is 409 ROSTER_FULL. A `shirtNumber` (one to three digits, compared exactly: \"7\" and \"07\" differ) another active entry wears is 409 ROSTER_SHIRT_NUMBER_TAKEN with the entry and the person's name in `heldBy`. A `position` that isn't one of the sport's (the version the edition's rules pin) is 422 ROSTER_POSITION_UNKNOWN. Through the team's routes a team that isn't the organisation's is COMPETITION_TEAM_NOT_FOUND and another team's roster ROSTER_NOT_FOUND. Entries change only while the roster is DRAFT or REOPENED (else 409 ROSTER_STATUS_INVALID), the team is still an entrant (a withdrawn or disqualified registration's roster is 409 ROSTER_ENTRANT_REMOVED), the competition isn't archived (COMPETITION_ARCHIVED) and the edition isn't cancelled (EDITION_STATUS_INVALID). Answers the roster as GET …/rosters/{rosterId} does.",
+        "operationId": "AddTeamRosterEntry",
+        "parameters": [
+          {
+            "name": "rosterId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddRosterEntryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "The resource's `version`, quoted (a strong entity tag). Send it back as `If-Match`.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RosterResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem Details; `code`: `VALIDATION_INVALID_REQUEST`, `VALIDATION_MALFORMED_REQUEST`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "VALIDATION_INVALID_REQUEST",
+              "VALIDATION_MALFORMED_REQUEST"
+            ]
+          },
+          "404": {
+            "description": "Problem Details; `code`: `COMPETITION_NOT_FOUND`, `COMPETITION_TEAM_NOT_FOUND`, `EDITION_NOT_FOUND`, `ROSTER_NOT_FOUND`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "COMPETITION_NOT_FOUND",
+              "COMPETITION_TEAM_NOT_FOUND",
+              "EDITION_NOT_FOUND",
+              "ROSTER_NOT_FOUND"
+            ]
+          },
+          "422": {
+            "description": "Problem Details; `code`: `ROSTER_PERSON_NOT_A_MEMBER`, `ROSTER_POSITION_UNKNOWN`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "ROSTER_PERSON_NOT_A_MEMBER",
+              "ROSTER_POSITION_UNKNOWN"
+            ]
+          },
+          "409": {
+            "description": "Problem Details; `code`: `COMPETITION_ARCHIVED`, `EDITION_STATUS_INVALID`, `ROSTER_ENTRANT_REMOVED`, `ROSTER_FULL`, `ROSTER_PERSON_ALREADY_ADDED`, `ROSTER_PERSON_ON_ANOTHER_ROSTER`, `ROSTER_SHIRT_NUMBER_TAKEN`, `ROSTER_STATUS_INVALID`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RosterConflictProblem"
+                }
+              }
+            },
+            "x-error-codes": [
+              "COMPETITION_ARCHIVED",
+              "EDITION_STATUS_INVALID",
+              "ROSTER_ENTRANT_REMOVED",
+              "ROSTER_FULL",
+              "ROSTER_PERSON_ALREADY_ADDED",
+              "ROSTER_PERSON_ON_ANOTHER_ROSTER",
+              "ROSTER_SHIRT_NUMBER_TAKEN",
+              "ROSTER_STATUS_INVALID"
+            ]
+          },
+          "401": {
+            "description": "Problem Details; `code`: `AUTH_UNAUTHENTICATED`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_UNAUTHENTICATED"
+            ]
+          },
+          "403": {
+            "description": "Problem Details; `code`: `AUTH_CSRF_REQUIRED`, `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`, `TENANT_READ_ONLY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_CSRF_REQUIRED",
+              "AUTH_FORBIDDEN",
+              "AUTH_TENANT_FORBIDDEN",
+              "TENANT_BLOCKED",
+              "TENANT_PROVISIONING",
+              "TENANT_READ_ONLY"
+            ]
+          }
+        }
+      }
+    },
+    "/api/admin/v1/teams/{teamId}/rosters/{rosterId}/entries/{entryId}": {
+      "put": {
+        "tags": [
+          "Competitions"
+        ],
+        "summary": "Change an entry of the team's roster",
+        "description": "Replaces an active entry's `shirtNumber` and `position` (a field left out or null clears it). An unknown entry is ROSTER_ENTRY_NOT_FOUND, a removed one 409 ROSTER_ENTRY_REMOVED. A `shirtNumber` (one to three digits, compared exactly: \"7\" and \"07\" differ) another active entry wears is 409 ROSTER_SHIRT_NUMBER_TAKEN with the entry and the person's name in `heldBy`. A `position` that isn't one of the sport's (the version the edition's rules pin) is 422 ROSTER_POSITION_UNKNOWN. Through the team's routes a team that isn't the organisation's is COMPETITION_TEAM_NOT_FOUND and another team's roster ROSTER_NOT_FOUND. Entries change only while the roster is DRAFT or REOPENED (else 409 ROSTER_STATUS_INVALID), the team is still an entrant (a withdrawn or disqualified registration's roster is 409 ROSTER_ENTRANT_REMOVED), the competition isn't archived (COMPETITION_ARCHIVED) and the edition isn't cancelled (EDITION_STATUS_INVALID). Answers the roster as GET …/rosters/{rosterId} does.",
+        "operationId": "UpdateTeamRosterEntry",
+        "parameters": [
+          {
+            "name": "rosterId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "entryId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateRosterEntryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "The resource's `version`, quoted (a strong entity tag). Send it back as `If-Match`.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RosterResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem Details; `code`: `VALIDATION_INVALID_REQUEST`, `VALIDATION_MALFORMED_REQUEST`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "VALIDATION_INVALID_REQUEST",
+              "VALIDATION_MALFORMED_REQUEST"
+            ]
+          },
+          "404": {
+            "description": "Problem Details; `code`: `COMPETITION_NOT_FOUND`, `COMPETITION_TEAM_NOT_FOUND`, `EDITION_NOT_FOUND`, `ROSTER_ENTRY_NOT_FOUND`, `ROSTER_NOT_FOUND`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "COMPETITION_NOT_FOUND",
+              "COMPETITION_TEAM_NOT_FOUND",
+              "EDITION_NOT_FOUND",
+              "ROSTER_ENTRY_NOT_FOUND",
+              "ROSTER_NOT_FOUND"
+            ]
+          },
+          "422": {
+            "description": "Problem Details; `code`: `ROSTER_POSITION_UNKNOWN`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "ROSTER_POSITION_UNKNOWN"
+            ]
+          },
+          "409": {
+            "description": "Problem Details; `code`: `COMPETITION_ARCHIVED`, `EDITION_STATUS_INVALID`, `ROSTER_ENTRANT_REMOVED`, `ROSTER_ENTRY_REMOVED`, `ROSTER_SHIRT_NUMBER_TAKEN`, `ROSTER_STATUS_INVALID`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RosterConflictProblem"
+                }
+              }
+            },
+            "x-error-codes": [
+              "COMPETITION_ARCHIVED",
+              "EDITION_STATUS_INVALID",
+              "ROSTER_ENTRANT_REMOVED",
+              "ROSTER_ENTRY_REMOVED",
+              "ROSTER_SHIRT_NUMBER_TAKEN",
+              "ROSTER_STATUS_INVALID"
+            ]
+          },
+          "401": {
+            "description": "Problem Details; `code`: `AUTH_UNAUTHENTICATED`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_UNAUTHENTICATED"
+            ]
+          },
+          "403": {
+            "description": "Problem Details; `code`: `AUTH_CSRF_REQUIRED`, `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`, `TENANT_READ_ONLY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_CSRF_REQUIRED",
+              "AUTH_FORBIDDEN",
+              "AUTH_TENANT_FORBIDDEN",
+              "TENANT_BLOCKED",
+              "TENANT_PROVISIONING",
+              "TENANT_READ_ONLY"
+            ]
+          }
+        }
+      }
+    },
+    "/api/admin/v1/teams/{teamId}/rosters/{rosterId}/entries/{entryId}/remove": {
+      "post": {
+        "tags": [
+          "Competitions"
+        ],
+        "summary": "Remove a player from the team's roster",
+        "description": "Removes an active entry, with a reason (body `{ \"reason\": … }`, required, at most 500 characters, kept permanently in the entry and the audit trail: don't include personal data). The entry stays, listed with the removed ones; adding the person again makes a new entry. An unknown entry is ROSTER_ENTRY_NOT_FOUND, a removed one 409 ROSTER_ENTRY_REMOVED. Through the team's routes a team that isn't the organisation's is COMPETITION_TEAM_NOT_FOUND and another team's roster ROSTER_NOT_FOUND. Entries change only while the roster is DRAFT or REOPENED (else 409 ROSTER_STATUS_INVALID), the team is still an entrant (a withdrawn or disqualified registration's roster is 409 ROSTER_ENTRANT_REMOVED), the competition isn't archived (COMPETITION_ARCHIVED) and the edition isn't cancelled (EDITION_STATUS_INVALID). Answers the roster as GET …/rosters/{rosterId} does.",
+        "operationId": "RemoveTeamRosterEntry",
+        "parameters": [
+          {
+            "name": "rosterId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "entryId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RemoveRosterEntryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "The resource's `version`, quoted (a strong entity tag). Send it back as `If-Match`.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RosterResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem Details; `code`: `VALIDATION_MALFORMED_REQUEST`, `VALIDATION_REASON_REQUIRED`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "VALIDATION_MALFORMED_REQUEST",
+              "VALIDATION_REASON_REQUIRED"
+            ]
+          },
+          "404": {
+            "description": "Problem Details; `code`: `COMPETITION_NOT_FOUND`, `COMPETITION_TEAM_NOT_FOUND`, `EDITION_NOT_FOUND`, `ROSTER_ENTRY_NOT_FOUND`, `ROSTER_NOT_FOUND`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "COMPETITION_NOT_FOUND",
+              "COMPETITION_TEAM_NOT_FOUND",
+              "EDITION_NOT_FOUND",
+              "ROSTER_ENTRY_NOT_FOUND",
+              "ROSTER_NOT_FOUND"
+            ]
+          },
+          "409": {
+            "description": "Problem Details; `code`: `COMPETITION_ARCHIVED`, `EDITION_STATUS_INVALID`, `ROSTER_ENTRANT_REMOVED`, `ROSTER_ENTRY_REMOVED`, `ROSTER_STATUS_INVALID`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "COMPETITION_ARCHIVED",
+              "EDITION_STATUS_INVALID",
+              "ROSTER_ENTRANT_REMOVED",
+              "ROSTER_ENTRY_REMOVED",
+              "ROSTER_STATUS_INVALID"
             ]
           },
           "401": {
@@ -22837,6 +24116,35 @@
         "additionalProperties": false,
         "description": "A new alias (S06 D10): the name as the person is known by it and its kind; `version`, when sent, must be the\nperson's current one."
       },
+      "AddRosterEntryRequest": {
+        "required": [
+          "personId"
+        ],
+        "type": "object",
+        "properties": {
+          "personId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "shirtNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "position": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "description": "Adds a person to a roster (S09 D10): `personId` is one of the team's players on the roster's day; a number or\nposition left out (or null) takes the membership's."
+      },
       "AddTeamAliasRequest": {
         "required": [
           "name",
@@ -24375,7 +25683,8 @@
           "decisionReason",
           "note",
           "version",
-          "edition"
+          "edition",
+          "roster"
         ],
         "type": "object",
         "properties": {
@@ -24421,9 +25730,41 @@
           },
           "edition": {
             "$ref": "#/components/schemas/TeamDoorEditionResponse"
+          },
+          "roster": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CompetitionEntryRosterResponse"
+              }
+            ]
           }
         },
-        "description": "One of the team's registrations (S09 D15's `competition-entries`) with its edition. The registration's fields are\n`INTERNAL`, as the competition's read; `version` is what submit and withdraw take. Rosters join with S09-T4."
+        "description": "One of the team's registrations (S09 D15's `competition-entries`) with its edition. The registration's fields are\n`INTERNAL`, as the competition's read; `version` is what submit and withdraw take. CompetitionEntryRosterResponse? CompetitionEntryResponse.Roster is the\nentrant's roster (null until the registration is approved): the team manager opens it at `/teams/{teamId}/rosters/{rosterId}`."
+      },
+      "CompetitionEntryRosterResponse": {
+        "required": [
+          "id",
+          "status",
+          "activeEntries"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "$ref": "#/components/schemas/RosterStatus"
+          },
+          "activeEntries": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "description": "A registration's roster in the team's entries: its status and the number of active entries."
       },
       "CompetitionHolderResponse": {
         "required": [
@@ -26114,6 +27455,7 @@
           "status",
           "rules",
           "registrations",
+          "rosters",
           "version"
         ],
         "type": "object",
@@ -26166,12 +27508,48 @@
           "registrations": {
             "$ref": "#/components/schemas/EditionRegistrationCountsResponse"
           },
+          "rosters": {
+            "$ref": "#/components/schemas/EditionRosterCountsResponse"
+          },
           "version": {
             "type": "integer",
             "format": "uint32"
           }
         },
-        "description": "An edition as the admin reads it (S09 D18). The label, slug, dates and status are fields the public pages may show\n(D19); the entry mode, the rules and the version are `INTERNAL`, so a public read must not reuse this DTO whole.\nEditionRulesResponse EditionResponse.Rules is what the edition asked the resolver, with the versions it pinned, in the request's shape (so a\nread can be sent back as an update), and the snapshot's hash. EditionRegistrationCountsResponse EditionResponse.Registrations are the checklist's counts\nof entrants and of registrations waiting for a decision; rosters and structure come with the tasks that build them."
+        "description": "An edition as the admin reads it (S09 D18). The label, slug, dates and status are fields the public pages may show\n(D19); the entry mode, the rules and the version are `INTERNAL`, so a public read must not reuse this DTO whole.\nEditionRulesResponse EditionResponse.Rules is what the edition asked the resolver, with the versions it pinned, in the request's shape (so a\nread can be sent back as an update), and the snapshot's hash. EditionRegistrationCountsResponse EditionResponse.Registrations are the checklist's counts\nof entrants and of registrations waiting for a decision; EditionRosterCountsResponse EditionResponse.Rosters counts the entrants' rosters by status\n(S09-T4a); the structure comes with the task that builds it."
+      },
+      "EditionRosterCountsResponse": {
+        "required": [
+          "draft",
+          "submitted",
+          "approved",
+          "locked",
+          "reopened"
+        ],
+        "type": "object",
+        "properties": {
+          "draft": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "submitted": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "approved": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "locked": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "reopened": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "description": "The entrants' rosters by status (the checklist's \"rosters approved\"); a withdrawn or disqualified team's isn't counted."
       },
       "EditionRulesReadResponse": {
         "required": [
@@ -31526,6 +32904,22 @@
         "additionalProperties": false,
         "description": "The removal of an alias (audit `REQUIRED_WITH_REASON`). The reason is kept permanently on the alias and in the\naudit trail and is not redacted: it must not contain personal data."
       },
+      "RemoveRosterEntryRequest": {
+        "required": [
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "description": "Why an entry is removed (required, at most 500 characters, kept permanently: no personal data)."
+      },
       "RemoveTeamAliasRequest": {
         "required": [
           "reason"
@@ -31733,11 +33127,465 @@
           null
         ]
       },
+      "RosterCandidateListResponse": {
+        "required": [
+          "onDate",
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "onDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RosterCandidateResponse"
+            }
+          }
+        },
+        "description": "`GET …/rosters/{rosterId}/candidates`: the roster's day and the team's players on it, by shirt number."
+      },
+      "RosterCandidateResponse": {
+        "required": [
+          "person",
+          "membershipId",
+          "shirtNumber",
+          "position",
+          "isLoan",
+          "entryId"
+        ],
+        "type": "object",
+        "properties": {
+          "person": {
+            "$ref": "#/components/schemas/RosterPersonResponse"
+          },
+          "membershipId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "shirtNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "position": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "isLoan": {
+            "type": "boolean"
+          },
+          "entryId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        },
+        "description": "One of the team's players on the roster's day (S09 D10): the membership's number and position are the entry's\ndefaults; `entryId` is their active entry on this roster, if any."
+      },
+      "RosterConflictProblem": {
+        "required": [
+          "code",
+          "correlationId"
+        ],
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "detail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "instance": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "heldBy": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RosterHolderResponse"
+              }
+            ]
+          },
+          "code": {
+            "type": "string",
+            "description": "Stable error code, `<AREA>_<CONDITION>` (contracts/errors.json). Clients branch on it."
+          },
+          "correlationId": {
+            "type": "string",
+            "description": "The request's correlation ID (also the `X-Correlation-Id` response header)."
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "required": [
+                "field",
+                "code"
+              ],
+              "type": "object",
+              "properties": {
+                "field": {
+                  "type": "string"
+                },
+                "code": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Validation failures, one per field: `field` (camelCase) and `code`."
+          }
+        },
+        "description": "The Problem Details of a refused entry change, for the OpenAPI document and the generated client: `heldBy` is\npresent with `ROSTER_SHIRT_NUMBER_TAKEN` (the entry and the person's name) and\n`ROSTER_PERSON_ON_ANOTHER_ROSTER` (the other roster and its team's name)."
+      },
+      "RosterEntryResponse": {
+        "required": [
+          "id",
+          "person",
+          "membershipId",
+          "shirtNumber",
+          "position",
+          "status",
+          "addedOn",
+          "removedOn",
+          "removalReason"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "person": {
+            "$ref": "#/components/schemas/RosterPersonResponse"
+          },
+          "membershipId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "shirtNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "position": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/RosterEntryStatus"
+          },
+          "addedOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "removedOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "removalReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "description": "A person on a roster, with the membership they came from; the removal's day and reason only on a removed entry."
+      },
+      "RosterEntryStatus": {
+        "enum": [
+          "ACTIVE",
+          "REMOVED"
+        ],
+        "description": "A roster entry's status (S09 D9): `ACTIVE` or `REMOVED` (with the day and a reason). `TRANSFERRED_OUT`\ncomes with transfers (S24)."
+      },
+      "RosterHolderResponse": {
+        "required": [
+          "rosterId",
+          "entryId",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "rosterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "entryId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "description": "The entry wearing a refused number (`ROSTER_SHIRT_NUMBER_TAKEN`), or the roster holding a refused person."
+      },
+      "RosterLimitsResponse": {
+        "required": [
+          "min",
+          "max",
+          "requiresApproval"
+        ],
+        "type": "object",
+        "properties": {
+          "min": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "max": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "requiresApproval": {
+            "type": "boolean"
+          }
+        },
+        "description": "The roster rules of the edition's current rules (S09 D10): `min` is checked at submit, `max` when adding;\nwithout required approval a submitted roster is approved at once."
+      },
+      "RosterListResponse": {
+        "required": [
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RosterSummaryResponse"
+            }
+          }
+        },
+        "description": "`GET …/editions/{editionId}/rosters`: every roster of the edition, by team name."
+      },
       "RosterLockPolicy": {
         "enum": [
           "FIRST_CONTEST"
         ],
         "description": "When a roster locks; Competitions (S07/S09) adds others with a schema change."
+      },
+      "RosterPersonResponse": {
+        "required": [
+          "id",
+          "displayName"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "displayName": {
+            "type": "string"
+          }
+        },
+        "description": "A person as Registry names them now (`IPeopleDirectory.GetSummariesAsync`)."
+      },
+      "RosterResponse": {
+        "required": [
+          "id",
+          "editionId",
+          "registrationId",
+          "team",
+          "status",
+          "registrationStatus",
+          "checkedRulesVersion",
+          "limits",
+          "entries",
+          "removedEntries",
+          "history",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "editionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "registrationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "team": {
+            "$ref": "#/components/schemas/RegistrationTeamResponse"
+          },
+          "status": {
+            "$ref": "#/components/schemas/RosterStatus"
+          },
+          "registrationStatus": {
+            "$ref": "#/components/schemas/RegistrationStatus"
+          },
+          "checkedRulesVersion": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "limits": {
+            "$ref": "#/components/schemas/RosterLimitsResponse"
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RosterEntryResponse"
+            }
+          },
+          "removedEntries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RosterEntryResponse"
+            }
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RosterStatusChangeResponse"
+            }
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
+          }
+        },
+        "description": "A roster as the admin reads it (S09 D18): its team named on the edition's start, the limits of the edition's current\nrules, the active entries (by shirt number, those without one last) and the removed ones apart, and the status\nhistory, oldest first. The entries' person, number and position are what the public pages may show once published\n(D19); the rest is `INTERNAL`. Eligibility joins with S09-T4b."
+      },
+      "RosterStatus": {
+        "enum": [
+          "DRAFT",
+          "SUBMITTED",
+          "APPROVED",
+          "LOCKED",
+          "REOPENED"
+        ],
+        "description": "A roster's status (S09 D9, state-machines.md \"Roster\")."
+      },
+      "RosterStatusChangeResponse": {
+        "required": [
+          "fromStatus",
+          "toStatus",
+          "reason",
+          "actorKind",
+          "actorId",
+          "occurredAt"
+        ],
+        "type": "object",
+        "properties": {
+          "fromStatus": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RosterStatus"
+              }
+            ]
+          },
+          "toStatus": {
+            "$ref": "#/components/schemas/RosterStatus"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "actorKind": {
+            "$ref": "#/components/schemas/ActorKind"
+          },
+          "actorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "description": "One row of a roster's status history; `fromStatus` is null on the first."
+      },
+      "RosterSummaryResponse": {
+        "required": [
+          "id",
+          "registrationId",
+          "team",
+          "status",
+          "registrationStatus",
+          "activeEntries",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "registrationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "team": {
+            "$ref": "#/components/schemas/RegistrationTeamResponse"
+          },
+          "status": {
+            "$ref": "#/components/schemas/RosterStatus"
+          },
+          "registrationStatus": {
+            "$ref": "#/components/schemas/RegistrationStatus"
+          },
+          "activeEntries": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
+          }
+        },
+        "description": "One roster in an edition's list (`GET …/rosters`): the team, the status and the number of active entries."
       },
       "RulesetContestResponse": {
         "required": [
@@ -35493,6 +37341,25 @@
         },
         "additionalProperties": false,
         "description": "An open membership's correction (S08 D9), replaced whole: the first day (required), the position and the shirt\nnumber (left out: cleared). Under the tenant's `WARN` rule, `shirtNumberReviewed` confirms a number another\nmember wears (D7). The loan flag and an ended membership's dates don't change: end it and add another.\n`version`, when sent, must be the membership's current one (or `If-Match`)."
+      },
+      "UpdateRosterEntryRequest": {
+        "type": "object",
+        "properties": {
+          "shirtNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "position": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "description": "An entry's number and position, both replaced (null clears)."
       },
       "UpdateTeamPolicyRequest": {
         "required": [

@@ -2543,7 +2543,7 @@ export interface paths {
         };
         /**
          * Get an edition
-         * @description An edition of the competition, whatever its status: label, slug, dates, registration days, entry mode, status, the rules it asked for (`rules`: the template and format at the versions used, the format's parameters and the overrides as sent, the snapshot's `hash`, and `currentVersion`: the frozen version they are, null while the edition is a draft), `registrations` (the checklist's counts: `approved` entrants, `submitted` and `waitlisted` registrations waiting for a decision) and `version` (also the `ETag`). An edition of another competition is EDITION_NOT_FOUND.
+         * @description An edition of the competition, whatever its status: label, slug, dates, registration days, entry mode, status, the rules it asked for (`rules`: the template and format at the versions used, the format's parameters and the overrides as sent, the snapshot's `hash`, and `currentVersion`: the frozen version they are, null while the edition is a draft), `registrations` (the checklist's counts: `approved` entrants, `submitted` and `waitlisted` registrations waiting for a decision), `rosters` (the entrants' rosters by status) and `version` (also the `ETag`). An edition of another competition is EDITION_NOT_FOUND.
          */
         get: operations["GetEdition"];
         /**
@@ -2822,6 +2822,126 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/v1/competitions/{competitionId}/editions/{editionId}/rosters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List an edition's rosters
+         * @description Every roster of the edition (one per entrant, created with the approval), by team name: the team named on the edition's start, the roster's and the registration's status, and the number of active entries. An edition of another competition is EDITION_NOT_FOUND.
+         */
+        get: operations["ListRosters"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/v1/competitions/{competitionId}/editions/{editionId}/rosters/{rosterId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a roster
+         * @description The roster with its team, status and history, the roster limits of the edition's current rules, the active entries (person, number, position, the membership they came from; by number, those without one last) and the removed ones apart with their day and reason. A roster of another edition is ROSTER_NOT_FOUND and an edition of another competition EDITION_NOT_FOUND.
+         */
+        get: operations["GetRoster"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/v1/competitions/{competitionId}/editions/{editionId}/rosters/{rosterId}/candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List a roster's candidates
+         * @description The team's players on the roster's day (`onDate`: the later of the edition's start and today, and not after its end), suspended members and loans included, by shirt number: each with the membership's number and position (the entry's defaults) and `entryId` when already on this roster. A roster of another edition is ROSTER_NOT_FOUND and an edition of another competition EDITION_NOT_FOUND.
+         */
+        get: operations["ListRosterCandidates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/v1/competitions/{competitionId}/editions/{editionId}/rosters/{rosterId}/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add a player to a roster
+         * @description Adds `personId`, who must be one of the team's players on the roster's day (else 422 ROSTER_PERSON_NOT_A_MEMBER; see …/candidates). `shirtNumber` and `position` left out or null take the membership's. A person already on this roster is 409 ROSTER_PERSON_ALREADY_ADDED; one active on another roster of the edition is 409 ROSTER_PERSON_ON_ANOTHER_ROSTER with that roster and its team in `heldBy`. A roster with as many active entries as the rules' `roster.max` is 409 ROSTER_FULL. A `shirtNumber` (one to three digits, compared exactly: "7" and "07" differ) another active entry wears is 409 ROSTER_SHIRT_NUMBER_TAKEN with the entry and the person's name in `heldBy`. A `position` that isn't one of the sport's (the version the edition's rules pin) is 422 ROSTER_POSITION_UNKNOWN. A roster of another edition is ROSTER_NOT_FOUND and an edition of another competition EDITION_NOT_FOUND. Entries change only while the roster is DRAFT or REOPENED (else 409 ROSTER_STATUS_INVALID), the team is still an entrant (a withdrawn or disqualified registration's roster is 409 ROSTER_ENTRANT_REMOVED), the competition isn't archived (COMPETITION_ARCHIVED) and the edition isn't cancelled (EDITION_STATUS_INVALID). Answers the roster as GET …/rosters/{rosterId} does.
+         */
+        post: operations["AddRosterEntry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/v1/competitions/{competitionId}/editions/{editionId}/rosters/{rosterId}/entries/{entryId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change a roster entry
+         * @description Replaces an active entry's `shirtNumber` and `position` (a field left out or null clears it). An unknown entry is ROSTER_ENTRY_NOT_FOUND, a removed one 409 ROSTER_ENTRY_REMOVED. A `shirtNumber` (one to three digits, compared exactly: "7" and "07" differ) another active entry wears is 409 ROSTER_SHIRT_NUMBER_TAKEN with the entry and the person's name in `heldBy`. A `position` that isn't one of the sport's (the version the edition's rules pin) is 422 ROSTER_POSITION_UNKNOWN. A roster of another edition is ROSTER_NOT_FOUND and an edition of another competition EDITION_NOT_FOUND. Entries change only while the roster is DRAFT or REOPENED (else 409 ROSTER_STATUS_INVALID), the team is still an entrant (a withdrawn or disqualified registration's roster is 409 ROSTER_ENTRANT_REMOVED), the competition isn't archived (COMPETITION_ARCHIVED) and the edition isn't cancelled (EDITION_STATUS_INVALID). Answers the roster as GET …/rosters/{rosterId} does.
+         */
+        put: operations["UpdateRosterEntry"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/v1/competitions/{competitionId}/editions/{editionId}/rosters/{rosterId}/entries/{entryId}/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Remove a player from a roster
+         * @description Removes an active entry, with a reason (body `{ "reason": … }`, required, at most 500 characters, kept permanently in the entry and the audit trail: don't include personal data). The entry stays, listed with the removed ones; adding the person again makes a new entry. An unknown entry is ROSTER_ENTRY_NOT_FOUND, a removed one 409 ROSTER_ENTRY_REMOVED. A roster of another edition is ROSTER_NOT_FOUND and an edition of another competition EDITION_NOT_FOUND. Entries change only while the roster is DRAFT or REOPENED (else 409 ROSTER_STATUS_INVALID), the team is still an entrant (a withdrawn or disqualified registration's roster is 409 ROSTER_ENTRANT_REMOVED), the competition isn't archived (COMPETITION_ARCHIVED) and the edition isn't cancelled (EDITION_STATUS_INVALID). Answers the roster as GET …/rosters/{rosterId} does.
+         */
+        post: operations["RemoveRosterEntry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/v1/teams/{teamId}/open-editions": {
         parameters: {
             query?: never;
@@ -2851,7 +2971,7 @@ export interface paths {
         };
         /**
          * List the team's competition entries
-         * @description The team's registrations, whatever their status, newest first: status, `source`, when it was submitted and last decided, the decision's reason, the note, `version` (for submit and withdraw) and the edition with its competition. An APPROVED registration is an entrant. Not paged. A team that isn't the organisation's is COMPETITION_TEAM_NOT_FOUND.
+         * @description The team's registrations, whatever their status, newest first: status, `source`, when it was submitted and last decided, the decision's reason, the note, `version` (for submit and withdraw) and the edition with its competition, and `roster` (an entrant's: its ID, status and number of active entries; null before approval). An APPROVED registration is an entrant. Not paged. A team that isn't the organisation's is COMPETITION_TEAM_NOT_FOUND.
          */
         get: operations["ListTeamCompetitionEntries"];
         put?: never;
@@ -2916,6 +3036,106 @@ export interface paths {
          * @description DRAFT, SUBMITTED, WAITLISTED or APPROVED → WITHDRAWN: the team pulls out (an entrant leaves the edition) and may apply again. The body is optional. The edition isn't CANCELLED (else EDITION_STATUS_INVALID). Any other move is REGISTRATION_STATUS_INVALID. A team that isn't the organisation's is COMPETITION_TEAM_NOT_FOUND. A registration of another team is REGISTRATION_NOT_FOUND. An archived competition's edition is COMPETITION_ARCHIVED. Send `version` or `If-Match` from the last read to get 409 REGISTRATION_CONCURRENCY_CONFLICT if the registration changed since. Answers the registration as GET …/registrations/{registrationId} does.
          */
         post: operations["WithdrawTeamRegistration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/v1/teams/{teamId}/rosters/{rosterId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the team's roster
+         * @description The roster with its team, status and history, the roster limits of the edition's current rules, the active entries (person, number, position, the membership they came from; by number, those without one last) and the removed ones apart with their day and reason. Through the team's routes a team that isn't the organisation's is COMPETITION_TEAM_NOT_FOUND and another team's roster ROSTER_NOT_FOUND.
+         */
+        get: operations["GetTeamRoster"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/v1/teams/{teamId}/rosters/{rosterId}/candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the team's roster candidates
+         * @description The team's players on the roster's day (`onDate`: the later of the edition's start and today, and not after its end), suspended members and loans included, by shirt number: each with the membership's number and position (the entry's defaults) and `entryId` when already on this roster. Through the team's routes a team that isn't the organisation's is COMPETITION_TEAM_NOT_FOUND and another team's roster ROSTER_NOT_FOUND.
+         */
+        get: operations["ListTeamRosterCandidates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/v1/teams/{teamId}/rosters/{rosterId}/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add a player to the team's roster
+         * @description Adds `personId`, who must be one of the team's players on the roster's day (else 422 ROSTER_PERSON_NOT_A_MEMBER; see …/candidates). `shirtNumber` and `position` left out or null take the membership's. A person already on this roster is 409 ROSTER_PERSON_ALREADY_ADDED; one active on another roster of the edition is 409 ROSTER_PERSON_ON_ANOTHER_ROSTER with that roster and its team in `heldBy`. A roster with as many active entries as the rules' `roster.max` is 409 ROSTER_FULL. A `shirtNumber` (one to three digits, compared exactly: "7" and "07" differ) another active entry wears is 409 ROSTER_SHIRT_NUMBER_TAKEN with the entry and the person's name in `heldBy`. A `position` that isn't one of the sport's (the version the edition's rules pin) is 422 ROSTER_POSITION_UNKNOWN. Through the team's routes a team that isn't the organisation's is COMPETITION_TEAM_NOT_FOUND and another team's roster ROSTER_NOT_FOUND. Entries change only while the roster is DRAFT or REOPENED (else 409 ROSTER_STATUS_INVALID), the team is still an entrant (a withdrawn or disqualified registration's roster is 409 ROSTER_ENTRANT_REMOVED), the competition isn't archived (COMPETITION_ARCHIVED) and the edition isn't cancelled (EDITION_STATUS_INVALID). Answers the roster as GET …/rosters/{rosterId} does.
+         */
+        post: operations["AddTeamRosterEntry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/v1/teams/{teamId}/rosters/{rosterId}/entries/{entryId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change an entry of the team's roster
+         * @description Replaces an active entry's `shirtNumber` and `position` (a field left out or null clears it). An unknown entry is ROSTER_ENTRY_NOT_FOUND, a removed one 409 ROSTER_ENTRY_REMOVED. A `shirtNumber` (one to three digits, compared exactly: "7" and "07" differ) another active entry wears is 409 ROSTER_SHIRT_NUMBER_TAKEN with the entry and the person's name in `heldBy`. A `position` that isn't one of the sport's (the version the edition's rules pin) is 422 ROSTER_POSITION_UNKNOWN. Through the team's routes a team that isn't the organisation's is COMPETITION_TEAM_NOT_FOUND and another team's roster ROSTER_NOT_FOUND. Entries change only while the roster is DRAFT or REOPENED (else 409 ROSTER_STATUS_INVALID), the team is still an entrant (a withdrawn or disqualified registration's roster is 409 ROSTER_ENTRANT_REMOVED), the competition isn't archived (COMPETITION_ARCHIVED) and the edition isn't cancelled (EDITION_STATUS_INVALID). Answers the roster as GET …/rosters/{rosterId} does.
+         */
+        put: operations["UpdateTeamRosterEntry"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/v1/teams/{teamId}/rosters/{rosterId}/entries/{entryId}/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Remove a player from the team's roster
+         * @description Removes an active entry, with a reason (body `{ "reason": … }`, required, at most 500 characters, kept permanently in the entry and the audit trail: don't include personal data). The entry stays, listed with the removed ones; adding the person again makes a new entry. An unknown entry is ROSTER_ENTRY_NOT_FOUND, a removed one 409 ROSTER_ENTRY_REMOVED. Through the team's routes a team that isn't the organisation's is COMPETITION_TEAM_NOT_FOUND and another team's roster ROSTER_NOT_FOUND. Entries change only while the roster is DRAFT or REOPENED (else 409 ROSTER_STATUS_INVALID), the team is still an entrant (a withdrawn or disqualified registration's roster is 409 ROSTER_ENTRANT_REMOVED), the competition isn't archived (COMPETITION_ARCHIVED) and the edition isn't cancelled (EDITION_STATUS_INVALID). Answers the roster as GET …/rosters/{rosterId} does.
+         */
+        post: operations["RemoveTeamRosterEntry"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3686,6 +3906,16 @@ export interface components {
             version?: null | number;
         };
         /**
+         * @description Adds a person to a roster (S09 D10): `personId` is one of the team's players on the roster's day; a number or
+         *     position left out (or null) takes the membership's.
+         */
+        AddRosterEntryRequest: {
+            /** Format: uuid */
+            personId: null | string;
+            shirtNumber?: null | string;
+            position?: null | string;
+        };
+        /**
          * @description A new nickname or spelling of a team (S07 D8, D10): a former name comes only from a rename. `version`, when sent,
          *     must be the team's current one.
          */
@@ -4158,7 +4388,8 @@ export interface components {
         };
         /**
          * @description One of the team's registrations (S09 D15's `competition-entries`) with its edition. The registration's fields are
-         *     `INTERNAL`, as the competition's read; `version` is what submit and withdraw take. Rosters join with S09-T4.
+         *     `INTERNAL`, as the competition's read; `version` is what submit and withdraw take. CompetitionEntryRosterResponse? CompetitionEntryResponse.Roster is the
+         *     entrant's roster (null until the registration is approved): the team manager opens it at `/teams/{teamId}/rosters/{rosterId}`.
          */
         CompetitionEntryResponse: {
             /** Format: uuid */
@@ -4174,6 +4405,15 @@ export interface components {
             /** Format: uint32 */
             version: number;
             edition: components["schemas"]["TeamDoorEditionResponse"];
+            roster: null | components["schemas"]["CompetitionEntryRosterResponse"];
+        };
+        /** @description A registration's roster in the team's entries: its status and the number of active entries. */
+        CompetitionEntryRosterResponse: {
+            /** Format: uuid */
+            id: string;
+            status: components["schemas"]["RosterStatus"];
+            /** Format: int32 */
+            activeEntries: number;
         };
         /** @description The competition that already has a name (`heldBy` with `COMPETITION_NAME_TAKEN`). */
         CompetitionHolderResponse: {
@@ -4677,7 +4917,8 @@ export interface components {
          *     (D19); the entry mode, the rules and the version are `INTERNAL`, so a public read must not reuse this DTO whole.
          *     EditionRulesResponse EditionResponse.Rules is what the edition asked the resolver, with the versions it pinned, in the request's shape (so a
          *     read can be sent back as an update), and the snapshot's hash. EditionRegistrationCountsResponse EditionResponse.Registrations are the checklist's counts
-         *     of entrants and of registrations waiting for a decision; rosters and structure come with the tasks that build them.
+         *     of entrants and of registrations waiting for a decision; EditionRosterCountsResponse EditionResponse.Rosters counts the entrants' rosters by status
+         *     (S09-T4a); the structure comes with the task that builds it.
          */
         EditionResponse: {
             /** Format: uuid */
@@ -4698,8 +4939,22 @@ export interface components {
             status: components["schemas"]["EditionStatus"];
             rules: components["schemas"]["EditionRulesResponse"];
             registrations: components["schemas"]["EditionRegistrationCountsResponse"];
+            rosters: components["schemas"]["EditionRosterCountsResponse"];
             /** Format: uint32 */
             version: number;
+        };
+        /** @description The entrants' rosters by status (the checklist's "rosters approved"); a withdrawn or disqualified team's isn't counted. */
+        EditionRosterCountsResponse: {
+            /** Format: int32 */
+            draft: number;
+            /** Format: int32 */
+            submitted: number;
+            /** Format: int32 */
+            approved: number;
+            /** Format: int32 */
+            locked: number;
+            /** Format: int32 */
+            reopened: number;
         };
         /**
          * @description An edition's rules as `GET …/rules` answers them (S09 D6, D7, D18), all `INTERNAL` (D19). While the edition is
@@ -6318,6 +6573,10 @@ export interface components {
             /** Format: uint32 */
             version?: null | number;
         };
+        /** @description Why an entry is removed (required, at most 500 characters, kept permanently: no personal data). */
+        RemoveRosterEntryRequest: {
+            reason: null | string;
+        };
         /**
          * @description The removal of a team's nickname or spelling (audit `REQUIRED_WITH_REASON`). The reason is kept permanently on the
          *     alias and in the audit trail and is not redacted: it must not contain personal data.
@@ -6389,11 +6648,160 @@ export interface components {
         };
         /** @enum {unknown} */
         RoleProfileStatus: "ACTIVE" | "INACTIVE" | "RETIRED" | null;
+        /** @description `GET …/rosters/{rosterId}/candidates`: the roster's day and the team's players on it, by shirt number. */
+        RosterCandidateListResponse: {
+            /** Format: date */
+            onDate: string;
+            items: components["schemas"]["RosterCandidateResponse"][];
+        };
+        /**
+         * @description One of the team's players on the roster's day (S09 D10): the membership's number and position are the entry's
+         *     defaults; `entryId` is their active entry on this roster, if any.
+         */
+        RosterCandidateResponse: {
+            person: components["schemas"]["RosterPersonResponse"];
+            /** Format: uuid */
+            membershipId: string;
+            shirtNumber: null | string;
+            position: null | string;
+            isLoan: boolean;
+            /** Format: uuid */
+            entryId: null | string;
+        };
+        /**
+         * @description The Problem Details of a refused entry change, for the OpenAPI document and the generated client: `heldBy` is
+         *     present with `ROSTER_SHIRT_NUMBER_TAKEN` (the entry and the person's name) and
+         *     `ROSTER_PERSON_ON_ANOTHER_ROSTER` (the other roster and its team's name).
+         */
+        RosterConflictProblem: {
+            type?: null | string;
+            title?: null | string;
+            /** Format: int32 */
+            status?: null | number;
+            detail?: null | string;
+            instance?: null | string;
+            heldBy?: null | components["schemas"]["RosterHolderResponse"];
+            /** @description Stable error code, `<AREA>_<CONDITION>` (contracts/errors.json). Clients branch on it. */
+            code: string;
+            /** @description The request's correlation ID (also the `X-Correlation-Id` response header). */
+            correlationId: string;
+            /** @description Validation failures, one per field: `field` (camelCase) and `code`. */
+            errors?: {
+                field: string;
+                code: string;
+            }[];
+        };
+        /** @description A person on a roster, with the membership they came from; the removal's day and reason only on a removed entry. */
+        RosterEntryResponse: {
+            /** Format: uuid */
+            id: string;
+            person: components["schemas"]["RosterPersonResponse"];
+            /** Format: uuid */
+            membershipId: string;
+            shirtNumber: null | string;
+            position: null | string;
+            status: components["schemas"]["RosterEntryStatus"];
+            /** Format: date */
+            addedOn: string;
+            /** Format: date */
+            removedOn: null | string;
+            removalReason: null | string;
+        };
+        /**
+         * @description A roster entry's status (S09 D9): `ACTIVE` or `REMOVED` (with the day and a reason). `TRANSFERRED_OUT`
+         *     comes with transfers (S24).
+         * @enum {unknown}
+         */
+        RosterEntryStatus: "ACTIVE" | "REMOVED";
+        /** @description The entry wearing a refused number (`ROSTER_SHIRT_NUMBER_TAKEN`), or the roster holding a refused person. */
+        RosterHolderResponse: {
+            /** Format: uuid */
+            rosterId: string;
+            /** Format: uuid */
+            entryId: null | string;
+            name: string;
+        };
+        /**
+         * @description The roster rules of the edition's current rules (S09 D10): `min` is checked at submit, `max` when adding;
+         *     without required approval a submitted roster is approved at once.
+         */
+        RosterLimitsResponse: {
+            /** Format: int32 */
+            min: number;
+            /** Format: int32 */
+            max: number;
+            requiresApproval: boolean;
+        };
+        /** @description `GET …/editions/{editionId}/rosters`: every roster of the edition, by team name. */
+        RosterListResponse: {
+            items: components["schemas"]["RosterSummaryResponse"][];
+        };
         /**
          * @description When a roster locks; Competitions (S07/S09) adds others with a schema change.
          * @enum {unknown}
          */
         RosterLockPolicy: "FIRST_CONTEST";
+        /** @description A person as Registry names them now (`IPeopleDirectory.GetSummariesAsync`). */
+        RosterPersonResponse: {
+            /** Format: uuid */
+            id: string;
+            displayName: string;
+        };
+        /**
+         * @description A roster as the admin reads it (S09 D18): its team named on the edition's start, the limits of the edition's current
+         *     rules, the active entries (by shirt number, those without one last) and the removed ones apart, and the status
+         *     history, oldest first. The entries' person, number and position are what the public pages may show once published
+         *     (D19); the rest is `INTERNAL`. Eligibility joins with S09-T4b.
+         */
+        RosterResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            editionId: string;
+            /** Format: uuid */
+            registrationId: string;
+            team: components["schemas"]["RegistrationTeamResponse"];
+            status: components["schemas"]["RosterStatus"];
+            registrationStatus: components["schemas"]["RegistrationStatus"];
+            /** Format: int32 */
+            checkedRulesVersion: null | number;
+            limits: components["schemas"]["RosterLimitsResponse"];
+            entries: components["schemas"]["RosterEntryResponse"][];
+            removedEntries: components["schemas"]["RosterEntryResponse"][];
+            history: components["schemas"]["RosterStatusChangeResponse"][];
+            /** Format: uint32 */
+            version: number;
+        };
+        /**
+         * @description A roster's status (S09 D9, state-machines.md "Roster").
+         * @enum {unknown}
+         */
+        RosterStatus: "DRAFT" | "SUBMITTED" | "APPROVED" | "LOCKED" | "REOPENED";
+        /** @description One row of a roster's status history; `fromStatus` is null on the first. */
+        RosterStatusChangeResponse: {
+            fromStatus: null | components["schemas"]["RosterStatus"];
+            toStatus: components["schemas"]["RosterStatus"];
+            reason: null | string;
+            actorKind: components["schemas"]["ActorKind"];
+            /** Format: uuid */
+            actorId: string;
+            /** Format: date-time */
+            occurredAt: string;
+        };
+        /** @description One roster in an edition's list (`GET …/rosters`): the team, the status and the number of active entries. */
+        RosterSummaryResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            registrationId: string;
+            team: components["schemas"]["RegistrationTeamResponse"];
+            status: components["schemas"]["RosterStatus"];
+            registrationStatus: components["schemas"]["RegistrationStatus"];
+            /** Format: int32 */
+            activeEntries: number;
+            /** Format: uint32 */
+            version: number;
+        };
         /** @description `periodSeconds` is keyed by the definition's period codes. */
         RulesetContestResponse: {
             periodSeconds: {
@@ -7559,6 +7967,11 @@ export interface components {
             shirtNumberReviewed: boolean;
             /** Format: uint32 */
             version?: null | number;
+        };
+        /** @description An entry's number and position, both replaced (null clears). */
+        UpdateRosterEntryRequest: {
+            shirtNumber?: null | string;
+            position?: null | string;
         };
         /**
          * @description The team rules, replaced whole (S08 D11). `version`, when sent, must be the rules' current one (0 for the
@@ -18538,6 +18951,395 @@ export interface operations {
             };
         };
     };
+    ListRosters: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                competitionId: string;
+                editionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RosterListResponse"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `EDITION_NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetRoster: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rosterId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    /** @description The resource's `version`, quoted (a strong entity tag). Send it back as `If-Match`. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RosterResponse"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `EDITION_NOT_FOUND`, `ROSTER_NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ListRosterCandidates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rosterId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RosterCandidateListResponse"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`, `TENANT_READ_ONLY` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `EDITION_NOT_FOUND`, `ROSTER_NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    AddRosterEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rosterId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddRosterEntryRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    /** @description The resource's `version`, quoted (a strong entity tag). Send it back as `If-Match`. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RosterResponse"];
+                };
+            };
+            /** @description Problem Details; `code`: `VALIDATION_INVALID_REQUEST`, `VALIDATION_MALFORMED_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_CSRF_REQUIRED`, `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`, `TENANT_READ_ONLY` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `COMPETITION_NOT_FOUND`, `EDITION_NOT_FOUND`, `ROSTER_NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `COMPETITION_ARCHIVED`, `EDITION_STATUS_INVALID`, `ROSTER_ENTRANT_REMOVED`, `ROSTER_FULL`, `ROSTER_PERSON_ALREADY_ADDED`, `ROSTER_PERSON_ON_ANOTHER_ROSTER`, `ROSTER_SHIRT_NUMBER_TAKEN`, `ROSTER_STATUS_INVALID` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["RosterConflictProblem"];
+                };
+            };
+            /** @description Problem Details; `code`: `ROSTER_PERSON_NOT_A_MEMBER`, `ROSTER_POSITION_UNKNOWN` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    UpdateRosterEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rosterId: string;
+                entryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateRosterEntryRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    /** @description The resource's `version`, quoted (a strong entity tag). Send it back as `If-Match`. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RosterResponse"];
+                };
+            };
+            /** @description Problem Details; `code`: `VALIDATION_INVALID_REQUEST`, `VALIDATION_MALFORMED_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_CSRF_REQUIRED`, `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`, `TENANT_READ_ONLY` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `COMPETITION_NOT_FOUND`, `EDITION_NOT_FOUND`, `ROSTER_ENTRY_NOT_FOUND`, `ROSTER_NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `COMPETITION_ARCHIVED`, `EDITION_STATUS_INVALID`, `ROSTER_ENTRANT_REMOVED`, `ROSTER_ENTRY_REMOVED`, `ROSTER_SHIRT_NUMBER_TAKEN`, `ROSTER_STATUS_INVALID` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["RosterConflictProblem"];
+                };
+            };
+            /** @description Problem Details; `code`: `ROSTER_POSITION_UNKNOWN` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    RemoveRosterEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rosterId: string;
+                entryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RemoveRosterEntryRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    /** @description The resource's `version`, quoted (a strong entity tag). Send it back as `If-Match`. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RosterResponse"];
+                };
+            };
+            /** @description Problem Details; `code`: `VALIDATION_MALFORMED_REQUEST`, `VALIDATION_REASON_REQUIRED` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_CSRF_REQUIRED`, `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`, `TENANT_READ_ONLY` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `COMPETITION_NOT_FOUND`, `EDITION_NOT_FOUND`, `ROSTER_ENTRY_NOT_FOUND`, `ROSTER_NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `COMPETITION_ARCHIVED`, `EDITION_STATUS_INVALID`, `ROSTER_ENTRANT_REMOVED`, `ROSTER_ENTRY_REMOVED`, `ROSTER_STATUS_INVALID` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     ListTeamOpenEditions: {
         parameters: {
             query?: never;
@@ -18871,6 +19673,345 @@ export interface operations {
                 };
             };
             /** @description Problem Details; `code`: `COMPETITION_ARCHIVED`, `EDITION_STATUS_INVALID`, `REGISTRATION_CONCURRENCY_CONFLICT`, `REGISTRATION_STATUS_INVALID` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetTeamRoster: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rosterId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    /** @description The resource's `version`, quoted (a strong entity tag). Send it back as `If-Match`. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RosterResponse"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `COMPETITION_TEAM_NOT_FOUND`, `ROSTER_NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ListTeamRosterCandidates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rosterId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RosterCandidateListResponse"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`, `TENANT_READ_ONLY` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `COMPETITION_TEAM_NOT_FOUND`, `ROSTER_NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    AddTeamRosterEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rosterId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddRosterEntryRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    /** @description The resource's `version`, quoted (a strong entity tag). Send it back as `If-Match`. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RosterResponse"];
+                };
+            };
+            /** @description Problem Details; `code`: `VALIDATION_INVALID_REQUEST`, `VALIDATION_MALFORMED_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_CSRF_REQUIRED`, `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`, `TENANT_READ_ONLY` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `COMPETITION_NOT_FOUND`, `COMPETITION_TEAM_NOT_FOUND`, `EDITION_NOT_FOUND`, `ROSTER_NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `COMPETITION_ARCHIVED`, `EDITION_STATUS_INVALID`, `ROSTER_ENTRANT_REMOVED`, `ROSTER_FULL`, `ROSTER_PERSON_ALREADY_ADDED`, `ROSTER_PERSON_ON_ANOTHER_ROSTER`, `ROSTER_SHIRT_NUMBER_TAKEN`, `ROSTER_STATUS_INVALID` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["RosterConflictProblem"];
+                };
+            };
+            /** @description Problem Details; `code`: `ROSTER_PERSON_NOT_A_MEMBER`, `ROSTER_POSITION_UNKNOWN` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    UpdateTeamRosterEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rosterId: string;
+                entryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateRosterEntryRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    /** @description The resource's `version`, quoted (a strong entity tag). Send it back as `If-Match`. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RosterResponse"];
+                };
+            };
+            /** @description Problem Details; `code`: `VALIDATION_INVALID_REQUEST`, `VALIDATION_MALFORMED_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_CSRF_REQUIRED`, `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`, `TENANT_READ_ONLY` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `COMPETITION_NOT_FOUND`, `COMPETITION_TEAM_NOT_FOUND`, `EDITION_NOT_FOUND`, `ROSTER_ENTRY_NOT_FOUND`, `ROSTER_NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `COMPETITION_ARCHIVED`, `EDITION_STATUS_INVALID`, `ROSTER_ENTRANT_REMOVED`, `ROSTER_ENTRY_REMOVED`, `ROSTER_SHIRT_NUMBER_TAKEN`, `ROSTER_STATUS_INVALID` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["RosterConflictProblem"];
+                };
+            };
+            /** @description Problem Details; `code`: `ROSTER_POSITION_UNKNOWN` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    RemoveTeamRosterEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rosterId: string;
+                entryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RemoveRosterEntryRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    /** @description The resource's `version`, quoted (a strong entity tag). Send it back as `If-Match`. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RosterResponse"];
+                };
+            };
+            /** @description Problem Details; `code`: `VALIDATION_MALFORMED_REQUEST`, `VALIDATION_REASON_REQUIRED` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_CSRF_REQUIRED`, `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`, `TENANT_READ_ONLY` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `COMPETITION_NOT_FOUND`, `COMPETITION_TEAM_NOT_FOUND`, `EDITION_NOT_FOUND`, `ROSTER_ENTRY_NOT_FOUND`, `ROSTER_NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `COMPETITION_ARCHIVED`, `EDITION_STATUS_INVALID`, `ROSTER_ENTRANT_REMOVED`, `ROSTER_ENTRY_REMOVED`, `ROSTER_STATUS_INVALID` */
             409: {
                 headers: {
                     [name: string]: unknown;

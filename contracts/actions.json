@@ -1613,6 +1613,101 @@
       "since": "S03"
     },
     {
+      "code": "roster.candidates",
+      "module": "Competitions",
+      "description": "List the team's players on the roster's day who could be added to its roster, with their membership's number and position and whether they are already on it.",
+      "scope": "TENANT",
+      "scopableBy": [
+        "TENANT",
+        "COMPETITION",
+        "TEAM"
+      ],
+      "audit": "NONE",
+      "entitlement": null,
+      "idempotent": false,
+      "allowsAnonymous": false,
+      "availableWhenBlocked": false,
+      "availableWhenReadOnly": false,
+      "grantedToEveryMember": false,
+      "since": "S09"
+    },
+    {
+      "code": "roster.entry.add",
+      "module": "Competitions",
+      "description": "Add one of the team's players to its roster, with a shirt number and a position, while the roster is a draft or reopened and within the edition's roster limit.",
+      "scope": "TENANT",
+      "scopableBy": [
+        "TENANT",
+        "COMPETITION",
+        "TEAM"
+      ],
+      "audit": "REQUIRED",
+      "entitlement": null,
+      "idempotent": false,
+      "allowsAnonymous": false,
+      "availableWhenBlocked": false,
+      "availableWhenReadOnly": false,
+      "grantedToEveryMember": false,
+      "since": "S09"
+    },
+    {
+      "code": "roster.entry.remove",
+      "module": "Competitions",
+      "description": "Remove a player from a roster, with a reason, while the roster is a draft or reopened; the entry stays in its history.",
+      "scope": "TENANT",
+      "scopableBy": [
+        "TENANT",
+        "COMPETITION",
+        "TEAM"
+      ],
+      "audit": "REQUIRED_WITH_REASON",
+      "entitlement": null,
+      "idempotent": false,
+      "allowsAnonymous": false,
+      "availableWhenBlocked": false,
+      "availableWhenReadOnly": false,
+      "grantedToEveryMember": false,
+      "since": "S09"
+    },
+    {
+      "code": "roster.entry.update",
+      "module": "Competitions",
+      "description": "Change a roster entry's shirt number and position while the roster is a draft or reopened.",
+      "scope": "TENANT",
+      "scopableBy": [
+        "TENANT",
+        "COMPETITION",
+        "TEAM"
+      ],
+      "audit": "REQUIRED",
+      "entitlement": null,
+      "idempotent": false,
+      "allowsAnonymous": false,
+      "availableWhenBlocked": false,
+      "availableWhenReadOnly": false,
+      "grantedToEveryMember": false,
+      "since": "S09"
+    },
+    {
+      "code": "roster.read",
+      "module": "Competitions",
+      "description": "View an edition's rosters: each entrant's players with their numbers and positions, removed entries, the status and its history.",
+      "scope": "TENANT",
+      "scopableBy": [
+        "TENANT",
+        "COMPETITION",
+        "TEAM"
+      ],
+      "audit": "NONE",
+      "entitlement": null,
+      "idempotent": false,
+      "allowsAnonymous": false,
+      "availableWhenBlocked": false,
+      "availableWhenReadOnly": true,
+      "grantedToEveryMember": false,
+      "since": "S09"
+    },
+    {
       "code": "ruleset.read",
       "module": "SportsConfiguration",
       "description": "View the published ruleset templates: their sport, formats, rules and the parameters a competition may change.",

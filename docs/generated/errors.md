@@ -146,6 +146,19 @@ the message is the default title and may change.
 | `REGISTRATION_TEAM_NOT_FOUND` | 422 | There is no such team in this organisation. | Competitions |
 | `REGISTRATION_TEAM_UNAVAILABLE` | 409 | The team is suspended, disbanded or archived: only an active or inactive team can be entered. | Competitions |
 | `REGISTRATION_TEAM_VARIANT_MISMATCH` | 422 | The team plays another sport than the competition's. | Competitions |
+| `ROSTER_CONCURRENCY_CONFLICT` | 409 | The roster was changed by someone else. Reload and try again. | Competitions |
+| `ROSTER_ENTRANT_REMOVED` | 409 | The team is no longer an entrant of the edition: its roster takes no change. | Competitions |
+| `ROSTER_ENTRY_NOT_FOUND` | 404 | The entry was not found on this roster. | Competitions |
+| `ROSTER_ENTRY_REMOVED` | 409 | The entry was removed: add the person again instead. | Competitions |
+| `ROSTER_FULL` | 409 | The roster already has as many players as the edition's rules allow. | Competitions |
+| `ROSTER_NOT_FOUND` | 404 | The roster was not found. | Competitions |
+| `ROSTER_PERSON_ALREADY_ADDED` | 409 | The person is already on this roster. | Competitions |
+| `ROSTER_PERSON_NOT_A_MEMBER` | 422 | The person isn't one of the team's players on the roster's day. | Competitions |
+| `ROSTER_PERSON_ON_ANOTHER_ROSTER` | 409 | The person is already on another team's roster in this edition. | Competitions |
+| `ROSTER_POSITION_UNKNOWN` | 422 | The position isn't one of the sport's. | Competitions |
+| `ROSTER_SHIRT_NUMBER_TAKEN` | 409 | Another player on the roster wears this number. | Competitions |
+| `ROSTER_STATUS_INVALID` | 409 | The roster's status doesn't allow this: entries change only while it is a draft or reopened. | Competitions |
+| `ROSTER_TOO_SMALL` | 422 | The roster has fewer players than the edition's rules require. | Competitions |
 | `RULESET_INCOMPATIBLE_FORMAT` | 422 | The ruleset template doesn't work with this format, or this version of it. | SportsConfiguration |
 | `RULESET_PARAMETER_OUT_OF_RANGE` | 422 | A rule's value is of the wrong type, outside its bounds or not one the template allows, or it doesn't fit the other rules. | SportsConfiguration |
 | `RULESET_PARAMETER_UNKNOWN` | 422 | The ruleset template has no parameter a competition may change at this path. | SportsConfiguration |

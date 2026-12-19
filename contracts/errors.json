@@ -841,6 +841,84 @@
       "owner": "Competitions"
     },
     {
+      "code": "ROSTER_CONCURRENCY_CONFLICT",
+      "status": 409,
+      "message": "The roster was changed by someone else. Reload and try again.",
+      "owner": "Competitions"
+    },
+    {
+      "code": "ROSTER_ENTRANT_REMOVED",
+      "status": 409,
+      "message": "The team is no longer an entrant of the edition: its roster takes no change.",
+      "owner": "Competitions"
+    },
+    {
+      "code": "ROSTER_ENTRY_NOT_FOUND",
+      "status": 404,
+      "message": "The entry was not found on this roster.",
+      "owner": "Competitions"
+    },
+    {
+      "code": "ROSTER_ENTRY_REMOVED",
+      "status": 409,
+      "message": "The entry was removed: add the person again instead.",
+      "owner": "Competitions"
+    },
+    {
+      "code": "ROSTER_FULL",
+      "status": 409,
+      "message": "The roster already has as many players as the edition's rules allow.",
+      "owner": "Competitions"
+    },
+    {
+      "code": "ROSTER_NOT_FOUND",
+      "status": 404,
+      "message": "The roster was not found.",
+      "owner": "Competitions"
+    },
+    {
+      "code": "ROSTER_PERSON_ALREADY_ADDED",
+      "status": 409,
+      "message": "The person is already on this roster.",
+      "owner": "Competitions"
+    },
+    {
+      "code": "ROSTER_PERSON_NOT_A_MEMBER",
+      "status": 422,
+      "message": "The person isn't one of the team's players on the roster's day.",
+      "owner": "Competitions"
+    },
+    {
+      "code": "ROSTER_PERSON_ON_ANOTHER_ROSTER",
+      "status": 409,
+      "message": "The person is already on another team's roster in this edition.",
+      "owner": "Competitions"
+    },
+    {
+      "code": "ROSTER_POSITION_UNKNOWN",
+      "status": 422,
+      "message": "The position isn't one of the sport's.",
+      "owner": "Competitions"
+    },
+    {
+      "code": "ROSTER_SHIRT_NUMBER_TAKEN",
+      "status": 409,
+      "message": "Another player on the roster wears this number.",
+      "owner": "Competitions"
+    },
+    {
+      "code": "ROSTER_STATUS_INVALID",
+      "status": 409,
+      "message": "The roster's status doesn't allow this: entries change only while it is a draft or reopened.",
+      "owner": "Competitions"
+    },
+    {
+      "code": "ROSTER_TOO_SMALL",
+      "status": 422,
+      "message": "The roster has fewer players than the edition's rules require.",
+      "owner": "Competitions"
+    },
+    {
       "code": "RULESET_INCOMPATIBLE_FORMAT",
       "status": 422,
       "message": "The ruleset template doesn't work with this format, or this version of it.",
