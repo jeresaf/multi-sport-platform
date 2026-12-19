@@ -87,6 +87,23 @@ public sealed class TeamDirectory(RegistryDbContext context) : ITeamDirectory
         return await GetSummariesAsync(ids, onDate: null, cancellationToken);
     }
 
+    public async Task<TeamSearchResult> SearchAsync(string text, string variant, int limit, CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(text);
+        ArgumentException.ThrowIfNullOrWhiteSpace(variant);
+        ArgumentOutOfRangeException.ThrowIfLessThan(limit, 1);
+
+        var teams = context.Set<Team>().AsNoTracking()
+            .Where(t => t.Variant == variant && t.Status != DomainStatus.Archived);
+        var ids = await TeamOrder.Ordered(TeamOrder.Ranked(TeamSearch.Matching(context, teams, text.Trim())))
+            .Select(t => t.Team.Id)
+            .Take(limit + 1)
+            .ToListAsync(cancellationToken);
+        var page = ids.Take(limit).ToList();
+        var summaries = (await GetSummariesAsync(page, onDate: null, cancellationToken)).ToDictionary(t => t.Id);
+        return new TeamSearchResult([.. page.Select(id => summaries[id])], ids.Count > limit);
+    }
+
     public static TeamStatus Map(DomainStatus status) => status switch
     {
         DomainStatus.Active => TeamStatus.Active,

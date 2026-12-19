@@ -72,6 +72,9 @@ public sealed record TeamSummary(
     Guid? LogoAssetId,
     Guid? BadgeAssetId);
 
+/// <summary>At most the asked number of teams matching a search (S09 D16), and whether more matched.</summary>
+public sealed record TeamSearchResult(IReadOnlyList<TeamSummary> Items, bool HasMore);
+
 /// <summary>
 /// The teams of the scope's tenant by ID, for modules that point at teams (memberships, entries, fixtures and results;
 /// S07 D18). Call it after the scope's tenant is set. The caller checks its own action; this read checks none and is not
@@ -94,4 +97,12 @@ public interface ITeamDirectory
     /// their status, in no particular order; unknown slugs are left out. For seeders that name teams by slug (S08 D21).
     /// </summary>
     Task<IReadOnlyList<TeamSummary>> FindBySlugsAsync(IReadOnlyCollection<string> slugs, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// At most <paramref name="limit"/> (1 or more) of the scope's tenant's teams of <paramref name="variant"/> that aren't
+    /// archived, matching <paramref name="text"/> as the Teams directory's <c>q</c> does (a name, short name or alias by
+    /// prefix or similarity, an external identifier exactly), with their current names, sorted as the directory (name,
+    /// category, ID), and whether more matched (S09 D16: a competition's entrant candidates).
+    /// </summary>
+    Task<TeamSearchResult> SearchAsync(string text, string variant, int limit, CancellationToken cancellationToken);
 }

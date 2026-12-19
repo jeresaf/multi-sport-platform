@@ -146,6 +146,39 @@ public sealed class TeamDirectoryContractTests(PostgresFixture fixture) : Databa
         (await directory.FindBySlugsAsync([], Ct)).ShouldBeEmpty();
     }
 
+    // S09 D16: a competition's entrant candidates, matched as the Teams directory's q.
+    [Fact]
+    public async Task The_search_finds_the_scopes_tenants_teams_of_a_variant_that_aren_t_archived_in_the_directory_s_order()
+    {
+        var kmsa = await TenantTestData.SaveTenantAsync(App.Services, "kmsa", TenantStatus.Active, Ct);
+        var elssc = await TenantTestData.SaveTenantAsync(App.Services, "elssc", TenantStatus.Active, Ct);
+        var swifts = await SaveTeamAsync(App.Services, kmsa, "Ntinda Swifts FC");
+        var nomads = await SaveTeamAsync(App.Services, kmsa, "Nakawa Nomads FC", status: DomainStatus.Disbanded);
+        var kestrels = await SaveTeamAsync(
+            App.Services, kmsa, "Kisaasi Kestrels FC", alias: ("Ntinda Kestrels", SportsPlatform.Modules.Registry.Domain.People.AliasKind.Nickname));
+        await SaveTeamAsync(App.Services, kmsa, "Ntinda Hoopers", variant: Testhoop);
+        await SaveTeamAsync(App.Services, kmsa, "Ntinda Old Boys FC", status: DomainStatus.Archived);
+        await SaveTeamAsync(App.Services, elssc, "Ntinda High School FC");
+
+        await using var scope = App.Services.CreateAsyncScope();
+        scope.ServiceProvider.GetRequiredService<TenantContext>().Set(kmsa);
+        var directory = scope.ServiceProvider.GetRequiredService<ITeamDirectory>();
+
+        var ntinda = await directory.SearchAsync(" ntinda ", TestballFull, 10, Ct);
+        ntinda.Items.Select(t => t.Id).ShouldBe([kestrels.Id, swifts.Id]);
+        ntinda.HasMore.ShouldBeFalse();
+        ntinda.Items[1].ShouldBe(new TeamSummary(
+            swifts.Id, "Ntinda Swifts FC", null, null, TestballFull, GenderCategory.Men, AgeGroup.Senior, TeamLevel.First, null,
+            TeamStatus.Active, swifts.Slug, null, null));
+
+        var page = await directory.SearchAsync("fc", TestballFull, 2, Ct);
+        page.Items.Select(t => t.Id).ShouldBe([kestrels.Id, nomads.Id]);
+        page.HasMore.ShouldBeTrue();
+        (await directory.SearchAsync("nakawa", TestballFull, 5, Ct)).Items.Single().Status.ShouldBe(TeamStatus.Disbanded);
+        (await directory.SearchAsync("ntinda", Testhoop, 5, Ct)).Items.Select(t => t.Name).ShouldBe(["Ntinda Hoopers"]);
+        (await directory.SearchAsync("lakeshore", TestballFull, 5, Ct)).Items.ShouldBeEmpty();
+    }
+
     private async Task<IReadOnlyList<TeamSummary>> DirectoryAsync(Guid tenantId, DateOnly? onDate, params Guid[] teamIds)
     {
         await using var scope = App.Services.CreateAsyncScope();
