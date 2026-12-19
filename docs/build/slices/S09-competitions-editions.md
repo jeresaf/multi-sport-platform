@@ -609,7 +609,9 @@ The rest of S08's tech debt keeps its trigger in PROGRESS.md ("From S08").
   reason; reopen publishes no event. Routes `POST …/rosters/{rosterId}/submit|approve|lock` (body optional, `{ version }`),
   `…/return` (`{ notes }`), `…/reopen` (`{ reason }`), each with `If-Match`. Submit takes `roster.min` and
   `roster.requires_approval` from the edition's current rules and records `checked_rules_version`. Builder: `Roster.Lock`
-  takes the roster's edition so the event carries its competition. No template sets `requires_approval` false and it isn't
+  takes the roster's edition so the event carries its competition; a roster's history reads as its chain
+  (`RosterStatusChange.InOrder`), since a submit straight to approved writes two rows at one instant and version 7 IDs
+  made in one millisecond aren't ordered (the full run caught it). No template sets `requires_approval` false and it isn't
   a parameter, so `RosterLifecycleTests` sets it in the stored snapshot as its starting point. Evidence for T4's first
   box, the submit part: `RosterLifecycleTests.A_roster_is_submitted_from_its_minimum_then_approved_and_locked_publishing_RosterLocked`
   (`ROSTER_TOO_SMALL` with ten of eleven); fourth box: `RosterLifecycleTests.Without_required_approval_submit_goes_straight_to_approved_recording_the_frozen_rules_version`

@@ -824,6 +824,10 @@ docs/build/slices/S09-competitions-editions.md, "Carried over from S08")
   owner default 4). S09-T4b, with eligibility, decides whom such a roster may take.
 - `roster.candidates` is its own action (audit `NONE`, granted with `roster.entry.add`), where D15 put the candidates
   under `roster.entry.add` (S09-T4a1 builder choice, as T3b's `registration.candidates`): the owner confirms on review.
+- Registration history is read by `occurred_at`, then ID (S09-T4a2 finding): two rows at one instant can come back in
+  either order, since version 7 IDs made in one millisecond aren't ordered. Production rows are one per request, but
+  tests run on a clock that doesn't move between requests. Rosters read their history as a chain
+  (`RosterStatusChange.InOrder`); do the same for registrations, or add a sequence, when a test or a screen depends on it.
 - Roster entry changes take no `If-Match` (owner default 3): two editors of one roster see each other's change only on
   reload. Revisit if the T6 roster screen needs it.
 

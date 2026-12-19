@@ -58,4 +58,27 @@ public sealed class RosterStatusChange : Entity, ITenantOwned
     public Guid ActorId { get; private set; }
 
     public DateTimeOffset OccurredAt { get; private set; }
+
+    /// <summary>
+    /// <paramref name="changes"/> in the order they happened. A submit that goes straight on to approved writes two rows at
+    /// the same instant, and version 7 IDs made in one millisecond aren't ordered, so the history is read as the chain it
+    /// is: from the creation row, each next row starts where the previous one ended (the earliest such row first).
+    /// </summary>
+    public static IReadOnlyList<RosterStatusChange> InOrder(IEnumerable<RosterStatusChange> changes)
+    {
+        ArgumentNullException.ThrowIfNull(changes);
+        var remaining = changes.OrderBy(c => c.OccurredAt).ThenBy(c => c.Id).ToList();
+        var ordered = new List<RosterStatusChange>(remaining.Count);
+        RosterStatus? current = null;
+        while (remaining.Count > 0)
+        {
+            // Never stuck on a history that doesn't chain: the earliest remaining row comes next.
+            var next = remaining.FirstOrDefault(c => c.FromStatus == current) ?? remaining[0];
+            ordered.Add(next);
+            remaining.Remove(next);
+            current = next.ToStatus;
+        }
+
+        return ordered;
+    }
 }

@@ -58,7 +58,7 @@ public sealed class RosterReader(
             RosterLimitsResponse.From(snapshots.Read(edition.RulesCanonicalJson).Values.Roster),
             [.. entries.Select(e => ToResponse(e, named))],
             [.. removed.Select(e => ToResponse(e, named))],
-            [.. roster.StatusHistory.OrderBy(c => c.OccurredAt).ThenBy(c => c.Id)
+            [.. RosterStatusChange.InOrder(roster.StatusHistory)
                 .Select(c => new RosterStatusChangeResponse(c.FromStatus, c.ToStatus, c.Reason, c.ActorKind, c.ActorId, c.OccurredAt))],
             found.Version);
     }

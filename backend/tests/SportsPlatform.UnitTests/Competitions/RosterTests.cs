@@ -239,4 +239,19 @@ public sealed class RosterTests
         Should.Throw<ArgumentException>(() => roster.Lock(_edition, SystemActor.Instance, _now));
         roster.Lock(other, SystemActor.Instance, _now).Error.ShouldBe(CompetitionsErrors.RosterStatusInvalid);
     }
+
+    [Fact]
+    public void The_history_reads_in_the_order_it_happened_even_when_two_rows_share_an_instant()
+    {
+        var roster = WithEntries(1);
+        roster.Submit(1, requiresApproval: true, rulesVersion: null, SystemActor.Instance, _now).IsSuccess.ShouldBeTrue();
+        roster.Return("Numbers", SystemActor.Instance, _now.AddMinutes(1)).IsSuccess.ShouldBeTrue();
+        roster.Submit(1, requiresApproval: false, rulesVersion: null, SystemActor.Instance, _now.AddMinutes(2)).IsSuccess.ShouldBeTrue();
+
+        // As a read may return them: the last two rows share an instant and their IDs needn't sort.
+        var shuffled = roster.StatusHistory.Reverse().ToList();
+
+        RosterStatusChange.InOrder(shuffled).Select(c => c.ToStatus).ShouldBe(
+            [RosterStatus.Draft, RosterStatus.Submitted, RosterStatus.Draft, RosterStatus.Submitted, RosterStatus.Approved]);
+    }
 }
