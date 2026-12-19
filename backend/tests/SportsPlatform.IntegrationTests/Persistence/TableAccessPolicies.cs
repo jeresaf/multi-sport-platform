@@ -146,6 +146,11 @@ public static class TableAccessPolicies
         ["competition.registrations"] = TableAccess.ReadWrite,
         ["competition.registration_status_changes"] = TableAccess.AppendOnly,
 
+        // S09-T4a: rosters (D9). Rosters and their entries change; the status history is append-only.
+        ["competition.rosters"] = TableAccess.ReadWrite,
+        ["competition.roster_entries"] = TableAccess.ReadWrite,
+        ["competition.roster_status_changes"] = TableAccess.AppendOnly,
+
         ["identity.outbox_messages"] = TableAccess.ReadWrite,
         ["registry.outbox_messages"] = TableAccess.ReadWrite,
         ["registry.inbox_messages"] = TableAccess.ReadWrite,

@@ -121,4 +121,52 @@ public static class CompetitionsErrors
         "REGISTRATION_STATUS_INVALID",
         "The registration's status doesn't allow this move.",
         ErrorKind.Conflict);
+
+    public static readonly Error RosterConcurrencyConflict = new(
+        "ROSTER_CONCURRENCY_CONFLICT", "The roster was changed by someone else. Reload and try again.", ErrorKind.Conflict);
+
+    public static readonly Error RosterNotFound = new(
+        "ROSTER_NOT_FOUND", "The roster was not found.", ErrorKind.NotFound);
+
+    public static readonly Error RosterEntryNotFound = new(
+        "ROSTER_ENTRY_NOT_FOUND", "The entry was not found on this roster.", ErrorKind.NotFound);
+
+    public static readonly Error RosterStatusInvalid = new(
+        "ROSTER_STATUS_INVALID",
+        "The roster's status doesn't allow this: entries change only while it is a draft or reopened.",
+        ErrorKind.Conflict);
+
+    /// <summary>The roster's registration was withdrawn or disqualified: the roster stays as it was (S09-T4a plan).</summary>
+    public static readonly Error RosterEntrantRemoved = new(
+        "ROSTER_ENTRANT_REMOVED",
+        "The team is no longer an entrant of the edition: its roster takes no change.",
+        ErrorKind.Conflict);
+
+    public static readonly Error RosterEntryRemoved = new(
+        "ROSTER_ENTRY_REMOVED", "The entry was removed: add the person again instead.", ErrorKind.Conflict);
+
+    public static readonly Error RosterPersonNotAMember = new(
+        "ROSTER_PERSON_NOT_A_MEMBER",
+        "The person isn't one of the team's players on the roster's day.",
+        ErrorKind.Unprocessable);
+
+    public static readonly Error RosterPersonAlreadyAdded = new(
+        "ROSTER_PERSON_ALREADY_ADDED", "The person is already on this roster.", ErrorKind.Conflict);
+
+    public static readonly Error RosterPersonOnAnotherRoster = new(
+        "ROSTER_PERSON_ON_ANOTHER_ROSTER",
+        "The person is already on another team's roster in this edition.",
+        ErrorKind.Conflict);
+
+    public static readonly Error RosterShirtNumberTaken = new(
+        "ROSTER_SHIRT_NUMBER_TAKEN", "Another player on the roster wears this number.", ErrorKind.Conflict);
+
+    public static readonly Error RosterFull = new(
+        "ROSTER_FULL", "The roster already has as many players as the edition's rules allow.", ErrorKind.Conflict);
+
+    public static readonly Error RosterTooSmall = new(
+        "ROSTER_TOO_SMALL", "The roster has fewer players than the edition's rules require.", ErrorKind.Unprocessable);
+
+    public static readonly Error RosterPositionUnknown = new(
+        "ROSTER_POSITION_UNKNOWN", "The position isn't one of the sport's.", ErrorKind.Unprocessable);
 }

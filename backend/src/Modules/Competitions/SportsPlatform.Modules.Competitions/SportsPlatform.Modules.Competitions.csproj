@@ -12,6 +12,7 @@
     <ProjectReference Include="..\..\Registry\SportsPlatform.Modules.Registry.Contracts\SportsPlatform.Modules.Registry.Contracts.csproj" />
     <ProjectReference Include="..\..\SportsConfiguration\SportsPlatform.Modules.SportsConfiguration.Contracts\SportsPlatform.Modules.SportsConfiguration.Contracts.csproj" />
     <ProjectReference Include="..\..\Tenancy\SportsPlatform.Modules.Tenancy.Contracts\SportsPlatform.Modules.Tenancy.Contracts.csproj" />
+    <ProjectReference Include="..\..\TeamOperations\SportsPlatform.Modules.TeamOperations.Contracts\SportsPlatform.Modules.TeamOperations.Contracts.csproj" />
   </ItemGroup>
 
 </Project>

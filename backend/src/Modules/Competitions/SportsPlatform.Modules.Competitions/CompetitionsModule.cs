@@ -7,6 +7,7 @@ using SportsPlatform.BuildingBlocks.Persistence;
 using SportsPlatform.BuildingBlocks.Persistence.Messaging;
 using SportsPlatform.Modules.Competitions.Domain.Editions;
 using SportsPlatform.Modules.Competitions.Domain.Registrations;
+using SportsPlatform.Modules.Competitions.Features;
 using SportsPlatform.Modules.Competitions.Features.Competitions;
 using SportsPlatform.Modules.Competitions.Features.Competitions.ChangeCompetitionStatus;
 using SportsPlatform.Modules.Competitions.Features.Competitions.CreateCompetition;
@@ -30,6 +31,8 @@ using SportsPlatform.Modules.Competitions.Features.Registrations.EntrantCandidat
 using SportsPlatform.Modules.Competitions.Features.Registrations.GetRegistration;
 using SportsPlatform.Modules.Competitions.Features.Registrations.ListRegistrations;
 using SportsPlatform.Modules.Competitions.Features.Registrations.TeamDoor;
+using SportsPlatform.Modules.Competitions.Features.Rosters;
+using SportsPlatform.Modules.Competitions.Features.Rosters.Entries;
 using SportsPlatform.Modules.Competitions.Infrastructure;
 using SportsPlatform.Modules.Tenancy.Contracts.Entitlements;
 
@@ -100,6 +103,14 @@ public sealed class CompetitionsModule : IModule
         services.AddSingleton<IValidator<ApplyForTeamRequest>, ApplyForTeamRequestValidator>();
         services.AddDomainEventSubscriber<RegistrationBecameEntrant, PublishRegistrationEvents>();
         services.AddDomainEventSubscriber<RegistrationEntrantRemoved, PublishRegistrationEvents>();
+
+        services.AddScoped<TenantToday>();
+        services.AddScoped<RosterReader>();
+        services.AddScoped<RosterEntriesHandler>();
+        services.AddSingleton<IValidator<AddRosterEntryRequest>, AddRosterEntryRequestValidator>();
+        services.AddSingleton<IValidator<UpdateRosterEntryRequest>, UpdateRosterEntryRequestValidator>();
+        services.AddSingleton<IValidator<RemoveRosterEntryRequest>, RemoveRosterEntryRequestValidator>();
+        services.AddDomainEventSubscriber<RegistrationBecameEntrant, CreateRosterOnApproval>();
     }
 
     public void MapEndpoints(ApiEndpointGroups groups)
@@ -129,9 +140,11 @@ public sealed class CompetitionsModule : IModule
         GetRegistrationEndpoint.Map(registrations);
         DecideRegistrationEndpoints.Map(registrations);
         EntrantCandidatesEndpoint.Map(editions);
+        RostersEndpoints.MapForCompetition(editions);
 
         var team = TeamRegistrationsEndpoints.Group(groups.Admin);
         TeamReadsEndpoints.Map(team);
         TeamRegistrationEndpoints.Map(team);
+        RostersEndpoints.MapForTeam(team);
     }
 }

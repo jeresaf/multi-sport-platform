@@ -9,6 +9,7 @@ using SportsPlatform.IntegrationTests.Persistence;
 using SportsPlatform.Modules.Competitions.Domain.Competitions;
 using SportsPlatform.Modules.Competitions.Domain.Editions;
 using SportsPlatform.Modules.Competitions.Domain.Registrations;
+using SportsPlatform.Modules.Competitions.Domain.Rosters;
 using SportsPlatform.Modules.Identity.Domain.Invitations;
 using SportsPlatform.Modules.Identity.Domain.Memberships;
 using SportsPlatform.Modules.Identity.Domain.Roles;
@@ -111,6 +112,9 @@ public static class IsolationSamples
         new EditionRulesVersionSample(),
         new RegistrationSample(),
         new RegistrationStatusChangeSample(),
+        new RosterSample(),
+        new RosterEntrySample(),
+        new RosterStatusChangeSample(),
     ];
 
     public static IIsolationSample For(Type entityType) =>
@@ -1000,8 +1004,76 @@ public static class IsolationSamples
                 : null;
     }
 
+    /// <summary>
+    /// Competitions: a roster of a registration (S09-T4a). An application in draft, so the sample's roster is the only one
+    /// (an approval would make one too).
+    /// </summary>
+    private sealed class RosterSample : IIsolationSample
+    {
+        public Type EntityType => typeof(Roster);
+
+        public Entity Add(DbContext context) => CompetitionsSamples.AddRoster(context, "Metro Football League");
+
+        public Entity? Referencing(IForeignKey foreignKey, Guid principalId)
+        {
+            var type = foreignKey.PrincipalEntityType.ClrType;
+            if (type == typeof(Registration))
+            {
+                return Roster.Create(principalId, Guid.CreateVersion7(), Guid.CreateVersion7(), SystemActor.Instance, RegistrySamples.Now);
+            }
+
+            return type == typeof(Edition)
+                ? Roster.Create(Guid.CreateVersion7(), principalId, Guid.CreateVersion7(), SystemActor.Instance, RegistrySamples.Now)
+                : null;
+        }
+    }
+
+    /// <summary>Competitions: a person on a roster; it points at its roster (S09-T4a).</summary>
+    private sealed class RosterEntrySample : IIsolationSample
+    {
+        public Type EntityType => typeof(RosterEntry);
+
+        public Entity Add(DbContext context)
+        {
+            var roster = CompetitionsSamples.AddRoster(context, "Metro Rugby League");
+            return roster.AddEntry(Guid.CreateVersion7(), Guid.CreateVersion7(), "9", "CF", 30, new DateOnly(2027, 2, 6)).Value;
+        }
+
+        public Entity? Referencing(IForeignKey foreignKey, Guid principalId) =>
+            foreignKey.PrincipalEntityType.ClrType == typeof(Roster)
+                ? new RosterEntry(principalId, Guid.CreateVersion7(), Guid.CreateVersion7(), null, null, new DateOnly(2027, 2, 6))
+                : null;
+    }
+
+    /// <summary>Competitions: the first row of a roster's history; it points at its roster (S09-T4a).</summary>
+    private sealed class RosterStatusChangeSample : IIsolationSample
+    {
+        public Type EntityType => typeof(RosterStatusChange);
+
+        public Entity Add(DbContext context) => CompetitionsSamples.AddRoster(context, "Metro Netball League").StatusHistory.Single();
+
+        public Entity? Referencing(IForeignKey foreignKey, Guid principalId) =>
+            foreignKey.PrincipalEntityType.ClrType == typeof(Roster)
+                ? new RosterStatusChange(principalId, RosterStatus.Draft, RosterStatus.Submitted, null, SystemActor.Instance, RegistrySamples.Now)
+                : null;
+    }
+
     private static class CompetitionsSamples
     {
+        /// <summary>A competition, its edition, a team's application in draft and a roster of it, added to <paramref name="context"/>.</summary>
+        public static Roster AddRoster(DbContext context, string competitionName)
+        {
+            var competition = NewCompetition(competitionName);
+            context.Add(competition);
+            var edition = NewEdition(competition.Id, "2027");
+            context.Add(edition);
+            var registration = Registration.Apply(edition.Id, Guid.CreateVersion7(), null, SystemActor.Instance, RegistrySamples.Now);
+            context.Add(registration);
+            var roster = Roster.Create(registration.Id, edition.Id, registration.TeamId, SystemActor.Instance, RegistrySamples.Now);
+            context.Add(roster);
+            return roster;
+        }
+
         public static Registration Enter(Edition edition) =>
             Registration.Enter(edition, Guid.CreateVersion7(), null, SystemActor.Instance, RegistrySamples.Now).Value;
 
