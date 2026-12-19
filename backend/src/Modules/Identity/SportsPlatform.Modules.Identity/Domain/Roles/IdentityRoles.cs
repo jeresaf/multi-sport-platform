@@ -114,17 +114,22 @@ public static class IdentityRoles
     // A competition's, its editions' and their registrations' reads and changes (S09 D14): every role that reads
     // competitions gets the reads; the tenant's administrators and the competition manager hold the changes, all
     // scopable by COMPETITION but the create.
-    private static readonly string[] _competitionReads = ["competition.read", "edition.read", "registration.read"];
+    private static readonly string[] _competitionReads = ["competition.read", "edition.read", "registration.read", "roster.read"];
 
     // The team's side of a registration (S09 D14, D15): a team manager applies, submits and withdraws through the team's
     // routes; those who run competitions may do the same for any team.
     private static readonly string[] _teamRegistrationChanges = ["registration.create", "registration.submit"];
+
+    // The team's roster (S09 D9, D10, D14): built by the team manager through the team's routes, or by those who run
+    // competitions through either door.
+    private static readonly string[] _rosterEntryChanges =
+        ["roster.candidates", "roster.entry.add", "roster.entry.update", "roster.entry.remove"];
     private static readonly string[] _competitionChanges =
     [
         "competition.update", "competition.status.change", "competition.logo.set", "competition.logo.remove", "edition.create",
         "edition.update", "edition.registration.open", "edition.registration.close", "edition.cancel", "edition.rules.amend",
         "registration.enter", "registration.candidates", "registration.approve", "registration.reject", "registration.waitlist",
-        "registration.withdraw", "registration.disqualify", .. _teamRegistrationChanges,
+        "registration.withdraw", "registration.disqualify", .. _teamRegistrationChanges, .. _rosterEntryChanges,
     ];
 
     // What a team manager does at their team (S08 D13, Q65): read it, set and remove its logo and badge, and every
@@ -133,7 +138,7 @@ public static class IdentityRoles
     [
         _teamRead, "team.logo.set", "team.logo.remove", "team.badge.set", "team.badge.remove", _playerMembershipRead,
         .. _playerMembershipChanges, _staffAssignmentRead, .. _staffAssignmentChanges, "registration.read",
-        .. _teamRegistrationChanges, "registration.withdraw",
+        .. _teamRegistrationChanges, "registration.withdraw", "roster.read", .. _rosterEntryChanges,
     ];
 
     private static readonly string[] _tenantAdministration =

@@ -237,4 +237,52 @@ public static class CompetitionsActions
         since: "S09",
         scopableBy: _competitionScopes,
         grantedWith: ["registration.read"]);
+
+    public static readonly ActionDefinition RosterRead = new(
+        "roster.read",
+        "View an edition's rosters: each entrant's players with their numbers and positions, removed entries, the status " +
+        "and its history.",
+        ActionScope.Tenant,
+        AuditRequirement.None,
+        since: "S09",
+        scopableBy: _registrationScopes,
+        availableWhenReadOnly: true);
+
+    /// <summary>The roster's candidates (S09 D10): granted with <c>roster.entry.add</c>, so the list writes no audit entry.</summary>
+    public static readonly ActionDefinition RosterCandidates = new(
+        "roster.candidates",
+        "List the team's players on the roster's day who could be added to its roster, with their membership's number and " +
+        "position and whether they are already on it.",
+        ActionScope.Tenant,
+        AuditRequirement.None,
+        since: "S09",
+        scopableBy: _registrationScopes);
+
+    public static readonly ActionDefinition RosterEntryAdd = new(
+        "roster.entry.add",
+        "Add one of the team's players to its roster, with a shirt number and a position, while the roster is a draft or " +
+        "reopened and within the edition's roster limit.",
+        ActionScope.Tenant,
+        AuditRequirement.Required,
+        since: "S09",
+        scopableBy: _registrationScopes,
+        grantedWith: ["roster.candidates", "roster.read"]);
+
+    public static readonly ActionDefinition RosterEntryUpdate = new(
+        "roster.entry.update",
+        "Change a roster entry's shirt number and position while the roster is a draft or reopened.",
+        ActionScope.Tenant,
+        AuditRequirement.Required,
+        since: "S09",
+        scopableBy: _registrationScopes,
+        grantedWith: ["roster.read"]);
+
+    public static readonly ActionDefinition RosterEntryRemove = new(
+        "roster.entry.remove",
+        "Remove a player from a roster, with a reason, while the roster is a draft or reopened; the entry stays in its history.",
+        ActionScope.Tenant,
+        AuditRequirement.RequiredWithReason,
+        since: "S09",
+        scopableBy: _registrationScopes,
+        grantedWith: ["roster.read"]);
 }

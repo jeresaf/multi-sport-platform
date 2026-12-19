@@ -14,7 +14,8 @@ namespace SportsPlatform.Modules.Competitions.Features.Editions;
 /// (D19); the entry mode, the rules and the version are <c>INTERNAL</c>, so a public read must not reuse this DTO whole.
 /// <see cref="Rules"/> is what the edition asked the resolver, with the versions it pinned, in the request's shape (so a
 /// read can be sent back as an update), and the snapshot's hash. <see cref="Registrations"/> are the checklist's counts
-/// of entrants and of registrations waiting for a decision; rosters and structure come with the tasks that build them.
+/// of entrants and of registrations waiting for a decision; <see cref="Rosters"/> counts the entrants' rosters by status
+/// (S09-T4a); the structure comes with the task that builds it.
 /// </summary>
 public sealed record EditionResponse(
     [property: PersonalData(PersonalDataClass.Public)] Guid Id,
@@ -29,6 +30,7 @@ public sealed record EditionResponse(
     [property: PersonalData(PersonalDataClass.Public)] EditionStatus Status,
     [property: PersonalData(PersonalDataClass.Internal)] EditionRulesResponse Rules,
     [property: PersonalData(PersonalDataClass.Internal)] EditionRegistrationCountsResponse Registrations,
+    [property: PersonalData(PersonalDataClass.Internal)] EditionRosterCountsResponse Rosters,
     [property: PersonalData(PersonalDataClass.Internal)] uint Version)
 {
     public void SetETag(HttpResponse response)
@@ -55,6 +57,9 @@ public sealed record EditionRulesResponse(
 /// <c>waitlisted</c> wait for a decision.
 /// </summary>
 public sealed record EditionRegistrationCountsResponse(int Approved, int Submitted, int Waitlisted);
+
+/// <summary>The entrants' rosters by status (the checklist's "rosters approved"); a withdrawn or disqualified team's isn't counted.</summary>
+public sealed record EditionRosterCountsResponse(int Draft, int Submitted, int Approved, int Locked, int Reopened);
 
 public sealed record EditionTemplateResponse(string Code, int Version);
 

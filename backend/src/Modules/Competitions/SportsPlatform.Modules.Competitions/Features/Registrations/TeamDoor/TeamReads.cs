@@ -11,6 +11,7 @@ using SportsPlatform.BuildingBlocks.Results;
 using SportsPlatform.Modules.Competitions.Domain.Competitions;
 using SportsPlatform.Modules.Competitions.Domain.Editions;
 using SportsPlatform.Modules.Competitions.Domain.Registrations;
+using SportsPlatform.Modules.Competitions.Domain.Rosters;
 using SportsPlatform.Modules.Competitions.Infrastructure;
 using SportsPlatform.Modules.Registry.Contracts.Teams;
 
@@ -43,7 +44,8 @@ public sealed record OpenEditionListResponse(IReadOnlyList<OpenEditionResponse> 
 
 /// <summary>
 /// One of the team's registrations (S09 D15's <c>competition-entries</c>) with its edition. The registration's fields are
-/// <c>INTERNAL</c>, as the competition's read; <c>version</c> is what submit and withdraw take. Rosters join with S09-T4.
+/// <c>INTERNAL</c>, as the competition's read; <c>version</c> is what submit and withdraw take. <see cref="Roster"/> is the
+/// entrant's roster (null until the registration is approved): the team manager opens it at <c>/teams/{teamId}/rosters/{rosterId}</c>.
 /// </summary>
 public sealed record CompetitionEntryResponse(
     [property: PersonalData(PersonalDataClass.Public)] Guid Id,
@@ -54,7 +56,14 @@ public sealed record CompetitionEntryResponse(
     [property: PersonalData(PersonalDataClass.Internal)] string? DecisionReason,
     [property: PersonalData(PersonalDataClass.Internal)] string? Note,
     [property: PersonalData(PersonalDataClass.Internal)] uint Version,
-    [property: PersonalData(PersonalDataClass.Public)] TeamDoorEditionResponse Edition);
+    [property: PersonalData(PersonalDataClass.Public)] TeamDoorEditionResponse Edition,
+    [property: PersonalData(PersonalDataClass.Internal)] CompetitionEntryRosterResponse? Roster);
+
+/// <summary>A registration's roster in the team's entries: its status and the number of active entries.</summary>
+public sealed record CompetitionEntryRosterResponse(
+    [property: PersonalData(PersonalDataClass.Internal)] Guid Id,
+    [property: PersonalData(PersonalDataClass.Internal)] RosterStatus Status,
+    [property: PersonalData(PersonalDataClass.Internal)] int ActiveEntries);
 
 /// <summary><c>GET /teams/{teamId}/competition-entries</c>.</summary>
 public sealed record CompetitionEntryListResponse(IReadOnlyList<CompetitionEntryResponse> Items);
@@ -119,6 +128,14 @@ public sealed class TeamReadsHandler(CompetitionsDbContext context, ITeamDirecto
                     Edition = new EditionRow(edition, competition.Id, competition.Name, competition.ShortName),
                 })
             .ToListAsync(cancellationToken);
+        var rosters = await context.Set<Roster>().AsNoTracking()
+            .Where(r => r.TeamId == teamId)
+            .Select(r => new
+            {
+                r.RegistrationId,
+                Roster = new CompetitionEntryRosterResponse(r.Id, r.Status, r.Entries.Count(e => e.Status == RosterEntryStatus.Active)),
+            })
+            .ToDictionaryAsync(r => r.RegistrationId, r => r.Roster, cancellationToken);
         return Result.Success(new CompetitionEntryListResponse([.. rows.Select(row => new CompetitionEntryResponse(
             row.Registration.Id,
             row.Registration.Status,
@@ -128,7 +145,8 @@ public sealed class TeamReadsHandler(CompetitionsDbContext context, ITeamDirecto
             row.Registration.DecisionReason,
             row.Registration.Note,
             row.Version,
-            ToResponse(row.Edition)))]));
+            ToResponse(row.Edition),
+            rosters.GetValueOrDefault(row.Registration.Id)))]));
     }
 
     private static TeamDoorEditionResponse ToResponse(EditionRow row) => new(
@@ -170,7 +188,8 @@ internal static class TeamReadsEndpoints
             .WithDescription(
                 "The team's registrations, whatever their status, newest first: status, `source`, when it was submitted and " +
                 "last decided, the decision's reason, the note, `version` (for submit and withdraw) and the edition with its " +
-                "competition. An APPROVED registration is an entrant. Not paged. A team that isn't the organisation's is " +
+                "competition, and `roster` (an entrant's: its ID, status and number of active entries; null before approval). An " +
+                "APPROVED registration is an entrant. Not paged. A team that isn't the organisation's is " +
                 "COMPETITION_TEAM_NOT_FOUND.")
             .TeamRead();
     }
