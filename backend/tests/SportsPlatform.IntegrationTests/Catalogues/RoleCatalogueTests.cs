@@ -48,7 +48,7 @@ public sealed class RoleCatalogueTests
             .ShouldBe([IdentityRoles.TenantOwner, IdentityRoles.TenantAdmin]);
 
         // S08 Q65: a team manager holds its team's read, images, memberships and staff, and no tenant-wide action; S09 D14: its
-        // team's registrations (read, apply, submit, withdraw), never a decision; S09-T4a1: its rosters' read and entries.
+        // team's registrations (read, apply, submit, withdraw), never a decision; S09-T4a1/T4a2: its rosters' read, entries and submit, never a roster decision.
         _roles.Find(IdentityRoles.TeamManager).ShouldNotBeNull().Actions.Order(StringComparer.Ordinal).ShouldBe(
         [
             "player_membership.candidates",
@@ -67,6 +67,7 @@ public sealed class RoleCatalogueTests
             "roster.entry.remove",
             "roster.entry.update",
             "roster.read",
+            "roster.submit",
             "staff_assignment.candidates",
             "staff_assignment.create",
             "staff_assignment.end",
@@ -122,7 +123,7 @@ public sealed class RoleCatalogueTests
         markdown.ShouldContain("**Actions** is what a role grants today; **Description** is the role's purpose");
         markdown.ShouldContain("| `VIEWER` | TENANT | TENANT | `competition.read`, `edition.read`, `format.read`, `membership.read`, `organisation.read`, `person.read`, `player_membership.read`, `registration.read`, `roster.read`, `ruleset.read`, `sport.read`, `staff_assignment.read`, `team.read`, `team_policy.read`, `tenant.capabilities.read`, `tenant.settings.read`, `tenant.sport.read`, `tenant.subscription.read`, `venue.read` | Read-only admin. |\n");
         markdown.ShouldContain("| `SCORER` | TENANT | TENANT, COMPETITION, CONTEST | `competition.read`, `edition.read`, `format.read`, `registration.read`, `roster.read`, `ruleset.read`, `sport.read`, `tenant.capabilities.read`, `tenant.settings.read`, `tenant.sport.read` |");
-        markdown.ShouldContain("| `TEAM_MANAGER` | TENANT | TEAM | `player_membership.candidates`, `player_membership.create`, `player_membership.end`, `player_membership.read`, `player_membership.reinstate`, `player_membership.suspend`, `player_membership.update`, `registration.create`, `registration.read`, `registration.submit`, `registration.withdraw`, `roster.candidates`, `roster.entry.add`, `roster.entry.remove`, `roster.entry.update`, `roster.read`, `staff_assignment.candidates`, `staff_assignment.create`, `staff_assignment.end`, `staff_assignment.read`, `staff_assignment.reinstate`, `staff_assignment.suspend`, `team.badge.remove`, `team.badge.set`, `team.logo.remove`, `team.logo.set`, `team.read` |");
+        markdown.ShouldContain("| `TEAM_MANAGER` | TENANT | TEAM | `player_membership.candidates`, `player_membership.create`, `player_membership.end`, `player_membership.read`, `player_membership.reinstate`, `player_membership.suspend`, `player_membership.update`, `registration.create`, `registration.read`, `registration.submit`, `registration.withdraw`, `roster.candidates`, `roster.entry.add`, `roster.entry.remove`, `roster.entry.update`, `roster.read`, `roster.submit`, `staff_assignment.candidates`, `staff_assignment.create`, `staff_assignment.end`, `staff_assignment.read`, `staff_assignment.reinstate`, `staff_assignment.suspend`, `team.badge.remove`, `team.badge.set`, `team.logo.remove`, `team.logo.set`, `team.read` |");
         markdown.ShouldContain("| `PLATFORM_SUPPORT` | PLATFORM | — | `plan.read`, `platform.audit.read`, `platform.capabilities.read`, `platform.outbox.read`, `platform.sport.read`, `subscription.read`, `tenant.read` |");
         markdown.ShouldNotContain("\r");
         json.ShouldNotContain("\r");
@@ -147,7 +148,7 @@ public sealed class RoleCatalogueTests
             "person.public_profile.enable", "person.reactivate", "person.read", "person.read_private", "person.unarchive", "person.update", "player_membership.candidates", "player_membership.create", "player_membership.end", "player_membership.read", "player_membership.reinstate",
             "player_membership.suspend", "player_membership.update", "registration.approve", "registration.candidates", "registration.create",
             "registration.disqualify", "registration.enter", "registration.read", "registration.reject", "registration.submit",
-            "registration.waitlist", "registration.withdraw", "role.assign", "role.revoke", "roster.candidates", "roster.entry.add", "roster.entry.remove", "roster.entry.update", "roster.read", "ruleset.read", "sport.read", "staff_assignment.candidates", "staff_assignment.create", "staff_assignment.end", "staff_assignment.read", "staff_assignment.reinstate", "staff_assignment.suspend", "staff_profile.create", "staff_profile.status.change",
+            "registration.waitlist", "registration.withdraw", "role.assign", "role.revoke", "roster.approve", "roster.candidates", "roster.entry.add", "roster.entry.remove", "roster.entry.update", "roster.lock", "roster.read", "roster.reopen", "roster.return", "roster.submit", "ruleset.read", "sport.read", "staff_assignment.candidates", "staff_assignment.create", "staff_assignment.end", "staff_assignment.read", "staff_assignment.reinstate", "staff_assignment.suspend", "staff_profile.create", "staff_profile.status.change",
             "staff_profile.update", "team.alias.add", "team.alias.remove", "team.badge.remove", "team.badge.set", "team.create", "team.duplicate_check", "team.external_id.add", "team.external_id.end", "team.logo.remove", "team.logo.set", "team.read", "team.rename", "team.status.change", "team.update", "team_policy.read", "team_policy.update", "tenant.access.read", "tenant.capabilities.read", "tenant.settings.read", "tenant.settings.update", "tenant.sport.disable", "tenant.sport.enable", "tenant.sport.read",
             "tenant.subscription.read", "venue.alias.add", "venue.alias.remove", "venue.create", "venue.duplicate_check", "venue.external_id.add",
             "venue.external_id.end", "venue.read", "venue.status.change", "venue.update",

@@ -1,6 +1,7 @@
 using SportsPlatform.BuildingBlocks.Actors;
 using SportsPlatform.BuildingBlocks.Domain;
 using SportsPlatform.BuildingBlocks.Results;
+using SportsPlatform.Modules.Competitions.Domain.Editions;
 using SportsPlatform.Modules.Competitions.Domain.Registrations;
 
 namespace SportsPlatform.Modules.Competitions.Domain.Rosters;
@@ -183,8 +184,23 @@ public sealed class Roster : AggregateRoot, ITenantOwned
         return Move(RosterStatus.Draft, notes.Trim(), actor, now);
     }
 
-    /// <summary><c>APPROVED → LOCKED</c>.</summary>
-    public Result Lock(ICurrentActor actor, DateTimeOffset now) => Move(RosterStatus.Locked, null, actor, now);
+    /// <summary><c>APPROVED → LOCKED</c>, raising <see cref="RosterBecameLocked"/> (<paramref name="edition"/> is the roster's).</summary>
+    public Result Lock(Edition edition, ICurrentActor actor, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(edition);
+        if (edition.Id != EditionId)
+        {
+            throw new ArgumentException("A roster is locked with its own edition.", nameof(edition));
+        }
+
+        var moved = Move(RosterStatus.Locked, null, actor, now);
+        if (moved.IsSuccess)
+        {
+            Raise(new RosterBecameLocked(Id, RegistrationId, EditionId, edition.CompetitionId, TeamId, now));
+        }
+
+        return moved;
+    }
 
     /// <summary><c>LOCKED → REOPENED</c> with a reason: entries change again until it is submitted.</summary>
     public Result Reopen(string reason, ICurrentActor actor, DateTimeOffset now)
