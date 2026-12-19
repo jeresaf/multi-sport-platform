@@ -1613,6 +1613,24 @@
       "since": "S03"
     },
     {
+      "code": "roster.approve",
+      "module": "Competitions",
+      "description": "Approve a submitted roster.",
+      "scope": "TENANT",
+      "scopableBy": [
+        "TENANT",
+        "COMPETITION"
+      ],
+      "audit": "REQUIRED",
+      "entitlement": null,
+      "idempotent": false,
+      "allowsAnonymous": false,
+      "availableWhenBlocked": false,
+      "availableWhenReadOnly": false,
+      "grantedToEveryMember": false,
+      "since": "S09"
+    },
+    {
       "code": "roster.candidates",
       "module": "Competitions",
       "description": "List the team's players on the roster's day who could be added to its roster, with their membership's number and position and whether they are already on it.",
@@ -1689,6 +1707,24 @@
       "since": "S09"
     },
     {
+      "code": "roster.lock",
+      "module": "Competitions",
+      "description": "Lock an approved roster: it takes no change until reopened.",
+      "scope": "TENANT",
+      "scopableBy": [
+        "TENANT",
+        "COMPETITION"
+      ],
+      "audit": "REQUIRED",
+      "entitlement": null,
+      "idempotent": false,
+      "allowsAnonymous": false,
+      "availableWhenBlocked": false,
+      "availableWhenReadOnly": false,
+      "grantedToEveryMember": false,
+      "since": "S09"
+    },
+    {
       "code": "roster.read",
       "module": "Competitions",
       "description": "View an edition's rosters: each entrant's players with their numbers and positions, removed entries, the status and its history.",
@@ -1704,6 +1740,61 @@
       "allowsAnonymous": false,
       "availableWhenBlocked": false,
       "availableWhenReadOnly": true,
+      "grantedToEveryMember": false,
+      "since": "S09"
+    },
+    {
+      "code": "roster.reopen",
+      "module": "Competitions",
+      "description": "Reopen a locked roster, with a reason: its entries change again until it is submitted.",
+      "scope": "TENANT",
+      "scopableBy": [
+        "TENANT",
+        "COMPETITION"
+      ],
+      "audit": "REQUIRED_WITH_REASON",
+      "entitlement": null,
+      "idempotent": false,
+      "allowsAnonymous": false,
+      "availableWhenBlocked": false,
+      "availableWhenReadOnly": false,
+      "grantedToEveryMember": false,
+      "since": "S09"
+    },
+    {
+      "code": "roster.return",
+      "module": "Competitions",
+      "description": "Return a submitted roster to the team as a draft, with notes saying what to change.",
+      "scope": "TENANT",
+      "scopableBy": [
+        "TENANT",
+        "COMPETITION"
+      ],
+      "audit": "REQUIRED_WITH_REASON",
+      "entitlement": null,
+      "idempotent": false,
+      "allowsAnonymous": false,
+      "availableWhenBlocked": false,
+      "availableWhenReadOnly": false,
+      "grantedToEveryMember": false,
+      "since": "S09"
+    },
+    {
+      "code": "roster.submit",
+      "module": "Competitions",
+      "description": "Submit a draft or reopened roster for approval (straight to approved when the edition's rules don't require it); refused below the rules' minimum.",
+      "scope": "TENANT",
+      "scopableBy": [
+        "TENANT",
+        "COMPETITION",
+        "TEAM"
+      ],
+      "audit": "REQUIRED",
+      "entitlement": null,
+      "idempotent": false,
+      "allowsAnonymous": false,
+      "availableWhenBlocked": false,
+      "availableWhenReadOnly": false,
       "grantedToEveryMember": false,
       "since": "S09"
     },
