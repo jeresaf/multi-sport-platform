@@ -557,7 +557,7 @@ The rest of S08's tech debt keeps its trigger in PROGRESS.md ("From S08").
   …/{registrationId}/approve|reject|waitlist|withdraw|disqualify`. Builder: `REGISTRATION_TEAM_NOT_FOUND` (422, an unknown
   or another tenant's team), `REGISTRATION_STATUS_INVALID`, `REGISTRATION_NOT_FOUND`, `REGISTRATION_CONCURRENCY_CONFLICT`
   added; approving checks the team again (`REGISTRATION_TEAM_UNAVAILABLE` for a team suspended since it applied); a
-  disqualified registration keeps its team's place; the edition read gains `registrations` (approved, submitted,
+  disqualified registration keeps its team's place; owner (PR #174 review): a draft's new format must take the entrants it already has (`PUT …/editions/{id}` is `EDITION_ENTRANTS_FULL` on `rules` otherwise; the edition row is locked for update, so an entry made at once is counted or sees the new format; `UpdateEditionTests.A_draft_s_new_format_must_take_the_entrants_it_has`); the edition read gains `registrations` (approved, submitted,
   waitlisted counts) for the checklist. Evidence for T3's first box, the parts on the competition's door:
   `RegistrationTests.A_team_of_another_sport_a_disbanded_or_unknown_team_and_a_second_registration_are_refused` (an
   application while registration is closed needs the team's door: T3b); third box:

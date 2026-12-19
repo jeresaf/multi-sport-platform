@@ -190,6 +190,9 @@ at the start of every review.
 - **S09-T3a (owner, plan 2026-12-18):** `RegistrationApproved.V1` and `EntrantRemoved.V1` come with T3a (the spec's split
   put them in T3b); rosters are created with approval in T4a, not T3 (their table arrives there; T4a also creates them for
   registrations approved before it); the competition's routes have `…/withdraw` too.
+- **S09-T3a (owner, PR #174 review, 2026-12-19):** a draft's edition update refuses a new format that takes fewer
+  participants than the edition's approved entrants (`EDITION_ENTRANTS_FULL` on `rules`), under a row lock on the edition.
+  Not in the spec: direct entry into a draft opened the gap.
 - **S09-T2c (owner, plan 2026-12-18):** cancelling a draft freezes its rules (ADR-0006's "leaves `DRAFT`" read
   literally): version 1 and `EditionRulesFrozen.V1` exist for a cancelled edition. `edition.start` stays with T5b, as the
   spec's T5 lists it.
