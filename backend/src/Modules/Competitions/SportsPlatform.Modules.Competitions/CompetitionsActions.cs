@@ -149,8 +149,8 @@ public static class CompetitionsActions
 
     public static readonly ActionDefinition RegistrationEnter = new(
         "registration.enter",
-        "Enter a team in an edition directly, as an entrant (approved at once), within the format's entrant limit; not " +
-        "while the edition is in progress or cancelled.",
+        "Enter a team in an edition directly, as an entrant (approved at once), within the format's entrant limit; only " +
+        "while the edition is a draft or its registration is open or closed.",
         ActionScope.Tenant,
         AuditRequirement.Required,
         since: "S09",

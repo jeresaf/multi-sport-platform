@@ -49,7 +49,7 @@ internal static class EditionProblems
         CompetitionsErrors.EditionNotFound, CompetitionsErrors.EditionConcurrencyConflict, CompetitionsErrors.EditionDatesInvalid,
         CompetitionsErrors.EditionLabelTaken, CompetitionsErrors.EditionTemplateNotFound,
         CompetitionsErrors.EditionTemplateVariantMismatch, CompetitionsErrors.EditionStatusInvalid,
-        CompetitionsErrors.EditionRulesFrozen,
+        CompetitionsErrors.EditionRulesFrozen, CompetitionsErrors.EditionEntrantsFull,
     ];
 
     /// <summary>The resolver's codes, as the endpoint descriptions name them.</summary>

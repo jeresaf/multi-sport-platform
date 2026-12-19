@@ -1435,7 +1435,7 @@
     {
       "code": "registration.enter",
       "module": "Competitions",
-      "description": "Enter a team in an edition directly, as an entrant (approved at once), within the format's entrant limit; not while the edition is in progress or cancelled.",
+      "description": "Enter a team in an edition directly, as an entrant (approved at once), within the format's entrant limit; only while the edition is a draft or its registration is open or closed.",
       "scope": "TENANT",
       "scopableBy": [
         "TENANT",

@@ -39,7 +39,7 @@ public sealed class RegistrationReader(CompetitionsDbContext context, ITeamDirec
         }
 
         var found = await filter(query)
-            .OrderBy(r => r.Id)
+            .OrderBy(r => EF.Property<DateTimeOffset>(r, AuditColumns.CreatedAt)).ThenBy(r => r.Id)
             .Select(r => new { Registration = r, Version = EF.Property<uint>(r, AuditColumns.Version) })
             .ToListAsync(cancellationToken);
         if (found.Count == 0)

@@ -7,8 +7,10 @@ using SportsPlatform.BuildingBlocks.Results;
 using SportsPlatform.BuildingBlocks.Tenancy;
 using SportsPlatform.Modules.Competitions.Domain.Competitions;
 using SportsPlatform.Modules.Competitions.Domain.Editions;
+using SportsPlatform.Modules.Competitions.Domain.Registrations;
 using SportsPlatform.Modules.Competitions.Infrastructure;
 using SportsPlatform.Modules.Competitions.Infrastructure.Configurations;
+using SportsPlatform.Modules.SportsConfiguration.Contracts.Formats;
 
 namespace SportsPlatform.Modules.Competitions.Features.Editions.UpdateEdition;
 
@@ -19,11 +21,15 @@ namespace SportsPlatform.Modules.Competitions.Features.Editions.UpdateEdition;
 /// entry mode can't change (<c>EDITION_STATUS_INVALID</c> on <c>entryMode</c>); a cancelled edition takes no change. An archived competition's editions take no change
 /// (<c>COMPETITION_ARCHIVED</c>); an inactive one's may still be prepared. In a transaction holding
 /// <c>competition.editions:&lt;tenantId&gt;</c>, a new label is checked against the competition's other editions that
-/// aren't cancelled (<c>EDITION_LABEL_TAKEN</c>). The slug never changes. The version guards the change.
+/// aren't cancelled (<c>EDITION_LABEL_TAKEN</c>). A draft may already have entrants (direct entry, S09-T3a): a new format
+/// that takes fewer participants than it has is <c>EDITION_ENTRANTS_FULL</c> on <c>rules</c>. The edition row is locked
+/// for update, so an entry (which holds it for share while it counts) is either counted here or sees the new format. The
+/// slug never changes. The version guards the change.
 /// </summary>
 public sealed class UpdateEditionHandler(
     CompetitionsDbContext context,
     EditionRulesResolver rulesResolver,
+    IFormatDefinitions formats,
     ITenantContext tenantContext,
     AuditScope audit)
 {
@@ -86,6 +92,11 @@ public sealed class UpdateEditionHandler(
             return CompetitionsErrors.CompetitionArchived.ToProblem();
         }
 
+        // Locked for update before it is read: registrations hold the edition for share while they count its entrants, so
+        // none is made between the count below and the commit, and one waiting on this lock sees the new format.
+        await context.Database.ExecuteSqlAsync(
+            $"SELECT 1 FROM competition.editions WHERE id = {editionId} FOR UPDATE", cancellationToken);
+
         // Read after the lock: a new statement, so in READ COMMITTED it sees every change committed before it.
         var (edition, notLoaded) = await EditionChanges.LoadAsync(
             context, competitionId, editionId, body.Version, ifMatch, cancellationToken);
@@ -105,6 +116,7 @@ public sealed class UpdateEditionHandler(
             return taken;
         }
 
+        var format = (edition.RulesFormatCode, edition.RulesFormatVersion);
         var updated = edition.Update(details, rules);
         if (updated.IsFailure)
         {
@@ -113,6 +125,12 @@ public sealed class UpdateEditionHandler(
                 : edition.Status == EditionStatus.Cancelled ? null
                 : "entryMode";
             return new FieldRefusal(updated.Error, field).ToProblem();
+        }
+
+        if ((edition.RulesFormatCode, edition.RulesFormatVersion) != format
+            && await CheckEntrantsAsync(edition, cancellationToken) is { } full)
+        {
+            return full;
         }
 
         Result saved;
@@ -137,5 +155,19 @@ public sealed class UpdateEditionHandler(
         // The audit counts as recorded once saved: a client hanging up now must not roll the change back unaudited.
         await transaction.CommitAsync(CancellationToken.None);
         return null;
+    }
+
+    /// <summary><c>EDITION_ENTRANTS_FULL</c> on <c>rules</c> when the edition has more entrants than its new format takes.</summary>
+    private async Task<ProblemHttpResult?> CheckEntrantsAsync(Edition edition, CancellationToken cancellationToken)
+    {
+        var takes = (await formats.GetAsync(edition.RulesFormatCode, edition.RulesFormatVersion, cancellationToken)
+            ?? throw new InvalidOperationException("The rules were just resolved with this format, so it exists.")).Participants.Max;
+        var entrants = await context.Set<Registration>()
+            .CountAsync(r => r.EditionId == edition.Id && r.Status == RegistrationStatus.Approved, cancellationToken);
+        return entrants <= takes
+            ? null
+            : new FieldRefusal(
+                CompetitionsErrors.EditionEntrantsFull, "rules",
+                $"The edition has {entrants} entrants and the format takes {takes}.").ToProblem();
     }
 }

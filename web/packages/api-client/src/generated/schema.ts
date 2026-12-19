@@ -2548,7 +2548,7 @@ export interface paths {
         get: operations["GetEdition"];
         /**
          * Change an edition
-         * @description Replaces an edition's `label`, dates, registration days, `entryMode` and `rules` (what isn't sent is cleared), with the rules of POST …/editions: the rules are resolved again, so versions left out pin the latest ones, and a rule the resolver refuses is 422 with its code (RULESET_PARAMETER_UNKNOWN, RULESET_PARAMETER_OUT_OF_RANGE, RULESET_INCOMPATIBLE_FORMAT, RULESET_UNKNOWN_TIEBREAKER, RULESET_TIE_RESOLUTION_UNSUPPORTED or FORMAT_PARAMETER_INVALID) on its field under `rules.`. Once the edition has left DRAFT its rules are frozen: `rules` must resolve to the current version's hash (send back what GET answered), else 409 EDITION_RULES_FROZEN on `rules` (amend them with POST …/rules/amendments), and `entryMode` can't change (409 EDITION_STATUS_INVALID on `entryMode`). A cancelled edition takes no change (EDITION_STATUS_INVALID). A label another edition of the competition that isn't cancelled has is 409 EDITION_LABEL_TAKEN with `heldBy`. The slug never changes. An archived competition's edition is COMPETITION_ARCHIVED. Send `version` or `If-Match` from the last read to get 409 EDITION_CONCURRENCY_CONFLICT if the edition changed since. Answers the edition as GET …/editions/{editionId} does.
+         * @description Replaces an edition's `label`, dates, registration days, `entryMode` and `rules` (what isn't sent is cleared), with the rules of POST …/editions: the rules are resolved again, so versions left out pin the latest ones, and a rule the resolver refuses is 422 with its code (RULESET_PARAMETER_UNKNOWN, RULESET_PARAMETER_OUT_OF_RANGE, RULESET_INCOMPATIBLE_FORMAT, RULESET_UNKNOWN_TIEBREAKER, RULESET_TIE_RESOLUTION_UNSUPPORTED or FORMAT_PARAMETER_INVALID) on its field under `rules.`. Once the edition has left DRAFT its rules are frozen: `rules` must resolve to the current version's hash (send back what GET answered), else 409 EDITION_RULES_FROZEN on `rules` (amend them with POST …/rules/amendments), and `entryMode` can't change (409 EDITION_STATUS_INVALID on `entryMode`). A cancelled edition takes no change (EDITION_STATUS_INVALID). A draft's entrants must fit a new format: one that takes fewer participants than the edition has is 409 EDITION_ENTRANTS_FULL on `rules`. A label another edition of the competition that isn't cancelled has is 409 EDITION_LABEL_TAKEN with `heldBy`. The slug never changes. An archived competition's edition is COMPETITION_ARCHIVED. Send `version` or `If-Match` from the last read to get 409 EDITION_CONCURRENCY_CONFLICT if the edition changed since. Answers the edition as GET …/editions/{editionId} does.
          */
         put: operations["UpdateEdition"];
         post?: never;
@@ -17290,7 +17290,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Problem Details; `code`: `COMPETITION_ARCHIVED`, `EDITION_CONCURRENCY_CONFLICT`, `EDITION_LABEL_TAKEN`, `EDITION_RULES_FROZEN`, `EDITION_STATUS_INVALID` */
+            /** @description Problem Details; `code`: `COMPETITION_ARCHIVED`, `EDITION_CONCURRENCY_CONFLICT`, `EDITION_ENTRANTS_FULL`, `EDITION_LABEL_TAKEN`, `EDITION_RULES_FROZEN`, `EDITION_STATUS_INVALID` */
             409: {
                 headers: {
                     [name: string]: unknown;

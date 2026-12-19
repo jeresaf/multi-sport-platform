@@ -27,7 +27,8 @@ internal static class UpdateEditionEndpoint
             "`rules.`. Once the edition has left DRAFT its rules are frozen: `rules` must resolve to the current version's " +
             "hash (send back what GET answered), else 409 EDITION_RULES_FROZEN on `rules` (amend them with POST " +
             "…/rules/amendments), and `entryMode` can't change (409 EDITION_STATUS_INVALID on `entryMode`). A cancelled " +
-            "edition takes no change (EDITION_STATUS_INVALID). A label another edition of the competition that isn't " +
+            "edition takes no change (EDITION_STATUS_INVALID). A draft's entrants must fit a new format: one that takes fewer " +
+            "participants than the edition has is 409 EDITION_ENTRANTS_FULL on `rules`. A label another edition of the competition that isn't " +
             "cancelled has is 409 EDITION_LABEL_TAKEN with `heldBy`. The slug never changes. An archived competition's " +
             "edition is COMPETITION_ARCHIVED. Send `version` or `If-Match` from the last read to get 409 " +
             "EDITION_CONCURRENCY_CONFLICT if the edition changed since. Answers the edition as GET …/editions/{editionId} " +
