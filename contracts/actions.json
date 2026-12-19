@@ -1397,6 +1397,132 @@
       "since": "S08"
     },
     {
+      "code": "registration.approve",
+      "module": "Competitions",
+      "description": "Approve a submitted or waitlisted registration: the team becomes an entrant, within the format's entrant limit.",
+      "scope": "TENANT",
+      "scopableBy": [
+        "TENANT",
+        "COMPETITION"
+      ],
+      "audit": "REQUIRED",
+      "entitlement": null,
+      "idempotent": false,
+      "allowsAnonymous": false,
+      "availableWhenBlocked": false,
+      "availableWhenReadOnly": false,
+      "grantedToEveryMember": false,
+      "since": "S09"
+    },
+    {
+      "code": "registration.disqualify",
+      "module": "Competitions",
+      "description": "Disqualify an entrant, with a reason; it leaves the edition.",
+      "scope": "TENANT",
+      "scopableBy": [
+        "TENANT",
+        "COMPETITION"
+      ],
+      "audit": "REQUIRED_WITH_REASON",
+      "entitlement": null,
+      "idempotent": false,
+      "allowsAnonymous": false,
+      "availableWhenBlocked": false,
+      "availableWhenReadOnly": false,
+      "grantedToEveryMember": false,
+      "since": "S09"
+    },
+    {
+      "code": "registration.enter",
+      "module": "Competitions",
+      "description": "Enter a team in an edition directly, as an entrant (approved at once), within the format's entrant limit; only while the edition is a draft or its registration is open or closed.",
+      "scope": "TENANT",
+      "scopableBy": [
+        "TENANT",
+        "COMPETITION"
+      ],
+      "audit": "REQUIRED",
+      "entitlement": null,
+      "idempotent": false,
+      "allowsAnonymous": false,
+      "availableWhenBlocked": false,
+      "availableWhenReadOnly": false,
+      "grantedToEveryMember": false,
+      "since": "S09"
+    },
+    {
+      "code": "registration.read",
+      "module": "Competitions",
+      "description": "View an edition's registrations (entrants among them): the team, status, how it began, its dates, note and decision reason, with each one's status history.",
+      "scope": "TENANT",
+      "scopableBy": [
+        "TENANT",
+        "COMPETITION"
+      ],
+      "audit": "NONE",
+      "entitlement": null,
+      "idempotent": false,
+      "allowsAnonymous": false,
+      "availableWhenBlocked": false,
+      "availableWhenReadOnly": true,
+      "grantedToEveryMember": false,
+      "since": "S09"
+    },
+    {
+      "code": "registration.reject",
+      "module": "Competitions",
+      "description": "Reject a submitted registration, with a reason.",
+      "scope": "TENANT",
+      "scopableBy": [
+        "TENANT",
+        "COMPETITION"
+      ],
+      "audit": "REQUIRED_WITH_REASON",
+      "entitlement": null,
+      "idempotent": false,
+      "allowsAnonymous": false,
+      "availableWhenBlocked": false,
+      "availableWhenReadOnly": false,
+      "grantedToEveryMember": false,
+      "since": "S09"
+    },
+    {
+      "code": "registration.waitlist",
+      "module": "Competitions",
+      "description": "Put a submitted registration on the waiting list; it can be approved later.",
+      "scope": "TENANT",
+      "scopableBy": [
+        "TENANT",
+        "COMPETITION"
+      ],
+      "audit": "REQUIRED",
+      "entitlement": null,
+      "idempotent": false,
+      "allowsAnonymous": false,
+      "availableWhenBlocked": false,
+      "availableWhenReadOnly": false,
+      "grantedToEveryMember": false,
+      "since": "S09"
+    },
+    {
+      "code": "registration.withdraw",
+      "module": "Competitions",
+      "description": "Withdraw a registration that is a draft, submitted, waitlisted or approved (an entrant leaves the edition).",
+      "scope": "TENANT",
+      "scopableBy": [
+        "TENANT",
+        "COMPETITION"
+      ],
+      "audit": "REQUIRED",
+      "entitlement": null,
+      "idempotent": false,
+      "allowsAnonymous": false,
+      "availableWhenBlocked": false,
+      "availableWhenReadOnly": false,
+      "grantedToEveryMember": false,
+      "since": "S09"
+    },
+    {
       "code": "role.assign",
       "module": "Identity",
       "description": "Give a member a role, tenant-wide or at a team or competition. Only an owner grants TENANT_OWNER.",

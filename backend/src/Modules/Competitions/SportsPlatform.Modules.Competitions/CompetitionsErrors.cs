@@ -80,4 +80,36 @@ public static class CompetitionsErrors
         "EDITION_RULES_UNCHANGED",
         "The amendment gives the same rules as the current version.",
         ErrorKind.Unprocessable);
+
+    public static readonly Error EditionEntrantsFull = new(
+        "EDITION_ENTRANTS_FULL",
+        "The edition already has as many entrants as its format takes.",
+        ErrorKind.Conflict);
+
+    public static readonly Error RegistrationConcurrencyConflict = new(
+        "REGISTRATION_CONCURRENCY_CONFLICT", "The registration was changed by someone else. Reload and try again.", ErrorKind.Conflict);
+
+    public static readonly Error RegistrationNotFound = new(
+        "REGISTRATION_NOT_FOUND", "The registration was not found in this edition.", ErrorKind.NotFound);
+
+    public static readonly Error RegistrationTeamNotFound = new(
+        "REGISTRATION_TEAM_NOT_FOUND", "There is no such team in this organisation.", ErrorKind.Unprocessable);
+
+    public static readonly Error RegistrationTeamVariantMismatch = new(
+        "REGISTRATION_TEAM_VARIANT_MISMATCH", "The team plays another sport than the competition's.", ErrorKind.Unprocessable);
+
+    public static readonly Error RegistrationTeamUnavailable = new(
+        "REGISTRATION_TEAM_UNAVAILABLE",
+        "The team is suspended, disbanded or archived: only an active or inactive team can be entered.",
+        ErrorKind.Conflict);
+
+    public static readonly Error RegistrationExists = new(
+        "REGISTRATION_EXISTS",
+        "The team already has a registration for this edition that isn't withdrawn or rejected.",
+        ErrorKind.Conflict);
+
+    public static readonly Error RegistrationStatusInvalid = new(
+        "REGISTRATION_STATUS_INVALID",
+        "The registration's status doesn't allow this move.",
+        ErrorKind.Conflict);
 }

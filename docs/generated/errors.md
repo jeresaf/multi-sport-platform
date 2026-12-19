@@ -45,6 +45,7 @@ the message is the default title and may change.
 | `COMPETITION_UNAVAILABLE` | 409 | The competition is inactive or archived: make it active before adding an edition. | Competitions |
 | `EDITION_CONCURRENCY_CONFLICT` | 409 | The edition was changed by someone else. Reload and try again. | Competitions |
 | `EDITION_DATES_INVALID` | 422 | The edition ends before it starts, a registration day is after the edition's end, or registration closes before it opens. | Competitions |
+| `EDITION_ENTRANTS_FULL` | 409 | The edition already has as many entrants as its format takes. | Competitions |
 | `EDITION_LABEL_TAKEN` | 409 | Another edition of this competition that isn't cancelled already has this label. | Competitions |
 | `EDITION_NOT_FOUND` | 404 | The edition was not found in this competition. | Competitions |
 | `EDITION_RULES_FROZEN` | 409 | The edition's rules are frozen: change them with an amendment and a reason. | Competitions |
@@ -136,6 +137,13 @@ the message is the default title and may change.
 | `PLAYER_MEMBERSHIP_STATUS_INVALID` | 409 | The membership's current status doesn't allow this change. | Team Operations |
 | `PLAYER_MEMBERSHIP_TEAM_NOT_FOUND` | 404 | The team was not found. | Team Operations |
 | `PLAYER_MEMBERSHIP_TEAM_UNAVAILABLE` | 409 | The team is disbanded or archived: it takes no new members. | Team Operations |
+| `REGISTRATION_CONCURRENCY_CONFLICT` | 409 | The registration was changed by someone else. Reload and try again. | Competitions |
+| `REGISTRATION_EXISTS` | 409 | The team already has a registration for this edition that isn't withdrawn or rejected. | Competitions |
+| `REGISTRATION_NOT_FOUND` | 404 | The registration was not found in this edition. | Competitions |
+| `REGISTRATION_STATUS_INVALID` | 409 | The registration's status doesn't allow this move. | Competitions |
+| `REGISTRATION_TEAM_NOT_FOUND` | 422 | There is no such team in this organisation. | Competitions |
+| `REGISTRATION_TEAM_UNAVAILABLE` | 409 | The team is suspended, disbanded or archived: only an active or inactive team can be entered. | Competitions |
+| `REGISTRATION_TEAM_VARIANT_MISMATCH` | 422 | The team plays another sport than the competition's. | Competitions |
 | `RULESET_INCOMPATIBLE_FORMAT` | 422 | The ruleset template doesn't work with this format, or this version of it. | SportsConfiguration |
 | `RULESET_PARAMETER_OUT_OF_RANGE` | 422 | A rule's value is of the wrong type, outside its bounds or not one the template allows, or it doesn't fit the other rules. | SportsConfiguration |
 | `RULESET_PARAMETER_UNKNOWN` | 422 | The ruleset template has no parameter a competition may change at this path. | SportsConfiguration |

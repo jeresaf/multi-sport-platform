@@ -90,19 +90,46 @@ internal static class EditionRequests
     }
 
     /// <summary>
-    /// A draft edition saved directly (no request, no resolver) with placeholder rules, for counts and reads that don't
-    /// look at the rules.
+    /// An edition saved directly (no request, no resolver) with placeholder rules of <paramref name="formatCode"/>
+    /// (version 1), starting on 6 February 2027 unless <paramref name="startDate"/> says otherwise, for counts and reads
+    /// that don't look at the rules; a draft unless <paramref name="status"/> says
+    /// otherwise (moved through the domain: registration opened, then closed, or cancelled).
     /// </summary>
-    public static async Task<Edition> SaveEditionAsync(IServiceProvider services, Guid tenantId, Guid competitionId, string label)
+    public static async Task<Edition> SaveEditionAsync(
+        IServiceProvider services,
+        Guid tenantId,
+        Guid competitionId,
+        string label,
+        EditionStatus status = EditionStatus.Draft,
+        string formatCode = "ROUND_ROBIN",
+        DateOnly? startDate = null)
     {
         await using var scope = ScopeFor(services, tenantId, out var context);
+        var entryMode = status is EditionStatus.RegistrationOpen or EditionStatus.RegistrationClosed
+            ? EditionEntryMode.Registration
+            : EditionEntryMode.Direct;
         var edition = Edition.Create(
             competitionId,
-            new EditionDetails(label, new DateOnly(2027, 2, 6), new DateOnly(2027, 11, 27), null, null, EditionEntryMode.Direct),
-            new EditionRules("FOOTBALL_LEAGUE", 2, "ROUND_ROBIN", 1, "{}", "{}", """{"format":{}}""", "sha256:" + new string('b', 64)),
+            new EditionDetails(label, startDate ?? new DateOnly(2027, 2, 6), new DateOnly(2027, 11, 27), null, null, entryMode),
+            new EditionRules("FOOTBALL_LEAGUE", 2, formatCode, 1, "{}", "{}", """{"format":{}}""", "sha256:" + new string('b', 64)),
             Edition.ProposeSlug(label),
             SystemActor.Instance,
             Now);
+        if (status is EditionStatus.RegistrationOpen or EditionStatus.RegistrationClosed)
+        {
+            edition.OpenRegistration(SystemActor.Instance, Now).IsSuccess.ShouldBeTrue();
+        }
+
+        if (status == EditionStatus.RegistrationClosed)
+        {
+            edition.CloseRegistration(SystemActor.Instance, Now).IsSuccess.ShouldBeTrue();
+        }
+
+        if (status == EditionStatus.Cancelled)
+        {
+            edition.Cancel("Not held this year", SystemActor.Instance, Now).IsSuccess.ShouldBeTrue();
+        }
+
         context.Add(edition);
         await context.SaveChangesAsync(TestContext.Current.CancellationToken);
         return edition;

@@ -11,6 +11,7 @@ using SportsPlatform.IntegrationTests.Registry;
 using SportsPlatform.Modules.Identity.Domain.Roles;
 using static SportsPlatform.IntegrationTests.Competitions.CompetitionRequests;
 using static SportsPlatform.IntegrationTests.Competitions.EditionRequests;
+using static SportsPlatform.IntegrationTests.Competitions.RegistrationRequests;
 using static SportsPlatform.IntegrationTests.Identity.MembershipTestData;
 using static SportsPlatform.IntegrationTests.Registry.TeamRequests;
 
@@ -227,6 +228,41 @@ public sealed class UpdateEditionTests(PostgresFixture fixture) : EditionsTest(f
         await create.ShouldBeProblemAsync(HttpStatusCode.Forbidden, "AUTH_FORBIDDEN");
         await readOther.ShouldBeProblemAsync(HttpStatusCode.Forbidden, "AUTH_FORBIDDEN");
         await changeOther.ShouldBeProblemAsync(HttpStatusCode.Forbidden, "AUTH_FORBIDDEN");
+    }
+
+    // S09-T3a: a draft takes direct entries, so a new format must still take its entrants.
+    [Fact]
+    public async Task A_draft_s_new_format_must_take_the_entrants_it_has()
+    {
+        var (kmsa, owner) = await FootballTenantAsync("kmsa", IdentityRoles.TenantOwner);
+        var league = await LeagueAsync(owner);
+        var edition = IdOf(await CreateEditionAsync(owner, league, Edition2027()));
+        var entrants = new List<Guid>();
+        foreach (var name in new[] { "Kisaasi Kestrels FC", "Ntinda Swifts FC", "Bukoto Comets FC" })
+        {
+            var team = await SaveTeamAsync(App.Services, kmsa, name, Football);
+            entrants.Add(IdOf(await EnterTeamAsync(owner, league, edition, team.Id)));
+        }
+
+        // SINGLE_CONTEST takes two participants.
+        var body = Edition2027();
+        var rules = LeagueRules();
+        rules["format"] = new Dictionary<string, object?> { ["code"] = "SINGLE_CONTEST", ["parameters"] = new Dictionary<string, object?>() };
+        body["rules"] = rules;
+        var before = await owner.ReadJsonAsync(EditionPath(league, edition), Ct);
+
+        using var refused = await owner.PutAsJsonAsync(EditionPath(league, edition), body, Ct);
+
+        FieldsOf(await refused.ShouldBeProblemAsync(HttpStatusCode.Conflict, "EDITION_ENTRANTS_FULL")).ShouldBe(["rules"]);
+        (await owner.ReadJsonAsync(EditionPath(league, edition), Ct)).GetRawText().ShouldBe(before.GetRawText());
+
+        await DecideAsync(owner, league, edition, entrants[0], "withdraw");
+        using var accepted = await owner.PutAsJsonAsync(EditionPath(league, edition), body, Ct);
+
+        accepted.StatusCode.ShouldBe(HttpStatusCode.OK, await accepted.Content.ReadAsStringAsync(Ct));
+        var updated = await accepted.Content.ReadFromJsonAsync<JsonElement>(Ct);
+        updated.GetProperty("rules").GetProperty("format").GetProperty("code").GetString().ShouldBe("SINGLE_CONTEST");
+        updated.GetProperty("registrations").GetProperty("approved").GetInt32().ShouldBe(2);
     }
 
     // A team manager reads no edition yet: their door comes with S09-T3 (D15).

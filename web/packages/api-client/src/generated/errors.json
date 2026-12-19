@@ -235,6 +235,12 @@
       "owner": "Competitions"
     },
     {
+      "code": "EDITION_ENTRANTS_FULL",
+      "status": 409,
+      "message": "The edition already has as many entrants as its format takes.",
+      "owner": "Competitions"
+    },
+    {
       "code": "EDITION_LABEL_TAKEN",
       "status": 409,
       "message": "Another edition of this competition that isn't cancelled already has this label.",
@@ -779,6 +785,48 @@
       "status": 409,
       "message": "The team is disbanded or archived: it takes no new members.",
       "owner": "Team Operations"
+    },
+    {
+      "code": "REGISTRATION_CONCURRENCY_CONFLICT",
+      "status": 409,
+      "message": "The registration was changed by someone else. Reload and try again.",
+      "owner": "Competitions"
+    },
+    {
+      "code": "REGISTRATION_EXISTS",
+      "status": 409,
+      "message": "The team already has a registration for this edition that isn't withdrawn or rejected.",
+      "owner": "Competitions"
+    },
+    {
+      "code": "REGISTRATION_NOT_FOUND",
+      "status": 404,
+      "message": "The registration was not found in this edition.",
+      "owner": "Competitions"
+    },
+    {
+      "code": "REGISTRATION_STATUS_INVALID",
+      "status": 409,
+      "message": "The registration's status doesn't allow this move.",
+      "owner": "Competitions"
+    },
+    {
+      "code": "REGISTRATION_TEAM_NOT_FOUND",
+      "status": 422,
+      "message": "There is no such team in this organisation.",
+      "owner": "Competitions"
+    },
+    {
+      "code": "REGISTRATION_TEAM_UNAVAILABLE",
+      "status": 409,
+      "message": "The team is suspended, disbanded or archived: only an active or inactive team can be entered.",
+      "owner": "Competitions"
+    },
+    {
+      "code": "REGISTRATION_TEAM_VARIANT_MISMATCH",
+      "status": 422,
+      "message": "The team plays another sport than the competition's.",
+      "owner": "Competitions"
     },
     {
       "code": "RULESET_INCOMPATIBLE_FORMAT",

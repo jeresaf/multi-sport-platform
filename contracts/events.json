@@ -162,6 +162,49 @@
       "consumers": []
     },
     {
+      "name": "EntrantRemoved",
+      "version": 1,
+      "module": "Competitions",
+      "payload": [
+        {
+          "name": "tenantId",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "competitionId",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "editionId",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "registrationId",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "teamId",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "removal",
+          "type": "string (enum EntrantRemoval: WITHDRAWN | DISQUALIFIED)",
+          "nullable": false
+        },
+        {
+          "name": "removedAt",
+          "type": "instant",
+          "nullable": false
+        }
+      ],
+      "consumers": []
+    },
+    {
       "name": "InvitationIssued",
       "version": 1,
       "module": "Identity",
@@ -190,6 +233,44 @@
       "consumers": [
         "identity.password_reset_email"
       ]
+    },
+    {
+      "name": "RegistrationApproved",
+      "version": 1,
+      "module": "Competitions",
+      "payload": [
+        {
+          "name": "tenantId",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "competitionId",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "editionId",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "registrationId",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "teamId",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "approvedAt",
+          "type": "instant",
+          "nullable": false
+        }
+      ],
+      "consumers": []
     },
     {
       "name": "TeamMembershipChanged",

@@ -5,6 +5,7 @@ using SportsPlatform.BuildingBlocks.Results;
 using SportsPlatform.BuildingBlocks.Tenancy;
 using SportsPlatform.Modules.Competitions.Domain.Competitions;
 using SportsPlatform.Modules.Competitions.Domain.Editions;
+using SportsPlatform.Modules.Competitions.Domain.Registrations;
 
 namespace SportsPlatform.Modules.Competitions.Infrastructure;
 
@@ -38,6 +39,11 @@ public static class CompetitionsConcurrencyConflicts
             return CompetitionsErrors.CompetitionConcurrencyConflict;
         }
 
-        return type == typeof(Edition) ? CompetitionsErrors.EditionConcurrencyConflict : null;
+        if (type == typeof(Edition))
+        {
+            return CompetitionsErrors.EditionConcurrencyConflict;
+        }
+
+        return type == typeof(Registration) ? CompetitionsErrors.RegistrationConcurrencyConflict : null;
     }
 }

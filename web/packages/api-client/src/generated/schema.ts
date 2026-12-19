@@ -2543,12 +2543,12 @@ export interface paths {
         };
         /**
          * Get an edition
-         * @description An edition of the competition, whatever its status: label, slug, dates, registration days, entry mode, status, the rules it asked for (`rules`: the template and format at the versions used, the format's parameters and the overrides as sent, the snapshot's `hash`, and `currentVersion`: the frozen version they are, null while the edition is a draft) and `version` (also the `ETag`). An edition of another competition is EDITION_NOT_FOUND.
+         * @description An edition of the competition, whatever its status: label, slug, dates, registration days, entry mode, status, the rules it asked for (`rules`: the template and format at the versions used, the format's parameters and the overrides as sent, the snapshot's `hash`, and `currentVersion`: the frozen version they are, null while the edition is a draft), `registrations` (the checklist's counts: `approved` entrants, `submitted` and `waitlisted` registrations waiting for a decision) and `version` (also the `ETag`). An edition of another competition is EDITION_NOT_FOUND.
          */
         get: operations["GetEdition"];
         /**
          * Change an edition
-         * @description Replaces an edition's `label`, dates, registration days, `entryMode` and `rules` (what isn't sent is cleared), with the rules of POST …/editions: the rules are resolved again, so versions left out pin the latest ones, and a rule the resolver refuses is 422 with its code (RULESET_PARAMETER_UNKNOWN, RULESET_PARAMETER_OUT_OF_RANGE, RULESET_INCOMPATIBLE_FORMAT, RULESET_UNKNOWN_TIEBREAKER, RULESET_TIE_RESOLUTION_UNSUPPORTED or FORMAT_PARAMETER_INVALID) on its field under `rules.`. Once the edition has left DRAFT its rules are frozen: `rules` must resolve to the current version's hash (send back what GET answered), else 409 EDITION_RULES_FROZEN on `rules` (amend them with POST …/rules/amendments), and `entryMode` can't change (409 EDITION_STATUS_INVALID on `entryMode`). A cancelled edition takes no change (EDITION_STATUS_INVALID). A label another edition of the competition that isn't cancelled has is 409 EDITION_LABEL_TAKEN with `heldBy`. The slug never changes. An archived competition's edition is COMPETITION_ARCHIVED. Send `version` or `If-Match` from the last read to get 409 EDITION_CONCURRENCY_CONFLICT if the edition changed since. Answers the edition as GET …/editions/{editionId} does.
+         * @description Replaces an edition's `label`, dates, registration days, `entryMode` and `rules` (what isn't sent is cleared), with the rules of POST …/editions: the rules are resolved again, so versions left out pin the latest ones, and a rule the resolver refuses is 422 with its code (RULESET_PARAMETER_UNKNOWN, RULESET_PARAMETER_OUT_OF_RANGE, RULESET_INCOMPATIBLE_FORMAT, RULESET_UNKNOWN_TIEBREAKER, RULESET_TIE_RESOLUTION_UNSUPPORTED or FORMAT_PARAMETER_INVALID) on its field under `rules.`. Once the edition has left DRAFT its rules are frozen: `rules` must resolve to the current version's hash (send back what GET answered), else 409 EDITION_RULES_FROZEN on `rules` (amend them with POST …/rules/amendments), and `entryMode` can't change (409 EDITION_STATUS_INVALID on `entryMode`). A cancelled edition takes no change (EDITION_STATUS_INVALID). A draft's entrants must fit a new format: one that takes fewer participants than the edition has is 409 EDITION_ENTRANTS_FULL on `rules`. A label another edition of the competition that isn't cancelled has is 409 EDITION_LABEL_TAKEN with `heldBy`. The slug never changes. An archived competition's edition is COMPETITION_ARCHIVED. Send `version` or `If-Match` from the last read to get 409 EDITION_CONCURRENCY_CONFLICT if the edition changed since. Answers the edition as GET …/editions/{editionId} does.
          */
         put: operations["UpdateEdition"];
         post?: never;
@@ -2652,6 +2652,150 @@ export interface paths {
          * @description Stores the next version of the edition's rules with `overrides` (the changes to the template's editable rules, replacing the current version's whole; {} for the template's own values) and a `reason`, both required. Only an edition in REGISTRATION_OPEN, REGISTRATION_CLOSED or IN_PROGRESS is amended (EDITION_STATUS_INVALID otherwise: a draft's rules change with PUT …/editions/{editionId}). The template, the format, their versions and the format's parameters stay as frozen; any other member is 400. A rule the resolver refuses is 422 with its code (RULESET_PARAMETER_UNKNOWN, RULESET_PARAMETER_OUT_OF_RANGE, RULESET_INCOMPATIBLE_FORMAT, RULESET_UNKNOWN_TIEBREAKER, RULESET_TIE_RESOLUTION_UNSUPPORTED or FORMAT_PARAMETER_INVALID) on its field under `overrides.`; rules equal to the current version's are 422 EDITION_RULES_UNCHANGED. The version is effective from the moment it is stored, and every earlier version is kept (GET …/rules). The reason is kept permanently with the version and in the audit trail: don't include personal data. An archived competition's edition is COMPETITION_ARCHIVED. Send `version` or `If-Match` from the last read to get 409 EDITION_CONCURRENCY_CONFLICT if the edition changed since. Answers the edition as GET …/editions/{editionId} does.
          */
         post: operations["AmendEditionRules"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/v1/competitions/{competitionId}/editions/{editionId}/registrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List an edition's registrations
+         * @description The edition's registrations, oldest first, as GET …/registrations/{registrationId} answers each one but with an empty `history`. `status` keeps only those in one status (APPROVED: the entrants). Not paged. An edition of another competition is EDITION_NOT_FOUND.
+         */
+        get: operations["ListRegistrations"];
+        put?: never;
+        /**
+         * Enter a team directly
+         * @description Enters `teamId` in the edition as an entrant: the registration is created APPROVED with `source` DIRECT (a late entry after registration closed is made this way too). The edition is DRAFT, REGISTRATION_OPEN or REGISTRATION_CLOSED (else EDITION_STATUS_INVALID). The team is one of the organisation's (else 422 REGISTRATION_TEAM_NOT_FOUND), of the competition's sport (422 REGISTRATION_TEAM_VARIANT_MISMATCH), active or inactive (409 REGISTRATION_TEAM_UNAVAILABLE), each on `teamId`. A team with a registration for the edition that isn't withdrawn or rejected is 409 REGISTRATION_EXISTS with it in `current`. An edition with as many entrants as its format takes is 409 EDITION_ENTRANTS_FULL. `note` (optional, at most 500 characters) is internal. An archived competition's edition is COMPETITION_ARCHIVED. Answers the registration as GET …/registrations/{registrationId} does.
+         */
+        post: operations["EnterTeam"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/v1/competitions/{competitionId}/editions/{editionId}/registrations/{registrationId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a registration
+         * @description A registration of the edition, whatever its status: the team (named as it was on the edition's start date, with its status now), status, `source` (DIRECT: entered by the competition; APPLIED: the team applied), when it was submitted and last decided, the decision's reason (rejected or disqualified), the note, `history` (oldest first) and `version` (also the `ETag`). An APPROVED registration is an entrant. An edition of another competition is EDITION_NOT_FOUND; a registration of another edition is REGISTRATION_NOT_FOUND.
+         */
+        get: operations["GetRegistration"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/v1/competitions/{competitionId}/editions/{editionId}/registrations/{registrationId}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve a registration
+         * @description SUBMITTED or WAITLISTED → APPROVED: the team becomes an entrant. The body is optional. The edition is REGISTRATION_OPEN or REGISTRATION_CLOSED (else EDITION_STATUS_INVALID). The team must still be active or inactive (else 409 REGISTRATION_TEAM_UNAVAILABLE), and an edition with as many entrants as its format takes is 409 EDITION_ENTRANTS_FULL. Any other move is REGISTRATION_STATUS_INVALID. An archived competition's edition is COMPETITION_ARCHIVED; an edition of another competition is EDITION_NOT_FOUND and a registration of another edition REGISTRATION_NOT_FOUND. Send `version` or `If-Match` from the last read to get 409 REGISTRATION_CONCURRENCY_CONFLICT if the registration changed since. Answers the registration as GET …/registrations/{registrationId} does.
+         */
+        post: operations["ApproveRegistration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/v1/competitions/{competitionId}/editions/{editionId}/registrations/{registrationId}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reject a registration
+         * @description SUBMITTED → REJECTED, with a reason. The edition is REGISTRATION_OPEN or REGISTRATION_CLOSED (else EDITION_STATUS_INVALID). The reason (body `{ "reason": … }`, required, at most 500 characters) is kept permanently in the registration, its history and the audit trail: don't include personal data. Any other move is REGISTRATION_STATUS_INVALID. An archived competition's edition is COMPETITION_ARCHIVED; an edition of another competition is EDITION_NOT_FOUND and a registration of another edition REGISTRATION_NOT_FOUND. Send `version` or `If-Match` from the last read to get 409 REGISTRATION_CONCURRENCY_CONFLICT if the registration changed since. Answers the registration as GET …/registrations/{registrationId} does.
+         */
+        post: operations["RejectRegistration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/v1/competitions/{competitionId}/editions/{editionId}/registrations/{registrationId}/waitlist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Put a registration on the waiting list
+         * @description SUBMITTED → WAITLISTED; a waitlisted registration may be approved or withdrawn later. The body is optional. The edition is REGISTRATION_OPEN or REGISTRATION_CLOSED (else EDITION_STATUS_INVALID). Any other move is REGISTRATION_STATUS_INVALID. An archived competition's edition is COMPETITION_ARCHIVED; an edition of another competition is EDITION_NOT_FOUND and a registration of another edition REGISTRATION_NOT_FOUND. Send `version` or `If-Match` from the last read to get 409 REGISTRATION_CONCURRENCY_CONFLICT if the registration changed since. Answers the registration as GET …/registrations/{registrationId} does.
+         */
+        post: operations["WaitlistRegistration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/v1/competitions/{competitionId}/editions/{editionId}/registrations/{registrationId}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Withdraw a registration
+         * @description DRAFT, SUBMITTED, WAITLISTED or APPROVED → WITHDRAWN, for a team that pulls out (an entrant leaves the edition). The team may register again. The body is optional. The edition isn't CANCELLED (else EDITION_STATUS_INVALID). Any other move is REGISTRATION_STATUS_INVALID. An archived competition's edition is COMPETITION_ARCHIVED; an edition of another competition is EDITION_NOT_FOUND and a registration of another edition REGISTRATION_NOT_FOUND. Send `version` or `If-Match` from the last read to get 409 REGISTRATION_CONCURRENCY_CONFLICT if the registration changed since. Answers the registration as GET …/registrations/{registrationId} does.
+         */
+        post: operations["WithdrawRegistration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/v1/competitions/{competitionId}/editions/{editionId}/registrations/{registrationId}/disqualify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Disqualify an entrant
+         * @description APPROVED → DISQUALIFIED, with a reason: the entrant leaves the edition and its place stays taken. The edition isn't CANCELLED (else EDITION_STATUS_INVALID). The reason (body `{ "reason": … }`, required, at most 500 characters) is kept permanently in the registration, its history and the audit trail: don't include personal data. Any other move is REGISTRATION_STATUS_INVALID. An archived competition's edition is COMPETITION_ARCHIVED; an edition of another competition is EDITION_NOT_FOUND and a registration of another edition REGISTRATION_NOT_FOUND. Send `version` or `If-Match` from the last read to get 409 REGISTRATION_CONCURRENCY_CONFLICT if the registration changed since. Answers the registration as GET …/registrations/{registrationId} does.
+         */
+        post: operations["DisqualifyRegistration"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4368,11 +4512,23 @@ export interface components {
             label: string;
         };
         /**
+         * @description The edition's registrations counted for its checklist (S09 D18): `approved` are the entrants; `submitted` and
+         *     `waitlisted` wait for a decision.
+         */
+        EditionRegistrationCountsResponse: {
+            /** Format: int32 */
+            approved: number;
+            /** Format: int32 */
+            submitted: number;
+            /** Format: int32 */
+            waitlisted: number;
+        };
+        /**
          * @description An edition as the admin reads it (S09 D18). The label, slug, dates and status are fields the public pages may show
          *     (D19); the entry mode, the rules and the version are `INTERNAL`, so a public read must not reuse this DTO whole.
          *     EditionRulesResponse EditionResponse.Rules is what the edition asked the resolver, with the versions it pinned, in the request's shape (so a
-         *     read can be sent back as an update), and the snapshot's hash. The checklist's facts (entrants, rosters, structure)
-         *     come with the tasks that build them.
+         *     read can be sent back as an update), and the snapshot's hash. EditionRegistrationCountsResponse EditionResponse.Registrations are the checklist's counts
+         *     of entrants and of registrations waiting for a decision; rosters and structure come with the tasks that build them.
          */
         EditionResponse: {
             /** Format: uuid */
@@ -4392,6 +4548,7 @@ export interface components {
             entryMode: components["schemas"]["EditionEntryMode"];
             status: components["schemas"]["EditionStatus"];
             rules: components["schemas"]["EditionRulesResponse"];
+            registrations: components["schemas"]["EditionRegistrationCountsResponse"];
             /** Format: uint32 */
             version: number;
         };
@@ -4551,6 +4708,12 @@ export interface components {
             reason?: null | string;
             /** Format: uint32 */
             version?: null | number;
+        };
+        /** @description A direct entry (S09 D8): the team and an optional note (at most 500 characters, kept as INTERNAL). */
+        EnterTeamRequest: {
+            /** Format: uuid */
+            teamId: null | string;
+            note?: null | string;
         };
         /**
          * @description One entitlement override: `value` in place of the plan's for `entitlementCode`, until `effectiveUntil`
@@ -5821,6 +5984,113 @@ export interface components {
          */
         RedriveOutboxMessageRequest: {
             reason: null | string;
+        };
+        /**
+         * @description The Problem Details of a direct entry refused with `409`, for the OpenAPI document and the generated client:
+         *     `current` is present only with `REGISTRATION_EXISTS`.
+         */
+        RegistrationConflictProblem: {
+            type?: null | string;
+            title?: null | string;
+            /** Format: int32 */
+            status?: null | number;
+            detail?: null | string;
+            instance?: null | string;
+            current?: null | components["schemas"]["RegistrationHolderResponse"];
+            /** @description Stable error code, `<AREA>_<CONDITION>` (contracts/errors.json). Clients branch on it. */
+            code: string;
+            /** @description The request's correlation ID (also the `X-Correlation-Id` response header). */
+            correlationId: string;
+            /** @description Validation failures, one per field: `field` (camelCase) and `code`. */
+            errors?: {
+                field: string;
+                code: string;
+            }[];
+        };
+        /**
+         * @description The optional body of approving, waitlisting and withdrawing (S09 D8): `version`, when sent, must be the
+         *     registration's current one (or `If-Match`).
+         */
+        RegistrationDecisionRequest: {
+            /** Format: uint32 */
+            version?: null | number;
+        };
+        /** @description The registration that holds a team's place (`current` with `REGISTRATION_EXISTS`). */
+        RegistrationHolderResponse: {
+            /** Format: uuid */
+            id: string;
+            status: components["schemas"]["RegistrationStatus"];
+        };
+        /** @description An edition's registrations (`GET …/registrations`), oldest first. */
+        RegistrationListResponse: {
+            items: components["schemas"]["RegistrationResponse"][];
+        };
+        /**
+         * @description Why a registration is rejected or an entrant disqualified (S09 D8; audit `REQUIRED_WITH_REASON`). The reason is
+         *     kept permanently in the registration, its history and the audit trail and is not redacted: it must not contain
+         *     personal data.
+         */
+        RegistrationReasonRequest: {
+            reason: null | string;
+            /** Format: uint32 */
+            version?: null | number;
+        };
+        /**
+         * @description A registration as the admin reads it (S09 D18), with its team named as it was on the edition's start. The team and
+         *     the status are what the public pages may show of an entrant (D19); the rest is `INTERNAL`. IReadOnlyList&lt;RegistrationStatusChangeResponse&gt; RegistrationResponse.History
+         *     is the status history, oldest first (empty in a list).
+         */
+        RegistrationResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            editionId: string;
+            team: components["schemas"]["RegistrationTeamResponse"];
+            status: components["schemas"]["RegistrationStatus"];
+            source: components["schemas"]["RegistrationSource"];
+            /** Format: date-time */
+            submittedAt: null | string;
+            /** Format: date-time */
+            decidedAt: null | string;
+            decisionReason: null | string;
+            note: null | string;
+            history: components["schemas"]["RegistrationStatusChangeResponse"][];
+            /** Format: uint32 */
+            version: number;
+        };
+        /**
+         * @description How a registration began (S09 D8): entered by the competition, or applied for by the team.
+         * @enum {unknown}
+         */
+        RegistrationSource: "DIRECT" | "APPLIED";
+        /**
+         * @description A registration's stored states (S09 D8; docs/domain/state-machines.md, Registration). An <b>entrant</b> is an
+         *     RegistrationStatus.Approved registration.
+         * @enum {unknown}
+         */
+        RegistrationStatus: "DRAFT" | "SUBMITTED" | "APPROVED" | "REJECTED" | "WAITLISTED" | "WITHDRAWN" | "DISQUALIFIED";
+        /** @description One row of a registration's status history; `fromStatus` is null on the first. */
+        RegistrationStatusChangeResponse: {
+            fromStatus: null | components["schemas"]["RegistrationStatus"];
+            toStatus: components["schemas"]["RegistrationStatus"];
+            reason: null | string;
+            actorKind: components["schemas"]["ActorKind"];
+            /** Format: uuid */
+            actorId: string;
+            /** Format: date-time */
+            occurredAt: string;
+        };
+        /**
+         * @description The registered team as Registry names it on the edition's start date (S07 D8): its name, short name and code then,
+         *     and its status now.
+         */
+        RegistrationTeamResponse: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            shortName: null | string;
+            code: null | string;
+            status: components["schemas"]["TeamStatus"];
         };
         /**
          * @description A logo or badge as the admin reads it (S07 D15): signed URLs of its two variants (no `large`), valid until
@@ -17020,7 +17290,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Problem Details; `code`: `COMPETITION_ARCHIVED`, `EDITION_CONCURRENCY_CONFLICT`, `EDITION_LABEL_TAKEN`, `EDITION_RULES_FROZEN`, `EDITION_STATUS_INVALID` */
+            /** @description Problem Details; `code`: `COMPETITION_ARCHIVED`, `EDITION_CONCURRENCY_CONFLICT`, `EDITION_ENTRANTS_FULL`, `EDITION_LABEL_TAKEN`, `EDITION_RULES_FROZEN`, `EDITION_STATUS_INVALID` */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -17398,6 +17668,602 @@ export interface operations {
             };
             /** @description Problem Details; `code`: `EDITION_RULES_UNCHANGED` */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ListRegistrations: {
+        parameters: {
+            query?: {
+                status?: string;
+            };
+            header?: never;
+            path: {
+                competitionId: string;
+                editionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationListResponse"];
+                };
+            };
+            /** @description Problem Details; `code`: `VALIDATION_INVALID_QUERY` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `EDITION_NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    EnterTeam: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                competitionId: string;
+                editionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EnterTeamRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    /** @description The resource's `version`, quoted (a strong entity tag). Send it back as `If-Match`. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationResponse"];
+                };
+            };
+            /** @description Problem Details; `code`: `VALIDATION_INVALID_REQUEST`, `VALIDATION_MALFORMED_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_CSRF_REQUIRED`, `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`, `TENANT_READ_ONLY` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `COMPETITION_NOT_FOUND`, `EDITION_NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `COMPETITION_ARCHIVED`, `EDITION_ENTRANTS_FULL`, `EDITION_STATUS_INVALID`, `REGISTRATION_EXISTS`, `REGISTRATION_TEAM_UNAVAILABLE` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["RegistrationConflictProblem"];
+                };
+            };
+            /** @description Problem Details; `code`: `REGISTRATION_TEAM_NOT_FOUND`, `REGISTRATION_TEAM_VARIANT_MISMATCH` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetRegistration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                competitionId: string;
+                editionId: string;
+                registrationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    /** @description The resource's `version`, quoted (a strong entity tag). Send it back as `If-Match`. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationResponse"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `EDITION_NOT_FOUND`, `REGISTRATION_NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ApproveRegistration: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The `ETag` of the last read (or `*`). If the resource changed since, the change fails with 409 `*_CONCURRENCY_CONFLICT`; a body `version`, if also sent, must match too. */
+                "If-Match"?: string;
+            };
+            path: {
+                competitionId: string;
+                editionId: string;
+                registrationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": null | components["schemas"]["RegistrationDecisionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    /** @description The resource's `version`, quoted (a strong entity tag). Send it back as `If-Match`. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationResponse"];
+                };
+            };
+            /** @description Problem Details; `code`: `VALIDATION_INVALID_REQUEST`, `VALIDATION_MALFORMED_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_CSRF_REQUIRED`, `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`, `TENANT_READ_ONLY` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `COMPETITION_NOT_FOUND`, `EDITION_NOT_FOUND`, `REGISTRATION_NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `COMPETITION_ARCHIVED`, `EDITION_ENTRANTS_FULL`, `EDITION_STATUS_INVALID`, `REGISTRATION_CONCURRENCY_CONFLICT`, `REGISTRATION_STATUS_INVALID`, `REGISTRATION_TEAM_UNAVAILABLE` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `REGISTRATION_TEAM_NOT_FOUND`, `REGISTRATION_TEAM_VARIANT_MISMATCH` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    RejectRegistration: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The `ETag` of the last read (or `*`). If the resource changed since, the change fails with 409 `*_CONCURRENCY_CONFLICT`; a body `version`, if also sent, must match too. */
+                "If-Match"?: string;
+            };
+            path: {
+                competitionId: string;
+                editionId: string;
+                registrationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegistrationReasonRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    /** @description The resource's `version`, quoted (a strong entity tag). Send it back as `If-Match`. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationResponse"];
+                };
+            };
+            /** @description Problem Details; `code`: `VALIDATION_MALFORMED_REQUEST`, `VALIDATION_REASON_REQUIRED` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_CSRF_REQUIRED`, `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`, `TENANT_READ_ONLY` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `COMPETITION_NOT_FOUND`, `EDITION_NOT_FOUND`, `REGISTRATION_NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `COMPETITION_ARCHIVED`, `EDITION_STATUS_INVALID`, `REGISTRATION_CONCURRENCY_CONFLICT`, `REGISTRATION_STATUS_INVALID` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    WaitlistRegistration: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The `ETag` of the last read (or `*`). If the resource changed since, the change fails with 409 `*_CONCURRENCY_CONFLICT`; a body `version`, if also sent, must match too. */
+                "If-Match"?: string;
+            };
+            path: {
+                competitionId: string;
+                editionId: string;
+                registrationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": null | components["schemas"]["RegistrationDecisionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    /** @description The resource's `version`, quoted (a strong entity tag). Send it back as `If-Match`. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationResponse"];
+                };
+            };
+            /** @description Problem Details; `code`: `VALIDATION_INVALID_REQUEST`, `VALIDATION_MALFORMED_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_CSRF_REQUIRED`, `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`, `TENANT_READ_ONLY` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `COMPETITION_NOT_FOUND`, `EDITION_NOT_FOUND`, `REGISTRATION_NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `COMPETITION_ARCHIVED`, `EDITION_STATUS_INVALID`, `REGISTRATION_CONCURRENCY_CONFLICT`, `REGISTRATION_STATUS_INVALID` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    WithdrawRegistration: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The `ETag` of the last read (or `*`). If the resource changed since, the change fails with 409 `*_CONCURRENCY_CONFLICT`; a body `version`, if also sent, must match too. */
+                "If-Match"?: string;
+            };
+            path: {
+                competitionId: string;
+                editionId: string;
+                registrationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": null | components["schemas"]["RegistrationDecisionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    /** @description The resource's `version`, quoted (a strong entity tag). Send it back as `If-Match`. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationResponse"];
+                };
+            };
+            /** @description Problem Details; `code`: `VALIDATION_INVALID_REQUEST`, `VALIDATION_MALFORMED_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_CSRF_REQUIRED`, `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`, `TENANT_READ_ONLY` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `COMPETITION_NOT_FOUND`, `EDITION_NOT_FOUND`, `REGISTRATION_NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `COMPETITION_ARCHIVED`, `EDITION_STATUS_INVALID`, `REGISTRATION_CONCURRENCY_CONFLICT`, `REGISTRATION_STATUS_INVALID` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    DisqualifyRegistration: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The `ETag` of the last read (or `*`). If the resource changed since, the change fails with 409 `*_CONCURRENCY_CONFLICT`; a body `version`, if also sent, must match too. */
+                "If-Match"?: string;
+            };
+            path: {
+                competitionId: string;
+                editionId: string;
+                registrationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegistrationReasonRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    /** @description The resource's `version`, quoted (a strong entity tag). Send it back as `If-Match`. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationResponse"];
+                };
+            };
+            /** @description Problem Details; `code`: `VALIDATION_MALFORMED_REQUEST`, `VALIDATION_REASON_REQUIRED` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_CSRF_REQUIRED`, `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`, `TENANT_READ_ONLY` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `COMPETITION_NOT_FOUND`, `EDITION_NOT_FOUND`, `REGISTRATION_NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `COMPETITION_ARCHIVED`, `EDITION_STATUS_INVALID`, `REGISTRATION_CONCURRENCY_CONFLICT`, `REGISTRATION_STATUS_INVALID` */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

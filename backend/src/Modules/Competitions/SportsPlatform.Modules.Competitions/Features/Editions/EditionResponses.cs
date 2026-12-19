@@ -13,8 +13,8 @@ namespace SportsPlatform.Modules.Competitions.Features.Editions;
 /// An edition as the admin reads it (S09 D18). The label, slug, dates and status are fields the public pages may show
 /// (D19); the entry mode, the rules and the version are <c>INTERNAL</c>, so a public read must not reuse this DTO whole.
 /// <see cref="Rules"/> is what the edition asked the resolver, with the versions it pinned, in the request's shape (so a
-/// read can be sent back as an update), and the snapshot's hash. The checklist's facts (entrants, rosters, structure)
-/// come with the tasks that build them.
+/// read can be sent back as an update), and the snapshot's hash. <see cref="Registrations"/> are the checklist's counts
+/// of entrants and of registrations waiting for a decision; rosters and structure come with the tasks that build them.
 /// </summary>
 public sealed record EditionResponse(
     [property: PersonalData(PersonalDataClass.Public)] Guid Id,
@@ -28,6 +28,7 @@ public sealed record EditionResponse(
     [property: PersonalData(PersonalDataClass.Internal)] EditionEntryMode EntryMode,
     [property: PersonalData(PersonalDataClass.Public)] EditionStatus Status,
     [property: PersonalData(PersonalDataClass.Internal)] EditionRulesResponse Rules,
+    [property: PersonalData(PersonalDataClass.Internal)] EditionRegistrationCountsResponse Registrations,
     [property: PersonalData(PersonalDataClass.Internal)] uint Version)
 {
     public void SetETag(HttpResponse response)
@@ -48,6 +49,12 @@ public sealed record EditionRulesResponse(
     IReadOnlyDictionary<string, ParameterValue> Overrides,
     string Hash,
     int? CurrentVersion);
+
+/// <summary>
+/// The edition's registrations counted for its checklist (S09 D18): <c>approved</c> are the entrants; <c>submitted</c> and
+/// <c>waitlisted</c> wait for a decision.
+/// </summary>
+public sealed record EditionRegistrationCountsResponse(int Approved, int Submitted, int Waitlisted);
 
 public sealed record EditionTemplateResponse(string Code, int Version);
 

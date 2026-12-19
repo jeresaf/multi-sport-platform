@@ -293,6 +293,12 @@ scopable by `TENANT` and `COMPETITION` and scoped by the route's `competitionId`
 `edition.registration.open`, `edition.registration.close` (audit `REQUIRED`), `edition.cancel` and
 `edition.rules.amend` (`REQUIRED_WITH_REASON`) for the same roles, scopes and `grantedWith`; `edition.read` also reads
 the rules versions (`GET …/editions/{editionId}/rules`).
+Registrations (S09-T3a): `registration.read` (audit `NONE`, available while read-only) for every role holding
+`competition.read`; `registration.enter`, `.approve`, `.waitlist`, `.withdraw` (audit `REQUIRED`) and `.reject`,
+`.disqualify` (`REQUIRED_WITH_REASON`) for `TENANT_OWNER`, `TENANT_ADMIN` and `COMPETITION_MANAGER`, `grantedWith:
+registration.read`, scopable by `TENANT` and `COMPETITION` and scoped by the route's `competitionId` (the competition's
+door, D15). `TEAM_MANAGER`'s `registration.read`, `.create`, `.submit` and `.withdraw` at its team (the team's door)
+come with S09-T3b.
 
 Team operations (S08 D11, D13): `player_membership.read` and `staff_assignment.read` (audit `NONE`, available while
 read-only) for every role holding `team.read`; `player_membership.create`, `.update`, `.reinstate`, `.end` and

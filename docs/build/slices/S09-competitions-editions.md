@@ -405,7 +405,7 @@ Acceptance:
       registration is closed are refused with their codes (tests).
 - [ ] A team manager registers and submits their team and gets `403` on another team's door and on approval; a
       competition manager approves (authorization tests).
-- [ ] Approving beyond the format's participants is `EDITION_ENTRANTS_FULL` (test).
+- [x] Approving beyond the format's participants is `EDITION_ENTRANTS_FULL` (test).
 
 ### T4 — Rosters and eligibility (~3 PRs, about 1,800 lines)
 Deliver:
@@ -547,3 +547,21 @@ The rest of S08's tech debt keeps its trigger in PROGRESS.md ("From S08").
   (version 1's whole row as text before and after the amendment); third box: `EditionQuotaTests` now cancels through
   `edition.cancel`. Other tests: `EditionLifecycleTests`, `EditionRulesTests`, `EditionTests` (unit), the
   `EditionRulesVersion` isolation sample and table policy.
+- **T3a:** direct entry and the competition's decisions (D8, D15, D18, D22). Owner-approved defaults (plan 2026-12-18):
+  `RegistrationApproved.V1` and `EntrantRemoved.V1` come with T3a, where the changes that raise them are built; rosters
+  are created with approval in T4a, where their table arrives (with an empty `DRAFT` roster for every registration
+  approved before it); the competition's routes have `…/withdraw` too (`registration.withdraw`, no reason); approve,
+  reject and waitlist need the edition `REGISTRATION_OPEN` or `REGISTRATION_CLOSED`, withdraw and disqualify any status
+  but `CANCELLED`, a direct entry `DRAFT`, `REGISTRATION_OPEN` or `REGISTRATION_CLOSED`. Routes under
+  `…/editions/{editionId}/registrations`: `POST` (enter), `GET` (list, `status`), `GET …/{registrationId}`, `POST
+  …/{registrationId}/approve|reject|waitlist|withdraw|disqualify`. Builder: `REGISTRATION_TEAM_NOT_FOUND` (422, an unknown
+  or another tenant's team), `REGISTRATION_STATUS_INVALID`, `REGISTRATION_NOT_FOUND`, `REGISTRATION_CONCURRENCY_CONFLICT`
+  added; approving checks the team again (`REGISTRATION_TEAM_UNAVAILABLE` for a team suspended since it applied); a
+  disqualified registration keeps its team's place; owner (PR #174 review): a draft's new format must take the entrants it already has (`PUT …/editions/{id}` is `EDITION_ENTRANTS_FULL` on `rules` otherwise; the edition row is locked for update, so an entry made at once is counted or sees the new format; `UpdateEditionTests.A_draft_s_new_format_must_take_the_entrants_it_has`); the edition read gains `registrations` (approved, submitted,
+  waitlisted counts) for the checklist. Evidence for T3's first box, the parts on the competition's door:
+  `RegistrationTests.A_team_of_another_sport_a_disbanded_or_unknown_team_and_a_second_registration_are_refused` (an
+  application while registration is closed needs the team's door: T3b); third box:
+  `RegistrationTests.Approving_beyond_the_format_s_participants_is_entrants_full_and_a_withdrawal_frees_a_place`; the
+  second box's competition-manager half: `RegistrationTests.A_competition_manager_decides_for_their_competition_only_and_a_registrar_reads`
+  and the matrix's competition pass (the team manager's half is T3b's). Other tests: `RegistrationTests` (unit), the
+  `Registration` and `RegistrationStatusChange` isolation samples and table policies.
