@@ -7,13 +7,15 @@ at the start of every review.
 
 - **Current slice:** S09 — Competitions and editions (docs/build/slices/S09-competitions-editions.md, written by the S08
   slice review). S00–S08 are done
-- **Current task:** S09-T3b — the team's door, entrant candidates, `open-editions` and `competition-entries`
-- **Next:** S09-T4a — rosters
+- **Current task:** S09-T4a1 — rosters: tables, creation with approval, entries, candidates and reads
+- **Next:** S09-T4a2 — the roster's lifecycle (submit, approve, return, lock, reopen)
 - **Blocked on:** —
 
 ## Next up
 
-1. S09-T4a — rosters: created with approval, entries, submit and approve
+1. S09-T4a2 — the roster's lifecycle: submit (`roster.min`; straight to `APPROVED` without required approval), approve,
+   return, lock (`RosterLocked.V1`), reopen
+2. S09-T4b — eligibility and overrides
 
 ## Log
 
@@ -188,6 +190,14 @@ at the start of every review.
 
 ## Deviations from spec (agreed)
 
+- **S09-T4a (owner, plan 2026-12-19):** T4a is two PRs: T4a1 (tables, creation with approval and the backfill, entries,
+  candidates, reads) and T4a2 (submit, approve, return, lock with `RosterLocked.V1`, reopen). Defaults: rosters change in
+  every edition status but `CANCELLED` (`COMPETITION_ARCHIVED` for an archived competition); a withdrawn or disqualified
+  registration's roster takes no change (`409 ROSTER_ENTRANT_REMOVED`); lifecycle moves take `If-Match`, entry changes
+  don't (the rosters lock serialises them); `eligibility.membership_required: false` waits for T4b (no template sets it);
+  `roster.min` is checked at submit only, and `checked_rules_version` is recorded at submit (null before the freeze).
+  Added codes: `ROSTER_PERSON_ALREADY_ADDED`, `ROSTER_ENTRANT_REMOVED`, `ROSTER_NOT_FOUND`, `ROSTER_ENTRY_NOT_FOUND`,
+  `ROSTER_CONCURRENCY_CONFLICT`.
 - **S09-T3a (owner, plan 2026-12-18):** `RegistrationApproved.V1` and `EntrantRemoved.V1` come with T3a (the spec's split
   put them in T3b); rosters are created with approval in T4a, not T3 (their table arrives there; T4a also creates them for
   registrations approved before it); the competition's routes have `…/withdraw` too.
