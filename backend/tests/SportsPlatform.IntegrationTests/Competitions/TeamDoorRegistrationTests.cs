@@ -135,6 +135,14 @@ public sealed class TeamDoorRegistrationTests(PostgresFixture fixture) : Competi
         await RefusedAsync(kestrels, Guid.CreateVersion7(), HttpStatusCode.NotFound, "EDITION_NOT_FOUND");
         await RefusedAsync(Guid.CreateVersion7(), open, HttpStatusCode.NotFound, "COMPETITION_TEAM_NOT_FOUND");
 
+        // Another tenant's team and edition are not found: the team's door sees only its own tenant.
+        var (elssc, _) = await TenantAsync("elssc", IdentityRoles.TenantOwner);
+        var lakeshore = await TeamAsync(elssc, "Lakeshore High School FC");
+        var schoolsLeague = await SaveCompetitionAsync(App.Services, elssc, "Entebbe Schools League");
+        var schoolsEdition = await SaveEditionAsync(App.Services, elssc, schoolsLeague.Id, "2027", EditionStatus.RegistrationOpen);
+        await RefusedAsync(lakeshore, open, HttpStatusCode.NotFound, "COMPETITION_TEAM_NOT_FOUND");
+        await RefusedAsync(kestrels, schoolsEdition.Id, HttpStatusCode.NotFound, "EDITION_NOT_FOUND");
+
         var first = await ApplyAsync(joan, kestrels, open);
         var again = await RefusedAsync(kestrels, open, HttpStatusCode.Conflict, "REGISTRATION_EXISTS");
         (again.GetProperty("current").GetProperty("id").GetGuid(), again.GetProperty("current").GetProperty("status").GetString())
