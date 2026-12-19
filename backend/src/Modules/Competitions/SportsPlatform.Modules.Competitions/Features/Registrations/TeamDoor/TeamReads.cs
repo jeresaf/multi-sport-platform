@@ -67,7 +67,8 @@ public sealed class TeamReadsHandler(CompetitionsDbContext context, ITeamDirecto
 {
     /// <summary>
     /// Editions of the team's variant whose registration is open and whose competition isn't archived, by competition
-    /// name (sort key), then start date, then ID; each with the team's registration that holds its place, if any.
+    /// name (sort key), then start date, then ID; each with the team's registration that holds its place, if any. The
+    /// team's own status isn't considered: applying checks it.
     /// </summary>
     public async Task<Result<OpenEditionListResponse>> OpenEditionsAsync(Guid teamId, CancellationToken cancellationToken)
     {
@@ -155,7 +156,9 @@ internal static class TeamReadsEndpoints
             .WithDescription(
                 "Editions of the team's sport whose registration is open, in competitions that aren't archived, by competition " +
                 "name, then start date: each with its dates, registration days and competition, and the team's registration " +
-                "there that isn't withdrawn or rejected (`registration`, null when none). Not paged. A team that isn't the " +
+                "there that isn't withdrawn or rejected (`registration`, null when none). The team's own status isn't " +
+                "considered: a team that isn't active or inactive gets the same list, and applying refuses it (409 " +
+                "REGISTRATION_TEAM_UNAVAILABLE); read the team's status from the team. Not paged. A team that isn't the " +
                 "organisation's is COMPETITION_TEAM_NOT_FOUND.")
             .TeamRead();
 

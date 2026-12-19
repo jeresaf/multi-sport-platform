@@ -18683,7 +18683,7 @@
           "Competitions"
         ],
         "summary": "List the editions the team may apply to",
-        "description": "Editions of the team's sport whose registration is open, in competitions that aren't archived, by competition name, then start date: each with its dates, registration days and competition, and the team's registration there that isn't withdrawn or rejected (`registration`, null when none). Not paged. A team that isn't the organisation's is COMPETITION_TEAM_NOT_FOUND.",
+        "description": "Editions of the team's sport whose registration is open, in competitions that aren't archived, by competition name, then start date: each with its dates, registration days and competition, and the team's registration there that isn't withdrawn or rejected (`registration`, null when none). The team's own status isn't considered: a team that isn't active or inactive gets the same list, and applying refuses it (409 REGISTRATION_TEAM_UNAVAILABLE); read the team's status from the team. Not paged. A team that isn't the organisation's is COMPETITION_TEAM_NOT_FOUND.",
         "operationId": "ListTeamOpenEditions",
         "parameters": [
           {
