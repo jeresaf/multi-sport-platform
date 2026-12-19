@@ -22,7 +22,7 @@ namespace SportsPlatform.Modules.Competitions.Features.Registrations;
 
 /// <summary>
 /// <c>/api/admin/v1/competitions/{competitionId}/editions/{editionId}/registrations</c> (S09 D8, D15, D18): the
-/// competition's side of an edition's registrations. The team's side (<c>/teams/{teamId}/…</c>) comes with S09-T3b.
+/// competition's side of an edition's registrations. The team's side is <see cref="TeamDoor.TeamRegistrationsEndpoints"/>.
 /// </summary>
 internal static class RegistrationsEndpoints
 {
@@ -104,9 +104,12 @@ internal static class RegistrationChanges
     /// <c>ACTIVE</c> nor <c>INACTIVE</c> (<c>REGISTRATION_TEAM_UNAVAILABLE</c>).
     /// </summary>
     public static async Task<FieldRefusal?> CheckTeamAsync(
-        ITeamDirectory teams, Guid teamId, string variant, string? field, CancellationToken cancellationToken)
+        ITeamDirectory teams, Guid teamId, string variant, string? field, CancellationToken cancellationToken) =>
+        CheckTeam((await teams.GetSummariesAsync([teamId], null, cancellationToken)).SingleOrDefault(), variant, field);
+
+    /// <summary><see cref="CheckTeamAsync"/> on a team already read (null when not in the tenant).</summary>
+    public static FieldRefusal? CheckTeam(TeamSummary? team, string variant, string? field)
     {
-        var team = (await teams.GetSummariesAsync([teamId], null, cancellationToken)).SingleOrDefault();
         if (team is null)
         {
             return new(CompetitionsErrors.RegistrationTeamNotFound, field);
@@ -123,11 +126,12 @@ internal static class RegistrationChanges
     }
 
     /// <summary>
-    /// <c>REGISTRATION_EXISTS</c> on <c>teamId</c>, with the holder in <c>current</c>, when the team has a registration
-    /// for the edition that holds a place. Call under <see cref="LockRegistrationsAsync"/>.
+    /// <c>REGISTRATION_EXISTS</c> on <paramref name="field"/> (null when the team is the route's), with the holder in
+    /// <c>current</c>, when the team has a registration for the edition that holds a place. Call under
+    /// <see cref="LockRegistrationsAsync"/>.
     /// </summary>
     public static async Task<ProblemHttpResult?> CheckPlaceAsync(
-        CompetitionsDbContext context, Guid editionId, Guid teamId, CancellationToken cancellationToken)
+        CompetitionsDbContext context, Guid editionId, Guid teamId, string? field, CancellationToken cancellationToken)
     {
         var holder = await context.Set<Registration>().AsNoTracking()
             .Where(r => r.EditionId == editionId && r.TeamId == teamId
@@ -139,7 +143,7 @@ internal static class RegistrationChanges
             return null;
         }
 
-        var problem = new FieldRefusal(CompetitionsErrors.RegistrationExists, TeamField).ToProblem();
+        var problem = new FieldRefusal(CompetitionsErrors.RegistrationExists, field).ToProblem();
         problem.ProblemDetails.Extensions[CurrentExtension] = holder;
         return problem;
     }

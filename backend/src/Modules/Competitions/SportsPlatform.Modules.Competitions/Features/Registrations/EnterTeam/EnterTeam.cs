@@ -87,7 +87,7 @@ public sealed class EnterTeamHandler(
             return (null, team.ToProblem());
         }
 
-        if (await RegistrationChanges.CheckPlaceAsync(context, editionId, teamId, cancellationToken) is { } taken)
+        if (await RegistrationChanges.CheckPlaceAsync(context, editionId, teamId, RegistrationChanges.TeamField, cancellationToken) is { } taken)
         {
             return (null, taken);
         }

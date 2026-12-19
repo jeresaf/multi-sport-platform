@@ -11,6 +11,10 @@ public static class CompetitionsErrors
     public static readonly Error CompetitionNotFound = new(
         "COMPETITION_NOT_FOUND", "The competition was not found.", ErrorKind.NotFound);
 
+    /// <summary>The team in a team's route (<c>/teams/{teamId}/…</c>, S09 D15) isn't one of the organisation's.</summary>
+    public static readonly Error CompetitionTeamNotFound = new(
+        "COMPETITION_TEAM_NOT_FOUND", "The team was not found.", ErrorKind.NotFound);
+
     public static readonly Error CompetitionSportNotEnabled = new(
         "COMPETITION_SPORT_NOT_ENABLED", "The sport isn't enabled for this organisation.", ErrorKind.Unprocessable);
 
@@ -84,6 +88,11 @@ public static class CompetitionsErrors
     public static readonly Error EditionEntrantsFull = new(
         "EDITION_ENTRANTS_FULL",
         "The edition already has as many entrants as its format takes.",
+        ErrorKind.Conflict);
+
+    public static readonly Error EditionRegistrationClosed = new(
+        "EDITION_REGISTRATION_CLOSED",
+        "The edition's registration isn't open: a team applies and submits only while it is.",
         ErrorKind.Conflict);
 
     public static readonly Error RegistrationConcurrencyConflict = new(

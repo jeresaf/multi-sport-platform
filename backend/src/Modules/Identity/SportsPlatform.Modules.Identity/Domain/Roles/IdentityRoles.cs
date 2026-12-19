@@ -115,12 +115,16 @@ public static class IdentityRoles
     // competitions gets the reads; the tenant's administrators and the competition manager hold the changes, all
     // scopable by COMPETITION but the create.
     private static readonly string[] _competitionReads = ["competition.read", "edition.read", "registration.read"];
+
+    // The team's side of a registration (S09 D14, D15): a team manager applies, submits and withdraws through the team's
+    // routes; those who run competitions may do the same for any team.
+    private static readonly string[] _teamRegistrationChanges = ["registration.create", "registration.submit"];
     private static readonly string[] _competitionChanges =
     [
         "competition.update", "competition.status.change", "competition.logo.set", "competition.logo.remove", "edition.create",
         "edition.update", "edition.registration.open", "edition.registration.close", "edition.cancel", "edition.rules.amend",
-        "registration.enter", "registration.approve", "registration.reject", "registration.waitlist", "registration.withdraw",
-        "registration.disqualify",
+        "registration.enter", "registration.candidates", "registration.approve", "registration.reject", "registration.waitlist",
+        "registration.withdraw", "registration.disqualify", .. _teamRegistrationChanges,
     ];
 
     // What a team manager does at their team (S08 D13, Q65): read it, set and remove its logo and badge, and every
@@ -128,7 +132,8 @@ public static class IdentityRoles
     private static readonly string[] _teamManagement =
     [
         _teamRead, "team.logo.set", "team.logo.remove", "team.badge.set", "team.badge.remove", _playerMembershipRead,
-        .. _playerMembershipChanges, _staffAssignmentRead, .. _staffAssignmentChanges,
+        .. _playerMembershipChanges, _staffAssignmentRead, .. _staffAssignmentChanges, "registration.read",
+        .. _teamRegistrationChanges, "registration.withdraw",
     ];
 
     private static readonly string[] _tenantAdministration =
@@ -202,7 +207,7 @@ public static class IdentityRoles
         // (owner, S03-T3, T5). It holds its team's actions (S08 D13, Q65); the context reads come from the actions every
         // active member is granted (`grantedToEveryMember`, S08-T3b, Q61), not from this role.
         new(TeamManager, RoleScope.Tenant,
-            "Their team's record, logo and badge, player memberships and staff assignments; later roster and lineup drafts and submission, registration create and submit.",
+            "Their team's record, logo and badge, player memberships and staff assignments, and its registrations for competitions (apply, submit, withdraw); later roster and lineup drafts and submission.",
             _teamManagement, [AssignmentScope.Team]),
         new(DataEntry, RoleScope.Tenant,
             "Historical results entry and import dry runs (running an import needs COMPETITION_MANAGER or TENANT_ADMIN).",
