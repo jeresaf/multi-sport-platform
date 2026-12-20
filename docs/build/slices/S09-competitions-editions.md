@@ -643,5 +643,6 @@ The rest of S08's tech debt keeps its trigger in PROGRESS.md ("From S08").
   an override nor a recheck changes. Evidence for T4's second box, the override part:
   `RosterEligibilityTests.An_override_with_a_reason_passes_the_submit_and_a_required_consent_can_t_be_overridden`. Other
   tests: `…An_override_ends_after_its_last_day_or_when_a_later_evaluation_differs`,
+  `…A_conditional_entry_can_be_overridden_and_one_never_evaluated_can_t`,
   `…An_override_needs_the_competition_s_permission_and_an_active_entry`, `EligibilityOverrideTests` (unit), the isolation
   sample, `RoleCatalogueTests`.

@@ -13,6 +13,7 @@ using SportsPlatform.IntegrationTests.Identity;
 using SportsPlatform.IntegrationTests.Infrastructure;
 using SportsPlatform.IntegrationTests.Registry;
 using SportsPlatform.IntegrationTests.Tenancy;
+using SportsPlatform.Modules.Competitions.Domain.Rosters;
 using SportsPlatform.Modules.Competitions.Domain.Rosters.Eligibility;
 using SportsPlatform.Modules.Competitions.Infrastructure;
 using SportsPlatform.Modules.Identity.Domain.Roles;
@@ -358,6 +359,25 @@ public sealed class RosterEligibilityTests(PostgresFixture fixture) : EditionsTe
     }
 
     [Fact]
+    public async Task A_conditional_entry_can_be_overridden_and_one_never_evaluated_can_t()
+    {
+        var s = await SetUpAsync();
+        var arthur = await PlayerAsync(s, _arthurSsali, "14");
+        var entry = EntryIdOf(await AddEntryAsync(s.Owner, s.Path, new { personId = arthur }), arthur);
+
+        // A minor's missing consent under RECOMMENDED is conditional, and that can be overridden.
+        var overridden = await OkAsync(await OverrideAsync(s.Owner, s.Path, entry, new { reason = "Consent form seen at the club office" }));
+        EligibilityOf(overridden, arthur).ShouldBe("OVERRIDDEN [CONSENT_MISSING]");
+        EntryOf(overridden, arthur).GetProperty("eligibility").GetProperty("override").GetProperty("overriddenResult").GetString()
+            .ShouldBe("CONDITIONAL");
+
+        // Every add evaluates its entry, so one never evaluated is written directly here.
+        var unevaluated = await AddEntryDirectlyAsync(s, await PlayerAsync(s, _ronaldKizito, "12"));
+        using var refused = await OverrideAsync(s.Owner, s.Path, unevaluated, new { reason = "Dispensation" });
+        await refused.ShouldBeProblemAsync(HttpStatusCode.UnprocessableEntity, "ELIGIBILITY_OVERRIDE_NOT_ALLOWED");
+    }
+
+    [Fact]
     public async Task An_override_needs_the_competition_s_permission_and_an_active_entry()
     {
         var s = await SetUpAsync(("eligibility.max_age", 23));
@@ -390,6 +410,18 @@ public sealed class RosterEligibilityTests(PostgresFixture fixture) : EditionsTe
         await client.PostAsJsonAsync($"{path}/entries/{entryId}/eligibility/override", body, TestContext.Current.CancellationToken);
 
     private static Guid EntryIdOf(JsonElement roster, Guid personId) => EntryOf(roster, personId).GetProperty("id").GetGuid();
+
+    /// <summary>An entry added to the roster without the endpoint, so without an evaluation.</summary>
+    private async Task<Guid> AddEntryDirectlyAsync(Setup s, Guid personId)
+    {
+        await using var scope = App.Services.CreateAsyncScope();
+        scope.ServiceProvider.GetRequiredService<TenantContext>().Set(s.Tenant);
+        var context = scope.ServiceProvider.GetRequiredService<CompetitionsDbContext>();
+        var roster = await context.Set<Roster>().Include(r => r.Entries).SingleAsync(r => r.Id == s.Roster, Ct);
+        var entry = roster.AddEntry(personId, Guid.CreateVersion7(), "12", null, 30, new DateOnly(2026, 10, 17)).Value;
+        await context.SaveChangesAsync(Ct);
+        return entry.Id;
+    }
 
     /// <summary>The number of evaluations stored for the tenant.</summary>
     private async Task<int> EvaluationCountAsync(Guid tenantId)
