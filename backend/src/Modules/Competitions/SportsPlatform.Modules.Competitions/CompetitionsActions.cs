@@ -297,6 +297,16 @@ public static class CompetitionsActions
         scopableBy: _registrationScopes,
         grantedWith: ["roster.read"]);
 
+    public static readonly ActionDefinition RosterEligibilityRecheck = new(
+        "roster.eligibility.recheck",
+        "Check the eligibility of a roster's active entries again (membership, age and minors' consent on the roster's day) " +
+        "and record the results; decides nothing.",
+        ActionScope.Tenant,
+        AuditRequirement.None,
+        since: "S09",
+        scopableBy: _registrationScopes,
+        grantedWith: ["roster.read"]);
+
     public static readonly ActionDefinition RosterApprove = new(
         "roster.approve",
         "Approve a submitted roster.",

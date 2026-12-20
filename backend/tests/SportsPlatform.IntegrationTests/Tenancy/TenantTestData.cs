@@ -120,6 +120,18 @@ internal static class TenantTestData
         return tenant.Id;
     }
 
+    /// <summary>Sets a tenant's <c>minor_registration_consent</c> directly (the test's starting point), under that tenant.</summary>
+    public static async Task SetMinorRegistrationConsentAsync(
+        IServiceProvider services, Guid tenantId, MinorRegistrationConsent consent, CancellationToken cancellationToken)
+    {
+        await using var scope = services.CreateAsyncScope();
+        scope.ServiceProvider.GetRequiredService<TenantContext>().Set(tenantId);
+        var context = scope.ServiceProvider.GetRequiredService<TenancyDbContext>();
+        var settings = await context.Set<TenantSettings>().SingleAsync(s => s.TenantId == tenantId, cancellationToken);
+        settings.Update(settings.Values with { MinorRegistrationConsent = consent });
+        await context.SaveChangesAsync(cancellationToken);
+    }
+
     /// <summary>A tenant's settings, read under that tenant (they are tenant-owned).</summary>
     public static async Task<TenantSettings> SettingsAsync(IServiceProvider services, Guid tenantId, CancellationToken cancellationToken)
     {

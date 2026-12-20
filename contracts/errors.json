@@ -871,6 +871,12 @@
       "owner": "Competitions"
     },
     {
+      "code": "ROSTER_INELIGIBLE_ENTRIES",
+      "status": 422,
+      "message": "Some players on the roster aren't eligible.",
+      "owner": "Competitions"
+    },
+    {
       "code": "ROSTER_NOT_FOUND",
       "status": 404,
       "message": "The roster was not found.",

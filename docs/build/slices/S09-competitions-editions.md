@@ -617,3 +617,18 @@ The rest of S08's tech debt keeps its trigger in PROGRESS.md ("From S08").
   (`ROSTER_TOO_SMALL` with ten of eleven); fourth box: `RosterLifecycleTests.Without_required_approval_submit_goes_straight_to_approved_recording_the_frozen_rules_version`
   and `…A_returned_roster_takes_changes_again_and_a_locked_one_only_once_reopened_with_a_reason`. Other tests: `…A_team_manager_submits_through_the_team_s_door_and_only_the_competition_decides`,
   `RosterTests` (unit: the lock's event), the matrix, `RoleCatalogueTests`. No migration.
+- **T4b1:** eligibility evaluations (D11, D16). T4b is two PRs (owner, plan 2026-12-20): T4b1 evaluations, recheck and
+  the submit refusal; T4b2 overrides with expiry and `ELIGIBILITY_OVERRIDE_NOT_ALLOWED`. Owner-approved defaults: add
+  evaluates the new entry, submit, approve and lock the whole roster; approve and lock refuse nothing for eligibility;
+  every evaluation appends a row; a person's status isn't checked (Q79); with `membership_required` false the
+  membership check is skipped; recheck works in any roster status. Built: `competition.eligibility_evaluations`
+  (append-only, RLS, composite key to the entry, a `sequence` identity column orders an entry's rows, since version 7
+  IDs made in one millisecond aren't ordered); the consent rule applied is stored with each row (T4b2 needs it for
+  "`CONSENT_MISSING` under `REQUIRED`"). Builder: `RECOMMENDED` without consent is `CONDITIONAL` with the same code
+  `CONSENT_MISSING` (the plan named no other); the refused submit lists `ineligibleEntries` (entry, person, reasons)
+  and stores nothing; the roster read shows each entry's latest `eligibility`, the list counts active entries by result.
+  Registry's Contracts enum is `PersonConsentScope` (Registry's domain already has `ConsentScope`). Evidence for T4's
+  second box, the evaluation part: `RosterEligibilityTests.An_over_age_player_one_without_a_date_of_birth_and_a_minor_without_consent_stop_the_submit`,
+  `…A_minor_without_consent_under_RECOMMENDED_is_conditional_and_passes_the_submit`; overrides follow in T4b2. Other
+  tests: `EligibilityEvaluatorTests`, `AgeTests` (whole years), `PeopleDirectoryEligibilityFactsTests`,
+  `TenantSettingsReaderTests`, the rest of `RosterEligibilityTests`, the isolation sample, `RoleCatalogueTests`.

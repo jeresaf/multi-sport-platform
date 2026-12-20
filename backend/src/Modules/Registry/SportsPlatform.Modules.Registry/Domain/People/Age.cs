@@ -19,6 +19,21 @@ public static class Age
     /// </summary>
     public static bool IsTreatedAsMinor(AgeStatus status) => status != AgeStatus.Adult;
 
+    /// <summary>
+    /// The age in whole years on <paramref name="day"/>, null without a date of birth. A birthday on 29 February comes on
+    /// 1 March in a year without one, as <see cref="StatusOn"/> counts it.
+    /// </summary>
+    public static int? WholeYearsOn(DateOnly? dateOfBirth, DateOnly day)
+    {
+        if (dateOfBirth is not { } born)
+        {
+            return null;
+        }
+
+        var years = day.Year - born.Year;
+        return born > day.AddYears(-years) ? years - 1 : years;
+    }
+
     public static AgeStatus StatusOn(DateOnly? dateOfBirth, DateOnly today) => dateOfBirth switch
     {
         null => AgeStatus.Unknown,

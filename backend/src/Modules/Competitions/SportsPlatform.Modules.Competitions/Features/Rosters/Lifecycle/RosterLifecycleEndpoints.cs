@@ -47,8 +47,13 @@ internal static class RosterLifecycleEndpoints
                 "DRAFT or REOPENED → SUBMITTED, for the competition to approve; straight on to APPROVED when the edition's current " +
                 "rules don't require approval (`roster.requiresApproval` false: two history rows). A roster with fewer active " +
                 "entries than the rules' `roster.min` is 422 ROSTER_TOO_SMALL. Records the rules version it was checked against " +
-                "(null before the edition's rules are frozen). The body is optional. " + doorNote + " " + _common)
-            .Move(CompetitionsActions.RosterSubmit, competitionDoor, CommonErrors.InvalidRequest, [.. _errors, .. doorErrors, CompetitionsErrors.RosterTooSmall])
+                "(null before the edition's rules are frozen). Every active entry's eligibility is evaluated again first; one that is " +
+                "INELIGIBLE is 422 ROSTER_INELIGIBLE_ENTRIES, listing them with their reasons in `ineligibleEntries` (CONDITIONAL " +
+                "passes). The body is optional. " + doorNote + " " + _common)
+            .Move(
+                CompetitionsActions.RosterSubmit, competitionDoor, CommonErrors.InvalidRequest,
+                [.. _errors, .. doorErrors, CompetitionsErrors.RosterTooSmall, CompetitionsErrors.RosterIneligibleEntries])
+            .ProducesProblem<RosterIneligibleProblem>(StatusCodes.Status422UnprocessableEntity)
             .ValidateRequest<RosterMoveRequest>(CommonErrors.InvalidRequest);
     }
 
@@ -61,7 +66,9 @@ internal static class RosterLifecycleEndpoints
                 AnswerAsync(reader, httpContext, ifMatch => handler.ApproveAsync(routeOf(httpContext, rosterId), request, ifMatch, cancellationToken)))
             .WithName("ApproveRoster")
             .WithSummary("Approve a roster")
-            .WithDescription("SUBMITTED → APPROVED. The body is optional. " + doorNote + " " + _common)
+            .WithDescription(
+                "SUBMITTED → APPROVED. Every active entry's eligibility is evaluated again and recorded; an INELIGIBLE one doesn't " +
+                "stop the approval and stays flagged. The body is optional. " + doorNote + " " + _common)
             .Move(CompetitionsActions.RosterApprove, competitionDoor: true, CommonErrors.InvalidRequest, _errors)
             .ValidateRequest<RosterMoveRequest>(CommonErrors.InvalidRequest);
 
@@ -85,7 +92,8 @@ internal static class RosterLifecycleEndpoints
             .WithSummary("Lock a roster")
             .WithDescription(
                 "APPROVED → LOCKED, by hand (whatever the rules' lock policy): the roster takes no change until reopened. Publishes " +
-                "RosterLocked.V1. The body is optional. " + doorNote + " " + _common)
+                "RosterLocked.V1. Every active entry's eligibility is evaluated again and recorded, as at approval. The body is " +
+                "optional. " + doorNote + " " + _common)
             .Move(CompetitionsActions.RosterLock, competitionDoor: true, CommonErrors.InvalidRequest, _errors)
             .ValidateRequest<RosterMoveRequest>(CommonErrors.InvalidRequest);
 

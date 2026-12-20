@@ -1650,6 +1650,25 @@
       "since": "S09"
     },
     {
+      "code": "roster.eligibility.recheck",
+      "module": "Competitions",
+      "description": "Check the eligibility of a roster's active entries again (membership, age and minors' consent on the roster's day) and record the results; decides nothing.",
+      "scope": "TENANT",
+      "scopableBy": [
+        "TENANT",
+        "COMPETITION",
+        "TEAM"
+      ],
+      "audit": "NONE",
+      "entitlement": null,
+      "idempotent": false,
+      "allowsAnonymous": false,
+      "availableWhenBlocked": false,
+      "availableWhenReadOnly": false,
+      "grantedToEveryMember": false,
+      "since": "S09"
+    },
+    {
       "code": "roster.entry.add",
       "module": "Competitions",
       "description": "Add one of the team's players to its roster, with a shirt number and a position, while the roster is a draft or reopened and within the edition's roster limit.",

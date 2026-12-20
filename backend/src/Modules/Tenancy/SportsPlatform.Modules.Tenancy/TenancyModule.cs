@@ -8,6 +8,7 @@ using SportsPlatform.BuildingBlocks.Persistence.Messaging;
 using SportsPlatform.BuildingBlocks.Persistence.Seeding;
 using SportsPlatform.Modules.Tenancy.Contracts.Access;
 using SportsPlatform.Modules.Tenancy.Contracts.Entitlements;
+using SportsPlatform.Modules.Tenancy.Contracts.Settings;
 using SportsPlatform.Modules.Tenancy.Contracts.Sports;
 using SportsPlatform.Modules.Tenancy.Contracts.Tenants;
 using SportsPlatform.Modules.Tenancy.Domain.Domains;
@@ -98,6 +99,7 @@ public sealed class TenancyModule : IModule
         services.AddScoped<ChangeTenantStatusHandler>();
         services.AddScoped<GetSiteHandler>();
         services.AddScoped<GetTenantAccessHandler>();
+        services.AddScoped<ITenantSettings, TenantSettingsReader>();
         services.AddScoped<GetTenantSettingsHandler>();
         services.AddScoped<UpdateTenantSettingsHandler>();
         services.AddScoped<IValidator<UpdateTenantSettingsRequest>, UpdateTenantSettingsRequestValidator>();

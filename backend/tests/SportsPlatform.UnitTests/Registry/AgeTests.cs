@@ -25,6 +25,23 @@ public sealed class AgeTests
     public void A_person_without_a_date_of_birth_has_an_unknown_age() =>
         Age.StatusOn(null, new DateOnly(2026, 10, 17)).ShouldBe(AgeStatus.Unknown);
 
+    // S09 D11: ages in whole years on the edition's reference day, counted as StatusOn counts the 18th birthday.
+    [Theory]
+    [InlineData("2008-10-17", "2026-10-17", 18)]
+    [InlineData("2008-10-18", "2026-10-17", 17)]
+    [InlineData("1995-03-04", "2027-02-06", 31)]
+    [InlineData("2008-02-29", "2026-02-28", 17)]
+    [InlineData("2008-02-29", "2026-03-01", 18)]
+    [InlineData("2010-02-28", "2028-02-29", 18)]
+    [InlineData("2027-02-06", "2027-02-06", 0)]
+    public void An_age_is_counted_in_whole_years_on_the_day(string dateOfBirth, string day, int expected) =>
+        Age.WholeYearsOn(DateOnly.Parse(dateOfBirth, CultureInfo.InvariantCulture), DateOnly.Parse(day, CultureInfo.InvariantCulture))
+            .ShouldBe(expected);
+
+    [Fact]
+    public void A_person_without_a_date_of_birth_has_no_age_in_years() =>
+        Age.WholeYearsOn(null, new DateOnly(2027, 2, 6)).ShouldBeNull();
+
     // D13: fail-closed. Only a known adult is not treated as a minor.
     [Theory]
     [InlineData(AgeStatus.Adult, false)]

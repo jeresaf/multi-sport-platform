@@ -151,6 +151,9 @@ public static class TableAccessPolicies
         ["competition.roster_entries"] = TableAccess.ReadWrite,
         ["competition.roster_status_changes"] = TableAccess.AppendOnly,
 
+        // S09-T4b1: eligibility evaluations (D11), one row each time an entry is evaluated; the latest is current.
+        ["competition.eligibility_evaluations"] = TableAccess.AppendOnly,
+
         ["identity.outbox_messages"] = TableAccess.ReadWrite,
         ["registry.outbox_messages"] = TableAccess.ReadWrite,
         ["registry.inbox_messages"] = TableAccess.ReadWrite,

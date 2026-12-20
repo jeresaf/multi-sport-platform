@@ -24,6 +24,25 @@ public enum AgeStatus
 /// <summary>What another module may show of a person: no name parts, no date of birth.</summary>
 public sealed record PersonSummary(Guid Id, string DisplayName, PersonStatus Status, AgeStatus AgeStatus);
 
+/// <summary>What a guardian consents to (S06 D14, ADR-0015), as other modules see a person's active consents.</summary>
+public enum PersonConsentScope
+{
+    DataProcessing,
+    PublicProfile,
+    Photo,
+}
+
+/// <summary>
+/// The facts a competition's eligibility checks need of a person (S09 D11, D16), and no more: never the date of birth.
+/// </summary>
+/// <param name="PersonId">The person.</param>
+/// <param name="Status">The person's stored status.</param>
+/// <param name="AgeStatus">Whether the person is an adult on the day asked about (<see cref="AgeStatus.Unknown"/> without a date of birth).</param>
+/// <param name="AgeOnReferenceDate">The age in whole years on the reference date; null without a date of birth.</param>
+/// <param name="ActiveConsentScopes">The scopes of the guardian consents active on the day asked about, each once.</param>
+public sealed record PersonEligibilityFacts(
+    Guid PersonId, PersonStatus Status, AgeStatus AgeStatus, int? AgeOnReferenceDate, IReadOnlyList<PersonConsentScope> ActiveConsentScopes);
+
 /// <summary>A role profile's stored states (docs/domain/state-machines.md, Registry, role profiles).</summary>
 public enum RoleProfileStatus
 {
@@ -94,6 +113,15 @@ public interface IPeopleDirectory
     /// </summary>
     Task<IReadOnlyList<PersonRoleProfiles>> GetRoleProfilesAsync(
         IReadOnlyCollection<Guid> personIds, string variant, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The eligibility facts of the people among <paramref name="personIds"/> that exist in the scope's tenant (S09 D16),
+    /// whatever their status, in no particular order: the age status and the active consents on
+    /// <paramref name="onDate"/> (a consent counts from the day it was given until it is withdrawn), and the age in whole
+    /// years on <paramref name="ageReferenceDate"/>. Unknown IDs and other tenants' people are left out.
+    /// </summary>
+    Task<IReadOnlyList<PersonEligibilityFacts>> GetEligibilityFactsAsync(
+        IReadOnlyCollection<Guid> personIds, DateOnly onDate, DateOnly ageReferenceDate, CancellationToken cancellationToken);
 
     /// <summary>
     /// At most <paramref name="limit"/> people of the scope's tenant matching <paramref name="text"/> as the People

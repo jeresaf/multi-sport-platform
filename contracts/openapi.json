@@ -19363,7 +19363,7 @@
           "Competitions"
         ],
         "summary": "Submit a roster",
-        "description": "DRAFT or REOPENED → SUBMITTED, for the competition to approve; straight on to APPROVED when the edition's current rules don't require approval (`roster.requiresApproval` false: two history rows). A roster with fewer active entries than the rules' `roster.min` is 422 ROSTER_TOO_SMALL. Records the rules version it was checked against (null before the edition's rules are frozen). The body is optional. A roster of another edition is ROSTER_NOT_FOUND and an edition of another competition EDITION_NOT_FOUND. Any other move is 409 ROSTER_STATUS_INVALID. The team must still be an entrant (else 409 ROSTER_ENTRANT_REMOVED), the competition not archived (COMPETITION_ARCHIVED) and the edition not cancelled (EDITION_STATUS_INVALID). Send `version` or `If-Match` from the last read to get 409 ROSTER_CONCURRENCY_CONFLICT if the roster changed since. Answers the roster as GET …/rosters/{rosterId} does.",
+        "description": "DRAFT or REOPENED → SUBMITTED, for the competition to approve; straight on to APPROVED when the edition's current rules don't require approval (`roster.requiresApproval` false: two history rows). A roster with fewer active entries than the rules' `roster.min` is 422 ROSTER_TOO_SMALL. Records the rules version it was checked against (null before the edition's rules are frozen). Every active entry's eligibility is evaluated again first; one that is INELIGIBLE is 422 ROSTER_INELIGIBLE_ENTRIES, listing them with their reasons in `ineligibleEntries` (CONDITIONAL passes). The body is optional. A roster of another edition is ROSTER_NOT_FOUND and an edition of another competition EDITION_NOT_FOUND. Any other move is 409 ROSTER_STATUS_INVALID. The team must still be an entrant (else 409 ROSTER_ENTRANT_REMOVED), the competition not archived (COMPETITION_ARCHIVED) and the edition not cancelled (EDITION_STATUS_INVALID). Send `version` or `If-Match` from the last read to get 409 ROSTER_CONCURRENCY_CONFLICT if the roster changed since. Answers the roster as GET …/rosters/{rosterId} does.",
         "operationId": "SubmitRoster",
         "parameters": [
           {
@@ -19451,19 +19451,6 @@
               "ROSTER_STATUS_INVALID"
             ]
           },
-          "422": {
-            "description": "Problem Details; `code`: `ROSTER_TOO_SMALL`",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            },
-            "x-error-codes": [
-              "ROSTER_TOO_SMALL"
-            ]
-          },
           "400": {
             "description": "Problem Details; `code`: `VALIDATION_INVALID_REQUEST`, `VALIDATION_MALFORMED_REQUEST`",
             "content": {
@@ -19476,6 +19463,122 @@
             "x-error-codes": [
               "VALIDATION_INVALID_REQUEST",
               "VALIDATION_MALFORMED_REQUEST"
+            ]
+          },
+          "422": {
+            "description": "Problem Details; `code`: `ROSTER_INELIGIBLE_ENTRIES`, `ROSTER_TOO_SMALL`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RosterIneligibleProblem"
+                }
+              }
+            },
+            "x-error-codes": [
+              "ROSTER_INELIGIBLE_ENTRIES",
+              "ROSTER_TOO_SMALL"
+            ]
+          },
+          "401": {
+            "description": "Problem Details; `code`: `AUTH_UNAUTHENTICATED`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_UNAUTHENTICATED"
+            ]
+          },
+          "403": {
+            "description": "Problem Details; `code`: `AUTH_CSRF_REQUIRED`, `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`, `TENANT_READ_ONLY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_CSRF_REQUIRED",
+              "AUTH_FORBIDDEN",
+              "AUTH_TENANT_FORBIDDEN",
+              "TENANT_BLOCKED",
+              "TENANT_PROVISIONING",
+              "TENANT_READ_ONLY"
+            ]
+          }
+        }
+      }
+    },
+    "/api/admin/v1/competitions/{competitionId}/editions/{editionId}/rosters/{rosterId}/eligibility/recheck": {
+      "post": {
+        "tags": [
+          "Competitions"
+        ],
+        "summary": "Check a roster's eligibility again",
+        "description": "Evaluates every active entry again on the roster's day (membership in the team, age on the edition's reference date, minors' consent) and records the results, in any status: each entry's `eligibility` is then the new evaluation. Registry announces no change of a date of birth or a consent, so this is how they reach a roster. Decides nothing and isn't audited. The team must still be an entrant (else 409 ROSTER_ENTRANT_REMOVED), the competition not archived (COMPETITION_ARCHIVED) and the edition not cancelled (EDITION_STATUS_INVALID). A roster of another edition is ROSTER_NOT_FOUND and an edition of another competition EDITION_NOT_FOUND. Answers the roster as GET …/rosters/{rosterId} does.",
+        "operationId": "RecheckRosterEligibility",
+        "parameters": [
+          {
+            "name": "rosterId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "The resource's `version`, quoted (a strong entity tag). Send it back as `If-Match`.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RosterResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem Details; `code`: `COMPETITION_NOT_FOUND`, `EDITION_NOT_FOUND`, `ROSTER_NOT_FOUND`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "COMPETITION_NOT_FOUND",
+              "EDITION_NOT_FOUND",
+              "ROSTER_NOT_FOUND"
+            ]
+          },
+          "409": {
+            "description": "Problem Details; `code`: `COMPETITION_ARCHIVED`, `EDITION_STATUS_INVALID`, `ROSTER_ENTRANT_REMOVED`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "COMPETITION_ARCHIVED",
+              "EDITION_STATUS_INVALID",
+              "ROSTER_ENTRANT_REMOVED"
             ]
           },
           "401": {
@@ -19518,7 +19621,7 @@
           "Competitions"
         ],
         "summary": "Approve a roster",
-        "description": "SUBMITTED → APPROVED. The body is optional. A roster of another edition is ROSTER_NOT_FOUND and an edition of another competition EDITION_NOT_FOUND. Any other move is 409 ROSTER_STATUS_INVALID. The team must still be an entrant (else 409 ROSTER_ENTRANT_REMOVED), the competition not archived (COMPETITION_ARCHIVED) and the edition not cancelled (EDITION_STATUS_INVALID). Send `version` or `If-Match` from the last read to get 409 ROSTER_CONCURRENCY_CONFLICT if the roster changed since. Answers the roster as GET …/rosters/{rosterId} does.",
+        "description": "SUBMITTED → APPROVED. Every active entry's eligibility is evaluated again and recorded; an INELIGIBLE one doesn't stop the approval and stays flagged. The body is optional. A roster of another edition is ROSTER_NOT_FOUND and an edition of another competition EDITION_NOT_FOUND. Any other move is 409 ROSTER_STATUS_INVALID. The team must still be an entrant (else 409 ROSTER_ENTRANT_REMOVED), the competition not archived (COMPETITION_ARCHIVED) and the edition not cancelled (EDITION_STATUS_INVALID). Send `version` or `If-Match` from the last read to get 409 ROSTER_CONCURRENCY_CONFLICT if the roster changed since. Answers the roster as GET …/rosters/{rosterId} does.",
         "operationId": "ApproveRoster",
         "parameters": [
           {
@@ -19796,7 +19899,7 @@
           "Competitions"
         ],
         "summary": "Lock a roster",
-        "description": "APPROVED → LOCKED, by hand (whatever the rules' lock policy): the roster takes no change until reopened. Publishes RosterLocked.V1. The body is optional. A roster of another edition is ROSTER_NOT_FOUND and an edition of another competition EDITION_NOT_FOUND. Any other move is 409 ROSTER_STATUS_INVALID. The team must still be an entrant (else 409 ROSTER_ENTRANT_REMOVED), the competition not archived (COMPETITION_ARCHIVED) and the edition not cancelled (EDITION_STATUS_INVALID). Send `version` or `If-Match` from the last read to get 409 ROSTER_CONCURRENCY_CONFLICT if the roster changed since. Answers the roster as GET …/rosters/{rosterId} does.",
+        "description": "APPROVED → LOCKED, by hand (whatever the rules' lock policy): the roster takes no change until reopened. Publishes RosterLocked.V1. Every active entry's eligibility is evaluated again and recorded, as at approval. The body is optional. A roster of another edition is ROSTER_NOT_FOUND and an edition of another competition EDITION_NOT_FOUND. Any other move is 409 ROSTER_STATUS_INVALID. The team must still be an entrant (else 409 ROSTER_ENTRANT_REMOVED), the competition not archived (COMPETITION_ARCHIVED) and the edition not cancelled (EDITION_STATUS_INVALID). Send `version` or `If-Match` from the last read to get 409 ROSTER_CONCURRENCY_CONFLICT if the roster changed since. Answers the roster as GET …/rosters/{rosterId} does.",
         "operationId": "LockRoster",
         "parameters": [
           {
@@ -21276,7 +21379,7 @@
           "Competitions"
         ],
         "summary": "Submit the team's roster",
-        "description": "DRAFT or REOPENED → SUBMITTED, for the competition to approve; straight on to APPROVED when the edition's current rules don't require approval (`roster.requiresApproval` false: two history rows). A roster with fewer active entries than the rules' `roster.min` is 422 ROSTER_TOO_SMALL. Records the rules version it was checked against (null before the edition's rules are frozen). The body is optional. Through the team's routes a team that isn't the organisation's is COMPETITION_TEAM_NOT_FOUND and another team's roster ROSTER_NOT_FOUND. Any other move is 409 ROSTER_STATUS_INVALID. The team must still be an entrant (else 409 ROSTER_ENTRANT_REMOVED), the competition not archived (COMPETITION_ARCHIVED) and the edition not cancelled (EDITION_STATUS_INVALID). Send `version` or `If-Match` from the last read to get 409 ROSTER_CONCURRENCY_CONFLICT if the roster changed since. Answers the roster as GET …/rosters/{rosterId} does.",
+        "description": "DRAFT or REOPENED → SUBMITTED, for the competition to approve; straight on to APPROVED when the edition's current rules don't require approval (`roster.requiresApproval` false: two history rows). A roster with fewer active entries than the rules' `roster.min` is 422 ROSTER_TOO_SMALL. Records the rules version it was checked against (null before the edition's rules are frozen). Every active entry's eligibility is evaluated again first; one that is INELIGIBLE is 422 ROSTER_INELIGIBLE_ENTRIES, listing them with their reasons in `ineligibleEntries` (CONDITIONAL passes). The body is optional. Through the team's routes a team that isn't the organisation's is COMPETITION_TEAM_NOT_FOUND and another team's roster ROSTER_NOT_FOUND. Any other move is 409 ROSTER_STATUS_INVALID. The team must still be an entrant (else 409 ROSTER_ENTRANT_REMOVED), the competition not archived (COMPETITION_ARCHIVED) and the edition not cancelled (EDITION_STATUS_INVALID). Send `version` or `If-Match` from the last read to get 409 ROSTER_CONCURRENCY_CONFLICT if the roster changed since. Answers the roster as GET …/rosters/{rosterId} does.",
         "operationId": "SubmitTeamRoster",
         "parameters": [
           {
@@ -21365,19 +21468,6 @@
               "ROSTER_STATUS_INVALID"
             ]
           },
-          "422": {
-            "description": "Problem Details; `code`: `ROSTER_TOO_SMALL`",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            },
-            "x-error-codes": [
-              "ROSTER_TOO_SMALL"
-            ]
-          },
           "400": {
             "description": "Problem Details; `code`: `VALIDATION_INVALID_REQUEST`, `VALIDATION_MALFORMED_REQUEST`",
             "content": {
@@ -21390,6 +21480,123 @@
             "x-error-codes": [
               "VALIDATION_INVALID_REQUEST",
               "VALIDATION_MALFORMED_REQUEST"
+            ]
+          },
+          "422": {
+            "description": "Problem Details; `code`: `ROSTER_INELIGIBLE_ENTRIES`, `ROSTER_TOO_SMALL`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RosterIneligibleProblem"
+                }
+              }
+            },
+            "x-error-codes": [
+              "ROSTER_INELIGIBLE_ENTRIES",
+              "ROSTER_TOO_SMALL"
+            ]
+          },
+          "401": {
+            "description": "Problem Details; `code`: `AUTH_UNAUTHENTICATED`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_UNAUTHENTICATED"
+            ]
+          },
+          "403": {
+            "description": "Problem Details; `code`: `AUTH_CSRF_REQUIRED`, `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`, `TENANT_READ_ONLY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_CSRF_REQUIRED",
+              "AUTH_FORBIDDEN",
+              "AUTH_TENANT_FORBIDDEN",
+              "TENANT_BLOCKED",
+              "TENANT_PROVISIONING",
+              "TENANT_READ_ONLY"
+            ]
+          }
+        }
+      }
+    },
+    "/api/admin/v1/teams/{teamId}/rosters/{rosterId}/eligibility/recheck": {
+      "post": {
+        "tags": [
+          "Competitions"
+        ],
+        "summary": "Check the eligibility of the team's roster again",
+        "description": "Evaluates every active entry again on the roster's day (membership in the team, age on the edition's reference date, minors' consent) and records the results, in any status: each entry's `eligibility` is then the new evaluation. Registry announces no change of a date of birth or a consent, so this is how they reach a roster. Decides nothing and isn't audited. The team must still be an entrant (else 409 ROSTER_ENTRANT_REMOVED), the competition not archived (COMPETITION_ARCHIVED) and the edition not cancelled (EDITION_STATUS_INVALID). Through the team's routes a team that isn't the organisation's is COMPETITION_TEAM_NOT_FOUND and another team's roster ROSTER_NOT_FOUND. Answers the roster as GET …/rosters/{rosterId} does.",
+        "operationId": "RecheckTeamRosterEligibility",
+        "parameters": [
+          {
+            "name": "rosterId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "The resource's `version`, quoted (a strong entity tag). Send it back as `If-Match`.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RosterResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem Details; `code`: `COMPETITION_NOT_FOUND`, `COMPETITION_TEAM_NOT_FOUND`, `EDITION_NOT_FOUND`, `ROSTER_NOT_FOUND`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "COMPETITION_NOT_FOUND",
+              "COMPETITION_TEAM_NOT_FOUND",
+              "EDITION_NOT_FOUND",
+              "ROSTER_NOT_FOUND"
+            ]
+          },
+          "409": {
+            "description": "Problem Details; `code`: `COMPETITION_ARCHIVED`, `EDITION_STATUS_INVALID`, `ROSTER_ENTRANT_REMOVED`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "COMPETITION_ARCHIVED",
+              "EDITION_STATUS_INVALID",
+              "ROSTER_ENTRANT_REMOVED"
             ]
           },
           "401": {
@@ -26894,6 +27101,14 @@
         },
         "description": "A consent's guardian and evidence (S06 D14)."
       },
+      "ConsentRequirement": {
+        "enum": [
+          "OFF",
+          "RECOMMENDED",
+          "REQUIRED"
+        ],
+        "description": "The minors' consent rule an evaluation applies (S09 D11): the stricter of the tenant's `minor_registration_consent`\nand the edition's `eligibility.minor_consent_required`. Mildest first."
+      },
       "ConsentResponse": {
         "required": [
           "id",
@@ -28674,6 +28889,24 @@
           }
         },
         "description": "A tenant's value of one entitlement today and where it comes from: `DEFAULT`, `PLAN` (the current period's\nplan) or `OVERRIDE` (an unremoved override in effect)."
+      },
+      "EligibilityReason": {
+        "enum": [
+          "MEMBERSHIP_MISSING",
+          "MEMBERSHIP_SUSPENDED",
+          "AGE_OUT_OF_RANGE",
+          "AGE_UNKNOWN",
+          "CONSENT_MISSING"
+        ],
+        "description": "Why an entry isn't plainly eligible (S09 D11), in the order the checks run."
+      },
+      "EligibilityResult": {
+        "enum": [
+          "ELIGIBLE",
+          "CONDITIONAL",
+          "INELIGIBLE"
+        ],
+        "description": "An evaluation's result (S09 D11), mildest first: the worst check decides."
       },
       "EndCurrentMembershipRequest": {
         "required": [
@@ -34181,6 +34414,75 @@
         },
         "description": "The Problem Details of a refused entry change, for the OpenAPI document and the generated client: `heldBy` is\npresent with `ROSTER_SHIRT_NUMBER_TAKEN` (the entry and the person's name) and\n`ROSTER_PERSON_ON_ANOTHER_ROSTER` (the other roster and its team's name)."
       },
+      "RosterEligibilityCountsResponse": {
+        "required": [
+          "eligible",
+          "conditional",
+          "ineligible",
+          "notEvaluated"
+        ],
+        "type": "object",
+        "properties": {
+          "eligible": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "conditional": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "ineligible": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "notEvaluated": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "description": "A roster's active entries counted by their latest eligibility; `notEvaluated` never were."
+      },
+      "RosterEntryEligibilityResponse": {
+        "required": [
+          "result",
+          "reasons",
+          "consentRequirement",
+          "rulesVersion",
+          "evaluatedOn",
+          "evaluatedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "result": {
+            "$ref": "#/components/schemas/EligibilityResult"
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EligibilityReason"
+            }
+          },
+          "consentRequirement": {
+            "$ref": "#/components/schemas/ConsentRequirement"
+          },
+          "rulesVersion": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "evaluatedOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "evaluatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "description": "An entry's latest eligibility evaluation (S09 D11): the result, its reasons as codes, the minors' consent rule it\napplied, the rules version and the roster's day it ran on. Null on an entry never evaluated."
+      },
       "RosterEntryResponse": {
         "required": [
           "id",
@@ -34191,7 +34493,8 @@
           "status",
           "addedOn",
           "removedOn",
-          "removalReason"
+          "removalReason",
+          "eligibility"
         ],
         "type": "object",
         "properties": {
@@ -34237,6 +34540,16 @@
               "null",
               "string"
             ]
+          },
+          "eligibility": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RosterEntryEligibilityResponse"
+              }
+            ]
           }
         },
         "description": "A person on a roster, with the membership they came from; the removal's day and reason only on a removed entry."
@@ -34272,6 +34585,108 @@
           }
         },
         "description": "The entry wearing a refused number (`ROSTER_SHIRT_NUMBER_TAKEN`), or the roster holding a refused person."
+      },
+      "RosterIneligibleEntryResponse": {
+        "required": [
+          "entryId",
+          "personId",
+          "reasons"
+        ],
+        "type": "object",
+        "properties": {
+          "entryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "personId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EligibilityReason"
+            }
+          }
+        },
+        "description": "An `INELIGIBLE` active entry that stops a submit (`ROSTER_INELIGIBLE_ENTRIES`), with its reasons."
+      },
+      "RosterIneligibleProblem": {
+        "required": [
+          "code",
+          "correlationId"
+        ],
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "detail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "instance": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "ineligibleEntries": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/RosterIneligibleEntryResponse"
+            }
+          },
+          "code": {
+            "type": "string",
+            "description": "Stable error code, `<AREA>_<CONDITION>` (contracts/errors.json). Clients branch on it."
+          },
+          "correlationId": {
+            "type": "string",
+            "description": "The request's correlation ID (also the `X-Correlation-Id` response header)."
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "required": [
+                "field",
+                "code"
+              ],
+              "type": "object",
+              "properties": {
+                "field": {
+                  "type": "string"
+                },
+                "code": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Validation failures, one per field: `field` (camelCase) and `code`."
+          }
+        },
+        "description": "The Problem Details of `ROSTER_INELIGIBLE_ENTRIES`, for the OpenAPI document and the generated client:\n`ineligibleEntries` lists the entries that stopped the submit, as the evaluation the submit ran found them."
       },
       "RosterLimitsResponse": {
         "required": [
@@ -34418,7 +34833,7 @@
             "format": "uint32"
           }
         },
-        "description": "A roster as the admin reads it (S09 D18): its team named on the edition's start, the limits of the edition's current\nrules, the active entries (by shirt number, those without one last) and the removed ones apart, and the status\nhistory, oldest first. The entries' person, number and position are what the public pages may show once published\n(D19); the rest is `INTERNAL`. Eligibility joins with S09-T4b."
+        "description": "A roster as the admin reads it (S09 D18): its team named on the edition's start, the limits of the edition's current\nrules, the active entries (by shirt number, those without one last) and the removed ones apart, and the status\nhistory, oldest first. The entries' person, number and position are what the public pages may show once published\n(D19); the rest, eligibility included, is `INTERNAL`."
       },
       "RosterStatus": {
         "enum": [
@@ -34482,6 +34897,7 @@
           "status",
           "registrationStatus",
           "activeEntries",
+          "eligibility",
           "version"
         ],
         "type": "object",
@@ -34507,12 +34923,15 @@
             "type": "integer",
             "format": "int32"
           },
+          "eligibility": {
+            "$ref": "#/components/schemas/RosterEligibilityCountsResponse"
+          },
           "version": {
             "type": "integer",
             "format": "uint32"
           }
         },
-        "description": "One roster in an edition's list (`GET …/rosters`): the team, the status and the number of active entries."
+        "description": "One roster in an edition's list (`GET …/rosters`): the team, the status, the number of active entries and how\nmany of them are eligible."
       },
       "RulesetContestResponse": {
         "required": [

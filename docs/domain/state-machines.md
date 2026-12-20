@@ -392,6 +392,14 @@ Eligibility at submit, approve and lock comes with T4b, locking every roster of 
 Result: `ELIGIBLE`, `INELIGIBLE`, `CONDITIONAL`. Override → `OVERRIDDEN` (reason, by, optional expiry).
 Evaluations are recomputed when inputs change; the latest is current, older ones are history.
 
+As built (S09-T4b1): `competition.eligibility_evaluations` is append-only, one row per active entry each time it is
+evaluated: on add (the new entry), at submit, approve and lock, and on `…/eligibility/recheck` (every active entry, in
+any roster status). The latest row by `sequence` is current. Reasons: `MEMBERSHIP_MISSING` (ineligible),
+`MEMBERSHIP_SUSPENDED` (conditional), `AGE_OUT_OF_RANGE` and `AGE_UNKNOWN` (ineligible), `CONSENT_MISSING` (ineligible
+when the consent rule applied is `REQUIRED`, conditional when `RECOMMENDED`); the worst result wins. Submit refuses an
+`INELIGIBLE` entry (`422 ROSTER_INELIGIBLE_ENTRIES`); approve and lock record the results and refuse nothing.
+`OVERRIDDEN` comes with T4b2.
+
 ### Stage structure
 
 `DRAFT → PUBLISHED`; `PUBLISHED → DRAFT` (reopen, reason) only while no contest in that stage has started.
