@@ -9,6 +9,7 @@ using SportsPlatform.Modules.Competitions.Features.Competitions;
 using SportsPlatform.Modules.Competitions.Features.Editions;
 using SportsPlatform.Modules.Competitions.Features.Registrations.TeamDoor;
 using SportsPlatform.Modules.Competitions.Features.Rosters.Entries;
+using SportsPlatform.Modules.Competitions.Features.Rosters.Lifecycle;
 using SportsPlatform.Modules.Competitions.Infrastructure;
 using SportsPlatform.Modules.Registry.Contracts.Teams;
 
@@ -18,12 +19,16 @@ namespace SportsPlatform.Modules.Competitions.Features.Rosters;
 /// Rosters through both doors (S09 D9, D10, D15, D18): the competition's
 /// <c>/competitions/{competitionId}/editions/{editionId}/rosters</c> (scoped by <c>COMPETITION</c>) and the team's
 /// <c>/teams/{teamId}/rosters/{rosterId}</c> (scoped by <c>TEAM</c>). The same handlers serve both; each door checks that
-/// the IDs in its route belong together. A change answers the roster as <c>GET …/rosters/{rosterId}</c> does.
+/// the IDs in its route belong together. A change answers the roster as <c>GET …/rosters/{rosterId}</c> does. The
+/// lifecycle's routes are in <see cref="RosterLifecycleEndpoints"/>.
 /// </summary>
 internal static class RostersEndpoints
 {
     /// <summary>The audit entity type of a roster (entry changes are the roster's).</summary>
     public const string EntityType = "Roster";
+
+    private const string _competition =
+        "A roster of another edition is ROSTER_NOT_FOUND and an edition of another competition EDITION_NOT_FOUND.";
 
     private const string _team =
         "Through the team's routes a team that isn't the organisation's is COMPETITION_TEAM_NOT_FOUND and another team's " +
@@ -70,6 +75,7 @@ internal static class RostersEndpoints
             .ProducesErrors(CompetitionsErrors.EditionNotFound);
 
         MapRoster(rosters, "/{rosterId:guid}", Competition, competitionDoor: true);
+        RosterLifecycleEndpoints.MapDecisions(rosters, "/{rosterId:guid}", Competition, _competition);
     }
 
     /// <summary>The team's door: <c>/teams/{teamId}/rosters/{rosterId}</c>.</summary>
@@ -91,9 +97,7 @@ internal static class RostersEndpoints
         IEndpointRouteBuilder group, string path, Func<HttpContext, Guid, RosterRoute> routeOf, bool competitionDoor)
     {
         var door = competitionDoor ? string.Empty : "Team";
-        var doorNote = competitionDoor
-            ? "A roster of another edition is ROSTER_NOT_FOUND and an edition of another competition EDITION_NOT_FOUND."
-            : _team;
+        var doorNote = competitionDoor ? _competition : _team;
         var lookupErrors = competitionDoor
             ? new[] { CompetitionsErrors.EditionNotFound, CompetitionsErrors.RosterNotFound }
             : [CompetitionsErrors.CompetitionTeamNotFound, CompetitionsErrors.RosterNotFound];
@@ -197,10 +201,12 @@ internal static class RostersEndpoints
             .ValidateRequest<RemoveRosterEntryRequest>(CommonErrors.ReasonRequired)
             .ProducesErrors([
                 .. changeErrors, CommonErrors.ReasonRequired, CompetitionsErrors.RosterEntryNotFound, CompetitionsErrors.RosterEntryRemoved]);
+
+        RosterLifecycleEndpoints.MapSubmit(group, path, routeOf, competitionDoor, doorNote);
     }
 
     /// <summary>The action and the scope of the door: <c>COMPETITION</c> on the competition's routes, <c>TEAM</c> on the team's.</summary>
-    private static RouteHandlerBuilder Door(this RouteHandlerBuilder builder, ActionDefinition action, bool competitionDoor) =>
+    internal static RouteHandlerBuilder Door(this RouteHandlerBuilder builder, ActionDefinition action, bool competitionDoor) =>
         competitionDoor
             ? builder.Competition(action)
             : builder.RequireAction(action).ScopedBy(AssignmentScope.Team, TeamRegistrationsEndpoints.TeamIdRouteValue);
@@ -209,7 +215,7 @@ internal static class RostersEndpoints
         builder.RequireAction(action).ScopedBy(AssignmentScope.Competition, CompetitionsEndpoints.CompetitionIdRouteValue);
 
     /// <summary>Runs <paramref name="change"/> and answers the saved roster as <c>GET …/rosters/{rosterId}</c> does, or the refusal.</summary>
-    private static async Task<Results<Ok<RosterResponse>, ProblemHttpResult>> AnswerAsync(
+    internal static async Task<Results<Ok<RosterResponse>, ProblemHttpResult>> AnswerAsync(
         RosterReader reader, HttpContext httpContext, Func<Task<(RosterLocation? Location, ProblemHttpResult? Refusal)>> change)
     {
         var (location, refusal) = await change();

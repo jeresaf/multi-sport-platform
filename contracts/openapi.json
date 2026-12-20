@@ -19357,6 +19357,717 @@
         }
       }
     },
+    "/api/admin/v1/competitions/{competitionId}/editions/{editionId}/rosters/{rosterId}/submit": {
+      "post": {
+        "tags": [
+          "Competitions"
+        ],
+        "summary": "Submit a roster",
+        "description": "DRAFT or REOPENED → SUBMITTED, for the competition to approve; straight on to APPROVED when the edition's current rules don't require approval (`roster.requiresApproval` false: two history rows). A roster with fewer active entries than the rules' `roster.min` is 422 ROSTER_TOO_SMALL. Records the rules version it was checked against (null before the edition's rules are frozen). The body is optional. A roster of another edition is ROSTER_NOT_FOUND and an edition of another competition EDITION_NOT_FOUND. Any other move is 409 ROSTER_STATUS_INVALID. The team must still be an entrant (else 409 ROSTER_ENTRANT_REMOVED), the competition not archived (COMPETITION_ARCHIVED) and the edition not cancelled (EDITION_STATUS_INVALID). Send `version` or `If-Match` from the last read to get 409 ROSTER_CONCURRENCY_CONFLICT if the roster changed since. Answers the roster as GET …/rosters/{rosterId} does.",
+        "operationId": "SubmitRoster",
+        "parameters": [
+          {
+            "name": "rosterId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "The `ETag` of the last read (or `*`). If the resource changed since, the change fails with 409 `*_CONCURRENCY_CONFLICT`; a body `version`, if also sent, must match too.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/RosterMoveRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "The resource's `version`, quoted (a strong entity tag). Send it back as `If-Match`.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RosterResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem Details; `code`: `COMPETITION_NOT_FOUND`, `EDITION_NOT_FOUND`, `ROSTER_NOT_FOUND`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "COMPETITION_NOT_FOUND",
+              "EDITION_NOT_FOUND",
+              "ROSTER_NOT_FOUND"
+            ]
+          },
+          "409": {
+            "description": "Problem Details; `code`: `COMPETITION_ARCHIVED`, `EDITION_STATUS_INVALID`, `ROSTER_CONCURRENCY_CONFLICT`, `ROSTER_ENTRANT_REMOVED`, `ROSTER_STATUS_INVALID`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "COMPETITION_ARCHIVED",
+              "EDITION_STATUS_INVALID",
+              "ROSTER_CONCURRENCY_CONFLICT",
+              "ROSTER_ENTRANT_REMOVED",
+              "ROSTER_STATUS_INVALID"
+            ]
+          },
+          "422": {
+            "description": "Problem Details; `code`: `ROSTER_TOO_SMALL`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "ROSTER_TOO_SMALL"
+            ]
+          },
+          "400": {
+            "description": "Problem Details; `code`: `VALIDATION_INVALID_REQUEST`, `VALIDATION_MALFORMED_REQUEST`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "VALIDATION_INVALID_REQUEST",
+              "VALIDATION_MALFORMED_REQUEST"
+            ]
+          },
+          "401": {
+            "description": "Problem Details; `code`: `AUTH_UNAUTHENTICATED`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_UNAUTHENTICATED"
+            ]
+          },
+          "403": {
+            "description": "Problem Details; `code`: `AUTH_CSRF_REQUIRED`, `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`, `TENANT_READ_ONLY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_CSRF_REQUIRED",
+              "AUTH_FORBIDDEN",
+              "AUTH_TENANT_FORBIDDEN",
+              "TENANT_BLOCKED",
+              "TENANT_PROVISIONING",
+              "TENANT_READ_ONLY"
+            ]
+          }
+        }
+      }
+    },
+    "/api/admin/v1/competitions/{competitionId}/editions/{editionId}/rosters/{rosterId}/approve": {
+      "post": {
+        "tags": [
+          "Competitions"
+        ],
+        "summary": "Approve a roster",
+        "description": "SUBMITTED → APPROVED. The body is optional. A roster of another edition is ROSTER_NOT_FOUND and an edition of another competition EDITION_NOT_FOUND. Any other move is 409 ROSTER_STATUS_INVALID. The team must still be an entrant (else 409 ROSTER_ENTRANT_REMOVED), the competition not archived (COMPETITION_ARCHIVED) and the edition not cancelled (EDITION_STATUS_INVALID). Send `version` or `If-Match` from the last read to get 409 ROSTER_CONCURRENCY_CONFLICT if the roster changed since. Answers the roster as GET …/rosters/{rosterId} does.",
+        "operationId": "ApproveRoster",
+        "parameters": [
+          {
+            "name": "rosterId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "The `ETag` of the last read (or `*`). If the resource changed since, the change fails with 409 `*_CONCURRENCY_CONFLICT`; a body `version`, if also sent, must match too.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/RosterMoveRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "The resource's `version`, quoted (a strong entity tag). Send it back as `If-Match`.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RosterResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem Details; `code`: `COMPETITION_NOT_FOUND`, `EDITION_NOT_FOUND`, `ROSTER_NOT_FOUND`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "COMPETITION_NOT_FOUND",
+              "EDITION_NOT_FOUND",
+              "ROSTER_NOT_FOUND"
+            ]
+          },
+          "409": {
+            "description": "Problem Details; `code`: `COMPETITION_ARCHIVED`, `EDITION_STATUS_INVALID`, `ROSTER_CONCURRENCY_CONFLICT`, `ROSTER_ENTRANT_REMOVED`, `ROSTER_STATUS_INVALID`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "COMPETITION_ARCHIVED",
+              "EDITION_STATUS_INVALID",
+              "ROSTER_CONCURRENCY_CONFLICT",
+              "ROSTER_ENTRANT_REMOVED",
+              "ROSTER_STATUS_INVALID"
+            ]
+          },
+          "400": {
+            "description": "Problem Details; `code`: `VALIDATION_INVALID_REQUEST`, `VALIDATION_MALFORMED_REQUEST`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "VALIDATION_INVALID_REQUEST",
+              "VALIDATION_MALFORMED_REQUEST"
+            ]
+          },
+          "401": {
+            "description": "Problem Details; `code`: `AUTH_UNAUTHENTICATED`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_UNAUTHENTICATED"
+            ]
+          },
+          "403": {
+            "description": "Problem Details; `code`: `AUTH_CSRF_REQUIRED`, `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`, `TENANT_READ_ONLY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_CSRF_REQUIRED",
+              "AUTH_FORBIDDEN",
+              "AUTH_TENANT_FORBIDDEN",
+              "TENANT_BLOCKED",
+              "TENANT_PROVISIONING",
+              "TENANT_READ_ONLY"
+            ]
+          }
+        }
+      }
+    },
+    "/api/admin/v1/competitions/{competitionId}/editions/{editionId}/rosters/{rosterId}/return": {
+      "post": {
+        "tags": [
+          "Competitions"
+        ],
+        "summary": "Return a roster to the team",
+        "description": "SUBMITTED → DRAFT, with notes saying what to change: the team changes its entries and submits again. The notes (body `{ \"notes\": … }`) is required, at most 500 characters, and kept permanently in the roster's history and the audit trail: don't include personal data. A roster of another edition is ROSTER_NOT_FOUND and an edition of another competition EDITION_NOT_FOUND. Any other move is 409 ROSTER_STATUS_INVALID. The team must still be an entrant (else 409 ROSTER_ENTRANT_REMOVED), the competition not archived (COMPETITION_ARCHIVED) and the edition not cancelled (EDITION_STATUS_INVALID). Send `version` or `If-Match` from the last read to get 409 ROSTER_CONCURRENCY_CONFLICT if the roster changed since. Answers the roster as GET …/rosters/{rosterId} does.",
+        "operationId": "ReturnRoster",
+        "parameters": [
+          {
+            "name": "rosterId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "The `ETag` of the last read (or `*`). If the resource changed since, the change fails with 409 `*_CONCURRENCY_CONFLICT`; a body `version`, if also sent, must match too.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReturnRosterRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "The resource's `version`, quoted (a strong entity tag). Send it back as `If-Match`.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RosterResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem Details; `code`: `COMPETITION_NOT_FOUND`, `EDITION_NOT_FOUND`, `ROSTER_NOT_FOUND`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "COMPETITION_NOT_FOUND",
+              "EDITION_NOT_FOUND",
+              "ROSTER_NOT_FOUND"
+            ]
+          },
+          "409": {
+            "description": "Problem Details; `code`: `COMPETITION_ARCHIVED`, `EDITION_STATUS_INVALID`, `ROSTER_CONCURRENCY_CONFLICT`, `ROSTER_ENTRANT_REMOVED`, `ROSTER_STATUS_INVALID`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "COMPETITION_ARCHIVED",
+              "EDITION_STATUS_INVALID",
+              "ROSTER_CONCURRENCY_CONFLICT",
+              "ROSTER_ENTRANT_REMOVED",
+              "ROSTER_STATUS_INVALID"
+            ]
+          },
+          "400": {
+            "description": "Problem Details; `code`: `VALIDATION_MALFORMED_REQUEST`, `VALIDATION_REASON_REQUIRED`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "VALIDATION_MALFORMED_REQUEST",
+              "VALIDATION_REASON_REQUIRED"
+            ]
+          },
+          "401": {
+            "description": "Problem Details; `code`: `AUTH_UNAUTHENTICATED`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_UNAUTHENTICATED"
+            ]
+          },
+          "403": {
+            "description": "Problem Details; `code`: `AUTH_CSRF_REQUIRED`, `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`, `TENANT_READ_ONLY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_CSRF_REQUIRED",
+              "AUTH_FORBIDDEN",
+              "AUTH_TENANT_FORBIDDEN",
+              "TENANT_BLOCKED",
+              "TENANT_PROVISIONING",
+              "TENANT_READ_ONLY"
+            ]
+          }
+        }
+      }
+    },
+    "/api/admin/v1/competitions/{competitionId}/editions/{editionId}/rosters/{rosterId}/lock": {
+      "post": {
+        "tags": [
+          "Competitions"
+        ],
+        "summary": "Lock a roster",
+        "description": "APPROVED → LOCKED, by hand (whatever the rules' lock policy): the roster takes no change until reopened. Publishes RosterLocked.V1. The body is optional. A roster of another edition is ROSTER_NOT_FOUND and an edition of another competition EDITION_NOT_FOUND. Any other move is 409 ROSTER_STATUS_INVALID. The team must still be an entrant (else 409 ROSTER_ENTRANT_REMOVED), the competition not archived (COMPETITION_ARCHIVED) and the edition not cancelled (EDITION_STATUS_INVALID). Send `version` or `If-Match` from the last read to get 409 ROSTER_CONCURRENCY_CONFLICT if the roster changed since. Answers the roster as GET …/rosters/{rosterId} does.",
+        "operationId": "LockRoster",
+        "parameters": [
+          {
+            "name": "rosterId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "The `ETag` of the last read (or `*`). If the resource changed since, the change fails with 409 `*_CONCURRENCY_CONFLICT`; a body `version`, if also sent, must match too.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/RosterMoveRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "The resource's `version`, quoted (a strong entity tag). Send it back as `If-Match`.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RosterResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem Details; `code`: `COMPETITION_NOT_FOUND`, `EDITION_NOT_FOUND`, `ROSTER_NOT_FOUND`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "COMPETITION_NOT_FOUND",
+              "EDITION_NOT_FOUND",
+              "ROSTER_NOT_FOUND"
+            ]
+          },
+          "409": {
+            "description": "Problem Details; `code`: `COMPETITION_ARCHIVED`, `EDITION_STATUS_INVALID`, `ROSTER_CONCURRENCY_CONFLICT`, `ROSTER_ENTRANT_REMOVED`, `ROSTER_STATUS_INVALID`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "COMPETITION_ARCHIVED",
+              "EDITION_STATUS_INVALID",
+              "ROSTER_CONCURRENCY_CONFLICT",
+              "ROSTER_ENTRANT_REMOVED",
+              "ROSTER_STATUS_INVALID"
+            ]
+          },
+          "400": {
+            "description": "Problem Details; `code`: `VALIDATION_INVALID_REQUEST`, `VALIDATION_MALFORMED_REQUEST`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "VALIDATION_INVALID_REQUEST",
+              "VALIDATION_MALFORMED_REQUEST"
+            ]
+          },
+          "401": {
+            "description": "Problem Details; `code`: `AUTH_UNAUTHENTICATED`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_UNAUTHENTICATED"
+            ]
+          },
+          "403": {
+            "description": "Problem Details; `code`: `AUTH_CSRF_REQUIRED`, `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`, `TENANT_READ_ONLY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_CSRF_REQUIRED",
+              "AUTH_FORBIDDEN",
+              "AUTH_TENANT_FORBIDDEN",
+              "TENANT_BLOCKED",
+              "TENANT_PROVISIONING",
+              "TENANT_READ_ONLY"
+            ]
+          }
+        }
+      }
+    },
+    "/api/admin/v1/competitions/{competitionId}/editions/{editionId}/rosters/{rosterId}/reopen": {
+      "post": {
+        "tags": [
+          "Competitions"
+        ],
+        "summary": "Reopen a roster",
+        "description": "LOCKED → REOPENED, with a reason: entries change again until the roster is submitted. The reason (body `{ \"reason\": … }`) is required, at most 500 characters, and kept permanently in the roster's history and the audit trail: don't include personal data. A roster of another edition is ROSTER_NOT_FOUND and an edition of another competition EDITION_NOT_FOUND. Any other move is 409 ROSTER_STATUS_INVALID. The team must still be an entrant (else 409 ROSTER_ENTRANT_REMOVED), the competition not archived (COMPETITION_ARCHIVED) and the edition not cancelled (EDITION_STATUS_INVALID). Send `version` or `If-Match` from the last read to get 409 ROSTER_CONCURRENCY_CONFLICT if the roster changed since. Answers the roster as GET …/rosters/{rosterId} does.",
+        "operationId": "ReopenRoster",
+        "parameters": [
+          {
+            "name": "rosterId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "The `ETag` of the last read (or `*`). If the resource changed since, the change fails with 409 `*_CONCURRENCY_CONFLICT`; a body `version`, if also sent, must match too.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReopenRosterRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "The resource's `version`, quoted (a strong entity tag). Send it back as `If-Match`.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RosterResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem Details; `code`: `COMPETITION_NOT_FOUND`, `EDITION_NOT_FOUND`, `ROSTER_NOT_FOUND`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "COMPETITION_NOT_FOUND",
+              "EDITION_NOT_FOUND",
+              "ROSTER_NOT_FOUND"
+            ]
+          },
+          "409": {
+            "description": "Problem Details; `code`: `COMPETITION_ARCHIVED`, `EDITION_STATUS_INVALID`, `ROSTER_CONCURRENCY_CONFLICT`, `ROSTER_ENTRANT_REMOVED`, `ROSTER_STATUS_INVALID`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "COMPETITION_ARCHIVED",
+              "EDITION_STATUS_INVALID",
+              "ROSTER_CONCURRENCY_CONFLICT",
+              "ROSTER_ENTRANT_REMOVED",
+              "ROSTER_STATUS_INVALID"
+            ]
+          },
+          "400": {
+            "description": "Problem Details; `code`: `VALIDATION_MALFORMED_REQUEST`, `VALIDATION_REASON_REQUIRED`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "VALIDATION_MALFORMED_REQUEST",
+              "VALIDATION_REASON_REQUIRED"
+            ]
+          },
+          "401": {
+            "description": "Problem Details; `code`: `AUTH_UNAUTHENTICATED`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_UNAUTHENTICATED"
+            ]
+          },
+          "403": {
+            "description": "Problem Details; `code`: `AUTH_CSRF_REQUIRED`, `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`, `TENANT_READ_ONLY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_CSRF_REQUIRED",
+              "AUTH_FORBIDDEN",
+              "AUTH_TENANT_FORBIDDEN",
+              "TENANT_BLOCKED",
+              "TENANT_PROVISIONING",
+              "TENANT_READ_ONLY"
+            ]
+          }
+        }
+      }
+    },
     "/api/admin/v1/teams/{teamId}/open-editions": {
       "get": {
         "tags": [
@@ -20523,6 +21234,162 @@
               "ROSTER_ENTRANT_REMOVED",
               "ROSTER_ENTRY_REMOVED",
               "ROSTER_STATUS_INVALID"
+            ]
+          },
+          "401": {
+            "description": "Problem Details; `code`: `AUTH_UNAUTHENTICATED`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_UNAUTHENTICATED"
+            ]
+          },
+          "403": {
+            "description": "Problem Details; `code`: `AUTH_CSRF_REQUIRED`, `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`, `TENANT_READ_ONLY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_CSRF_REQUIRED",
+              "AUTH_FORBIDDEN",
+              "AUTH_TENANT_FORBIDDEN",
+              "TENANT_BLOCKED",
+              "TENANT_PROVISIONING",
+              "TENANT_READ_ONLY"
+            ]
+          }
+        }
+      }
+    },
+    "/api/admin/v1/teams/{teamId}/rosters/{rosterId}/submit": {
+      "post": {
+        "tags": [
+          "Competitions"
+        ],
+        "summary": "Submit the team's roster",
+        "description": "DRAFT or REOPENED → SUBMITTED, for the competition to approve; straight on to APPROVED when the edition's current rules don't require approval (`roster.requiresApproval` false: two history rows). A roster with fewer active entries than the rules' `roster.min` is 422 ROSTER_TOO_SMALL. Records the rules version it was checked against (null before the edition's rules are frozen). The body is optional. Through the team's routes a team that isn't the organisation's is COMPETITION_TEAM_NOT_FOUND and another team's roster ROSTER_NOT_FOUND. Any other move is 409 ROSTER_STATUS_INVALID. The team must still be an entrant (else 409 ROSTER_ENTRANT_REMOVED), the competition not archived (COMPETITION_ARCHIVED) and the edition not cancelled (EDITION_STATUS_INVALID). Send `version` or `If-Match` from the last read to get 409 ROSTER_CONCURRENCY_CONFLICT if the roster changed since. Answers the roster as GET …/rosters/{rosterId} does.",
+        "operationId": "SubmitTeamRoster",
+        "parameters": [
+          {
+            "name": "rosterId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "The `ETag` of the last read (or `*`). If the resource changed since, the change fails with 409 `*_CONCURRENCY_CONFLICT`; a body `version`, if also sent, must match too.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/RosterMoveRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "The resource's `version`, quoted (a strong entity tag). Send it back as `If-Match`.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RosterResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem Details; `code`: `COMPETITION_NOT_FOUND`, `COMPETITION_TEAM_NOT_FOUND`, `EDITION_NOT_FOUND`, `ROSTER_NOT_FOUND`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "COMPETITION_NOT_FOUND",
+              "COMPETITION_TEAM_NOT_FOUND",
+              "EDITION_NOT_FOUND",
+              "ROSTER_NOT_FOUND"
+            ]
+          },
+          "409": {
+            "description": "Problem Details; `code`: `COMPETITION_ARCHIVED`, `EDITION_STATUS_INVALID`, `ROSTER_CONCURRENCY_CONFLICT`, `ROSTER_ENTRANT_REMOVED`, `ROSTER_STATUS_INVALID`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "COMPETITION_ARCHIVED",
+              "EDITION_STATUS_INVALID",
+              "ROSTER_CONCURRENCY_CONFLICT",
+              "ROSTER_ENTRANT_REMOVED",
+              "ROSTER_STATUS_INVALID"
+            ]
+          },
+          "422": {
+            "description": "Problem Details; `code`: `ROSTER_TOO_SMALL`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "ROSTER_TOO_SMALL"
+            ]
+          },
+          "400": {
+            "description": "Problem Details; `code`: `VALIDATION_INVALID_REQUEST`, `VALIDATION_MALFORMED_REQUEST`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "VALIDATION_INVALID_REQUEST",
+              "VALIDATION_MALFORMED_REQUEST"
             ]
           },
           "401": {
@@ -33068,6 +33935,29 @@
         "additionalProperties": false,
         "description": "A renewal up to `endsOn` (included). The plan, kind and windows not sent are the latest period's; a lower plan\nis chosen here."
       },
+      "ReopenRosterRequest": {
+        "required": [
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "version": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "uint32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Why a locked roster is reopened (audit `REQUIRED_WITH_REASON`; kept permanently, no personal data)."
+      },
       "ResetPasswordRequest": {
         "required": [
           "token",
@@ -33090,6 +33980,29 @@
         },
         "additionalProperties": false,
         "description": "Set a new password with the token from a reset email's link."
+      },
+      "ReturnRosterRequest": {
+        "required": [
+          "notes"
+        ],
+        "type": "object",
+        "properties": {
+          "notes": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "version": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "uint32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Why a submitted roster goes back to the team (`notes`, audit `REQUIRED_WITH_REASON`): kept permanently in its\nhistory and the audit trail and not redacted, so no personal data."
       },
       "RevokeInvitationRequest": {
         "type": "object",
@@ -33402,6 +34315,20 @@
           "FIRST_CONTEST"
         ],
         "description": "When a roster locks; Competitions (S07/S09) adds others with a schema change."
+      },
+      "RosterMoveRequest": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "uint32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "The optional body of submitting, approving and locking a roster (S09 D9): `version`, when sent, must be the\nroster's current one (or `If-Match`)."
       },
       "RosterPersonResponse": {
         "required": [

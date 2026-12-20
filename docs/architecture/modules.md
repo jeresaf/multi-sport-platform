@@ -414,6 +414,9 @@ competition, edition and registration rows `FOR SHARE`, so a person is on one ro
 cancel can't cross a change. Routes under `…/editions/{editionId}/rosters` (list, read, candidates, entries) and
 `/teams/{teamId}/rosters/{rosterId}` (the same but the list). The edition read counts rosters by status;
 `competition-entries` shows each registration's roster.
+**S09-T4a2:** the roster's lifecycle: `…/submit` through either door, `…/approve`, `…/return`, `…/lock`, `…/reopen` through
+the competition's, with the entry changes' locks and `If-Match`. Locking publishes `RosterLocked.V1` (Contracts
+`Rosters/`, outbox aggregate `Roster`).
 **Absorbs:** pack specs 16, 18–22. Owner's system: **Competition Management System** (+ roster data).
 
 ## 8. Match Operations

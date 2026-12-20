@@ -310,6 +310,10 @@ Rosters (S09-T4a1, D15): `roster.read` (audit `NONE`, available while read-only)
 `TENANT_ADMIN`, `COMPETITION_MANAGER` and `TEAM_MANAGER`. All are scopable by `TENANT`, `COMPETITION` and `TEAM`: the
 competition's door (`…/editions/{editionId}/rosters…`) is scoped by the route's `competitionId`, the team's
 (`/teams/{teamId}/rosters/{rosterId}…`) by its `teamId`, and a roster of another team is `404 ROSTER_NOT_FOUND` there.
+S09-T4a2: `roster.submit` (audit `REQUIRED`, scopable by `TENANT`, `COMPETITION` and `TEAM`, on both doors) for the same
+four roles; `roster.approve`, `roster.lock` (`REQUIRED`), `roster.return` and `roster.reopen` (`REQUIRED_WITH_REASON`;
+return's notes are its reason) for `TENANT_OWNER`, `TENANT_ADMIN` and `COMPETITION_MANAGER` only, scopable by `TENANT`
+and `COMPETITION`, on the competition's door: the team's side builds and submits, never decides (Q65's spirit).
 
 Team operations (S08 D11, D13): `player_membership.read` and `staff_assignment.read` (audit `NONE`, available while
 read-only) for every role holding `team.read`; `player_membership.create`, `.update`, `.reinstate`, `.end` and

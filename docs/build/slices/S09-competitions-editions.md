@@ -416,14 +416,14 @@ Deliver:
   `IRosters`, lock all).
 
 Acceptance:
-- [ ] Only the team's current players can be added; a person on another roster of the edition, a taken number and a full
+- [x] Only the team's current players can be added; a person on another roster of the edition, a taken number and a full
       roster are refused; submit refuses a roster below `roster.min` (tests).
 - [ ] An over-age player, one without a date of birth under an age limit and a minor without consent under `REQUIRED`
       are `INELIGIBLE` with their reasons; `RECOMMENDED` is `CONDITIONAL`; an override with a reason passes submit, a
       consent refusal can't be overridden (tests).
 - [ ] A membership ended after approval makes the entry `INELIGIBLE` through the consumer and leaves the roster as it is
       (test with the outbox).
-- [ ] A roster without required approval goes from submit to `APPROVED`; a locked roster takes no change until reopened
+- [x] A roster without required approval goes from submit to `APPROVED`; a locked roster takes no change until reopened
       with a reason (tests).
 
 ### T5 — Structure and draws (~2 PRs, about 1,100 lines)
@@ -603,3 +603,17 @@ The rest of S08's tech debt keeps its trigger in PROGRESS.md ("From S08").
   status, entrants only) and `competition-entries` each entry's `roster` (id, status, active entries). Tests:
   `RosterTests` (unit and integration), `RostersMigrationTests`, the `Roster`, `RosterEntry` and `RosterStatusChange`
   isolation samples and table policies, the matrix's two passes, `RoleCatalogueTests`.
+- **T4a2:** the roster's lifecycle (D9, D14, D15, D17's `RosterLocked.V1`). Owner-approved defaults (plan 2026-12-19):
+  submit through either door, approve, return, lock and reopen through the competition's only; locking is by hand
+  whatever the rules' lock policy; the moves work in every edition status but `CANCELLED`; return's notes are its audit
+  reason; reopen publishes no event. Routes `POST …/rosters/{rosterId}/submit|approve|lock` (body optional, `{ version }`),
+  `…/return` (`{ notes }`), `…/reopen` (`{ reason }`), each with `If-Match`. Submit takes `roster.min` and
+  `roster.requires_approval` from the edition's current rules and records `checked_rules_version`. Builder: `Roster.Lock`
+  takes the roster's edition so the event carries its competition; a roster's history reads as its chain
+  (`RosterStatusChange.InOrder`), since a submit straight to approved writes two rows at one instant and version 7 IDs
+  made in one millisecond aren't ordered (the full run caught it). No template sets `requires_approval` false and it isn't
+  a parameter, so `RosterLifecycleTests` sets it in the stored snapshot as its starting point. Evidence for T4's first
+  box, the submit part: `RosterLifecycleTests.A_roster_is_submitted_from_its_minimum_then_approved_and_locked_publishing_RosterLocked`
+  (`ROSTER_TOO_SMALL` with ten of eleven); fourth box: `RosterLifecycleTests.Without_required_approval_submit_goes_straight_to_approved_recording_the_frozen_rules_version`
+  and `…A_returned_roster_takes_changes_again_and_a_locked_one_only_once_reopened_with_a_reason`. Other tests: `…A_team_manager_submits_through_the_team_s_door_and_only_the_competition_decides`,
+  `RosterTests` (unit: the lock's event), the matrix, `RoleCatalogueTests`. No migration.

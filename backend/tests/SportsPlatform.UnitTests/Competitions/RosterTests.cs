@@ -15,9 +15,12 @@ public sealed class RosterTests
     private static readonly DateTimeOffset _now = new(2027, 1, 10, 9, 0, 0, TimeSpan.Zero);
     private static readonly DateOnly _today = new(2027, 1, 10);
 
-    private static Registration Approved()
+    /// <summary>The edition of the last registration made (a new test class instance per test).</summary>
+    private Edition _edition = null!;
+
+    private Registration Approved()
     {
-        var edition = Edition.Create(
+        var edition = _edition = Edition.Create(
             Guid.CreateVersion7(),
             new EditionDetails("2027", new DateOnly(2027, 2, 6), new DateOnly(2027, 11, 27), null, null, EditionEntryMode.Direct),
             new EditionRules("FOOTBALL_LEAGUE", 2, "ROUND_ROBIN", 1, "{}", "{}", """{"format":{}}""", "sha256:" + new string('c', 64)),
@@ -27,7 +30,7 @@ public sealed class RosterTests
         return Registration.Enter(edition, Guid.CreateVersion7(), null, SystemActor.Instance, _now).Value;
     }
 
-    private static Roster NewRoster()
+    private Roster NewRoster()
     {
         var registration = Approved();
         return Roster.Create(registration.Id, registration.EditionId, registration.TeamId, SystemActor.Instance, _now);
@@ -36,7 +39,7 @@ public sealed class RosterTests
     private static RosterEntry Add(Roster roster, string? number = null, int max = 30) =>
         roster.AddEntry(Guid.CreateVersion7(), Guid.CreateVersion7(), number, null, max, _today).Value;
 
-    private static Roster WithEntries(int count)
+    private Roster WithEntries(int count)
     {
         var roster = NewRoster();
         for (var i = 1; i <= count; i++)
@@ -183,7 +186,9 @@ public sealed class RosterTests
         var entry = roster.Entries[0];
         roster.Submit(1, requiresApproval: true, rulesVersion: 1, SystemActor.Instance, _now).IsSuccess.ShouldBeTrue();
         roster.Approve(SystemActor.Instance, _now).IsSuccess.ShouldBeTrue();
-        roster.Lock(SystemActor.Instance, _now).IsSuccess.ShouldBeTrue();
+        roster.Lock(_edition, SystemActor.Instance, _now).IsSuccess.ShouldBeTrue();
+        roster.DomainEvents.OfType<RosterBecameLocked>().ShouldHaveSingleItem().ShouldBe(
+            new RosterBecameLocked(roster.Id, roster.RegistrationId, roster.EditionId, _edition.CompetitionId, roster.TeamId, _now));
 
         roster.AddEntry(Guid.CreateVersion7(), Guid.CreateVersion7(), null, null, 30, _today).Error.ShouldBe(CompetitionsErrors.RosterStatusInvalid);
         roster.UpdateEntry(entry.Id, "99", null).Error.ShouldBe(CompetitionsErrors.RosterStatusInvalid);
@@ -218,8 +223,35 @@ public sealed class RosterTests
 
         roster.Approve(SystemActor.Instance, _now).Error.ShouldBe(CompetitionsErrors.RosterStatusInvalid);
         roster.Return("Notes", SystemActor.Instance, _now).Error.ShouldBe(CompetitionsErrors.RosterStatusInvalid);
-        roster.Lock(SystemActor.Instance, _now).Error.ShouldBe(CompetitionsErrors.RosterStatusInvalid);
+        roster.Lock(_edition, SystemActor.Instance, _now).Error.ShouldBe(CompetitionsErrors.RosterStatusInvalid);
         roster.Reopen("Reason", SystemActor.Instance, _now).Error.ShouldBe(CompetitionsErrors.RosterStatusInvalid);
         roster.StatusHistory.Count.ShouldBe(1);
+        roster.DomainEvents.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void A_roster_is_locked_with_its_own_edition_only()
+    {
+        var roster = WithEntries(1);
+        var other = _edition;
+        NewRoster();
+
+        Should.Throw<ArgumentException>(() => roster.Lock(_edition, SystemActor.Instance, _now));
+        roster.Lock(other, SystemActor.Instance, _now).Error.ShouldBe(CompetitionsErrors.RosterStatusInvalid);
+    }
+
+    [Fact]
+    public void The_history_reads_in_the_order_it_happened_even_when_two_rows_share_an_instant()
+    {
+        var roster = WithEntries(1);
+        roster.Submit(1, requiresApproval: true, rulesVersion: null, SystemActor.Instance, _now).IsSuccess.ShouldBeTrue();
+        roster.Return("Numbers", SystemActor.Instance, _now.AddMinutes(1)).IsSuccess.ShouldBeTrue();
+        roster.Submit(1, requiresApproval: false, rulesVersion: null, SystemActor.Instance, _now.AddMinutes(2)).IsSuccess.ShouldBeTrue();
+
+        // As a read may return them: the last two rows share an instant and their IDs needn't sort.
+        var shuffled = roster.StatusHistory.Reverse().ToList();
+
+        RosterStatusChange.InOrder(shuffled).Select(c => c.ToStatus).ShouldBe(
+            [RosterStatus.Draft, RosterStatus.Submitted, RosterStatus.Draft, RosterStatus.Submitted, RosterStatus.Approved]);
     }
 }

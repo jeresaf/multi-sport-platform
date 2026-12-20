@@ -377,8 +377,15 @@ Entries change only in `DRAFT` and `REOPENED` (`409 ROSTER_STATUS_INVALID`), in 
 while the registration is `APPROVED` (a withdrawn or disqualified entrant's roster is `409 ROSTER_ENTRANT_REMOVED`). A
 person is on one roster per edition, a shirt number on one active entry per roster, and `roster.max` caps the active
 entries; `roster.min` is checked at submit. Removing an entry keeps it (`REMOVED`, the day and the reason); the person
-may be added again as a new entry. `TRANSFERRED_OUT` waits for transfers. The lifecycle moves (submit, approve, return,
-lock, reopen) come with T4a2.
+may be added again as a new entry. `TRANSFERRED_OUT` waits for transfers.
+
+As built (S09-T4a2): `POST …/rosters/{rosterId}/submit` through either door (the team manager's too); `…/approve`,
+`…/return` (notes), `…/lock` and `…/reopen` (reason) through the competition's only. Every move takes `If-Match` or
+`version` and refuses as entry changes do (cancelled edition, archived competition, removed entrant); any other move is
+`409 ROSTER_STATUS_INVALID`. Submit reads `roster.min` and `roster.requires_approval` from the edition's current rules
+and records the version it checked (null before the freeze). Locking is by hand, whatever the rules' lock policy (the
+deadline and first-contest locks wait for jobs and S11), and publishes `RosterLocked.V1`; reopening publishes nothing.
+Eligibility at submit, approve and lock comes with T4b, locking every roster of an edition with T4c.
 
 ### Eligibility evaluation
 

@@ -14,6 +14,7 @@ additive, and a breaking change is a new version. An event without consumers is 
 | `InvitationIssued` | 1 | Identity | `invitationId: uuid` | `identity.invitation_email` |
 | `PasswordResetRequested` | 1 | Identity | `userId: uuid` | `identity.password_reset_email` |
 | `RegistrationApproved` | 1 | Competitions | `tenantId: uuid`, `competitionId: uuid`, `editionId: uuid`, `registrationId: uuid`, `teamId: uuid`, `approvedAt: instant` | — |
+| `RosterLocked` | 1 | Competitions | `tenantId: uuid`, `competitionId: uuid`, `editionId: uuid`, `rosterId: uuid`, `registrationId: uuid`, `teamId: uuid`, `lockedAt: instant` | — |
 | `TeamMembershipChanged` | 1 | Team Operations | `tenantId: uuid`, `membershipId: uuid`, `kind: string (enum MembershipKind: PLAYER \| STAFF)`, `teamId: uuid`, `personId: uuid`, `variant: string`, `status: string (enum MembershipStatus: ACTIVE \| SUSPENDED \| ENDED)`, `startDate: date`, `endDate: date?`, `change: string (enum MembershipChange: CREATED \| UPDATED \| SUSPENDED \| REINSTATED \| ENDED \| VOIDED)` | — |
 | `TenantCreated` | 1 | Tenancy | `tenantId: uuid`, `slug: string`, `status: string (enum TenantStatus: PROVISIONING \| ACTIVE \| SUSPENDED \| ARCHIVED)` | — |
 | `TenantStatusChanged` | 1 | Tenancy | `tenantId: uuid`, `from: string (enum TenantStatus: PROVISIONING \| ACTIVE \| SUSPENDED \| ARCHIVED)`, `to: string (enum TenantStatus: PROVISIONING \| ACTIVE \| SUSPENDED \| ARCHIVED)` | — |

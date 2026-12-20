@@ -285,4 +285,51 @@ public static class CompetitionsActions
         since: "S09",
         scopableBy: _registrationScopes,
         grantedWith: ["roster.read"]);
+
+    /// <summary>Submitting a roster (S09 D9, D14): through either door, so a team manager holds it.</summary>
+    public static readonly ActionDefinition RosterSubmit = new(
+        "roster.submit",
+        "Submit a draft or reopened roster for approval (straight to approved when the edition's rules don't require it); " +
+        "refused below the rules' minimum.",
+        ActionScope.Tenant,
+        AuditRequirement.Required,
+        since: "S09",
+        scopableBy: _registrationScopes,
+        grantedWith: ["roster.read"]);
+
+    public static readonly ActionDefinition RosterApprove = new(
+        "roster.approve",
+        "Approve a submitted roster.",
+        ActionScope.Tenant,
+        AuditRequirement.Required,
+        since: "S09",
+        scopableBy: _competitionScopes,
+        grantedWith: ["roster.read"]);
+
+    public static readonly ActionDefinition RosterReturn = new(
+        "roster.return",
+        "Return a submitted roster to the team as a draft, with notes saying what to change.",
+        ActionScope.Tenant,
+        AuditRequirement.RequiredWithReason,
+        since: "S09",
+        scopableBy: _competitionScopes,
+        grantedWith: ["roster.read"]);
+
+    public static readonly ActionDefinition RosterLock = new(
+        "roster.lock",
+        "Lock an approved roster: it takes no change until reopened.",
+        ActionScope.Tenant,
+        AuditRequirement.Required,
+        since: "S09",
+        scopableBy: _competitionScopes,
+        grantedWith: ["roster.read"]);
+
+    public static readonly ActionDefinition RosterReopen = new(
+        "roster.reopen",
+        "Reopen a locked roster, with a reason: its entries change again until it is submitted.",
+        ActionScope.Tenant,
+        AuditRequirement.RequiredWithReason,
+        since: "S09",
+        scopableBy: _competitionScopes,
+        grantedWith: ["roster.read"]);
 }

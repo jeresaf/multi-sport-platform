@@ -7,6 +7,7 @@ using SportsPlatform.BuildingBlocks.Persistence;
 using SportsPlatform.BuildingBlocks.Persistence.Messaging;
 using SportsPlatform.Modules.Competitions.Domain.Editions;
 using SportsPlatform.Modules.Competitions.Domain.Registrations;
+using SportsPlatform.Modules.Competitions.Domain.Rosters;
 using SportsPlatform.Modules.Competitions.Features;
 using SportsPlatform.Modules.Competitions.Features.Competitions;
 using SportsPlatform.Modules.Competitions.Features.Competitions.ChangeCompetitionStatus;
@@ -33,6 +34,7 @@ using SportsPlatform.Modules.Competitions.Features.Registrations.ListRegistratio
 using SportsPlatform.Modules.Competitions.Features.Registrations.TeamDoor;
 using SportsPlatform.Modules.Competitions.Features.Rosters;
 using SportsPlatform.Modules.Competitions.Features.Rosters.Entries;
+using SportsPlatform.Modules.Competitions.Features.Rosters.Lifecycle;
 using SportsPlatform.Modules.Competitions.Infrastructure;
 using SportsPlatform.Modules.Tenancy.Contracts.Entitlements;
 
@@ -107,6 +109,11 @@ public sealed class CompetitionsModule : IModule
         services.AddScoped<TenantToday>();
         services.AddScoped<RosterReader>();
         services.AddScoped<RosterEntriesHandler>();
+        services.AddScoped<RosterLifecycleHandler>();
+        services.AddSingleton<IValidator<RosterMoveRequest>, RosterMoveRequestValidator>();
+        services.AddSingleton<IValidator<ReturnRosterRequest>, ReturnRosterRequestValidator>();
+        services.AddSingleton<IValidator<ReopenRosterRequest>, ReopenRosterRequestValidator>();
+        services.AddDomainEventSubscriber<RosterBecameLocked, PublishRosterEvents>();
         services.AddSingleton<IValidator<AddRosterEntryRequest>, AddRosterEntryRequestValidator>();
         services.AddSingleton<IValidator<UpdateRosterEntryRequest>, UpdateRosterEntryRequestValidator>();
         services.AddSingleton<IValidator<RemoveRosterEntryRequest>, RemoveRosterEntryRequestValidator>();

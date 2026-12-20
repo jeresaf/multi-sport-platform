@@ -120,16 +120,18 @@ public static class IdentityRoles
     // routes; those who run competitions may do the same for any team.
     private static readonly string[] _teamRegistrationChanges = ["registration.create", "registration.submit"];
 
-    // The team's roster (S09 D9, D10, D14): built by the team manager through the team's routes, or by those who run
-    // competitions through either door.
+    // The team's roster (S09 D9, D10, D14): built and submitted by the team manager through the team's routes, or by those
+    // who run competitions through either door; approving, returning, locking and reopening are the competition's.
     private static readonly string[] _rosterEntryChanges =
-        ["roster.candidates", "roster.entry.add", "roster.entry.update", "roster.entry.remove"];
+        ["roster.candidates", "roster.entry.add", "roster.entry.update", "roster.entry.remove", "roster.submit"];
+    private static readonly string[] _rosterDecisions = ["roster.approve", "roster.return", "roster.lock", "roster.reopen"];
     private static readonly string[] _competitionChanges =
     [
         "competition.update", "competition.status.change", "competition.logo.set", "competition.logo.remove", "edition.create",
         "edition.update", "edition.registration.open", "edition.registration.close", "edition.cancel", "edition.rules.amend",
         "registration.enter", "registration.candidates", "registration.approve", "registration.reject", "registration.waitlist",
         "registration.withdraw", "registration.disqualify", .. _teamRegistrationChanges, .. _rosterEntryChanges,
+        .. _rosterDecisions,
     ];
 
     // What a team manager does at their team (S08 D13, Q65): read it, set and remove its logo and badge, and every
