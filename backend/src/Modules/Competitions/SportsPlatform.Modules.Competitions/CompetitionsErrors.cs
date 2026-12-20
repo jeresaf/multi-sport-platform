@@ -167,6 +167,9 @@ public static class CompetitionsErrors
     public static readonly Error RosterTooSmall = new(
         "ROSTER_TOO_SMALL", "The roster has fewer players than the edition's rules require.", ErrorKind.Unprocessable);
 
+    public static readonly Error RosterIneligibleEntries = new(
+        "ROSTER_INELIGIBLE_ENTRIES", "Some players on the roster aren't eligible.", ErrorKind.Unprocessable);
+
     public static readonly Error RosterPositionUnknown = new(
         "ROSTER_POSITION_UNKNOWN", "The position isn't one of the sport's.", ErrorKind.Unprocessable);
 }

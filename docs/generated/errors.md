@@ -151,6 +151,7 @@ the message is the default title and may change.
 | `ROSTER_ENTRY_NOT_FOUND` | 404 | The entry was not found on this roster. | Competitions |
 | `ROSTER_ENTRY_REMOVED` | 409 | The entry was removed: add the person again instead. | Competitions |
 | `ROSTER_FULL` | 409 | The roster already has as many players as the edition's rules allow. | Competitions |
+| `ROSTER_INELIGIBLE_ENTRIES` | 422 | Some players on the roster aren't eligible. | Competitions |
 | `ROSTER_NOT_FOUND` | 404 | The roster was not found. | Competitions |
 | `ROSTER_PERSON_ALREADY_ADDED` | 409 | The person is already on this roster. | Competitions |
 | `ROSTER_PERSON_NOT_A_MEMBER` | 422 | The person isn't one of the team's players on the roster's day. | Competitions |

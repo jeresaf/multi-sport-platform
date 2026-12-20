@@ -87,6 +87,7 @@ internal sealed class RosterEntryConfiguration : IEntityTypeConfiguration<Roster
         builder.Property(e => e.RemovedOn).IsPersonalData(PersonalDataClass.Internal);
         builder.Property(e => e.RemovalReason).HasMaxLength(RosterEntry.RemovalReasonMaxLength).IsPersonalData(PersonalDataClass.Internal);
 
+        builder.HasAlternateKey(e => new { e.TenantId, e.Id }).HasName("ak_roster_entries_tenant_id_id");
         builder.HasIndex(e => new { e.TenantId, e.RosterId, e.ShirtNumber }).IsUnique()
             .HasFilter("status = 'ACTIVE' AND shirt_number IS NOT NULL")
             .HasDatabaseName(ShirtNumberIndex);

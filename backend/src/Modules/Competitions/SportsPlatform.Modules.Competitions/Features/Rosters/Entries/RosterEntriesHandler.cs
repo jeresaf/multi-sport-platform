@@ -7,6 +7,7 @@ using SportsPlatform.BuildingBlocks.Auditing;
 using SportsPlatform.BuildingBlocks.Tenancy;
 using SportsPlatform.Modules.Competitions.Domain.Editions;
 using SportsPlatform.Modules.Competitions.Domain.Rosters;
+using SportsPlatform.Modules.Competitions.Features.Rosters.Eligibility;
 using SportsPlatform.Modules.Competitions.Infrastructure;
 using SportsPlatform.Modules.Registry.Contracts.People;
 using SportsPlatform.Modules.Registry.Contracts.Teams;
@@ -88,6 +89,7 @@ public sealed class RosterEntriesHandler(
     ITeamMembers members,
     IRulesSnapshots snapshots,
     ISportDefinitions definitions,
+    RosterEligibility eligibility,
     TenantToday tenantToday,
     ITenantContext tenantContext,
     AuditScope audit)
@@ -106,7 +108,7 @@ public sealed class RosterEntriesHandler(
             var rules = snapshots.Read(edition.RulesCanonicalJson);
 
             // Only the team's players on the roster's day (D10). eligibility.membership_required is true in every v1
-            // template; adding any athlete of the variant when it is false waits for S09-T4b (tech debt).
+            // template; adding any athlete of the variant when it is false waits for a template that sets it (tech debt).
             var day = RosterChanges.DayOf(edition, today);
             var player = (await members.GetPlayersAsync(roster.TeamId, day, cancellationToken))
                 .Where(p => p.PersonId == personId)
@@ -132,6 +134,8 @@ public sealed class RosterEntriesHandler(
             var added = roster.AddEntry(personId, player.MembershipId, shirtNumber, position, rules.Values.Roster.Max, today);
             if (added.IsSuccess)
             {
+                // The new entry is evaluated at once (D11); the rest of the roster at submit, approve and lock.
+                await eligibility.EvaluateAsync(edition, roster, [added.Value], today, cancellationToken);
                 return null;
             }
 

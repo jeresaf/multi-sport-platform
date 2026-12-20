@@ -9,6 +9,8 @@ using SportsPlatform.BuildingBlocks.Results;
 using SportsPlatform.BuildingBlocks.Tenancy;
 using SportsPlatform.Modules.Competitions.Domain.Editions;
 using SportsPlatform.Modules.Competitions.Domain.Rosters;
+using SportsPlatform.Modules.Competitions.Domain.Rosters.Eligibility;
+using SportsPlatform.Modules.Competitions.Features.Rosters.Eligibility;
 using SportsPlatform.Modules.Competitions.Infrastructure;
 using SportsPlatform.Modules.Registry.Contracts.Teams;
 using SportsPlatform.Modules.SportsConfiguration.Contracts.Rulesets;
@@ -62,12 +64,15 @@ internal static class RosterReasonRules
 /// <summary>
 /// The roster's lifecycle (S09 D9; S09-T4a2): submit (through either door), approve, return, lock and reopen (the
 /// competition's). Each takes <c>If-Match</c> or <c>version</c>, holds the locks entry changes take, and refuses as they
-/// do a cancelled edition, an archived competition and a removed entrant.
+/// do a cancelled edition, an archived competition and a removed entrant. Submit, approve and lock evaluate every active
+/// entry again (D11, S09-T4b1); only submit refuses an ineligible one.
 /// </summary>
 public sealed class RosterLifecycleHandler(
     CompetitionsDbContext context,
     ITeamDirectory teams,
     IRulesSnapshots snapshots,
+    RosterEligibility eligibility,
+    TenantToday tenantToday,
     ITenantContext tenantContext,
     ICurrentActor actor,
     AuditScope audit,
@@ -75,50 +80,94 @@ public sealed class RosterLifecycleHandler(
 {
     /// <summary>
     /// <c>DRAFT | REOPENED → SUBMITTED</c>, on to <c>APPROVED</c> when the edition's current rules don't require approval;
-    /// fewer active entries than <c>roster.min</c> is <c>ROSTER_TOO_SMALL</c>. Records the rules version checked against.
+    /// fewer active entries than <c>roster.min</c> is <c>ROSTER_TOO_SMALL</c>, and an <c>INELIGIBLE</c> active entry
+    /// <c>ROSTER_INELIGIBLE_ENTRIES</c> listing them (D11). Records the rules version checked against.
     /// </summary>
     public Task<(RosterLocation? Location, ProblemHttpResult? Refusal)> SubmitAsync(
         RosterRoute route, RosterMoveRequest? request, IfMatch ifMatch, CancellationToken cancellationToken) =>
-        ChangeAsync(route, request?.Version, ifMatch, null, (edition, roster) =>
+        ChangeAsync(route, request?.Version, ifMatch, null, async (edition, roster) =>
         {
             var limits = snapshots.Read(edition.RulesCanonicalJson).Values.Roster;
-            return roster.Submit(limits.Min, limits.RequiresApproval, edition.CurrentRulesVersion, actor, timeProvider.GetUtcNow());
+            var moved = roster.Submit(limits.Min, limits.RequiresApproval, edition.CurrentRulesVersion, actor, timeProvider.GetUtcNow());
+            if (moved.IsFailure)
+            {
+                return moved.Error.ToProblem();
+            }
+
+            var evaluations = await EvaluateAsync(edition, roster, cancellationToken);
+            var ineligible = roster.Entries
+                .Where(e => e.IsActive && evaluations[e.Id].Result == EligibilityResult.Ineligible)
+                .Select(e => new RosterIneligibleEntryResponse(e.Id, e.PersonId, evaluations[e.Id].Reasons))
+                .ToList();
+            if (ineligible.Count == 0)
+            {
+                return null;
+            }
+
+            var problem = CompetitionsErrors.RosterIneligibleEntries.ToProblem();
+            problem.ProblemDetails.Extensions[RosterIneligibleProblem.EntriesExtension] = ineligible;
+            return problem;
         }, cancellationToken);
 
     public Task<(RosterLocation? Location, ProblemHttpResult? Refusal)> ApproveAsync(
         RosterRoute route, RosterMoveRequest? request, IfMatch ifMatch, CancellationToken cancellationToken) =>
-        ChangeAsync(route, request?.Version, ifMatch, null, (_, roster) => roster.Approve(actor, timeProvider.GetUtcNow()), cancellationToken);
+        ChangeAsync(route, request?.Version, ifMatch, null, (edition, roster) =>
+            MoveAndEvaluateAsync(edition, roster, roster.Approve(actor, timeProvider.GetUtcNow()), cancellationToken), cancellationToken);
 
     public Task<(RosterLocation? Location, ProblemHttpResult? Refusal)> ReturnAsync(
         RosterRoute route, ReturnRosterRequest request, IfMatch ifMatch, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
         var notes = request.Notes!.Trim();
-        return ChangeAsync(route, request.Version, ifMatch, notes, (_, roster) => roster.Return(notes, actor, timeProvider.GetUtcNow()), cancellationToken);
+        return ChangeAsync(route, request.Version, ifMatch, notes, (_, roster) =>
+            Refused(roster.Return(notes, actor, timeProvider.GetUtcNow())), cancellationToken);
     }
 
     public Task<(RosterLocation? Location, ProblemHttpResult? Refusal)> LockAsync(
         RosterRoute route, RosterMoveRequest? request, IfMatch ifMatch, CancellationToken cancellationToken) =>
-        ChangeAsync(route, request?.Version, ifMatch, null, (edition, roster) => roster.Lock(edition, actor, timeProvider.GetUtcNow()), cancellationToken);
+        ChangeAsync(route, request?.Version, ifMatch, null, (edition, roster) =>
+            MoveAndEvaluateAsync(edition, roster, roster.Lock(edition, actor, timeProvider.GetUtcNow()), cancellationToken), cancellationToken);
 
     public Task<(RosterLocation? Location, ProblemHttpResult? Refusal)> ReopenAsync(
         RosterRoute route, ReopenRosterRequest request, IfMatch ifMatch, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
         var reason = request.Reason!.Trim();
-        return ChangeAsync(route, request.Version, ifMatch, reason, (_, roster) => roster.Reopen(reason, actor, timeProvider.GetUtcNow()), cancellationToken);
+        return ChangeAsync(route, request.Version, ifMatch, reason, (_, roster) =>
+            Refused(roster.Reopen(reason, actor, timeProvider.GetUtcNow())), cancellationToken);
     }
+
+    private static Task<ProblemHttpResult?> Refused(Result moved) =>
+        Task.FromResult(moved.IsFailure ? moved.Error.ToProblem() : null);
+
+    // Approve and lock record each active entry's eligibility and refuse nothing for it: an entry that became ineligible
+    // after submit stays on the roster, flagged (RULE-ROS-005).
+    private async Task<ProblemHttpResult?> MoveAndEvaluateAsync(
+        Edition edition, Roster roster, Result moved, CancellationToken cancellationToken)
+    {
+        if (moved.IsFailure)
+        {
+            return moved.Error.ToProblem();
+        }
+
+        await EvaluateAsync(edition, roster, cancellationToken);
+        return null;
+    }
+
+    private async Task<IReadOnlyDictionary<Guid, EligibilityEvaluation>> EvaluateAsync(
+        Edition edition, Roster roster, CancellationToken cancellationToken) =>
+        await eligibility.EvaluateAsync(edition, roster, roster.Entries, await tenantToday.GetAsync(cancellationToken), cancellationToken);
 
     /// <summary>
     /// Under the rosters lock: locates and loads the roster as entry changes do, checks its version, applies
-    /// <paramref name="move"/> and saves. The location when saved and committed; otherwise the refusal.
+    /// <paramref name="move"/> (null, or its refusal) and saves. The location when saved and committed; otherwise the refusal.
     /// </summary>
     private async Task<(RosterLocation? Location, ProblemHttpResult? Refusal)> ChangeAsync(
         RosterRoute route,
         uint? version,
         IfMatch ifMatch,
         string? reason,
-        Func<Edition, Roster, Result> move,
+        Func<Edition, Roster, Task<ProblemHttpResult?>> move,
         CancellationToken cancellationToken)
     {
         var tenantId = tenantContext.TenantId ?? throw new InvalidOperationException("A roster changes under the request's tenant.");
@@ -145,10 +194,9 @@ public sealed class RosterLifecycleHandler(
             return (null, CompetitionsErrors.RosterConcurrencyConflict.ToProblem());
         }
 
-        var moved = move(edition!, roster);
-        if (moved.IsFailure)
+        if (await move(edition!, roster) is { } refused)
         {
-            return (null, moved.Error.ToProblem());
+            return (null, refused);
         }
 
         var saved = await RosterChanges.SaveAsync(context, cancellationToken);

@@ -123,7 +123,10 @@ public static class IdentityRoles
     // The team's roster (S09 D9, D10, D14): built and submitted by the team manager through the team's routes, or by those
     // who run competitions through either door; approving, returning, locking and reopening are the competition's.
     private static readonly string[] _rosterEntryChanges =
-        ["roster.candidates", "roster.entry.add", "roster.entry.update", "roster.entry.remove", "roster.submit"];
+    [
+        "roster.candidates", "roster.entry.add", "roster.entry.update", "roster.entry.remove", "roster.submit",
+        "roster.eligibility.recheck",
+    ];
     private static readonly string[] _rosterDecisions = ["roster.approve", "roster.return", "roster.lock", "roster.reopen"];
     private static readonly string[] _competitionChanges =
     [

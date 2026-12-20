@@ -10,6 +10,7 @@ using SportsPlatform.Modules.Competitions.Domain.Competitions;
 using SportsPlatform.Modules.Competitions.Domain.Editions;
 using SportsPlatform.Modules.Competitions.Domain.Registrations;
 using SportsPlatform.Modules.Competitions.Domain.Rosters;
+using SportsPlatform.Modules.Competitions.Domain.Rosters.Eligibility;
 using SportsPlatform.Modules.Identity.Domain.Invitations;
 using SportsPlatform.Modules.Identity.Domain.Memberships;
 using SportsPlatform.Modules.Identity.Domain.Roles;
@@ -115,6 +116,7 @@ public static class IsolationSamples
         new RosterSample(),
         new RosterEntrySample(),
         new RosterStatusChangeSample(),
+        new EligibilityEvaluationSample(),
     ];
 
     public static IIsolationSample For(Type entityType) =>
@@ -1056,6 +1058,32 @@ public static class IsolationSamples
             foreignKey.PrincipalEntityType.ClrType == typeof(Roster)
                 ? new RosterStatusChange(principalId, RosterStatus.Draft, RosterStatus.Submitted, null, SystemActor.Instance, RegistrySamples.Now)
                 : null;
+    }
+
+    /// <summary>Competitions: an evaluation of a roster entry; it points at the entry (S09-T4b1).</summary>
+    private sealed class EligibilityEvaluationSample : IIsolationSample
+    {
+        public Type EntityType => typeof(EligibilityEvaluation);
+
+        public Entity Add(DbContext context)
+        {
+            var roster = CompetitionsSamples.AddRoster(context, "Metro Volleyball League");
+            var entry = roster.AddEntry(Guid.CreateVersion7(), Guid.CreateVersion7(), "4", null, 30, new DateOnly(2027, 2, 6)).Value;
+            var evaluation = New(entry.Id);
+            context.Add(evaluation);
+            return evaluation;
+        }
+
+        public Entity? Referencing(IForeignKey foreignKey, Guid principalId) =>
+            foreignKey.PrincipalEntityType.ClrType == typeof(RosterEntry) ? New(principalId) : null;
+
+        private static EligibilityEvaluation New(Guid entryId) => new(
+            entryId,
+            new EligibilityOutcome(EligibilityResult.Conditional, [EligibilityReason.ConsentMissing]),
+            ConsentRequirement.Recommended,
+            1,
+            new DateOnly(2027, 2, 6),
+            RegistrySamples.Now);
     }
 
     private static class CompetitionsSamples

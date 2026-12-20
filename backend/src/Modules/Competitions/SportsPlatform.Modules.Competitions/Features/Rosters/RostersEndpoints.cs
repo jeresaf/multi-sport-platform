@@ -8,6 +8,7 @@ using SportsPlatform.BuildingBlocks.Results;
 using SportsPlatform.Modules.Competitions.Features.Competitions;
 using SportsPlatform.Modules.Competitions.Features.Editions;
 using SportsPlatform.Modules.Competitions.Features.Registrations.TeamDoor;
+using SportsPlatform.Modules.Competitions.Features.Rosters.Eligibility;
 using SportsPlatform.Modules.Competitions.Features.Rosters.Entries;
 using SportsPlatform.Modules.Competitions.Features.Rosters.Lifecycle;
 using SportsPlatform.Modules.Competitions.Infrastructure;
@@ -203,6 +204,7 @@ internal static class RostersEndpoints
                 .. changeErrors, CommonErrors.ReasonRequired, CompetitionsErrors.RosterEntryNotFound, CompetitionsErrors.RosterEntryRemoved]);
 
         RosterLifecycleEndpoints.MapSubmit(group, path, routeOf, competitionDoor, doorNote);
+        RecheckEligibilityEndpoint.Map(group, path, routeOf, competitionDoor, doorNote);
     }
 
     /// <summary>The action and the scope of the door: <c>COMPETITION</c> on the competition's routes, <c>TEAM</c> on the team's.</summary>

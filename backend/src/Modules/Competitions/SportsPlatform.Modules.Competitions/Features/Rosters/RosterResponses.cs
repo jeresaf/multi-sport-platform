@@ -5,6 +5,7 @@ using SportsPlatform.BuildingBlocks.Api;
 using SportsPlatform.BuildingBlocks.Privacy;
 using SportsPlatform.Modules.Competitions.Domain.Registrations;
 using SportsPlatform.Modules.Competitions.Domain.Rosters;
+using SportsPlatform.Modules.Competitions.Domain.Rosters.Eligibility;
 using SportsPlatform.Modules.Competitions.Features.Registrations;
 using SportsPlatform.Modules.SportsConfiguration.Contracts.Rulesets;
 
@@ -14,7 +15,7 @@ namespace SportsPlatform.Modules.Competitions.Features.Rosters;
 /// A roster as the admin reads it (S09 D18): its team named on the edition's start, the limits of the edition's current
 /// rules, the active entries (by shirt number, those without one last) and the removed ones apart, and the status
 /// history, oldest first. The entries' person, number and position are what the public pages may show once published
-/// (D19); the rest is <c>INTERNAL</c>. Eligibility joins with S09-T4b.
+/// (D19); the rest, eligibility included, is <c>INTERNAL</c>.
 /// </summary>
 public sealed record RosterResponse(
     [property: PersonalData(PersonalDataClass.Public)] Guid Id,
@@ -63,7 +64,36 @@ public sealed record RosterEntryResponse(
     [property: PersonalData(PersonalDataClass.Internal)] RosterEntryStatus Status,
     [property: PersonalData(PersonalDataClass.Internal)] DateOnly AddedOn,
     [property: PersonalData(PersonalDataClass.Internal)] DateOnly? RemovedOn,
-    [property: PersonalData(PersonalDataClass.Internal)] string? RemovalReason);
+    [property: PersonalData(PersonalDataClass.Internal)] string? RemovalReason,
+    [property: PersonalData(PersonalDataClass.Internal)] RosterEntryEligibilityResponse? Eligibility);
+
+/// <summary>
+/// An entry's latest eligibility evaluation (S09 D11): the result, its reasons as codes, the minors' consent rule it
+/// applied, the rules version and the roster's day it ran on. Null on an entry never evaluated.
+/// </summary>
+public sealed record RosterEntryEligibilityResponse(
+    [property: PersonalData(PersonalDataClass.Internal)] EligibilityResult Result,
+    [property: PersonalData(PersonalDataClass.Internal)] IReadOnlyList<EligibilityReason> Reasons,
+    [property: PersonalData(PersonalDataClass.Internal)] ConsentRequirement ConsentRequirement,
+    [property: PersonalData(PersonalDataClass.Internal)] int? RulesVersion,
+    [property: PersonalData(PersonalDataClass.Internal)] DateOnly EvaluatedOn,
+    [property: PersonalData(PersonalDataClass.Internal)] DateTimeOffset EvaluatedAt)
+{
+    public static RosterEntryEligibilityResponse From(EligibilityEvaluation evaluation)
+    {
+        ArgumentNullException.ThrowIfNull(evaluation);
+        return new(
+            evaluation.Result, evaluation.Reasons, evaluation.ConsentRequirement, evaluation.RulesVersion, evaluation.EvaluatedOn,
+            evaluation.EvaluatedAt);
+    }
+}
+
+/// <summary>A roster's active entries counted by their latest eligibility; <c>notEvaluated</c> never were.</summary>
+public sealed record RosterEligibilityCountsResponse(
+    [property: PersonalData(PersonalDataClass.Internal)] int Eligible,
+    [property: PersonalData(PersonalDataClass.Internal)] int Conditional,
+    [property: PersonalData(PersonalDataClass.Internal)] int Ineligible,
+    [property: PersonalData(PersonalDataClass.Internal)] int NotEvaluated);
 
 /// <summary>A person as Registry names them now (<c>IPeopleDirectory.GetSummariesAsync</c>).</summary>
 public sealed record RosterPersonResponse(
@@ -79,7 +109,10 @@ public sealed record RosterStatusChangeResponse(
     [property: PersonalData(PersonalDataClass.Internal)] Guid ActorId,
     [property: PersonalData(PersonalDataClass.Internal)] DateTimeOffset OccurredAt);
 
-/// <summary>One roster in an edition's list (<c>GET …/rosters</c>): the team, the status and the number of active entries.</summary>
+/// <summary>
+/// One roster in an edition's list (<c>GET …/rosters</c>): the team, the status, the number of active entries and how
+/// many of them are eligible.
+/// </summary>
 public sealed record RosterSummaryResponse(
     [property: PersonalData(PersonalDataClass.Public)] Guid Id,
     [property: PersonalData(PersonalDataClass.Public)] Guid RegistrationId,
@@ -87,6 +120,7 @@ public sealed record RosterSummaryResponse(
     [property: PersonalData(PersonalDataClass.Internal)] RosterStatus Status,
     [property: PersonalData(PersonalDataClass.Internal)] RegistrationStatus RegistrationStatus,
     [property: PersonalData(PersonalDataClass.Internal)] int ActiveEntries,
+    [property: PersonalData(PersonalDataClass.Internal)] RosterEligibilityCountsResponse Eligibility,
     [property: PersonalData(PersonalDataClass.Internal)] uint Version);
 
 /// <summary><c>GET …/editions/{editionId}/rosters</c>: every roster of the edition, by team name.</summary>
@@ -124,4 +158,22 @@ public sealed class RosterConflictProblem : ProblemDetails
 {
     [PersonalData(PersonalDataClass.Public)]
     public RosterHolderResponse? HeldBy { get; init; }
+}
+
+/// <summary>An <c>INELIGIBLE</c> active entry that stops a submit (<c>ROSTER_INELIGIBLE_ENTRIES</c>), with its reasons.</summary>
+public sealed record RosterIneligibleEntryResponse(
+    [property: PersonalData(PersonalDataClass.Internal)] Guid EntryId,
+    [property: PersonalData(PersonalDataClass.Internal)] Guid PersonId,
+    [property: PersonalData(PersonalDataClass.Internal)] IReadOnlyList<EligibilityReason> Reasons);
+
+/// <summary>
+/// The Problem Details of <c>ROSTER_INELIGIBLE_ENTRIES</c>, for the OpenAPI document and the generated client:
+/// <c>ineligibleEntries</c> lists the entries that stopped the submit, as the evaluation the submit ran found them.
+/// </summary>
+public sealed class RosterIneligibleProblem : ProblemDetails
+{
+    public const string EntriesExtension = "ineligibleEntries";
+
+    [PersonalData(PersonalDataClass.Internal)]
+    public IReadOnlyList<RosterIneligibleEntryResponse>? IneligibleEntries { get; init; }
 }

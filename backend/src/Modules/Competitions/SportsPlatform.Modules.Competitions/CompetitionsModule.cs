@@ -33,6 +33,7 @@ using SportsPlatform.Modules.Competitions.Features.Registrations.GetRegistration
 using SportsPlatform.Modules.Competitions.Features.Registrations.ListRegistrations;
 using SportsPlatform.Modules.Competitions.Features.Registrations.TeamDoor;
 using SportsPlatform.Modules.Competitions.Features.Rosters;
+using SportsPlatform.Modules.Competitions.Features.Rosters.Eligibility;
 using SportsPlatform.Modules.Competitions.Features.Rosters.Entries;
 using SportsPlatform.Modules.Competitions.Features.Rosters.Lifecycle;
 using SportsPlatform.Modules.Competitions.Infrastructure;
@@ -110,6 +111,8 @@ public sealed class CompetitionsModule : IModule
         services.AddScoped<RosterReader>();
         services.AddScoped<RosterEntriesHandler>();
         services.AddScoped<RosterLifecycleHandler>();
+        services.AddScoped<RosterEligibility>();
+        services.AddScoped<RecheckEligibilityHandler>();
         services.AddSingleton<IValidator<RosterMoveRequest>, RosterMoveRequestValidator>();
         services.AddSingleton<IValidator<ReturnRosterRequest>, ReturnRosterRequestValidator>();
         services.AddSingleton<IValidator<ReopenRosterRequest>, ReopenRosterRequestValidator>();
