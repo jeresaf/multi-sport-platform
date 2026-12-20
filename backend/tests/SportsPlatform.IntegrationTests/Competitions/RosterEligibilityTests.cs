@@ -5,8 +5,10 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SportsPlatform.BuildingBlocks.Actions;
 using SportsPlatform.BuildingBlocks.Actors;
+using SportsPlatform.BuildingBlocks.Auditing;
 using SportsPlatform.BuildingBlocks.Tenancy;
 using SportsPlatform.IntegrationTests.Api;
+using SportsPlatform.IntegrationTests.Audit;
 using SportsPlatform.IntegrationTests.Identity;
 using SportsPlatform.IntegrationTests.Infrastructure;
 using SportsPlatform.IntegrationTests.Registry;
@@ -32,7 +34,8 @@ namespace SportsPlatform.IntegrationTests.Competitions;
 /// <summary>
 /// Eligibility v1 (S09-T4b1; D11, D16): each entry evaluated on add and again at submit, approve, lock and recheck, with
 /// membership, age and minors' consent checks; submit refuses an <c>INELIGIBLE</c> entry, <c>CONDITIONAL</c> passes, and an
-/// entry that becomes ineligible after submit stays, flagged.
+/// entry that becomes ineligible after submit stays, flagged. Overrides (T4b2) let an entry through until their last day
+/// or a differing evaluation; a minor's missing consent under <c>REQUIRED</c> can't be overridden.
 /// </summary>
 public sealed class RosterEligibilityTests(PostgresFixture fixture) : EditionsTest(fixture)
 {
@@ -260,6 +263,133 @@ public sealed class RosterEligibilityTests(PostgresFixture fixture) : EditionsTe
         using var unknown = await PostAsync(s.Owner, $"{RosterPath(s.League, s.Edition, Guid.CreateVersion7())}/eligibility/recheck");
         await unknown.ShouldBeProblemAsync(HttpStatusCode.NotFound, "ROSTER_NOT_FOUND");
     }
+
+    [Fact]
+    public async Task An_override_with_a_reason_passes_the_submit_and_a_required_consent_can_t_be_overridden()
+    {
+        var s = await SetUpAsync(("eligibility.max_age", 23), ("eligibility.minor_consent_required", "REQUIRED"));
+        var ronald = await PlayerAsync(s, _ronaldKizito, "12");
+        var arthur = await PlayerAsync(s, _arthurSsali, "14");
+        await AddEntryAsync(s.Owner, s.Path, new { personId = ronald });
+        var added = await AddEntryAsync(s.Owner, s.Path, new { personId = arthur });
+
+        // A minor's missing consent under REQUIRED is a legal requirement; an eligible entry has nothing to override.
+        using (var consent = await OverrideAsync(s.Owner, s.Path, EntryIdOf(added, arthur), new { reason = "Guardian is travelling" }))
+        {
+            await consent.ShouldBeProblemAsync(HttpStatusCode.UnprocessableEntity, "ELIGIBILITY_OVERRIDE_NOT_ALLOWED");
+        }
+
+        using (var eligible = await OverrideAsync(s.Owner, s.Path, EntryIdOf(added, s.Players[0]), new { reason = "Just in case" }))
+        {
+            await eligible.ShouldBeProblemAsync(HttpStatusCode.UnprocessableEntity, "ELIGIBILITY_OVERRIDE_NOT_ALLOWED");
+        }
+
+        const string reason = "Over-age player allowed by the league board's dispensation";
+        var overridden = await OkAsync(await OverrideAsync(
+            s.Owner, s.Path, EntryIdOf(added, ronald), new { reason, expiresOn = "2027-06-30" }));
+
+        EligibilityOf(overridden, ronald).ShouldBe("OVERRIDDEN [AGE_OUT_OF_RANGE]");
+        var holding = EntryOf(overridden, ronald).GetProperty("eligibility").GetProperty("override");
+        (holding.GetProperty("overriddenResult").GetString(), holding.GetProperty("reason").GetString(),
+            holding.GetProperty("expiresOn").GetString()).ShouldBe(("INELIGIBLE", reason, "2027-06-30"));
+
+        // Submit evaluates again; the same result keeps the override, so only Arthur stops it.
+        using (var refused = await PostAsync(s.Owner, $"{s.Path}/submit"))
+        {
+            var problem = await refused.ShouldBeProblemAsync(HttpStatusCode.UnprocessableEntity, "ROSTER_INELIGIBLE_ENTRIES");
+            problem.GetProperty("ineligibleEntries").EnumerateArray().Select(e => e.GetProperty("personId").GetGuid()).ShouldBe([arthur]);
+        }
+
+        await OkAsync(await s.Owner.PostAsJsonAsync(
+            $"{s.Path}/entries/{EntryIdOf(added, arthur)}/remove", new { reason = "No guardian consent yet" }, Ct));
+        var submitted = await OkAsync(await PostAsync(s.Owner, $"{s.Path}/submit"));
+        submitted.GetProperty("status").GetString().ShouldBe("SUBMITTED");
+        EligibilityOf(submitted, ronald).ShouldBe("OVERRIDDEN [AGE_OUT_OF_RANGE]");
+
+        var list = await s.Owner.ReadJsonAsync(RostersPath(s.League, s.Edition), Ct);
+        var counts = list.GetProperty("items").EnumerateArray().Single().GetProperty("eligibility");
+        (counts.GetProperty("eligible").GetInt32(), counts.GetProperty("ineligible").GetInt32(), counts.GetProperty("overridden").GetInt32())
+            .ShouldBe((11, 0, 1));
+
+        await AccountTestData.DeliverOutboxAsync(App.Services, Ct);
+        var entries = (await AuditTestData.EntriesAsync(App.Services, Ct)).Where(e => e.ActionCode == "roster.eligibility.override").ToList();
+        entries.Count(e => e.Outcome == AuditOutcome.Success).ShouldBe(1);
+        entries.Single(e => e.Outcome == AuditOutcome.Success).ShouldSatisfyAllConditions(
+            e => e.Reason.ShouldBe(reason),
+            e => e.EntityType.ShouldBe("Roster"),
+            e => e.EntityId.ShouldBe(s.Roster));
+        entries.Count(e => e.ErrorCode == "ELIGIBILITY_OVERRIDE_NOT_ALLOWED").ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task An_override_ends_after_its_last_day_or_when_a_later_evaluation_differs()
+    {
+        var s = await SetUpAsync(("eligibility.max_age", 23));
+        var ronald = await PlayerAsync(s, _ronaldKizito, "12");
+        var entry = EntryIdOf(await AddEntryAsync(s.Owner, s.Path, new { personId = ronald }), ronald);
+
+        // KMSA's today is 17 October 2026: a last day before it is refused.
+        using (var past = await OverrideAsync(s.Owner, s.Path, entry, new { reason = "Dispensation", expiresOn = "2026-10-16" }))
+        {
+            await past.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "VALIDATION_INVALID_REQUEST");
+        }
+
+        await OkAsync(await OverrideAsync(s.Owner, s.Path, entry, new { reason = "Dispensation until the board meets", expiresOn = "2026-10-20" }));
+
+        // A recheck with the same facts keeps it.
+        EligibilityOf(await OkAsync(await PostAsync(s.Owner, $"{s.Path}/eligibility/recheck")), ronald).ShouldBe("OVERRIDDEN [AGE_OUT_OF_RANGE]");
+
+        // After its last day, reads show the result it overrode and submit refuses the entry again.
+        App.Clock.Advance(TimeSpan.FromDays(4));
+        var expired = await s.Owner.ReadJsonAsync(s.Path, Ct);
+        EligibilityOf(expired, ronald).ShouldBe("INELIGIBLE [AGE_OUT_OF_RANGE]");
+        EntryOf(expired, ronald).GetProperty("eligibility").GetProperty("override").ValueKind.ShouldBe(JsonValueKind.Null);
+        using (var refused = await PostAsync(s.Owner, $"{s.Path}/submit"))
+        {
+            await refused.ShouldBeProblemAsync(HttpStatusCode.UnprocessableEntity, "ROSTER_INELIGIBLE_ENTRIES");
+        }
+
+        // A new override without a last day holds until an evaluation differs: the membership ends, and it ends for good.
+        EligibilityOf(await OkAsync(await OverrideAsync(s.Owner, s.Path, entry, new { reason = "Dispensation confirmed by the board" })), ronald)
+            .ShouldBe("OVERRIDDEN [AGE_OUT_OF_RANGE]");
+        await EndMembershipAsync(s.Tenant, ronald, new DateOnly(2026, 10, 20));
+        var differs = await OkAsync(await PostAsync(s.Owner, $"{s.Path}/eligibility/recheck"));
+        EligibilityOf(differs, ronald).ShouldBe("INELIGIBLE [MEMBERSHIP_MISSING, AGE_OUT_OF_RANGE]");
+    }
+
+    [Fact]
+    public async Task An_override_needs_the_competition_s_permission_and_an_active_entry()
+    {
+        var s = await SetUpAsync(("eligibility.max_age", 23));
+        var ronald = await PlayerAsync(s, _ronaldKizito, "12");
+        var entry = EntryIdOf(await AddEntryAsync(s.Owner, s.Path, new { personId = ronald }), ronald);
+        var manager = App.ClientFor((await CreateMemberAsync(
+            App.Services, s.Tenant, "joan.nansubuga@kmsa.example", Ct, (IdentityRoles.TeamManager, AssignmentScope.Team, s.Kestrels))).UserId, s.Tenant);
+
+        using (var forbidden = await OverrideAsync(manager, s.Path, entry, new { reason = "Our best striker" }))
+        {
+            await forbidden.ShouldBeProblemAsync(HttpStatusCode.Forbidden, "AUTH_FORBIDDEN");
+        }
+
+        using (var unknown = await OverrideAsync(s.Owner, s.Path, Guid.CreateVersion7(), new { reason = "Dispensation" }))
+        {
+            await unknown.ShouldBeProblemAsync(HttpStatusCode.NotFound, "ROSTER_ENTRY_NOT_FOUND");
+        }
+
+        using (var noReason = await OverrideAsync(s.Owner, s.Path, entry, new { reason = " " }))
+        {
+            await noReason.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "VALIDATION_REASON_REQUIRED");
+        }
+
+        await OkAsync(await s.Owner.PostAsJsonAsync($"{s.Path}/entries/{entry}/remove", new { reason = "Left the club" }, Ct));
+        using var removed = await OverrideAsync(s.Owner, s.Path, entry, new { reason = "Dispensation" });
+        await removed.ShouldBeProblemAsync(HttpStatusCode.Conflict, "ROSTER_ENTRY_REMOVED");
+    }
+
+    private static async Task<HttpResponseMessage> OverrideAsync(HttpClient client, string path, Guid entryId, object body) =>
+        await client.PostAsJsonAsync($"{path}/entries/{entryId}/eligibility/override", body, TestContext.Current.CancellationToken);
+
+    private static Guid EntryIdOf(JsonElement roster, Guid personId) => EntryOf(roster, personId).GetProperty("id").GetGuid();
 
     /// <summary>The number of evaluations stored for the tenant.</summary>
     private async Task<int> EvaluationCountAsync(Guid tenantId)

@@ -55,6 +55,7 @@ the message is the default title and may change.
 | `EDITION_STATUS_INVALID` | 409 | The edition's status doesn't allow this: a move its lifecycle doesn't have, a change to a cancelled edition, or a change only a draft takes. | Competitions |
 | `EDITION_TEMPLATE_NOT_FOUND` | 422 | There is no ruleset template with this code, or no such version of it. | Competitions |
 | `EDITION_TEMPLATE_VARIANT_MISMATCH` | 422 | The ruleset template is for another sport than the competition's. | Competitions |
+| `ELIGIBILITY_OVERRIDE_NOT_ALLOWED` | 422 | This entry's eligibility can't be overridden. | Competitions |
 | `ENTITLEMENT_QUOTA_EXCEEDED` | 403 | The tenant has reached a limit of its plan. | Tenancy |
 | `ENTITLEMENT_REQUIRED` | 403 | The tenant's plan doesn't include this feature. | Tenancy |
 | `FORMAT_DEFINITION_NOT_FOUND` | 404 | No published format matches this code, or this version of it. | SportsConfiguration |

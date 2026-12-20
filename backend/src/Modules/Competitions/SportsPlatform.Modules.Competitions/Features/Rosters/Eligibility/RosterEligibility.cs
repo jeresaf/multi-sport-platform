@@ -97,6 +97,62 @@ public sealed class RosterEligibility(
             .ToDictionaryAsync(e => e.RosterEntryId, cancellationToken);
     }
 
+    /// <summary>
+    /// Each of <paramref name="entryIds"/>' current eligibility on <paramref name="today"/> (the tenant's date): its latest
+    /// evaluation and the override that still holds on it, if any (S09 D11, T4b2). <paramref name="unsaved"/> are
+    /// evaluations just added to the context (a submit's), latest for their entries.
+    /// </summary>
+    public static async Task<Dictionary<Guid, EntryEligibility>> CurrentAsync(
+        CompetitionsDbContext context,
+        IReadOnlyCollection<Guid> entryIds,
+        DateOnly today,
+        CancellationToken cancellationToken,
+        IReadOnlyDictionary<Guid, EligibilityEvaluation>? unsaved = null)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(entryIds);
+        var latest = await LatestAsync(context, entryIds, cancellationToken);
+        foreach (var (entryId, evaluation) in unsaved ?? new Dictionary<Guid, EligibilityEvaluation>())
+        {
+            latest[entryId] = evaluation;
+        }
+
+        if (latest.Count == 0)
+        {
+            return [];
+        }
+
+        var ids = latest.Keys.ToArray();
+        var overrides = await context.Set<EligibilityOverride>().AsNoTracking()
+            .Where(o => ids.Contains(o.RosterEntryId))
+            .GroupBy(o => o.RosterEntryId)
+            .Select(g => g.OrderByDescending(o => o.Sequence).First())
+            .ToListAsync(cancellationToken);
+        var unexpired = overrides.Where(o => o.ExpiresOn is not { } last || today <= last).ToList();
+        var later = new List<EligibilityEvaluation>();
+        if (unexpired.Count > 0)
+        {
+            var overridden = unexpired.Select(o => o.RosterEntryId).ToArray();
+            var since = unexpired.Min(o => o.EvaluationSequence);
+            later = await context.Set<EligibilityEvaluation>().AsNoTracking()
+                .Where(e => overridden.Contains(e.RosterEntryId) && e.Sequence > since)
+                .ToListAsync(cancellationToken);
+        }
+
+        var live = unexpired
+            .Where(o => EligibilityOverrides.IsLive(
+                o,
+                [
+                    .. later.Where(e => e.RosterEntryId == o.RosterEntryId && e.Sequence > o.EvaluationSequence),
+                    .. unsaved is not null && unsaved.TryGetValue(o.RosterEntryId, out var fresh) ? [fresh] : Array.Empty<EligibilityEvaluation>(),
+                ],
+                today))
+            .ToDictionary(o => o.RosterEntryId);
+        return latest.ToDictionary(
+            pair => pair.Key,
+            pair => new EntryEligibility(pair.Value, live.TryGetValue(pair.Key, out var holding) ? holding : null));
+    }
+
     // Any active membership in the team counts, a loan too; else a suspended one; else none (D11).
     private static MembershipStanding StandingOf(IEnumerable<MembershipStatus> statuses)
     {
@@ -122,4 +178,11 @@ public sealed class RosterEligibility(
         MinorConsentRequirement.Off => ConsentRequirement.Off,
         _ => throw new ArgumentOutOfRangeException(nameof(consent)),
     };
+}
+
+/// <summary>An entry's current eligibility: its latest evaluation and the override holding on it, if any.</summary>
+public sealed record EntryEligibility(EligibilityEvaluation Evaluation, EligibilityOverride? Override)
+{
+    /// <summary>An <c>INELIGIBLE</c> evaluation no override holds on: it stops a submit (S09 D11).</summary>
+    public bool StopsSubmit => Override is null && Evaluation.Result == EligibilityResult.Ineligible;
 }

@@ -170,6 +170,9 @@ public static class CompetitionsErrors
     public static readonly Error RosterIneligibleEntries = new(
         "ROSTER_INELIGIBLE_ENTRIES", "Some players on the roster aren't eligible.", ErrorKind.Unprocessable);
 
+    public static readonly Error EligibilityOverrideNotAllowed = new(
+        "ELIGIBILITY_OVERRIDE_NOT_ALLOWED", "This entry's eligibility can't be overridden.", ErrorKind.Unprocessable);
+
     public static readonly Error RosterPositionUnknown = new(
         "ROSTER_POSITION_UNKNOWN", "The position isn't one of the sport's.", ErrorKind.Unprocessable);
 }

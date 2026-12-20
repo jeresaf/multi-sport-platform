@@ -113,6 +113,8 @@ public sealed class CompetitionsModule : IModule
         services.AddScoped<RosterLifecycleHandler>();
         services.AddScoped<RosterEligibility>();
         services.AddScoped<RecheckEligibilityHandler>();
+        services.AddScoped<OverrideEligibilityHandler>();
+        services.AddSingleton<IValidator<OverrideEligibilityRequest>, OverrideEligibilityRequestValidator>();
         services.AddSingleton<IValidator<RosterMoveRequest>, RosterMoveRequestValidator>();
         services.AddSingleton<IValidator<ReturnRosterRequest>, ReturnRosterRequestValidator>();
         services.AddSingleton<IValidator<ReopenRosterRequest>, ReopenRosterRequestValidator>();

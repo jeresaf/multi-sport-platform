@@ -3062,6 +3062,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/v1/competitions/{competitionId}/editions/{editionId}/rosters/{rosterId}/entries/{entryId}/eligibility/override": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Override an entry's eligibility
+         * @description Overrides an active entry's latest evaluation, INELIGIBLE or CONDITIONAL, in any roster status: the entry's `eligibility.result` reads OVERRIDDEN, with the override in `eligibility.override`, and an INELIGIBLE entry no longer stops a submit. The override holds through `expiresOn` (optional, the organisation's date, today or later; else 400 VALIDATION_INVALID_REQUEST) while every later evaluation has the same result and reasons; the first that differs ends it for good, and reads then show the evaluation's own result. A newer override replaces it. An ELIGIBLE or never evaluated entry, and a minor's missing consent under REQUIRED (a legal requirement), are 422 ELIGIBILITY_OVERRIDE_NOT_ALLOWED. The reason (body `{ "reason": …, "expiresOn": … }`) is required, at most 500 characters, and kept permanently in the override and the audit trail: don't include personal data. An unknown entry is ROSTER_ENTRY_NOT_FOUND, a removed one 409 ROSTER_ENTRY_REMOVED. The team must still be an entrant (else 409 ROSTER_ENTRANT_REMOVED), the competition not archived (COMPETITION_ARCHIVED) and the edition not cancelled (EDITION_STATUS_INVALID). A roster of another edition is ROSTER_NOT_FOUND and an edition of another competition EDITION_NOT_FOUND. The roster's version doesn't change. Answers the roster as GET …/rosters/{rosterId} does.
+         */
+        post: operations["OverrideRosterEntryEligibility"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/v1/teams/{teamId}/open-editions": {
         parameters: {
             query?: never;
@@ -5362,6 +5382,11 @@ export interface components {
             items: components["schemas"]["EntrantCandidateResponse"][];
             hasMore: boolean;
         };
+        /**
+         * @description An entry's eligibility as reads show it: an evaluation's result, or `OVERRIDDEN` (S09 D11).
+         * @enum {unknown}
+         */
+        EntryEligibilityStatus: "ELIGIBLE" | "CONDITIONAL" | "INELIGIBLE" | "OVERRIDDEN";
         /** @enum {unknown} */
         EventCategory: "SYSTEM" | "PERIOD" | "SCORING" | "DISCIPLINE" | "PERSONNEL" | "PLAY" | "REVIEW" | "STOPPAGE" | "STATISTIC" | "COMMENTARY" | "CORRECTION";
         /** @enum {unknown} */
@@ -6081,6 +6106,15 @@ export interface components {
          * @enum {unknown}
          */
         OutboxMessageStatus: "PENDING" | "PROCESSED" | "FAILED";
+        /**
+         * @description Why an entry's evaluation is overridden (`reason`, audit `REQUIRED_WITH_REASON`: kept permanently and not
+         *     redacted, so no personal data) and its optional last day (`expiresOn`, the organisation's date, today or later).
+         */
+        OverrideEligibilityRequest: {
+            reason: null | string;
+            /** Format: date */
+            expiresOn?: null | string;
+        };
         /**
          * @description The `page` member of a cursor-paginated list (docs/architecture/api-conventions.md): pass
          *     NextCursor as `cursor` to get the next page; it is null on the last page.
@@ -6882,7 +6916,10 @@ export interface components {
                 code: string;
             }[];
         };
-        /** @description A roster's active entries counted by their latest eligibility; `notEvaluated` never were. */
+        /**
+         * @description A roster's active entries counted by their current eligibility (an overridden entry counts only as `overridden`);
+         *     `notEvaluated` never were.
+         */
         RosterEligibilityCountsResponse: {
             /** Format: int32 */
             eligible: number;
@@ -6891,14 +6928,17 @@ export interface components {
             /** Format: int32 */
             ineligible: number;
             /** Format: int32 */
+            overridden: number;
+            /** Format: int32 */
             notEvaluated: number;
         };
         /**
-         * @description An entry's latest eligibility evaluation (S09 D11): the result, its reasons as codes, the minors' consent rule it
-         *     applied, the rules version and the roster's day it ran on. Null on an entry never evaluated.
+         * @description An entry's current eligibility (S09 D11): its latest evaluation's result (`OVERRIDDEN` while an override holds on
+         *     it), the evaluation's reasons as codes, the minors' consent rule it applied, the rules version and the roster's day it
+         *     ran on, and the override that holds, if any. Null on an entry never evaluated.
          */
         RosterEntryEligibilityResponse: {
-            result: components["schemas"]["EligibilityResult"];
+            result: components["schemas"]["EntryEligibilityStatus"];
             reasons: components["schemas"]["EligibilityReason"][];
             consentRequirement: components["schemas"]["ConsentRequirement"];
             /** Format: int32 */
@@ -6907,6 +6947,21 @@ export interface components {
             evaluatedOn: string;
             /** Format: date-time */
             evaluatedAt: string;
+            override: null | components["schemas"]["RosterEntryOverrideResponse"];
+        };
+        /**
+         * @description The override holding on an entry's evaluation: the result it overrode, why (no personal data), who and when, and its
+         *     last day (the tenant's date; null for none).
+         */
+        RosterEntryOverrideResponse: {
+            overriddenResult: components["schemas"]["EligibilityResult"];
+            reason: string;
+            /** Format: uuid */
+            overriddenBy: string;
+            /** Format: date-time */
+            overriddenAt: string;
+            /** Format: date */
+            expiresOn: null | string;
         };
         /** @description A person on a roster, with the membership they came from; the removal's day and reason only on a removed entry. */
         RosterEntryResponse: {
@@ -20040,6 +20095,89 @@ export interface operations {
             };
             /** @description Problem Details; `code`: `COMPETITION_ARCHIVED`, `EDITION_STATUS_INVALID`, `ROSTER_CONCURRENCY_CONFLICT`, `ROSTER_ENTRANT_REMOVED`, `ROSTER_STATUS_INVALID` */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    OverrideRosterEntryEligibility: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rosterId: string;
+                entryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OverrideEligibilityRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    /** @description The resource's `version`, quoted (a strong entity tag). Send it back as `If-Match`. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RosterResponse"];
+                };
+            };
+            /** @description Problem Details; `code`: `VALIDATION_INVALID_REQUEST`, `VALIDATION_MALFORMED_REQUEST`, `VALIDATION_REASON_REQUIRED` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_CSRF_REQUIRED`, `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`, `TENANT_READ_ONLY` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `COMPETITION_NOT_FOUND`, `EDITION_NOT_FOUND`, `ROSTER_ENTRY_NOT_FOUND`, `ROSTER_NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `COMPETITION_ARCHIVED`, `EDITION_STATUS_INVALID`, `ROSTER_ENTRANT_REMOVED`, `ROSTER_ENTRY_REMOVED` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `ELIGIBILITY_OVERRIDE_NOT_ALLOWED` */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

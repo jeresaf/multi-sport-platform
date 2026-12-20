@@ -295,6 +295,12 @@
       "owner": "Competitions"
     },
     {
+      "code": "ELIGIBILITY_OVERRIDE_NOT_ALLOWED",
+      "status": 422,
+      "message": "This entry's eligibility can't be overridden.",
+      "owner": "Competitions"
+    },
+    {
       "code": "ENTITLEMENT_QUOTA_EXCEEDED",
       "status": 403,
       "message": "The tenant has reached a limit of its plan.",
