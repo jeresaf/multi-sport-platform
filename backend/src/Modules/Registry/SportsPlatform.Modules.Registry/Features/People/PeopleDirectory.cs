@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using SportsPlatform.Modules.Registry.Contracts.People;
 using SportsPlatform.Modules.Registry.Domain.People;
+using SportsPlatform.Modules.Registry.Domain.People.Consents;
 using SportsPlatform.Modules.Registry.Domain.People.Profiles;
 using SportsPlatform.Modules.Registry.Infrastructure;
 using DomainStatus = SportsPlatform.Modules.Registry.Domain.People.PersonStatus;
@@ -61,6 +62,32 @@ public sealed class PeopleDirectory(RegistryDbContext context, TenantToday tenan
             id,
             athletes.TryGetValue(id, out var athlete) ? new AthleteProfileSummary(Map(athlete.Status), athlete.PrimaryPosition) : null,
             [.. staff[id].OrderBy(c => c.Role, StringComparer.Ordinal).Select(c => new StaffCapabilitySummary(c.Role, Map(c.Status)))]))];
+    }
+
+    public async Task<IReadOnlyList<PersonEligibilityFacts>> GetEligibilityFactsAsync(
+        IReadOnlyCollection<Guid> personIds, DateOnly onDate, DateOnly ageReferenceDate, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(personIds);
+        if (personIds.Count == 0)
+        {
+            return [];
+        }
+
+        var ids = personIds.Distinct().ToArray();
+        var people = await context.Set<Person>().AsNoTracking()
+            .Where(p => ids.Contains(p.Id))
+            .Select(p => new { p.Id, p.Status, p.DateOfBirth })
+            .ToListAsync(cancellationToken);
+        var consents = (await context.Set<GuardianConsent>().AsNoTracking()
+                .Where(c => ids.Contains(c.PersonId) && c.Status == ConsentStatus.Active && c.GivenOn <= onDate)
+                .ToListAsync(cancellationToken))
+            .ToLookup(c => c.PersonId);
+        return [.. people.Select(person => new PersonEligibilityFacts(
+            person.Id,
+            Map(person.Status),
+            Age.StatusOn(person.DateOfBirth, onDate),
+            Age.WholeYearsOn(person.DateOfBirth, ageReferenceDate),
+            [.. GuardianConsent.ActiveScopes(consents[person.Id]).Select(Map)]))];
     }
 
     public async Task<PeopleSearchResult> SearchAsync(
@@ -153,6 +180,14 @@ public sealed class PeopleDirectory(RegistryDbContext context, TenantToday tenan
         ProfileStatus.Inactive => RoleProfileStatus.Inactive,
         ProfileStatus.Retired => RoleProfileStatus.Retired,
         _ => throw new ArgumentOutOfRangeException(nameof(status)),
+    };
+
+    private static PersonConsentScope Map(ConsentScope scope) => scope switch
+    {
+        ConsentScope.DataProcessing => PersonConsentScope.DataProcessing,
+        ConsentScope.PublicProfile => PersonConsentScope.PublicProfile,
+        ConsentScope.Photo => PersonConsentScope.Photo,
+        _ => throw new ArgumentOutOfRangeException(nameof(scope)),
     };
 
     private static PersonStatus Map(DomainStatus status) => status switch
