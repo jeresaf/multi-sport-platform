@@ -94,7 +94,7 @@ public visibility, policies such as "minor consent required for registration"), 
 entitlement definitions, plans, plan entitlements, subscriptions (periods), tenant entitlement overrides, usage
 counters.
 **Provides:** `ITenantDirectory` (resolve by host/slug/id), `ITenantAccess` (computed access mode:
-`FULL | READ_ONLY | BLOCKED`; step 1 for an action, asking Identity's `ITenantSetupAccess` for a `PROVISIONING` tenant; `GetAccessAsync`: status, mode, time zone and current subscription period, S04-T2b), `IEntitlements` (effective value with its source, `CanUse`, `GetLimit`, `CheckQuota`; for the scope's tenant, cached inputs, S04-T3a2), enabled sports; `IQuotaUsage` with `AddQuotaUsage<TCounter>(code)`, which a module implements to count a quota's items for the usage reads (Identity: `MAX_STAFF_USERS`, S04-T3b1; Tenancy: `MAX_ENABLED_SPORTS`, S05-T5a2); `IEnabledSports` (the scope's tenant's enabled variants and since when, `IsEnabledAsync`; S05-T5a2: `tenancy.tenant_sports`, one row per enablement, variants checked through Sports Configuration's `ISportDefinitions`). Usage-counter tables wait for a count too costly to take live (storage); until then the module that owns the items counts them under a per-tenant lock (S04 D12).
+`FULL | READ_ONLY | BLOCKED`; step 1 for an action, asking Identity's `ITenantSetupAccess` for a `PROVISIONING` tenant; `GetAccessAsync`: status, mode, time zone and current subscription period, S04-T2b), `IEntitlements` (effective value with its source, `CanUse`, `GetLimit`, `CheckQuota`; for the scope's tenant, cached inputs, S04-T3a2), enabled sports; `ITenantSettings` (S09-T4b1: the tenant's `minor_registration_consent`, under the scope's tenant); `IQuotaUsage` with `AddQuotaUsage<TCounter>(code)`, which a module implements to count a quota's items for the usage reads (Identity: `MAX_STAFF_USERS`, S04-T3b1; Tenancy: `MAX_ENABLED_SPORTS`, S05-T5a2); `IEnabledSports` (the scope's tenant's enabled variants and since when, `IsEnabledAsync`; S05-T5a2: `tenancy.tenant_sports`, one row per enablement, variants checked through Sports Configuration's `ISportDefinitions`). Usage-counter tables wait for a count too costly to take live (storage); until then the module that owns the items counts them under a per-tenant lock (S04 D12).
 **Does not own:** branding (module 13), users (module 2), billing/payment processing (out of scope).
 **First slice:** S02 (tenants), S04 (plans & entitlements), S05 (sport enablement).
 **Absorbs:** pack specs 06, 07. Owner's managers: **Tenant, Subscription/Feature**.
@@ -272,6 +272,10 @@ nickname, a spelling or an identifier.
 **As built (S08-T1a):** `IPeopleDirectory.GetRoleProfilesAsync(ids, variant)` in Contracts: for each person of the
 scope's tenant, the open athlete profile for the variant (status, primary position) and the open staff profile's
 capabilities in it (role, status); archived profiles left out, no action checked.
+**As built (S09-T4b1):** `IPeopleDirectory.GetEligibilityFactsAsync(ids, onDate, ageReferenceDate)` in Contracts: per
+person of the scope's tenant, the status, the age status on `onDate`, the age in whole years on the reference date
+(null without a date of birth) and the scopes of the guardian consents active on `onDate` (given on or before it, not
+withdrawn; `PersonConsentScope`); never the date of birth.
 **As built (S08-T4b):** `IPeopleDirectory.SearchAsync(text, filter, limit)` in Contracts: the scope's tenant's people
 matching `text` as the directory's `q` does (name or alias by prefix or similarity, an external identifier exactly; the
 shared `PeopleSearch`), archived people left out, optionally only those with a non-archived athlete profile in a variant
@@ -417,6 +421,10 @@ cancel can't cross a change. Routes under `…/editions/{editionId}/rosters` (li
 **S09-T4a2:** the roster's lifecycle: `…/submit` through either door, `…/approve`, `…/return`, `…/lock`, `…/reopen` through
 the competition's, with the entry changes' locks and `If-Match`. Locking publishes `RosterLocked.V1` (Contracts
 `Rosters/`, outbox aggregate `Roster`).
+**S09-T4b1:** eligibility v1 (`RosterEligibility`): append-only `eligibility_evaluations` per active entry, from Team
+Operations' `ITeamMembers` (memberships on the roster's day), Registry's `IPeopleDirectory.GetEligibilityFactsAsync`,
+Tenancy's `ITenantSettings` and the edition's current rules. Evaluated on add, submit, approve, lock and
+`…/eligibility/recheck` (both doors); only the outcome and its codes are stored (ADR-0015).
 **Absorbs:** pack specs 16, 18–22. Owner's system: **Competition Management System** (+ roster data).
 
 ## 8. Match Operations
