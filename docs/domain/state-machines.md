@@ -398,7 +398,12 @@ any roster status). The latest row by `sequence` is current. Reasons: `MEMBERSHI
 `MEMBERSHIP_SUSPENDED` (conditional), `AGE_OUT_OF_RANGE` and `AGE_UNKNOWN` (ineligible), `CONSENT_MISSING` (ineligible
 when the consent rule applied is `REQUIRED`, conditional when `RECOMMENDED`); the worst result wins. Submit refuses an
 `INELIGIBLE` entry (`422 ROSTER_INELIGIBLE_ENTRIES`); approve and lock record the results and refuse nothing.
-`OVERRIDDEN` comes with T4b2.
+As built (S09-T4b2): `competition.eligibility_overrides` (append-only) records an override of an entry's latest
+evaluation, `INELIGIBLE` or `CONDITIONAL` (reason, by, optional `expiresOn`), in any roster status
+(`roster.eligibility.override`). The entry reads `OVERRIDDEN` while the newest override holds: through `expiresOn` (the
+tenant's date) and while every later evaluation has the result and the reasons it overrode; the first that differs, or
+that has `CONSENT_MISSING` under `REQUIRED`, ends it for good. An `ELIGIBLE` or never evaluated entry and `CONSENT_MISSING`
+under `REQUIRED` can't be overridden (`422 ELIGIBILITY_OVERRIDE_NOT_ALLOWED`). Submit lets an overridden entry through.
 
 ### Stage structure
 

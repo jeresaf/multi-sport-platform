@@ -316,7 +316,9 @@ return's notes are its reason) for `TENANT_OWNER`, `TENANT_ADMIN` and `COMPETITI
 and `COMPETITION`, on the competition's door: the team's side builds and submits, never decides (Q65's spirit).
 S09-T4b1: `roster.eligibility.recheck` (audit `NONE`: it decides nothing, it records computed facts with their time;
 scopable by `TENANT`, `COMPETITION` and `TEAM`, on both doors) with the entry changes, so for `TENANT_OWNER`,
-`TENANT_ADMIN`, `COMPETITION_MANAGER` and `TEAM_MANAGER`.
+`TENANT_ADMIN`, `COMPETITION_MANAGER` and `TEAM_MANAGER`. S09-T4b2: `roster.eligibility.override`
+(`REQUIRED_WITH_REASON`, scopable by `TENANT` and `COMPETITION`, on the competition's door) with the roster decisions, so
+for `TENANT_OWNER`, `TENANT_ADMIN` and `COMPETITION_MANAGER`.
 
 Team operations (S08 D11, D13): `player_membership.read` and `staff_assignment.read` (audit `NONE`, available while
 read-only) for every role holding `team.read`; `player_membership.create`, `.update`, `.reinstate`, `.end` and
