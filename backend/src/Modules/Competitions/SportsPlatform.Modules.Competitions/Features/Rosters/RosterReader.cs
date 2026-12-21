@@ -3,7 +3,6 @@ using SportsPlatform.BuildingBlocks.Persistence;
 using SportsPlatform.Modules.Competitions.Domain.Editions;
 using SportsPlatform.Modules.Competitions.Domain.Registrations;
 using SportsPlatform.Modules.Competitions.Domain.Rosters;
-using SportsPlatform.Modules.Competitions.Domain.Rosters.Eligibility;
 using SportsPlatform.Modules.Competitions.Features.Registrations;
 using SportsPlatform.Modules.Competitions.Features.Rosters.Eligibility;
 using SportsPlatform.Modules.Competitions.Infrastructure;
@@ -42,7 +41,8 @@ public sealed class RosterReader(
         var team = (await NameTeamsAsync([roster.TeamId], edition, cancellationToken))[roster.TeamId];
         var named = (await people.GetSummariesAsync([.. roster.Entries.Select(e => e.PersonId).Distinct()], cancellationToken))
             .ToDictionary(person => person.Id);
-        var evaluations = await RosterEligibility.LatestAsync(context, [.. roster.Entries.Select(e => e.Id)], cancellationToken);
+        var evaluations = await RosterEligibility.CurrentAsync(
+            context, [.. roster.Entries.Select(e => e.Id)], await tenantToday.GetAsync(cancellationToken), cancellationToken);
 
         var entries = roster.Entries.Where(e => e.IsActive)
             .OrderBy(e => e.ShirtNumber is null ? 1 : 0)
@@ -100,7 +100,7 @@ public sealed class RosterReader(
             .. found
                 .Select(r => new RosterSummaryResponse(
                     r.Id, r.RegistrationId, named[r.TeamId], r.Status, registrationStatuses[r.RegistrationId], r.ActiveEntries,
-                    counts.TryGetValue(r.Id, out var count) ? count : new RosterEligibilityCountsResponse(0, 0, 0, 0), r.Version))
+                    counts.TryGetValue(r.Id, out var count) ? count : new RosterEligibilityCountsResponse(0, 0, 0, 0, 0), r.Version))
                 .OrderBy(r => r.Team.Name, StringComparer.CurrentCultureIgnoreCase).ThenBy(r => r.Id),
         ]);
     }
@@ -138,7 +138,7 @@ public sealed class RosterReader(
             .ToDictionary(team => team.Id, team => new RegistrationTeamResponse(team.Id, team.Name, team.ShortName, team.Code, team.Status));
     }
 
-    /// <summary>Each roster of the edition with active entries: those entries counted by their latest evaluation.</summary>
+    /// <summary>Each roster of the edition with active entries: those entries counted by their current eligibility.</summary>
     private async Task<Dictionary<Guid, RosterEligibilityCountsResponse>> EligibilityCountsAsync(
         Guid editionId, CancellationToken cancellationToken)
     {
@@ -146,17 +146,20 @@ public sealed class RosterReader(
             .Where(r => r.EditionId == editionId)
             .SelectMany(r => r.Entries.Where(e => e.Status == RosterEntryStatus.Active).Select(e => new { e.Id, e.RosterId }))
             .ToListAsync(cancellationToken);
-        var latest = await RosterEligibility.LatestAsync(context, [.. entries.Select(e => e.Id)], cancellationToken);
+        var current = await RosterEligibility.CurrentAsync(
+            context, [.. entries.Select(e => e.Id)], await tenantToday.GetAsync(cancellationToken), cancellationToken);
         return entries
             .GroupBy(e => e.RosterId)
             .ToDictionary(g => g.Key, g =>
             {
-                var results = g.Select(e => latest.TryGetValue(e.Id, out var evaluation) ? evaluation.Result : (EligibilityResult?)null).ToList();
+                var shown = g.Select(e => current.TryGetValue(e.Id, out var found) ? RosterEntryEligibilityResponse.From(found).Result : (EntryEligibilityStatus?)null)
+                    .ToList();
                 return new RosterEligibilityCountsResponse(
-                    results.Count(r => r == EligibilityResult.Eligible),
-                    results.Count(r => r == EligibilityResult.Conditional),
-                    results.Count(r => r == EligibilityResult.Ineligible),
-                    results.Count(r => r is null));
+                    shown.Count(r => r == EntryEligibilityStatus.Eligible),
+                    shown.Count(r => r == EntryEligibilityStatus.Conditional),
+                    shown.Count(r => r == EntryEligibilityStatus.Ineligible),
+                    shown.Count(r => r == EntryEligibilityStatus.Overridden),
+                    shown.Count(r => r is null));
             });
     }
 
@@ -167,7 +170,7 @@ public sealed class RosterReader(
             .ToDictionaryAsync(r => r.Id, r => r.Status, cancellationToken);
 
     private static RosterEntryResponse ToResponse(
-        RosterEntry entry, Dictionary<Guid, PersonSummary> named, Dictionary<Guid, EligibilityEvaluation> evaluations) =>
+        RosterEntry entry, Dictionary<Guid, PersonSummary> named, Dictionary<Guid, EntryEligibility> evaluations) =>
         new(entry.Id, PersonOf(entry.PersonId, named), entry.MembershipId, entry.ShirtNumber, entry.Position, entry.Status, entry.AddedOn,
             entry.RemovedOn, entry.RemovalReason,
             evaluations.TryGetValue(entry.Id, out var evaluation) ? RosterEntryEligibilityResponse.From(evaluation) : null);

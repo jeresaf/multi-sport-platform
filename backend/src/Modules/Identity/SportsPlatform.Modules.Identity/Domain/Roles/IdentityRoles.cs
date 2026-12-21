@@ -127,7 +127,10 @@ public static class IdentityRoles
         "roster.candidates", "roster.entry.add", "roster.entry.update", "roster.entry.remove", "roster.submit",
         "roster.eligibility.recheck",
     ];
-    private static readonly string[] _rosterDecisions = ["roster.approve", "roster.return", "roster.lock", "roster.reopen"];
+    private static readonly string[] _rosterDecisions =
+    [
+        "roster.approve", "roster.return", "roster.lock", "roster.reopen", "roster.eligibility.override",
+    ];
     private static readonly string[] _competitionChanges =
     [
         "competition.update", "competition.status.change", "competition.logo.set", "competition.logo.remove", "edition.create",

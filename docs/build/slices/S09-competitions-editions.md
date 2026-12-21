@@ -418,7 +418,7 @@ Deliver:
 Acceptance:
 - [x] Only the team's current players can be added; a person on another roster of the edition, a taken number and a full
       roster are refused; submit refuses a roster below `roster.min` (tests).
-- [ ] An over-age player, one without a date of birth under an age limit and a minor without consent under `REQUIRED`
+- [x] An over-age player, one without a date of birth under an age limit and a minor without consent under `REQUIRED`
       are `INELIGIBLE` with their reasons; `RECOMMENDED` is `CONDITIONAL`; an override with a reason passes submit, a
       consent refusal can't be overridden (tests).
 - [ ] A membership ended after approval makes the entry `INELIGIBLE` through the consumer and leaves the roster as it is
@@ -632,3 +632,17 @@ The rest of S08's tech debt keeps its trigger in PROGRESS.md ("From S08").
   `…A_minor_without_consent_under_RECOMMENDED_is_conditional_and_passes_the_submit`; overrides follow in T4b2. Other
   tests: `EligibilityEvaluatorTests`, `AgeTests` (whole years), `PeopleDirectoryEligibilityFactsTests`,
   `TenantSettingsReaderTests`, the rest of `RosterEligibilityTests`, the isolation sample, `RoleCatalogueTests`.
+- **T4b2:** eligibility overrides (D11). Owner-approved defaults (plan 2026-12-20): an override ends when a later
+  evaluation's result or reasons differ from the ones it overrode, or one has `CONSENT_MISSING` under `REQUIRED`, and
+  after its `expiresOn` (the tenant's date, today or later when given); `INELIGIBLE` and `CONDITIONAL` can be overridden
+  in any roster status, through the competition's door only, by the roles of the roster decisions; `ELIGIBLE`, never
+  evaluated and `CONSENT_MISSING` under `REQUIRED` are `422 ELIGIBILITY_OVERRIDE_NOT_ALLOWED` (cause in `detail`); no
+  `If-Match`, no event. Built: `competition.eligibility_overrides` (append-only, RLS, composite keys to the entry and the
+  evaluation, `sequence`); reads show `OVERRIDDEN` with `override` (result overridden, reason, by, at, last day) and the
+  list counts `overridden`; an ended override isn't shown. The roster's `ETag` comes from the roster row, which neither
+  an override nor a recheck changes. Evidence for T4's second box, the override part:
+  `RosterEligibilityTests.An_override_with_a_reason_passes_the_submit_and_a_required_consent_can_t_be_overridden`. Other
+  tests: `…An_override_ends_after_its_last_day_or_when_a_later_evaluation_differs`,
+  `…A_conditional_entry_can_be_overridden_and_one_never_evaluated_can_t`,
+  `…An_override_needs_the_competition_s_permission_and_an_active_entry`, `EligibilityOverrideTests` (unit), the isolation
+  sample, `RoleCatalogueTests`.

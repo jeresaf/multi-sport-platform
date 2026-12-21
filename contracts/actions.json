@@ -1650,6 +1650,24 @@
       "since": "S09"
     },
     {
+      "code": "roster.eligibility.override",
+      "module": "Competitions",
+      "description": "Override an entry's INELIGIBLE or CONDITIONAL evaluation with a reason and an optional last day; a missing consent under REQUIRED can't be overridden.",
+      "scope": "TENANT",
+      "scopableBy": [
+        "TENANT",
+        "COMPETITION"
+      ],
+      "audit": "REQUIRED_WITH_REASON",
+      "entitlement": null,
+      "idempotent": false,
+      "allowsAnonymous": false,
+      "availableWhenBlocked": false,
+      "availableWhenReadOnly": false,
+      "grantedToEveryMember": false,
+      "since": "S09"
+    },
+    {
       "code": "roster.eligibility.recheck",
       "module": "Competitions",
       "description": "Check the eligibility of a roster's active entries again (membership, age and minors' consent on the roster's day) and record the results; decides nothing.",

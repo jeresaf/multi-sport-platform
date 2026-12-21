@@ -1003,6 +1003,9 @@ namespace SportsPlatform.Modules.Competitions.Infrastructure.Migrations
                     b.HasKey("Id")
                         .HasName("pk_eligibility_evaluations");
 
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_eligibility_evaluations_tenant_id_id");
+
                     b.HasIndex("TenantId", "RosterEntryId", "Sequence")
                         .HasDatabaseName("ix_eligibility_evaluations_tenant_id_roster_entry_id_sequence");
 
@@ -1013,6 +1016,100 @@ namespace SportsPlatform.Modules.Competitions.Infrastructure.Migrations
                             t.HasCheckConstraint("ck_eligibility_evaluations_reasons", "reasons <@ ARRAY['MEMBERSHIP_MISSING', 'MEMBERSHIP_SUSPENDED', 'AGE_OUT_OF_RANGE', 'AGE_UNKNOWN', 'CONSENT_MISSING']::character varying(30)[] AND (result = 'ELIGIBLE') = (cardinality(reasons) = 0)");
 
                             t.HasCheckConstraint("ck_eligibility_evaluations_result", "result IN ('ELIGIBLE', 'CONDITIONAL', 'INELIGIBLE')");
+                        });
+
+                    b.HasAnnotation("SportsPlatform:AppendOnly", true);
+                });
+
+            modelBuilder.Entity("SportsPlatform.Modules.Competitions.Domain.Rosters.Eligibility.EligibilityOverride", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<Guid>("EvaluationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("evaluation_id");
+
+                    b.Property<long>("EvaluationSequence")
+                        .HasColumnType("bigint")
+                        .HasColumnName("evaluation_sequence")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<DateOnly?>("ExpiresOn")
+                        .HasColumnType("date")
+                        .HasColumnName("expires_on")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<DateTimeOffset>("OverriddenAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("overridden_at")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<Guid>("OverriddenBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("overridden_by")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.PrimitiveCollection<string[]>("OverriddenReasons")
+                        .IsRequired()
+                        .HasColumnType("character varying(30)[]")
+                        .HasColumnName("overridden_reasons")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<string>("OverriddenResult")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("overridden_result")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("reason")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<Guid>("RosterEntryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("roster_entry_id");
+
+                    b.Property<long>("Sequence")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("sequence");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Sequence"));
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_eligibility_overrides");
+
+                    b.HasIndex("TenantId", "EvaluationId")
+                        .HasDatabaseName("ix_eligibility_overrides_tenant_id_evaluation_id");
+
+                    b.HasIndex("TenantId", "RosterEntryId", "Sequence")
+                        .HasDatabaseName("ix_eligibility_overrides_tenant_id_roster_entry_id_sequence");
+
+                    b.ToTable("eligibility_overrides", "competition", t =>
+                        {
+                            t.HasCheckConstraint("ck_eligibility_overrides_overridden_reasons", "overridden_reasons <@ ARRAY['MEMBERSHIP_MISSING', 'MEMBERSHIP_SUSPENDED', 'AGE_OUT_OF_RANGE', 'AGE_UNKNOWN', 'CONSENT_MISSING']::character varying(30)[] AND cardinality(overridden_reasons) > 0");
+
+                            t.HasCheckConstraint("ck_eligibility_overrides_overridden_result", "overridden_result IN ('CONDITIONAL', 'INELIGIBLE')");
+
+                            t.HasCheckConstraint("ck_eligibility_overrides_reason", "char_length(btrim(reason)) BETWEEN 1 AND 500");
                         });
 
                     b.HasAnnotation("SportsPlatform:AppendOnly", true);
@@ -1349,6 +1446,25 @@ namespace SportsPlatform.Modules.Competitions.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_eligibility_evaluations_roster_entries");
+                });
+
+            modelBuilder.Entity("SportsPlatform.Modules.Competitions.Domain.Rosters.Eligibility.EligibilityOverride", b =>
+                {
+                    b.HasOne("SportsPlatform.Modules.Competitions.Domain.Rosters.Eligibility.EligibilityEvaluation", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "EvaluationId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_eligibility_overrides_eligibility_evaluations");
+
+                    b.HasOne("SportsPlatform.Modules.Competitions.Domain.Rosters.RosterEntry", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "RosterEntryId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_eligibility_overrides_roster_entries");
                 });
 
             modelBuilder.Entity("SportsPlatform.Modules.Competitions.Domain.Rosters.Roster", b =>

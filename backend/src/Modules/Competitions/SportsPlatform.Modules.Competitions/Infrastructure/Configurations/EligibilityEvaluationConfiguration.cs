@@ -30,6 +30,7 @@ internal sealed class EligibilityEvaluationConfiguration : IEntityTypeConfigurat
                 $"consent_requirement IN ({EnumColumns.SqlList<ConsentRequirement>()})");
         });
         builder.IsAppendOnly();
+        builder.HasAlternateKey(e => new { e.TenantId, e.Id }).HasName("ak_eligibility_evaluations_tenant_id_id");
 
         builder.Property(e => e.Sequence).UseIdentityByDefaultColumn();
         builder.Property(e => e.Result).HasConversion(EnumColumns.UpperSnake<EligibilityResult>()).HasMaxLength(20)

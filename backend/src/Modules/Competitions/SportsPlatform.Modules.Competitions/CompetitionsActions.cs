@@ -307,6 +307,16 @@ public static class CompetitionsActions
         scopableBy: _registrationScopes,
         grantedWith: ["roster.read"]);
 
+    public static readonly ActionDefinition RosterEligibilityOverride = new(
+        "roster.eligibility.override",
+        "Override an entry's INELIGIBLE or CONDITIONAL evaluation with a reason and an optional last day; a missing consent " +
+        "under REQUIRED can't be overridden.",
+        ActionScope.Tenant,
+        AuditRequirement.RequiredWithReason,
+        since: "S09",
+        scopableBy: _competitionScopes,
+        grantedWith: ["roster.read"]);
+
     public static readonly ActionDefinition RosterApprove = new(
         "roster.approve",
         "Approve a submitted roster.",

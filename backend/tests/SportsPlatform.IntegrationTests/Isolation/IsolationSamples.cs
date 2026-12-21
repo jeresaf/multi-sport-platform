@@ -117,6 +117,7 @@ public static class IsolationSamples
         new RosterEntrySample(),
         new RosterStatusChangeSample(),
         new EligibilityEvaluationSample(),
+        new EligibilityOverrideSample(),
     ];
 
     public static IIsolationSample For(Type entityType) =>
@@ -1084,6 +1085,51 @@ public static class IsolationSamples
             1,
             new DateOnly(2027, 2, 6),
             RegistrySamples.Now);
+    }
+
+    /// <summary>Competitions: an override of an entry's evaluation; it points at the entry and the evaluation (S09-T4b2).</summary>
+    private sealed class EligibilityOverrideSample : IIsolationSample
+    {
+        public Type EntityType => typeof(EligibilityOverride);
+
+        public Entity Add(DbContext context)
+        {
+            var roster = CompetitionsSamples.AddRoster(context, "Metro Netball League");
+            var entry = roster.AddEntry(Guid.CreateVersion7(), Guid.CreateVersion7(), "7", null, 30, new DateOnly(2027, 2, 6)).Value;
+            var evaluation = Evaluation(entry.Id);
+            var eligibilityOverride = New(evaluation);
+            context.AddRange(evaluation, eligibilityOverride);
+            return eligibilityOverride;
+        }
+
+        public Entity? Referencing(IForeignKey foreignKey, Guid principalId)
+        {
+            if (foreignKey.PrincipalEntityType.ClrType == typeof(RosterEntry))
+            {
+                return New(Evaluation(principalId));
+            }
+
+            if (foreignKey.PrincipalEntityType.ClrType != typeof(EligibilityEvaluation))
+            {
+                return null;
+            }
+
+            // The constructor takes the evaluation itself; point the override at the other tenant's one by its ID.
+            var eligibilityOverride = New(Evaluation(Guid.CreateVersion7()));
+            typeof(EligibilityOverride).GetProperty(nameof(EligibilityOverride.EvaluationId))!.SetValue(eligibilityOverride, principalId);
+            return eligibilityOverride;
+        }
+
+        private static EligibilityEvaluation Evaluation(Guid entryId) => new(
+            entryId,
+            new EligibilityOutcome(EligibilityResult.Ineligible, [EligibilityReason.AgeOutOfRange]),
+            ConsentRequirement.Recommended,
+            1,
+            new DateOnly(2027, 2, 6),
+            RegistrySamples.Now);
+
+        private static EligibilityOverride New(EligibilityEvaluation evaluation) =>
+            new(evaluation, "Over-age player allowed by the league board", null, Guid.CreateVersion7(), RegistrySamples.Now);
     }
 
     private static class CompetitionsSamples

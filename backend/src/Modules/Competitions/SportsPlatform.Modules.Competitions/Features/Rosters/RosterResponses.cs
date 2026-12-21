@@ -7,6 +7,7 @@ using SportsPlatform.Modules.Competitions.Domain.Registrations;
 using SportsPlatform.Modules.Competitions.Domain.Rosters;
 using SportsPlatform.Modules.Competitions.Domain.Rosters.Eligibility;
 using SportsPlatform.Modules.Competitions.Features.Registrations;
+using SportsPlatform.Modules.Competitions.Features.Rosters.Eligibility;
 using SportsPlatform.Modules.SportsConfiguration.Contracts.Rulesets;
 
 namespace SportsPlatform.Modules.Competitions.Features.Rosters;
@@ -68,31 +69,74 @@ public sealed record RosterEntryResponse(
     [property: PersonalData(PersonalDataClass.Internal)] RosterEntryEligibilityResponse? Eligibility);
 
 /// <summary>
-/// An entry's latest eligibility evaluation (S09 D11): the result, its reasons as codes, the minors' consent rule it
-/// applied, the rules version and the roster's day it ran on. Null on an entry never evaluated.
+/// An entry's current eligibility (S09 D11): its latest evaluation's result (<c>OVERRIDDEN</c> while an override holds on
+/// it), the evaluation's reasons as codes, the minors' consent rule it applied, the rules version and the roster's day it
+/// ran on, and the override that holds, if any. Null on an entry never evaluated.
 /// </summary>
 public sealed record RosterEntryEligibilityResponse(
-    [property: PersonalData(PersonalDataClass.Internal)] EligibilityResult Result,
+    [property: PersonalData(PersonalDataClass.Internal)] EntryEligibilityStatus Result,
     [property: PersonalData(PersonalDataClass.Internal)] IReadOnlyList<EligibilityReason> Reasons,
     [property: PersonalData(PersonalDataClass.Internal)] ConsentRequirement ConsentRequirement,
     [property: PersonalData(PersonalDataClass.Internal)] int? RulesVersion,
     [property: PersonalData(PersonalDataClass.Internal)] DateOnly EvaluatedOn,
-    [property: PersonalData(PersonalDataClass.Internal)] DateTimeOffset EvaluatedAt)
+    [property: PersonalData(PersonalDataClass.Internal)] DateTimeOffset EvaluatedAt,
+    [property: PersonalData(PersonalDataClass.Internal)] RosterEntryOverrideResponse? Override)
 {
-    public static RosterEntryEligibilityResponse From(EligibilityEvaluation evaluation)
+    public static RosterEntryEligibilityResponse From(EntryEligibility current)
     {
-        ArgumentNullException.ThrowIfNull(evaluation);
+        ArgumentNullException.ThrowIfNull(current);
+        var evaluation = current.Evaluation;
         return new(
-            evaluation.Result, evaluation.Reasons, evaluation.ConsentRequirement, evaluation.RulesVersion, evaluation.EvaluatedOn,
-            evaluation.EvaluatedAt);
+            current.Override is null ? StatusOf(evaluation.Result) : EntryEligibilityStatus.Overridden,
+            evaluation.Reasons, evaluation.ConsentRequirement, evaluation.RulesVersion, evaluation.EvaluatedOn,
+            evaluation.EvaluatedAt, current.Override is { } holding ? RosterEntryOverrideResponse.From(holding) : null);
+    }
+
+    public static EntryEligibilityStatus StatusOf(EligibilityResult result) => result switch
+    {
+        EligibilityResult.Eligible => EntryEligibilityStatus.Eligible,
+        EligibilityResult.Conditional => EntryEligibilityStatus.Conditional,
+        EligibilityResult.Ineligible => EntryEligibilityStatus.Ineligible,
+        _ => throw new ArgumentOutOfRangeException(nameof(result)),
+    };
+}
+
+/// <summary>An entry's eligibility as reads show it: an evaluation's result, or <c>OVERRIDDEN</c> (S09 D11).</summary>
+public enum EntryEligibilityStatus
+{
+    Eligible,
+    Conditional,
+    Ineligible,
+    Overridden,
+}
+
+/// <summary>
+/// The override holding on an entry's evaluation: the result it overrode, why (no personal data), who and when, and its
+/// last day (the tenant's date; null for none).
+/// </summary>
+public sealed record RosterEntryOverrideResponse(
+    [property: PersonalData(PersonalDataClass.Internal)] EligibilityResult OverriddenResult,
+    [property: PersonalData(PersonalDataClass.Internal)] string Reason,
+    [property: PersonalData(PersonalDataClass.Internal)] Guid OverriddenBy,
+    [property: PersonalData(PersonalDataClass.Internal)] DateTimeOffset OverriddenAt,
+    [property: PersonalData(PersonalDataClass.Internal)] DateOnly? ExpiresOn)
+{
+    public static RosterEntryOverrideResponse From(EligibilityOverride holding)
+    {
+        ArgumentNullException.ThrowIfNull(holding);
+        return new(holding.OverriddenResult, holding.Reason, holding.OverriddenBy, holding.OverriddenAt, holding.ExpiresOn);
     }
 }
 
-/// <summary>A roster's active entries counted by their latest eligibility; <c>notEvaluated</c> never were.</summary>
+/// <summary>
+/// A roster's active entries counted by their current eligibility (an overridden entry counts only as <c>overridden</c>);
+/// <c>notEvaluated</c> never were.
+/// </summary>
 public sealed record RosterEligibilityCountsResponse(
     [property: PersonalData(PersonalDataClass.Internal)] int Eligible,
     [property: PersonalData(PersonalDataClass.Internal)] int Conditional,
     [property: PersonalData(PersonalDataClass.Internal)] int Ineligible,
+    [property: PersonalData(PersonalDataClass.Internal)] int Overridden,
     [property: PersonalData(PersonalDataClass.Internal)] int NotEvaluated);
 
 /// <summary>A person as Registry names them now (<c>IPeopleDirectory.GetSummariesAsync</c>).</summary>

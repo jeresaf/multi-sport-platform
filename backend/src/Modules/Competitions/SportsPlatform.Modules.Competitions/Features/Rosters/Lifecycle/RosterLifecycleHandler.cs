@@ -9,7 +9,6 @@ using SportsPlatform.BuildingBlocks.Results;
 using SportsPlatform.BuildingBlocks.Tenancy;
 using SportsPlatform.Modules.Competitions.Domain.Editions;
 using SportsPlatform.Modules.Competitions.Domain.Rosters;
-using SportsPlatform.Modules.Competitions.Domain.Rosters.Eligibility;
 using SportsPlatform.Modules.Competitions.Features.Rosters.Eligibility;
 using SportsPlatform.Modules.Competitions.Infrastructure;
 using SportsPlatform.Modules.Registry.Contracts.Teams;
@@ -65,7 +64,7 @@ internal static class RosterReasonRules
 /// The roster's lifecycle (S09 D9; S09-T4a2): submit (through either door), approve, return, lock and reopen (the
 /// competition's). Each takes <c>If-Match</c> or <c>version</c>, holds the locks entry changes take, and refuses as they
 /// do a cancelled edition, an archived competition and a removed entrant. Submit, approve and lock evaluate every active
-/// entry again (D11, S09-T4b1); only submit refuses an ineligible one.
+/// entry again (D11, S09-T4b1); only submit refuses an ineligible one no override holds on (T4b2).
 /// </summary>
 public sealed class RosterLifecycleHandler(
     CompetitionsDbContext context,
@@ -81,7 +80,7 @@ public sealed class RosterLifecycleHandler(
     /// <summary>
     /// <c>DRAFT | REOPENED → SUBMITTED</c>, on to <c>APPROVED</c> when the edition's current rules don't require approval;
     /// fewer active entries than <c>roster.min</c> is <c>ROSTER_TOO_SMALL</c>, and an <c>INELIGIBLE</c> active entry
-    /// <c>ROSTER_INELIGIBLE_ENTRIES</c> listing them (D11). Records the rules version checked against.
+    /// <c>ROSTER_INELIGIBLE_ENTRIES</c> listing them (D11) unless an override holds on it. Records the rules version checked against.
     /// </summary>
     public Task<(RosterLocation? Location, ProblemHttpResult? Refusal)> SubmitAsync(
         RosterRoute route, RosterMoveRequest? request, IfMatch ifMatch, CancellationToken cancellationToken) =>
@@ -94,10 +93,13 @@ public sealed class RosterLifecycleHandler(
                 return moved.Error.ToProblem();
             }
 
-            var evaluations = await EvaluateAsync(edition, roster, cancellationToken);
+            // An override that still holds on the new evaluation lets its entry through (T4b2).
+            var today = await tenantToday.GetAsync(cancellationToken);
+            var evaluations = await eligibility.EvaluateAsync(edition, roster, roster.Entries, today, cancellationToken);
+            var current = await RosterEligibility.CurrentAsync(context, [.. evaluations.Keys], today, cancellationToken, evaluations);
             var ineligible = roster.Entries
-                .Where(e => e.IsActive && evaluations[e.Id].Result == EligibilityResult.Ineligible)
-                .Select(e => new RosterIneligibleEntryResponse(e.Id, e.PersonId, evaluations[e.Id].Reasons))
+                .Where(e => e.IsActive && current[e.Id].StopsSubmit)
+                .Select(e => new RosterIneligibleEntryResponse(e.Id, e.PersonId, current[e.Id].Evaluation.Reasons))
                 .ToList();
             if (ineligible.Count == 0)
             {
@@ -154,8 +156,7 @@ public sealed class RosterLifecycleHandler(
         return null;
     }
 
-    private async Task<IReadOnlyDictionary<Guid, EligibilityEvaluation>> EvaluateAsync(
-        Edition edition, Roster roster, CancellationToken cancellationToken) =>
+    private async Task EvaluateAsync(Edition edition, Roster roster, CancellationToken cancellationToken) =>
         await eligibility.EvaluateAsync(edition, roster, roster.Entries, await tenantToday.GetAsync(cancellationToken), cancellationToken);
 
     /// <summary>

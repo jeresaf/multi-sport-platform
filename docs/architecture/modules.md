@@ -424,7 +424,8 @@ the competition's, with the entry changes' locks and `If-Match`. Locking publish
 **S09-T4b1:** eligibility v1 (`RosterEligibility`): append-only `eligibility_evaluations` per active entry, from Team
 Operations' `ITeamMembers` (memberships on the roster's day), Registry's `IPeopleDirectory.GetEligibilityFactsAsync`,
 Tenancy's `ITenantSettings` and the edition's current rules. Evaluated on add, submit, approve, lock and
-`…/eligibility/recheck` (both doors); only the outcome and its codes are stored (ADR-0015).
+`…/eligibility/recheck` (both doors); only the outcome and its codes are stored (ADR-0015). **S09-T4b2:** append-only
+`eligibility_overrides` (competition's door), read with the evaluations by `RosterEligibility.CurrentAsync`.
 **Absorbs:** pack specs 16, 18–22. Owner's system: **Competition Management System** (+ roster data).
 
 ## 8. Match Operations
