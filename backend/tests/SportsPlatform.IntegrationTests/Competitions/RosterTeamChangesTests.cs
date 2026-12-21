@@ -18,6 +18,7 @@ using SportsPlatform.Modules.Competitions.Domain.Rosters.Eligibility;
 using SportsPlatform.Modules.Competitions.Infrastructure;
 using SportsPlatform.Modules.Identity.Domain.Roles;
 using SportsPlatform.Modules.Registry.Domain.People;
+using static SportsPlatform.IntegrationTests.Competitions.CompetitionRequests;
 using static SportsPlatform.IntegrationTests.Competitions.EditionRequests;
 using static SportsPlatform.IntegrationTests.Competitions.RegistrationRequests;
 using static SportsPlatform.IntegrationTests.Competitions.RosterRequests;
@@ -42,7 +43,7 @@ public sealed class RosterTeamChangesTests(PostgresFixture fixture) : EditionsTe
         public string Rosters => RostersPath(League, Edition);
     }
 
-    private sealed record TeamRoster(Guid Team, Guid Roster, string Path, Guid[] Players, Guid[] Memberships);
+    private sealed record TeamRoster(Guid Team, Guid Registration, Guid Roster, string Path, Guid[] Players, Guid[] Memberships);
 
     /// <summary>KMSA with football and Metro Football League's 2027 edition, whose rosters need one player (set in the stored snapshot), and <paramref name="eligibility"/>.</summary>
     private async Task<Setup> SetUpAsync(params (string Parameter, object? Value)[] eligibility)
@@ -97,7 +98,7 @@ public sealed class RosterTeamChangesTests(PostgresFixture fixture) : EditionsTe
             await AddEntryAsync(s.Owner, path, new { personId = person.Id });
         }
 
-        return new TeamRoster(team, roster, path, [.. players], [.. memberships]);
+        return new TeamRoster(team, registration, roster, path, [.. players], [.. memberships]);
     }
 
     private static async Task<JsonElement> OkAsync(HttpResponseMessage response)
@@ -169,14 +170,41 @@ public sealed class RosterTeamChangesTests(PostgresFixture fixture) : EditionsTe
     }
 
     [Fact]
+    public async Task A_withdrawn_entrant_s_roster_and_an_ended_edition_s_rosters_aren_t_evaluated_again()
+    {
+        var s = await SetUpAsync();
+        var kestrels = await EnterAsync(s, "Kisaasi Kestrels FC", _johnSsekandi);
+        var swifts = await EnterAsync(s, "Ntinda Swifts FC", _denisOpoka);
+        await DecideAsync(s.Owner, s.League, s.Edition, kestrels.Registration, "withdraw");
+        await AccountTestData.DeliverOutboxAsync(App.Services, Ct);
+        var before = await EvaluationCountAsync(s.Tenant);
+
+        // The Kestrels have withdrawn: John's end changes nothing on their roster.
+        await OkAsync(await PostAsync(s.Owner, MembershipPath(kestrels.Team, kestrels.Memberships[0]) + "/end", new { endReason = "RELEASED" }));
+        await AccountTestData.DeliverOutboxAsync(App.Services, Ct);
+        (await EvaluationCountAsync(s.Tenant)).ShouldBe(before);
+
+        // After the edition's last day (27 November 2027), Denis's end changes nothing either.
+        App.Clock.SetUtcNow(new DateTimeOffset(2027, 11, 28, 9, 0, 0, TimeSpan.Zero));
+        await OkAsync(await PostAsync(s.Owner, MembershipPath(swifts.Team, swifts.Memberships[0]) + "/end", new { endReason = "RELEASED" }));
+        await AccountTestData.DeliverOutboxAsync(App.Services, Ct);
+        (await EvaluationCountAsync(s.Tenant)).ShouldBe(before);
+        EligibilityOf(await s.Owner.ReadJsonAsync(swifts.Path, Ct), swifts.Players[0]).ShouldBe("ELIGIBLE []");
+    }
+
+    [Fact]
     public async Task Lock_all_locks_every_approved_roster_and_leaves_the_others()
     {
         var s = await SetUpAsync();
         var kestrels = await EnterAsync(s, "Kisaasi Kestrels FC", _johnSsekandi);
         var swifts = await EnterAsync(s, "Ntinda Swifts FC", _denisOpoka);
         var comets = await EnterAsync(s, "Bukoto Comets FC", _brianMugisha);
+        var rockets = await EnterAsync(s, "Kawempe Rockets FC", new PersonBiodata("Ronald", "Kizito", DateOfBirth: new DateOnly(2003, 5, 14)));
         await ApproveAsync(s, kestrels);
         await ApproveAsync(s, swifts);
+        await ApproveAsync(s, rockets);
+        await DecideAsync(s.Owner, s.League, s.Edition, rockets.Registration, "withdraw");
+        var evaluations = await EvaluationCountAsync(s.Tenant);
 
         var manager = App.ClientFor((await CreateMemberAsync(
             App.Services, s.Tenant, "joan.nansubuga@kmsa.example", Ct, (IdentityRoles.TeamManager, AssignmentScope.Team, kestrels.Team))).UserId, s.Tenant);
@@ -194,12 +222,14 @@ public sealed class RosterTeamChangesTests(PostgresFixture fixture) : EditionsTe
             [kestrels.Roster] = "LOCKED",
             [swifts.Roster] = "LOCKED",
             [comets.Roster] = "DRAFT",
+            [rockets.Roster] = "APPROVED",
         }, ignoreOrder: true);
         (await RosterLockedAsync(s.Tenant)).ShouldBe([kestrels.Roster, swifts.Roster], ignoreOrder: true);
+        (await EvaluationCountAsync(s.Tenant)).ShouldBe(evaluations + 2);
 
         // Again: nothing approved is left, so nothing changes.
         var again = await OkAsync(await PostAsync(s.Owner, $"{s.Rosters}/lock"));
-        again.GetProperty("items").GetArrayLength().ShouldBe(3);
+        again.GetProperty("items").GetArrayLength().ShouldBe(4);
         (await RosterLockedAsync(s.Tenant)).Count.ShouldBe(2);
 
         await AccountTestData.DeliverOutboxAsync(App.Services, Ct);
@@ -207,12 +237,30 @@ public sealed class RosterTeamChangesTests(PostgresFixture fixture) : EditionsTe
             .Where(e => e.ActionCode == "edition.rosters.lock" && e.Outcome == AuditOutcome.Success).ToList();
         audit.Count.ShouldBe(2);
         audit.ShouldAllBe(e => e.EntityType == "Edition" && e.EntityId == s.Edition);
+        var locked = audit.Select(e => JsonDocument.Parse(e.Metadata!).RootElement.GetProperty("lockedRosterIds")
+            .EnumerateArray().Select(id => id.GetGuid()).ToList()).ToList();
+        locked.ShouldContain(ids => ids.Count == 2 && ids.Contains(kestrels.Roster) && ids.Contains(swifts.Roster));
+        locked.ShouldContain(ids => ids.Count == 0);
     }
 
     [Fact]
-    public async Task Lock_all_refuses_a_cancelled_edition_and_an_edition_of_another_competition()
+    public async Task Lock_all_refuses_a_cancelled_edition_an_edition_of_another_competition_and_an_archived_competition()
     {
         var s = await SetUpAsync();
+        var cup = await LeagueAsync(s.Owner, "Metro Football Cup");
+        var cupEdition = IdOf(await CreateEditionAsync(s.Owner, cup, Edition2027()));
+
+        using (var elsewhere = await PostAsync(s.Owner, $"{RostersPath(s.League, cupEdition)}/lock"))
+        {
+            await elsewhere.ShouldBeProblemAsync(HttpStatusCode.NotFound, "EDITION_NOT_FOUND");
+        }
+
+        await MoveCompetitionAsync(s.Owner, cup, "ARCHIVED", "Merged into the league");
+        using (var archived = await PostAsync(s.Owner, $"{RostersPath(cup, cupEdition)}/lock"))
+        {
+            await archived.ShouldBeProblemAsync(HttpStatusCode.Conflict, "COMPETITION_ARCHIVED");
+        }
+
         await CancelEditionAsync(s.Owner, s.League, s.Edition, "League postponed by the association");
 
         using (var cancelled = await PostAsync(s.Owner, $"{s.Rosters}/lock"))
@@ -220,8 +268,8 @@ public sealed class RosterTeamChangesTests(PostgresFixture fixture) : EditionsTe
             await cancelled.ShouldBeProblemAsync(HttpStatusCode.Conflict, "EDITION_STATUS_INVALID");
         }
 
-        using var elsewhere = await PostAsync(s.Owner, $"{RostersPath(s.League, Guid.CreateVersion7())}/lock");
-        await elsewhere.ShouldBeProblemAsync(HttpStatusCode.NotFound, "EDITION_NOT_FOUND");
+        using var unknown = await PostAsync(s.Owner, $"{RostersPath(s.League, Guid.CreateVersion7())}/lock");
+        await unknown.ShouldBeProblemAsync(HttpStatusCode.NotFound, "EDITION_NOT_FOUND");
     }
 
     [Fact]

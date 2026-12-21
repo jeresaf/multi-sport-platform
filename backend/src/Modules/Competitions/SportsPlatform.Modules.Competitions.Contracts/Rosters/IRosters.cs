@@ -8,8 +8,9 @@ public interface IRosters
 {
     /// <summary>
     /// <paramref name="teamId"/>'s roster in <paramref name="editionId"/>, with the entries active on
-    /// <paramref name="onDate"/> (added on or before it and not removed on or before it), each with its eligibility as on
-    /// that day; null when the team has no roster in the edition.
+    /// <paramref name="onDate"/> (added on or before it and not removed on or before it), each with its latest stored
+    /// eligibility (evaluations are judged on the roster's day) and any override judged on that day; null when the team
+    /// has no roster in the edition.
     /// </summary>
     Task<RosterView?> GetRosterAsync(Guid editionId, Guid teamId, DateOnly onDate, CancellationToken cancellationToken);
 }

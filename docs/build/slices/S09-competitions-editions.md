@@ -660,7 +660,8 @@ The rest of S08's tech debt keeps its trigger in PROGRESS.md ("From S08").
   or null without a roster; S11 reads it for lineups. No migration, no new codes. Evidence for T4's third box:
   `RosterTeamChangesTests.A_membership_ended_after_approval_makes_the_entry_ineligible_through_the_consumer_and_leaves_the_roster`.
   Other tests: `…A_cancelled_edition_s_rosters_aren_t_evaluated_again`,
+  `…A_withdrawn_entrant_s_roster_and_an_ended_edition_s_rosters_aren_t_evaluated_again`,
   `…Lock_all_locks_every_approved_roster_and_leaves_the_others`,
-  `…Lock_all_refuses_a_cancelled_edition_and_an_edition_of_another_competition`,
+  `…Lock_all_refuses_a_cancelled_edition_an_edition_of_another_competition_and_an_archived_competition`,
   `…IRosters_reads_the_entries_active_on_a_day_with_their_eligibility_on_it`, `RoleCatalogueTests`. The slice box
   "`ICompetitionStructure`, `IRosters` and the events are ready" waits for T5's `ICompetitionStructure`.
