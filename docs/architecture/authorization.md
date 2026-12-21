@@ -318,7 +318,8 @@ S09-T4b1: `roster.eligibility.recheck` (audit `NONE`: it decides nothing, it rec
 scopable by `TENANT`, `COMPETITION` and `TEAM`, on both doors) with the entry changes, so for `TENANT_OWNER`,
 `TENANT_ADMIN`, `COMPETITION_MANAGER` and `TEAM_MANAGER`. S09-T4b2: `roster.eligibility.override`
 (`REQUIRED_WITH_REASON`, scopable by `TENANT` and `COMPETITION`, on the competition's door) with the roster decisions, so
-for `TENANT_OWNER`, `TENANT_ADMIN` and `COMPETITION_MANAGER`.
+for `TENANT_OWNER`, `TENANT_ADMIN` and `COMPETITION_MANAGER`. S09-T4c: `edition.rosters.lock` (lock all; `REQUIRED`,
+scopable by `TENANT` and `COMPETITION`, on the competition's door) with the roster decisions, for the same three roles.
 
 Team operations (S08 D11, D13): `player_membership.read` and `staff_assignment.read` (audit `NONE`, available while
 read-only) for every role holding `team.read`; `player_membership.create`, `.update`, `.reinstate`, `.end` and
