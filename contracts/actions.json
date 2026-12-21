@@ -339,6 +339,24 @@
       "since": "S09"
     },
     {
+      "code": "edition.rosters.lock",
+      "module": "Competitions",
+      "description": "Lock every approved roster of an edition at once: each takes no change until reopened.",
+      "scope": "TENANT",
+      "scopableBy": [
+        "TENANT",
+        "COMPETITION"
+      ],
+      "audit": "REQUIRED",
+      "entitlement": null,
+      "idempotent": false,
+      "allowsAnonymous": false,
+      "availableWhenBlocked": false,
+      "availableWhenReadOnly": false,
+      "grantedToEveryMember": false,
+      "since": "S09"
+    },
+    {
       "code": "edition.rules.amend",
       "module": "Competitions",
       "description": "Amend an edition's frozen rules with a reason: new changes to the template's editable rules, stored as the next version, effective from now; earlier versions are kept.",

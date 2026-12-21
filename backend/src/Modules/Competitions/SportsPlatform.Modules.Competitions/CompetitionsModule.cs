@@ -5,6 +5,7 @@ using SportsPlatform.BuildingBlocks.Actions;
 using SportsPlatform.BuildingBlocks.Modules;
 using SportsPlatform.BuildingBlocks.Persistence;
 using SportsPlatform.BuildingBlocks.Persistence.Messaging;
+using SportsPlatform.Modules.Competitions.Contracts.Rosters;
 using SportsPlatform.Modules.Competitions.Domain.Editions;
 using SportsPlatform.Modules.Competitions.Domain.Registrations;
 using SportsPlatform.Modules.Competitions.Domain.Rosters;
@@ -37,6 +38,7 @@ using SportsPlatform.Modules.Competitions.Features.Rosters.Eligibility;
 using SportsPlatform.Modules.Competitions.Features.Rosters.Entries;
 using SportsPlatform.Modules.Competitions.Features.Rosters.Lifecycle;
 using SportsPlatform.Modules.Competitions.Infrastructure;
+using SportsPlatform.Modules.TeamOperations.Contracts.Members;
 using SportsPlatform.Modules.Tenancy.Contracts.Entitlements;
 
 namespace SportsPlatform.Modules.Competitions;
@@ -114,6 +116,10 @@ public sealed class CompetitionsModule : IModule
         services.AddScoped<RosterEligibility>();
         services.AddScoped<RecheckEligibilityHandler>();
         services.AddScoped<OverrideEligibilityHandler>();
+        services.AddScoped<LockAllRostersHandler>();
+        services.AddScoped<IRosters, RostersService>();
+        services.AddIntegrationEventConsumer<TeamMembershipChanged.V1, MembershipChangedConsumer, CompetitionsDbContext>(
+            MembershipChangedConsumer.Name);
         services.AddSingleton<IValidator<OverrideEligibilityRequest>, OverrideEligibilityRequestValidator>();
         services.AddSingleton<IValidator<RosterMoveRequest>, RosterMoveRequestValidator>();
         services.AddSingleton<IValidator<ReturnRosterRequest>, ReturnRosterRequestValidator>();
