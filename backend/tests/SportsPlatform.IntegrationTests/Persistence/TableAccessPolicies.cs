@@ -155,6 +155,12 @@ public static class TableAccessPolicies
         ["competition.eligibility_evaluations"] = TableAccess.AppendOnly,
         ["competition.eligibility_overrides"] = TableAccess.AppendOnly,
 
+        // S09-T5a: draws and the structure each made, written once with the draw (D13); the edition names the current one.
+        ["competition.draws"] = TableAccess.AppendOnly,
+        ["competition.stages"] = TableAccess.AppendOnly,
+        ["competition.rounds"] = TableAccess.AppendOnly,
+        ["competition.pairings"] = TableAccess.AppendOnly,
+
         ["identity.outbox_messages"] = TableAccess.ReadWrite,
         ["registry.outbox_messages"] = TableAccess.ReadWrite,
         ["registry.inbox_messages"] = TableAccess.ReadWrite,

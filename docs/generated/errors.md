@@ -181,6 +181,9 @@ the message is the default title and may change.
 | `STAFF_ASSIGNMENT_STATUS_INVALID` | 409 | The assignment's current status doesn't allow this change. | Team Operations |
 | `STAFF_ASSIGNMENT_TEAM_NOT_FOUND` | 404 | The team was not found. | Team Operations |
 | `STAFF_ASSIGNMENT_TEAM_UNAVAILABLE` | 409 | The team is disbanded or archived: it takes no new staff. | Team Operations |
+| `STAGE_DRAW_ORDER_INVALID` | 422 | The draw's order must name each of the edition's entrants once. | Competitions |
+| `STAGE_DRAW_OVERRIDE_NOT_ALLOWED` | 422 | The format's draw already takes a manual order, or takes no order at all: run the draw instead. | Competitions |
+| `STAGE_STRUCTURE_STATUS_INVALID` | 409 | The edition's structure can't do that in its current status. | Competitions |
 | `TEAM_ALIAS_EXISTS` | 409 | The team is already known by this name: its name or short name or a current alias gives the same name key. | Registry |
 | `TEAM_ALIAS_FORMER_NAME` | 409 | A former name is the team's name history and can't be removed: only nicknames and spellings can. | Registry |
 | `TEAM_ALIAS_NOT_FOUND` | 404 | The team has no such alias. | Registry |

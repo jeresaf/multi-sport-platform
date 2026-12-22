@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using SportsPlatform.BuildingBlocks.Actors;
 using SportsPlatform.BuildingBlocks.Api;
 using SportsPlatform.BuildingBlocks.Privacy;
+using SportsPlatform.Modules.Competitions.Domain.Draws;
 using SportsPlatform.Modules.Competitions.Domain.Editions;
 using SportsPlatform.Modules.SportsConfiguration.Contracts.Parameters;
 using SportsPlatform.Modules.SportsConfiguration.Contracts.Rulesets;
@@ -15,7 +16,7 @@ namespace SportsPlatform.Modules.Competitions.Features.Editions;
 /// <see cref="Rules"/> is what the edition asked the resolver, with the versions it pinned, in the request's shape (so a
 /// read can be sent back as an update), and the snapshot's hash. <see cref="Registrations"/> are the checklist's counts
 /// of entrants and of registrations waiting for a decision; <see cref="Rosters"/> counts the entrants' rosters by status
-/// (S09-T4a); the structure comes with the task that builds it.
+/// (S09-T4a); <see cref="Structure"/> is the structure's status and staleness (S09-T5a).
 /// </summary>
 public sealed record EditionResponse(
     [property: PersonalData(PersonalDataClass.Public)] Guid Id,
@@ -31,6 +32,7 @@ public sealed record EditionResponse(
     [property: PersonalData(PersonalDataClass.Internal)] EditionRulesResponse Rules,
     [property: PersonalData(PersonalDataClass.Internal)] EditionRegistrationCountsResponse Registrations,
     [property: PersonalData(PersonalDataClass.Internal)] EditionRosterCountsResponse Rosters,
+    [property: PersonalData(PersonalDataClass.Internal)] EditionStructureResponse Structure,
     [property: PersonalData(PersonalDataClass.Internal)] uint Version)
 {
     public void SetETag(HttpResponse response)
@@ -116,3 +118,11 @@ public sealed record EditionRulesVersionResponse(
     [property: PersonalData(PersonalDataClass.Internal)] ActorKind ActorKind,
     [property: PersonalData(PersonalDataClass.Internal)] Guid ActorId,
     [property: PersonalData(PersonalDataClass.Internal)] RulesSnapshotResponse Snapshot);
+
+/// <summary>
+/// The structure's part of the checklist (S09 D13): its status and, while <c>DRAFT</c>, whether the draw no longer matches
+/// the edition (<c>GET …/structure</c> says why).
+/// </summary>
+public sealed record EditionStructureResponse(
+    [property: PersonalData(PersonalDataClass.Public)] StructureStatus Status,
+    [property: PersonalData(PersonalDataClass.Internal)] bool Stale);

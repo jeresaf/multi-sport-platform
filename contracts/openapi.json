@@ -16488,7 +16488,7 @@
           "Competitions"
         ],
         "summary": "Get an edition",
-        "description": "An edition of the competition, whatever its status: label, slug, dates, registration days, entry mode, status, the rules it asked for (`rules`: the template and format at the versions used, the format's parameters and the overrides as sent, the snapshot's `hash`, and `currentVersion`: the frozen version they are, null while the edition is a draft), `registrations` (the checklist's counts: `approved` entrants, `submitted` and `waitlisted` registrations waiting for a decision), `rosters` (the entrants' rosters by status) and `version` (also the `ETag`). An edition of another competition is EDITION_NOT_FOUND.",
+        "description": "An edition of the competition, whatever its status: label, slug, dates, registration days, entry mode, status, the rules it asked for (`rules`: the template and format at the versions used, the format's parameters and the overrides as sent, the snapshot's `hash`, and `currentVersion`: the frozen version they are, null while the edition is a draft), `registrations` (the checklist's counts: `approved` entrants, `submitted` and `waitlisted` registrations waiting for a decision), `rosters` (the entrants' rosters by status), `structure` (its `status` and, while DRAFT, whether the draw is `stale`) and `version` (also the `ETag`). An edition of another competition is EDITION_NOT_FOUND.",
         "operationId": "GetEdition",
         "parameters": [
           {
@@ -17514,6 +17514,456 @@
               }
             },
             "x-error-codes": [
+              "AUTH_FORBIDDEN",
+              "AUTH_TENANT_FORBIDDEN",
+              "TENANT_BLOCKED",
+              "TENANT_PROVISIONING",
+              "TENANT_READ_ONLY"
+            ]
+          }
+        }
+      }
+    },
+    "/api/admin/v1/competitions/{competitionId}/editions/{editionId}/structure": {
+      "get": {
+        "tags": [
+          "Competitions"
+        ],
+        "summary": "Get an edition's structure",
+        "description": "The edition's structure: `status` (NONE until a draw runs, DRAFT, PUBLISHED), the current `draw` (its inputs, seed and `outputHash`) and its `stages`, each with its rounds in playing order and their pairings; a side is an entrant (`entrant`: the registration and its team named as on the edition's start), the winner or loser of an earlier pairing (`pairing`: its code) or a bye. While DRAFT, `stale` says whether the draw still matches the edition and `staleReasons` why not: ENTRANTS_CHANGED (the approved entrants aren't the ones drawn) or RULES_CHANGED (the rules' template, format or format parameters aren't the ones the draw read). An edition of another competition is EDITION_NOT_FOUND.",
+        "operationId": "GetEditionStructure",
+        "parameters": [
+          {
+            "name": "competitionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "editionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StructureResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem Details; `code`: `EDITION_NOT_FOUND`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "EDITION_NOT_FOUND"
+            ]
+          },
+          "401": {
+            "description": "Problem Details; `code`: `AUTH_UNAUTHENTICATED`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_UNAUTHENTICATED"
+            ]
+          },
+          "403": {
+            "description": "Problem Details; `code`: `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_FORBIDDEN",
+              "AUTH_TENANT_FORBIDDEN",
+              "TENANT_BLOCKED",
+              "TENANT_PROVISIONING"
+            ]
+          }
+        }
+      }
+    },
+    "/api/admin/v1/competitions/{competitionId}/editions/{editionId}/draws": {
+      "get": {
+        "tags": [
+          "Competitions"
+        ],
+        "summary": "List an edition's draws",
+        "description": "Every draw of the edition, newest first, each with what the generator was given (the entrants as registration IDs in order, a null for a bye; every parameter; the seed as a string; the format at its version), its `outputHash` (re-running the same inputs gives it again), an override's reason, who drew it and when, and `current` for the structure's draw. An edition of another competition is EDITION_NOT_FOUND.",
+        "operationId": "ListEditionDraws",
+        "parameters": [
+          {
+            "name": "competitionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "editionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DrawListResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem Details; `code`: `EDITION_NOT_FOUND`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "EDITION_NOT_FOUND"
+            ]
+          },
+          "401": {
+            "description": "Problem Details; `code`: `AUTH_UNAUTHENTICATED`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_UNAUTHENTICATED"
+            ]
+          },
+          "403": {
+            "description": "Problem Details; `code`: `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_FORBIDDEN",
+              "AUTH_TENANT_FORBIDDEN",
+              "TENANT_BLOCKED",
+              "TENANT_PROVISIONING"
+            ]
+          }
+        }
+      }
+    },
+    "/api/admin/v1/competitions/{competitionId}/editions/{editionId}/structure/draw": {
+      "post": {
+        "tags": [
+          "Competitions"
+        ],
+        "summary": "Run the draw",
+        "description": "Draws the edition's structure from its approved entrants and the format of its current rules (the draft's while the edition is DRAFT), stores the draw with everything it was given, and makes it the structure (DRAFT), replacing an unpublished one (every draw stays in GET …/draws). The format's `seeding` decides the order: RANDOM takes the entrants in registration order with a seed the server draws (shown in `draw.seed`), and an `order` is refused; SEEDED and MANUAL need `order` (body `{ \"order\": [registrationId, …] }`), each entrant exactly once, and a knockout's MANUAL order is its bracket lines with a null for each bye; a format without `seeding` takes `order` or registration order. A wrong order is 422 STAGE_DRAW_ORDER_INVALID on `order`. The generator's refusals carry Sports Configuration's codes: 422 FORMAT_PARTICIPANT_COUNT_INVALID on `entrants` (the edition's entrants are outside the format's participants), FORMAT_ENTRANTS_INVALID on `order` (a knockout's manual bracket lines that don't fit its entrants) and FORMAT_PARAMETER_INVALID on `rules.format.parameters` (a parameter that can't apply to these entrants, such as a third-place contest with fewer than 4). A published structure is 409 STAGE_STRUCTURE_STATUS_INVALID (reopen it first); the competition must not be archived (COMPETITION_ARCHIVED) and the edition not cancelled (409 EDITION_STATUS_INVALID). No If-Match. Answers the structure as GET …/structure does.",
+        "operationId": "RunEditionDraw",
+        "parameters": [
+          {
+            "name": "competitionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "editionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunDrawRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StructureResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem Details; `code`: `VALIDATION_INVALID_REQUEST`, `VALIDATION_MALFORMED_REQUEST`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "VALIDATION_INVALID_REQUEST",
+              "VALIDATION_MALFORMED_REQUEST"
+            ]
+          },
+          "404": {
+            "description": "Problem Details; `code`: `COMPETITION_NOT_FOUND`, `EDITION_NOT_FOUND`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "COMPETITION_NOT_FOUND",
+              "EDITION_NOT_FOUND"
+            ]
+          },
+          "409": {
+            "description": "Problem Details; `code`: `COMPETITION_ARCHIVED`, `EDITION_CONCURRENCY_CONFLICT`, `EDITION_STATUS_INVALID`, `STAGE_STRUCTURE_STATUS_INVALID`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "COMPETITION_ARCHIVED",
+              "EDITION_CONCURRENCY_CONFLICT",
+              "EDITION_STATUS_INVALID",
+              "STAGE_STRUCTURE_STATUS_INVALID"
+            ]
+          },
+          "422": {
+            "description": "Problem Details; `code`: `STAGE_DRAW_ORDER_INVALID`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "STAGE_DRAW_ORDER_INVALID"
+            ]
+          },
+          "401": {
+            "description": "Problem Details; `code`: `AUTH_UNAUTHENTICATED`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_UNAUTHENTICATED"
+            ]
+          },
+          "403": {
+            "description": "Problem Details; `code`: `AUTH_CSRF_REQUIRED`, `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`, `TENANT_READ_ONLY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_CSRF_REQUIRED",
+              "AUTH_FORBIDDEN",
+              "AUTH_TENANT_FORBIDDEN",
+              "TENANT_BLOCKED",
+              "TENANT_PROVISIONING",
+              "TENANT_READ_ONLY"
+            ]
+          }
+        }
+      }
+    },
+    "/api/admin/v1/competitions/{competitionId}/editions/{editionId}/structure/draw/override": {
+      "post": {
+        "tags": [
+          "Competitions"
+        ],
+        "summary": "Draw from a manual order",
+        "description": "Draws the structure as POST …/structure/draw does, but from a manual order given by hand when the format would seed or draw at random: the generator gets MANUAL seeding and `order` (required: each entrant exactly once, a knockout's bracket lines with a null for each bye; else 422 STAGE_DRAW_ORDER_INVALID). A format whose seeding is already MANUAL, or that has none, is 422 STAGE_DRAW_OVERRIDE_NOT_ALLOWED: run the draw instead. The reason (body `{ \"order\": […], \"reason\": … }`) is required, at most 500 characters, and kept permanently in the draw and the audit trail: don't include personal data. The generator's refusals carry Sports Configuration's codes: 422 FORMAT_PARTICIPANT_COUNT_INVALID on `entrants` (the edition's entrants are outside the format's participants), FORMAT_ENTRANTS_INVALID on `order` (a knockout's manual bracket lines that don't fit its entrants) and FORMAT_PARAMETER_INVALID on `rules.format.parameters` (a parameter that can't apply to these entrants, such as a third-place contest with fewer than 4). Refused as the draw is otherwise. Answers the structure as GET …/structure does.",
+        "operationId": "OverrideEditionDraw",
+        "parameters": [
+          {
+            "name": "competitionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "editionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OverrideDrawRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StructureResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem Details; `code`: `VALIDATION_INVALID_REQUEST`, `VALIDATION_MALFORMED_REQUEST`, `VALIDATION_REASON_REQUIRED`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "VALIDATION_INVALID_REQUEST",
+              "VALIDATION_MALFORMED_REQUEST",
+              "VALIDATION_REASON_REQUIRED"
+            ]
+          },
+          "404": {
+            "description": "Problem Details; `code`: `COMPETITION_NOT_FOUND`, `EDITION_NOT_FOUND`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "COMPETITION_NOT_FOUND",
+              "EDITION_NOT_FOUND"
+            ]
+          },
+          "409": {
+            "description": "Problem Details; `code`: `COMPETITION_ARCHIVED`, `EDITION_CONCURRENCY_CONFLICT`, `EDITION_STATUS_INVALID`, `STAGE_STRUCTURE_STATUS_INVALID`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "COMPETITION_ARCHIVED",
+              "EDITION_CONCURRENCY_CONFLICT",
+              "EDITION_STATUS_INVALID",
+              "STAGE_STRUCTURE_STATUS_INVALID"
+            ]
+          },
+          "422": {
+            "description": "Problem Details; `code`: `STAGE_DRAW_ORDER_INVALID`, `STAGE_DRAW_OVERRIDE_NOT_ALLOWED`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "STAGE_DRAW_ORDER_INVALID",
+              "STAGE_DRAW_OVERRIDE_NOT_ALLOWED"
+            ]
+          },
+          "401": {
+            "description": "Problem Details; `code`: `AUTH_UNAUTHENTICATED`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_UNAUTHENTICATED"
+            ]
+          },
+          "403": {
+            "description": "Problem Details; `code`: `AUTH_CSRF_REQUIRED`, `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`, `TENANT_READ_ONLY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_CSRF_REQUIRED",
               "AUTH_FORBIDDEN",
               "AUTH_TENANT_FORBIDDEN",
               "TENANT_BLOCKED",
@@ -28520,6 +28970,146 @@
           null
         ]
       },
+      "DrawEntrantResponse": {
+        "required": [
+          "registrationId",
+          "team"
+        ],
+        "type": "object",
+        "properties": {
+          "registrationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "team": {
+            "$ref": "#/components/schemas/RegistrationTeamResponse"
+          }
+        },
+        "description": "An entrant in a pairing: its registration and its team as named on the edition's start."
+      },
+      "DrawKind": {
+        "enum": [
+          "RUN",
+          "OVERRIDE"
+        ],
+        "description": "Whether a draw ran on the format's own seeding or was a manual order given by hand (S09 D13)."
+      },
+      "DrawListResponse": {
+        "required": [
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DrawResponse"
+            }
+          }
+        },
+        "description": "An edition's draws (`GET …/draws`), newest first."
+      },
+      "DrawResponse": {
+        "required": [
+          "id",
+          "kind",
+          "seeding",
+          "seed",
+          "entrants",
+          "parameters",
+          "formatCode",
+          "formatVersion",
+          "outputHash",
+          "reason",
+          "drawnBy",
+          "drawnAt",
+          "current"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/DrawKind"
+          },
+          "seeding": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "seed": {
+            "type": "string"
+          },
+          "entrants": {
+            "type": "array",
+            "items": {
+              "type": [
+                "null",
+                "string"
+              ],
+              "format": "uuid"
+            }
+          },
+          "parameters": {
+            "type": "object",
+            "additionalProperties": {
+              "oneOf": [
+                {
+                  "type": "integer",
+                  "format": "int32"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "A parameter's value, by the parameter's type: a whole number (NUMBER), true or false (FLAG), one of its values (CHOICE), an ordered list of its values, each once (LIST), or a day as an ISO date (DATE); null for a nullable parameter left empty."
+            }
+          },
+          "formatCode": {
+            "type": "string"
+          },
+          "formatVersion": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "outputHash": {
+            "type": "string"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "drawnBy": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "drawnAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "current": {
+            "type": "boolean"
+          }
+        },
+        "description": "A draw: what the generator was given (the entrants as registration IDs in order, a null for a bye; every parameter;\nthe seed, as a string since a 64-bit number doesn't fit a JSON number safely; the format) and its\n`outputHash`, an override's reason, who drew it and when. `current` says whether it is the structure."
+      },
       "DuplicateCandidateResponse": {
         "required": [
           "personId",
@@ -28791,6 +29381,7 @@
           "rules",
           "registrations",
           "rosters",
+          "structure",
           "version"
         ],
         "type": "object",
@@ -28846,12 +29437,15 @@
           "rosters": {
             "$ref": "#/components/schemas/EditionRosterCountsResponse"
           },
+          "structure": {
+            "$ref": "#/components/schemas/EditionStructureResponse"
+          },
           "version": {
             "type": "integer",
             "format": "uint32"
           }
         },
-        "description": "An edition as the admin reads it (S09 D18). The label, slug, dates and status are fields the public pages may show\n(D19); the entry mode, the rules and the version are `INTERNAL`, so a public read must not reuse this DTO whole.\nEditionRulesResponse EditionResponse.Rules is what the edition asked the resolver, with the versions it pinned, in the request's shape (so a\nread can be sent back as an update), and the snapshot's hash. EditionRegistrationCountsResponse EditionResponse.Registrations are the checklist's counts\nof entrants and of registrations waiting for a decision; EditionRosterCountsResponse EditionResponse.Rosters counts the entrants' rosters by status\n(S09-T4a); the structure comes with the task that builds it."
+        "description": "An edition as the admin reads it (S09 D18). The label, slug, dates and status are fields the public pages may show\n(D19); the entry mode, the rules and the version are `INTERNAL`, so a public read must not reuse this DTO whole.\nEditionRulesResponse EditionResponse.Rules is what the edition asked the resolver, with the versions it pinned, in the request's shape (so a\nread can be sent back as an update), and the snapshot's hash. EditionRegistrationCountsResponse EditionResponse.Registrations are the checklist's counts\nof entrants and of registrations waiting for a decision; EditionRosterCountsResponse EditionResponse.Rosters counts the entrants' rosters by status\n(S09-T4a); EditionStructureResponse EditionResponse.Structure is the structure's status and staleness (S09-T5a)."
       },
       "EditionRosterCountsResponse": {
         "required": [
@@ -29067,6 +29661,22 @@
           "CANCELLED"
         ],
         "description": "An edition's status as S09 builds it (S09 D4, docs/domain/state-machines.md \"Edition\"). `COMPLETED`,\n`CLOSED` and `ARCHIVED` need results and come with S13. Every status but EditionStatus.Cancelled takes a\nplace of `MAX_ACTIVE_EDITIONS`."
+      },
+      "EditionStructureResponse": {
+        "required": [
+          "status",
+          "stale"
+        ],
+        "type": "object",
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/StructureStatus"
+          },
+          "stale": {
+            "type": "boolean"
+          }
+        },
+        "description": "The structure's part of the checklist (S09 D13): its status and, while `DRAFT`, whether the draw no longer matches\nthe edition (`GET …/structure` says why)."
       },
       "EditionSummaryResponse": {
         "required": [
@@ -31947,6 +32557,36 @@
         ],
         "description": "Delivery status of an outbox message (docs/domain/state-machines.md, \"Outbox message\")."
       },
+      "OverrideDrawRequest": {
+        "required": [
+          "order",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "order": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": [
+                "null",
+                "string"
+              ],
+              "format": "uuid"
+            }
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "description": "`stage.draw.override`'s body: the manual order (required) and why (`reason`, audit\n        `REQUIRED_WITH_REASON`: kept permanently, so no personal data)."
+      },
       "OverrideEligibilityRequest": {
         "required": [
           "reason"
@@ -31988,6 +32628,68 @@
           }
         },
         "description": "The `page` member of a cursor-paginated list (docs/architecture/api-conventions.md): pass\nNextCursor as `cursor` to get the next page; it is null on the last page."
+      },
+      "PairingResponse": {
+        "required": [
+          "code",
+          "home",
+          "away",
+          "bye"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "home": {
+            "$ref": "#/components/schemas/PairingSideResponse"
+          },
+          "away": {
+            "$ref": "#/components/schemas/PairingSideResponse"
+          },
+          "bye": {
+            "type": "boolean"
+          }
+        },
+        "description": "A pairing (`ROUND_3_2`) with its home and away sides; a bye pairing makes no contest."
+      },
+      "PairingSideKind": {
+        "enum": [
+          "ENTRANT",
+          "WINNER_OF",
+          "LOSER_OF",
+          "BYE"
+        ]
+      },
+      "PairingSideResponse": {
+        "required": [
+          "kind",
+          "entrant",
+          "pairing"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/PairingSideKind"
+          },
+          "entrant": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DrawEntrantResponse"
+              }
+            ]
+          },
+          "pairing": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "description": "A side: an entrant (`entrant`: its registration and team), the winner or loser of an earlier pairing\n(`pairing`: that pairing's code), or a bye (neither)."
       },
       "ParameterValue": {
         "oneOf": [
@@ -35268,6 +35970,38 @@
         },
         "description": "One roster in an edition's list (`GET …/rosters`): the team, the status, the number of active entries and how\nmany of them are eligible."
       },
+      "RoundResponse": {
+        "required": [
+          "number",
+          "code",
+          "bracketPlaces",
+          "pairings"
+        ],
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "code": {
+            "type": "string"
+          },
+          "bracketPlaces": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "pairings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PairingResponse"
+            }
+          }
+        },
+        "description": "A round: its number, code (`ROUND_3`, `SEMI_FINALS`), a knockout round's places left, and its pairings."
+      },
       "RulesetContestResponse": {
         "required": [
           "periodSeconds",
@@ -35772,6 +36506,26 @@
             "format": "int32"
           }
         }
+      },
+      "RunDrawRequest": {
+        "type": "object",
+        "properties": {
+          "order": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": [
+                "null",
+                "string"
+              ],
+              "format": "uuid"
+            }
+          }
+        },
+        "additionalProperties": false,
+        "description": "`stage.draw.run`'s body (S09 D13): the entrants' order as registration IDs, required when the format seeds\n        (`SEEDED`) or places (`MANUAL`; a knockout's bracket lines, a null for each bye), refused when it draws at\n        random, optional for a format without a `seeding` parameter (registration order when left out)."
       },
       "ScorerPadKind": {
         "enum": [
@@ -37028,6 +37782,29 @@
         },
         "description": "A person's work as staff (S06 D12): what they do, by variant and role (codes of the variant's definition; labels from\n`GET /sports/{variant}`, AR-29)."
       },
+      "StageResponse": {
+        "required": [
+          "code",
+          "type",
+          "rounds"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/StageType"
+          },
+          "rounds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RoundResponse"
+            }
+          }
+        },
+        "description": "A stage with its rounds in playing order."
+      },
       "StageType": {
         "enum": [
           "LEAGUE",
@@ -37037,6 +37814,13 @@
           "SINGLE"
         ],
         "description": "The stage types of formats.md; `PLACEMENT`, `LEADERBOARD`, `HEATS` and `CARD` come later."
+      },
+      "StaleReason": {
+        "enum": [
+          "ENTRANTS_CHANGED",
+          "RULES_CHANGED"
+        ],
+        "description": "Why an unpublished draw no longer matches its edition (S09 D13)."
       },
       "StandingsPointsResponse": {
         "required": [
@@ -37087,6 +37871,60 @@
       "Stream": {
         "type": "string",
         "format": "binary"
+      },
+      "StructureResponse": {
+        "required": [
+          "editionId",
+          "status",
+          "stale",
+          "staleReasons",
+          "draw",
+          "stages"
+        ],
+        "type": "object",
+        "properties": {
+          "editionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "$ref": "#/components/schemas/StructureStatus"
+          },
+          "stale": {
+            "type": "boolean"
+          },
+          "staleReasons": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StaleReason"
+            }
+          },
+          "draw": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DrawResponse"
+              }
+            ]
+          },
+          "stages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StageResponse"
+            }
+          }
+        },
+        "description": "An edition's structure (`GET …/structure`, S09 D13, D18): its status; while `DRAFT`, whether the draw is stale\nand why; the current draw; and its stages, rounds and pairings with the entrants named as on the edition's start.\n`NONE` has no draw and no stages. The structure is what the public pages show once published (D19); the draw's\nseed and inputs are `INTERNAL`."
+      },
+      "StructureStatus": {
+        "enum": [
+          "NONE",
+          "DRAFT",
+          "PUBLISHED"
+        ],
+        "description": "An edition's structure (S09 D13, docs/domain/state-machines.md \"Stage structure\"): `NONE → DRAFT` when a draw\nruns, `DRAFT → PUBLISHED` and `PUBLISHED → DRAFT` (reopen) with S09-T5b."
       },
       "SubscriptionKind": {
         "enum": [

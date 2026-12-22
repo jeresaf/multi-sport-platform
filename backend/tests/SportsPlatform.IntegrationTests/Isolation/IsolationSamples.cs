@@ -7,6 +7,7 @@ using SportsPlatform.BuildingBlocks.Entitlements;
 using SportsPlatform.IntegrationTests.Messaging;
 using SportsPlatform.IntegrationTests.Persistence;
 using SportsPlatform.Modules.Competitions.Domain.Competitions;
+using SportsPlatform.Modules.Competitions.Domain.Draws;
 using SportsPlatform.Modules.Competitions.Domain.Editions;
 using SportsPlatform.Modules.Competitions.Domain.Registrations;
 using SportsPlatform.Modules.Competitions.Domain.Rosters;
@@ -25,6 +26,9 @@ using SportsPlatform.Modules.Registry.Domain.People.Duplicates;
 using SportsPlatform.Modules.Registry.Domain.People.Profiles;
 using SportsPlatform.Modules.Registry.Domain.Teams;
 using SportsPlatform.Modules.Registry.Domain.Venues;
+using SportsPlatform.Modules.SportsConfiguration.Contracts.Formats;
+using SportsPlatform.Modules.SportsConfiguration.Contracts.Formats.Generation;
+using SportsPlatform.Modules.SportsConfiguration.Contracts.Parameters;
 using SportsPlatform.Modules.TeamOperations.Domain.PlayerMemberships;
 using SportsPlatform.Modules.TeamOperations.Domain.StaffAssignments;
 using SportsPlatform.Modules.TeamOperations.Domain.TeamPolicies;
@@ -118,6 +122,10 @@ public static class IsolationSamples
         new RosterStatusChangeSample(),
         new EligibilityEvaluationSample(),
         new EligibilityOverrideSample(),
+        new DrawSample(),
+        new StageSample(),
+        new RoundSample(),
+        new PairingSample(),
     ];
 
     public static IIsolationSample For(Type entityType) =>
@@ -914,8 +922,25 @@ public static class IsolationSamples
             return edition;
         }
 
-        public Entity? Referencing(IForeignKey foreignKey, Guid principalId) =>
-            foreignKey.PrincipalEntityType.ClrType == typeof(Competition) ? CompetitionsSamples.NewEdition(principalId, "2028") : null;
+        public Entity? Referencing(IForeignKey foreignKey, Guid principalId)
+        {
+            if (foreignKey.PrincipalEntityType.ClrType == typeof(Competition))
+            {
+                return CompetitionsSamples.NewEdition(principalId, "2028");
+            }
+
+            if (foreignKey.PrincipalEntityType.ClrType != typeof(Draw))
+            {
+                return null;
+            }
+
+            // An edition's current draw (S09-T5a) is set only through UseDraw with the draw itself: point a new edition at
+            // the other tenant's draw by its ID.
+            var edition = CompetitionsSamples.NewEdition(Guid.CreateVersion7(), "2029");
+            typeof(Edition).GetProperty(nameof(Edition.StructureStatus))!.SetValue(edition, StructureStatus.Draft);
+            typeof(Edition).GetProperty(nameof(Edition.CurrentDrawId))!.SetValue(edition, principalId);
+            return edition;
+        }
     }
 
     /// <summary>Competitions: the history row a new edition gets; it points at its edition.</summary>
@@ -1132,8 +1157,120 @@ public static class IsolationSamples
             new(evaluation, "Over-age player allowed by the league board", null, Guid.CreateVersion7(), RegistrySamples.Now);
     }
 
+    /// <summary>Competitions: a draw of a draft edition; it points at its edition (S09-T5a).</summary>
+    private sealed class DrawSample : IIsolationSample
+    {
+        public Type EntityType => typeof(Draw);
+
+        public Entity Add(DbContext context) => CompetitionsSamples.AddDraw(context, "Metro Football League");
+
+        public Entity? Referencing(IForeignKey foreignKey, Guid principalId) =>
+            foreignKey.PrincipalEntityType.ClrType == typeof(Edition) ? CompetitionsSamples.NewDraw(principalId) : null;
+    }
+
+    /// <summary>Competitions: a draw's stage; it points at its draw (S09-T5a).</summary>
+    private sealed class StageSample : IIsolationSample
+    {
+        public Type EntityType => typeof(Stage);
+
+        public Entity Add(DbContext context) => CompetitionsSamples.AddDraw(context, "Metro Under-17 Cup").Stages.Single();
+
+        public Entity? Referencing(IForeignKey foreignKey, Guid principalId)
+        {
+            if (foreignKey.PrincipalEntityType.ClrType != typeof(Draw))
+            {
+                return null;
+            }
+
+            // A stage is made with its draw; point one at the other tenant's draw by its ID.
+            var stage = CompetitionsSamples.NewDraw(Guid.CreateVersion7()).Stages.Single();
+            typeof(Stage).GetProperty(nameof(Stage.DrawId))!.SetValue(stage, principalId);
+            return stage;
+        }
+    }
+
+    /// <summary>Competitions: a stage's round; it points at its stage (S09-T5a).</summary>
+    private sealed class RoundSample : IIsolationSample
+    {
+        public Type EntityType => typeof(Round);
+
+        public Entity Add(DbContext context) => CompetitionsSamples.AddDraw(context, "Metro Women's League").Stages.Single().Rounds.Single();
+
+        public Entity? Referencing(IForeignKey foreignKey, Guid principalId)
+        {
+            if (foreignKey.PrincipalEntityType.ClrType != typeof(Stage))
+            {
+                return null;
+            }
+
+            var round = CompetitionsSamples.NewDraw(Guid.CreateVersion7()).Stages.Single().Rounds.Single();
+            typeof(Round).GetProperty(nameof(Round.StageId))!.SetValue(round, principalId);
+            return round;
+        }
+    }
+
+    /// <summary>Competitions: a round's pairing; it points at its round (S09-T5a).</summary>
+    private sealed class PairingSample : IIsolationSample
+    {
+        public Type EntityType => typeof(Pairing);
+
+        public Entity Add(DbContext context) =>
+            CompetitionsSamples.AddDraw(context, "Metro Rugby League").Stages.Single().Rounds.Single().Pairings.Single();
+
+        public Entity? Referencing(IForeignKey foreignKey, Guid principalId)
+        {
+            if (foreignKey.PrincipalEntityType.ClrType != typeof(Round))
+            {
+                return null;
+            }
+
+            var pairing = CompetitionsSamples.NewDraw(Guid.CreateVersion7()).Stages.Single().Rounds.Single().Pairings.Single();
+            typeof(Pairing).GetProperty(nameof(Pairing.RoundId))!.SetValue(pairing, principalId);
+            return pairing;
+        }
+    }
+
     private static class CompetitionsSamples
     {
+        /// <summary>
+        /// A competition, its draft edition and a draw of it, added to <paramref name="context"/>. The draw isn't made the
+        /// edition's structure: a new edition and its current draw point at each other and can't be inserted in one save
+        /// (a draw always runs on an edition already saved); <see cref="EditionSample"/> covers that key.
+        /// </summary>
+        public static Draw AddDraw(DbContext context, string competitionName)
+        {
+            var competition = NewCompetition(competitionName);
+            context.Add(competition);
+            var edition = NewEdition(competition.Id, "2027");
+            var draw = NewDraw(edition.Id);
+            context.AddRange(edition, draw);
+            return draw;
+        }
+
+        /// <summary>A two-entrant single-contest draw of <paramref name="editionId"/>: one stage, one round, one pairing.</summary>
+        public static Draw NewDraw(Guid editionId)
+        {
+            string home = Guid.CreateVersion7().ToString(), away = Guid.CreateVersion7().ToString();
+            var generated = new GeneratedFormat(
+                "SINGLE_CONTEST",
+                1,
+                new Dictionary<string, ParameterValue>(),
+                0,
+                [home, away],
+                [new GeneratedStage("MAIN", StageType.Single, [
+                    new GeneratedRound(1, "ROUND_1", null, [new GeneratedPairing("ROUND_1_1", PairingSide.Entrant(home), PairingSide.Entrant(away))]),
+                ])],
+                "sha256:" + new string('c', 64));
+            return Draw.Record(
+                editionId,
+                DrawKind.Run,
+                new DrawRules("FOOTBALL_LEAGUE", 2, new Dictionary<string, ParameterValue>()),
+                generated,
+                null,
+                Guid.CreateVersion7(),
+                RegistrySamples.Now);
+        }
+
         /// <summary>A competition, its edition, a team's application in draft and a roster of it, added to <paramref name="context"/>.</summary>
         public static Roster AddRoster(DbContext context, string competitionName)
         {
