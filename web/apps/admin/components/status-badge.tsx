@@ -6,8 +6,11 @@ import {
   CircleDashed,
   CircleMinus,
   CirclePause,
+  CirclePlay,
   CircleX,
   Clock,
+  DoorClosed,
+  DoorOpen,
   Hourglass,
   type LucideIcon,
 } from "lucide-react";
@@ -36,9 +39,12 @@ const icons: Readonly<Record<string, LucideIcon>> = {
   CLOSED: CircleX,
   DISBANDED: CircleMinus,
   DISSOLVED: CircleMinus,
+  REGISTRATION_OPEN: DoorOpen,
+  REGISTRATION_CLOSED: DoorClosed,
+  IN_PROGRESS: CirclePlay,
 };
 
-/** A record's status (membership, invitation, tenant, subscription period, person, profile, consent, venue, organisation, team) as an icon and its name. */
+/** A record's status (membership, invitation, tenant, subscription period, person, profile, consent, venue, organisation, team, competition, edition) as an icon and its name. */
 export function StatusBadge({ status }: Readonly<{ status: string }>) {
   const Icon = icons[status] ?? CircleDashed;
   return (
