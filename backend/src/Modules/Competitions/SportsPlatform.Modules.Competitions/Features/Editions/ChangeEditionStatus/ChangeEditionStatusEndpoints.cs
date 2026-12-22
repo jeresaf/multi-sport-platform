@@ -9,7 +9,7 @@ using SportsPlatform.Modules.Competitions.Features.Editions.GetEdition;
 
 namespace SportsPlatform.Modules.Competitions.Features.Editions.ChangeEditionStatus;
 
-/// <summary><c>POST …/editions/{editionId}/{registration/open|registration/close|cancel}</c> (S09 D4): one action each.</summary>
+/// <summary><c>POST …/editions/{editionId}/{registration/open|registration/close|start|cancel}</c> (S09 D4): one action each.</summary>
 internal static class ChangeEditionStatusEndpoints
 {
     private const string _freezes =
@@ -62,6 +62,27 @@ internal static class ChangeEditionStatusEndpoints
             .ReturnsETag()
             .ValidateRequest<ChangeEditionRegistrationRequest>(CommonErrors.InvalidRequest)
             .ProducesErrors(_errors);
+
+        editions
+            .MapPost("/{editionId:guid}/start", (
+                    Guid competitionId, Guid editionId, StartEditionRequest? request, ChangeEditionStatusHandler handler,
+                    GetEditionHandler read, HttpContext httpContext, CancellationToken cancellationToken) =>
+                EditionChanges.AnswerAsync(competitionId, editionId, read, httpContext,
+                    ifMatch => handler.StartAsync(competitionId, editionId, request, ifMatch, cancellationToken)))
+            .WithName("StartEdition")
+            .WithSummary("Start an edition")
+            .WithDescription(
+                "REGISTRATION_CLOSED → IN_PROGRESS, or DRAFT → IN_PROGRESS for an edition with `entryMode` DIRECT (a " +
+                "REGISTRATION one in DRAFT is EDITION_STATUS_INVALID). The edition needs at least two approved entrants and " +
+                "a PUBLISHED structure: otherwise 422 EDITION_NOT_READY with `missing` naming ENTRANTS, STRUCTURE or both. " +
+                $"The body is optional. {_freezes} {_common}")
+            .RequireAction(CompetitionsActions.EditionStart)
+            .ScopedBy(AssignmentScope.Competition, CompetitionsEndpoints.CompetitionIdRouteValue)
+            .AcceptsIfMatch()
+            .ReturnsETag()
+            .ValidateRequest<StartEditionRequest>(CommonErrors.InvalidRequest)
+            .ProducesErrors([.. _errors, CompetitionsErrors.EditionNotReady])
+            .ProducesProblem<EditionNotReadyProblem>(StatusCodes.Status422UnprocessableEntity);
 
         editions
             .MapPost("/{editionId:guid}/cancel", (

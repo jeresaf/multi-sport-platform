@@ -92,6 +92,15 @@ public sealed class EditionConflictProblem : ProblemDetails
     public EditionHolderResponse? HeldBy { get; init; }
 }
 
+/// <summary><c>EDITION_NOT_READY</c> (S09 D4): what the edition lacks to start (<c>ENTRANTS</c>, <c>STRUCTURE</c>).</summary>
+public sealed class EditionNotReadyProblem : ProblemDetails
+{
+    public const string MissingExtension = "missing";
+
+    [PersonalData(PersonalDataClass.Internal)]
+    public IReadOnlyList<StartRequirement>? Missing { get; init; }
+}
+
 /// <summary>
 /// An edition's rules as <c>GET …/rules</c> answers them (S09 D6, D7, D18), all <c>INTERNAL</c> (D19). While the edition is
 /// a draft, <c>draft</c> is the snapshot its rules resolve to now and <c>versions</c> is empty; once frozen, <c>draft</c> is

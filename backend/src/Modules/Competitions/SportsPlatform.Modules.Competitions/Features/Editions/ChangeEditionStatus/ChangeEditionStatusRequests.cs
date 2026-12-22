@@ -19,7 +19,13 @@ public sealed record ChangeEditionRegistrationRequest(uint? Version = null);
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record CancelEditionRequest(string? Reason, uint? Version = null);
 
+/// <summary>The optional body of starting an edition (S09 D4): <c>version</c>, as opening and closing registration take.</summary>
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record StartEditionRequest(uint? Version = null);
+
 public sealed class ChangeEditionRegistrationRequestValidator : AbstractValidator<ChangeEditionRegistrationRequest>;
+
+public sealed class StartEditionRequestValidator : AbstractValidator<StartEditionRequest>;
 
 /// <summary>A reason of 1–500 characters after trimming (<c>VALIDATION_REASON_REQUIRED</c> otherwise).</summary>
 public sealed class CancelEditionRequestValidator : AbstractValidator<CancelEditionRequest>
