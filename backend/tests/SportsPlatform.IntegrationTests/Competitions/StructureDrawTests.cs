@@ -3,8 +3,10 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using SportsPlatform.BuildingBlocks.Actions;
 using SportsPlatform.BuildingBlocks.Auditing;
 using SportsPlatform.BuildingBlocks.Tenancy;
+using SportsPlatform.IntegrationTests.Api;
 using SportsPlatform.IntegrationTests.Audit;
 using SportsPlatform.IntegrationTests.Identity;
 using SportsPlatform.IntegrationTests.Infrastructure;
@@ -18,6 +20,7 @@ using SportsPlatform.Modules.SportsConfiguration.Contracts.Formats.Generation;
 using static SportsPlatform.IntegrationTests.Competitions.CompetitionRequests;
 using static SportsPlatform.IntegrationTests.Competitions.EditionRequests;
 using static SportsPlatform.IntegrationTests.Competitions.RegistrationRequests;
+using static SportsPlatform.IntegrationTests.Identity.MembershipTestData;
 
 namespace SportsPlatform.IntegrationTests.Competitions;
 
@@ -227,6 +230,39 @@ public sealed class StructureDrawTests(PostgresFixture fixture) : EditionsTest(f
 
         await CancelEditionAsync(setup.Owner, setup.League, setup.Edition, "Not held this year");
         await ShouldRefuseAsync(setup.Owner, path, new { }, HttpStatusCode.Conflict, "EDITION_STATUS_INVALID", null);
+    }
+
+    [Fact]
+    public async Task A_competition_manager_draws_on_their_competition_alone_and_a_team_manager_reads_no_structure()
+    {
+        var setup = await SetUpAsync(entrants: 2);
+        var other = await LeagueAsync(setup.Owner, "Metro Women's League");
+        var own = await CreateMemberAsync(
+            App.Services, setup.Tenant, "moses.okello@kmsa.example", Ct,
+            (IdentityRoles.CompetitionManager, AssignmentScope.Competition, setup.League));
+        var elsewhere = await CreateMemberAsync(
+            App.Services, setup.Tenant, "grace.atim@kmsa.example", Ct,
+            (IdentityRoles.CompetitionManager, AssignmentScope.Competition, other));
+        var team = (await TeamRequests.SaveTeamAsync(App.Services, setup.Tenant, "Bweyogerere Hornets FC", Football)).Id;
+        var teamManager = await CreateMemberAsync(
+            App.Services, setup.Tenant, "joan.nansubuga@kmsa.example", Ct, AtTeam(IdentityRoles.TeamManager, team));
+        using var manager = App.ClientFor(own.UserId, setup.Tenant);
+        using var stranger = App.ClientFor(elsewhere.UserId, setup.Tenant);
+        using var teamClient = App.ClientFor(teamManager.UserId, setup.Tenant);
+
+        (await DrawAsync(manager, setup.League, setup.Edition, new { })).GetProperty("status").GetString().ShouldBe("DRAFT");
+        (await GetAsync(manager, DrawsPath(setup.League, setup.Edition))).GetProperty("items").GetArrayLength().ShouldBe(1);
+
+        using (var read = await stranger.GetAsync(StructurePath(setup.League, setup.Edition), Ct))
+        {
+            await read.ShouldBeProblemAsync(HttpStatusCode.Forbidden, "AUTH_FORBIDDEN");
+        }
+
+        await ShouldRefuseAsync(stranger, DrawPath(setup.League, setup.Edition), new { }, HttpStatusCode.Forbidden, "AUTH_FORBIDDEN", null);
+        using (var draws = await teamClient.GetAsync(DrawsPath(setup.League, setup.Edition), Ct))
+        {
+            await draws.ShouldBeProblemAsync(HttpStatusCode.Forbidden, "AUTH_FORBIDDEN");
+        }
     }
 
     [Fact]
