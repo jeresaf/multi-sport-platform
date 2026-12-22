@@ -414,6 +414,11 @@ under `REQUIRED` can't be overridden (`422 ELIGIBILITY_OVERRIDE_NOT_ALLOWED`). S
 
 `DRAFT → PUBLISHED`; `PUBLISHED → DRAFT` (reopen, reason) only while no contest in that stage has started.
 
+As built (S09-T5a, per edition): `NONE` until the first draw; each draw (`stage.draw.run`, `stage.draw.override`)
+makes the structure `DRAFT` with that draw as current, in every edition status but `CANCELLED`; no draw on a
+`PUBLISHED` structure. Staleness (`ENTRANTS_CHANGED`, `RULES_CHANGED`) is derived on read, not a status. Publish and
+reopen come with S09-T5b.
+
 ---
 
 ## Match Operations

@@ -430,6 +430,10 @@ Tenancy's `ITenantSettings` and the edition's current rules. Evaluated on add, s
 evaluate the person's entries on current rosters again; `POST …/editions/{editionId}/rosters/lock` locks every approved
 roster; Contracts `IRosters.GetRosterAsync(editionId, teamId, onDate)` gives a roster's status and its entries active on
 the day with their eligibility on it (null without a roster).
+**S09-T5a:** draws and the structure: `draws` → `stages` → `rounds` → `pairings` (append-only, one set per draw) built by
+Sports Configuration's `IFormatGenerators` from the edition's rules snapshot and its approved entrants;
+`editions.current_draw_id` and `structure_status` name the structure; `GET …/editions/{editionId}/structure` and
+`…/draws`, `POST …/structure/draw` and `…/draw/override`.
 **Absorbs:** pack specs 16, 18–22. Owner's system: **Competition Management System** (+ roster data).
 
 ## 8. Match Operations

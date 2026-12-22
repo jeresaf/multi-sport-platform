@@ -434,7 +434,7 @@ Deliver:
 - Likely T5a (draws, structure, reads) and T5b (publish, reopen, start, the contract, events).
 
 Acceptance:
-- [ ] Six entrants in a double round robin give ten rounds of three pairings; every stored draw re-runs to its
+- [x] Six entrants in a double round robin give ten rounds of three pairings; every stored draw re-runs to its
       `output_hash` (tests).
 - [ ] A change to the entrants after a draw makes publish refuse with `STAGE_DRAW_STALE`; after publishing it changes
       nothing (tests).
@@ -665,3 +665,29 @@ The rest of S08's tech debt keeps its trigger in PROGRESS.md ("From S08").
   `…Lock_all_refuses_a_cancelled_edition_an_edition_of_another_competition_and_an_archived_competition`,
   `…IRosters_reads_the_entries_active_on_a_day_with_their_eligibility_on_it`, `RoleCatalogueTests`. The slice box
   "`ICompetitionStructure`, `IRosters` and the events are ready" waits for T5's `ICompetitionStructure`.
+- **T5a:** the draw, the structure and its reads (D13, D22). Owner-approved defaults (plan 2026-12-22): T5b builds
+  publish, reopen, `edition.start`, `ICompetitionStructure` and `StageStructurePublished.V1`. Every draw is kept with its
+  own rows: `draws` (inputs: entrants in order, generator parameters, seed, format and rules versions, `output_hash`,
+  kind, reason, actor, instant) and `stages` → `rounds` → `pairings`, all append-only with RLS, never updated or
+  deleted; `editions.current_draw_id` names the structure and `editions.structure_status` is `NONE` until the first
+  draw, then `DRAFT` (the spec said the tables hold the current draw; history over overwrite instead). Staleness is
+  derived when the structure is read: `ENTRANTS_CHANGED` (the drawn set differs from the approved registrations) and
+  `RULES_CHANGED` (template, format or format parameters differ from the edition's current rules; overrides such as a
+  bench size don't count); only a `DRAFT` structure is stale. A draw runs in every edition status but `CANCELLED` (`409
+  EDITION_STATUS_INVALID`), never on a `PUBLISHED` structure (`409 STAGE_STRUCTURE_STATUS_INVALID`), and an archived
+  competition's is `COMPETITION_ARCHIVED`. Routes on the competition's door (`…/editions/{editionId}`): `GET
+  …/structure` and `GET …/draws` (`stage.read`, newest first, `current`), `POST …/structure/draw` (`stage.draw.run`, `{
+  order? }`) and `POST …/structure/draw/override` (`stage.draw.override`, `{ order, reason }`). Seeding: RANDOM takes
+  no order (`422 STAGE_DRAW_ORDER_INVALID` on `order`) and draws a new 64-bit seed over the approved entrants in
+  registration order; SEEDED and MANUAL need an order naming every approved entrant once (`null` places a bye, which
+  the generator judges); a format without seeding (`SINGLE_CONTEST`) takes an optional order. An override runs the
+  format with seeding `MANUAL` and the order given; it is refused for a format without seeding or already `MANUAL` (`422
+  STAGE_DRAW_OVERRIDE_NOT_ALLOWED`). Generator refusals pass through with their codes: `FORMAT_PARTICIPANT_COUNT_INVALID`
+  on `entrants`, `FORMAT_ENTRANTS_INVALID` on `order`, `FORMAT_PARAMETER_INVALID` on `rules.format.parameters`. Draws
+  take the tenant's structure advisory lock, the competition's registration lock, the edition `FOR UPDATE` and the
+  approved registrations `FOR SHARE`. The edition read gains `structure { status, stale }`. Builder: no structure JSON
+  on `draws` (the per-draw tables keep it); `stage.read` is granted with the competition reads (VIEWER, SCORER
+  included). Evidence for T5's first box: `StructureDrawTests.Six_entrants_in_a_double_round_robin_give_ten_rounds_of_three_pairings_and_every_draw_re_runs_to_its_hash`
+  (every test of the class re-runs each stored draw and compares `output_hash`, Q34). Other tests: the rest of
+  `StructureDrawTests`, `DrawTests` (unit), the isolation samples for the four tables, `TableAccessPolicies`,
+  `RoleCatalogueTests`.
