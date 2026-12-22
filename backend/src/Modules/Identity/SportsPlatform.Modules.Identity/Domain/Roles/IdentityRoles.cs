@@ -114,7 +114,7 @@ public static class IdentityRoles
     // A competition's, its editions' and their registrations' reads and changes (S09 D14): every role that reads
     // competitions gets the reads; the tenant's administrators and the competition manager hold the changes, all
     // scopable by COMPETITION but the create.
-    private static readonly string[] _competitionReads = ["competition.read", "edition.read", "registration.read", "roster.read"];
+    private static readonly string[] _competitionReads = ["competition.read", "edition.read", "registration.read", "roster.read", "stage.read"];
 
     // The team's side of a registration (S09 D14, D15): a team manager applies, submits and withdraws through the team's
     // routes; those who run competitions may do the same for any team.
@@ -138,7 +138,7 @@ public static class IdentityRoles
         "edition.update", "edition.registration.open", "edition.registration.close", "edition.cancel", "edition.rules.amend",
         "registration.enter", "registration.candidates", "registration.approve", "registration.reject", "registration.waitlist",
         "registration.withdraw", "registration.disqualify", .. _teamRegistrationChanges, .. _rosterEntryChanges,
-        .. _rosterDecisions,
+        .. _rosterDecisions, "stage.draw.run", "stage.draw.override",
     ];
 
     // What a team manager does at their team (S08 D13, Q65): read it, set and remove its logo and badge, and every

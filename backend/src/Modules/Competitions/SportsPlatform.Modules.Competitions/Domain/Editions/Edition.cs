@@ -1,6 +1,7 @@
 using SportsPlatform.BuildingBlocks.Actors;
 using SportsPlatform.BuildingBlocks.Domain;
 using SportsPlatform.BuildingBlocks.Results;
+using SportsPlatform.Modules.Competitions.Domain.Draws;
 
 namespace SportsPlatform.Modules.Competitions.Domain.Editions;
 
@@ -81,6 +82,12 @@ public sealed class Edition : AggregateRoot, ITenantOwned
 
     /// <summary>Whether the rules are frozen: only an amendment changes them now.</summary>
     public bool RulesFrozen => CurrentRulesVersion is not null;
+
+    /// <summary>The structure's state (S09 D13): <c>NONE</c> until a draw runs.</summary>
+    public StructureStatus StructureStatus { get; private set; }
+
+    /// <summary>The draw whose stages, rounds and pairings are the structure; null while <c>NONE</c>.</summary>
+    public Guid? CurrentDrawId { get; private set; }
 
     public IReadOnlyList<EditionStatusChange> StatusHistory => _statusHistory;
 
@@ -192,6 +199,34 @@ public sealed class Edition : AggregateRoot, ITenantOwned
 
         Apply(rules);
         AddRulesVersion(current + 1, reason.Trim(), actor, now);
+        return Result.Success();
+    }
+
+    /// <summary>
+    /// Makes <paramref name="draw"/> the structure (S09 D13): <c>NONE | DRAFT → DRAFT</c>, replacing the current draw (which
+    /// stays in the history). A cancelled edition is <c>EDITION_STATUS_INVALID</c>; a published structure is
+    /// <c>STAGE_STRUCTURE_STATUS_INVALID</c> until it is reopened.
+    /// </summary>
+    public Result UseDraw(Draw draw)
+    {
+        ArgumentNullException.ThrowIfNull(draw);
+        if (draw.EditionId != Id)
+        {
+            throw new ArgumentException("The draw is another edition's.", nameof(draw));
+        }
+
+        if (Status == EditionStatus.Cancelled)
+        {
+            return Result.Failure(CompetitionsErrors.EditionStatusInvalid);
+        }
+
+        if (StructureStatus == StructureStatus.Published)
+        {
+            return Result.Failure(CompetitionsErrors.StageStructureStatusInvalid);
+        }
+
+        StructureStatus = StructureStatus.Draft;
+        CurrentDrawId = draw.Id;
         return Result.Success();
     }
 

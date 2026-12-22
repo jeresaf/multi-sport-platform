@@ -175,4 +175,16 @@ public static class CompetitionsErrors
 
     public static readonly Error RosterPositionUnknown = new(
         "ROSTER_POSITION_UNKNOWN", "The position isn't one of the sport's.", ErrorKind.Unprocessable);
+
+    /// <summary>The draw's <c>order</c> (S09 D13): required, refused, or not exactly the approved entrants (detail says which).</summary>
+    public static readonly Error StageDrawOrderInvalid = new(
+        "STAGE_DRAW_ORDER_INVALID", "The draw's order must name each of the edition's entrants once.", ErrorKind.Unprocessable);
+
+    public static readonly Error StageDrawOverrideNotAllowed = new(
+        "STAGE_DRAW_OVERRIDE_NOT_ALLOWED",
+        "The format's draw already takes a manual order, or takes no order at all: run the draw instead.",
+        ErrorKind.Unprocessable);
+
+    public static readonly Error StageStructureStatusInvalid = new(
+        "STAGE_STRUCTURE_STATUS_INVALID", "The edition's structure can't do that in its current status.", ErrorKind.Conflict);
 }

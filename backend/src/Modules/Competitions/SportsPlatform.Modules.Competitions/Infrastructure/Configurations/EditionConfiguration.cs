@@ -5,6 +5,7 @@ using SportsPlatform.BuildingBlocks.Persistence;
 using SportsPlatform.BuildingBlocks.Privacy;
 using SportsPlatform.Modules.Competitions.Domain;
 using SportsPlatform.Modules.Competitions.Domain.Competitions;
+using SportsPlatform.Modules.Competitions.Domain.Draws;
 using SportsPlatform.Modules.Competitions.Domain.Editions;
 
 namespace SportsPlatform.Modules.Competitions.Infrastructure.Configurations;
@@ -49,6 +50,10 @@ internal sealed class EditionConfiguration : IEntityTypeConfiguration<Edition>
                 "ck_editions_current_rules_version", "current_rules_version IS NULL OR current_rules_version >= 1");
             table.HasCheckConstraint(
                 "ck_editions_rules_frozen", "status = 'DRAFT' OR current_rules_version IS NOT NULL");
+            table.HasCheckConstraint(
+                "ck_editions_structure_status", $"structure_status IN ({EnumColumns.SqlList<StructureStatus>()})");
+            table.HasCheckConstraint(
+                "ck_editions_current_draw", "(structure_status = 'NONE') = (current_draw_id IS NULL)");
         });
 
         builder.Property(e => e.Label).HasMaxLength(EditionDetails.LabelMaxLength).IsPersonalData(PersonalDataClass.Public);
@@ -74,6 +79,10 @@ internal sealed class EditionConfiguration : IEntityTypeConfiguration<Edition>
             .IsPersonalData(PersonalDataClass.Internal);
         builder.Property(e => e.RulesHash).HasMaxLength(EditionRules.HashMaxLength).IsPersonalData(PersonalDataClass.Internal);
         builder.Property(e => e.CurrentRulesVersion).IsPersonalData(PersonalDataClass.Internal);
+        builder.Property(e => e.StructureStatus).HasConversion(EnumColumns.UpperSnake<StructureStatus>()).HasMaxLength(20)
+            .HasDefaultValue(StructureStatus.None).HasSentinel((StructureStatus)(-1))
+            .IsPersonalData(PersonalDataClass.Public);
+        builder.Property(e => e.CurrentDrawId).IsPersonalData(PersonalDataClass.Internal);
         builder.Ignore(e => e.Rules);
         builder.Ignore(e => e.RulesFrozen);
 
@@ -92,6 +101,13 @@ internal sealed class EditionConfiguration : IEntityTypeConfiguration<Edition>
             .HasPrincipalKey(e => new { e.TenantId, e.Id })
             .OnDelete(DeleteBehavior.Restrict);
         builder.Navigation(e => e.RulesVersions).HasField("_rulesVersions").UsePropertyAccessMode(PropertyAccessMode.Field);
+
+        // The current draw (S09 D13): a draw of this edition, by the composite tenant key.
+        builder.HasOne<Draw>().WithMany()
+            .HasForeignKey(e => new { e.TenantId, e.CurrentDrawId })
+            .HasPrincipalKey(d => new { d.TenantId, d.Id })
+            .HasConstraintName("fk_editions_draws_current_draw")
+            .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasIndex(e => new { e.TenantId, e.CompetitionId, e.Slug }).IsUnique().HasDatabaseName(SlugIndex);
         builder.HasIndex(e => new { e.TenantId, e.CompetitionId, e.LabelKey }).IsUnique()
