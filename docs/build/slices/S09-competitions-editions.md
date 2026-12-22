@@ -493,7 +493,7 @@ The rest of S08's tech debt keeps its trigger in PROGRESS.md ("From S08").
 - [ ] Competitions, editions, rules versions, registrations, rosters, entries, evaluations, draws and structure are
       covered by the isolation harness; the RLS exception list is unchanged; every new endpoint has allowed and denied
       authorization tests.
-- [ ] `ICompetitionStructure`, `IRosters` and the events are ready for S10 and S11.
+- [x] `ICompetitionStructure`, `IRosters` and the events are ready for S10 and S11.
 - [ ] No sport code in generic backend or web code; the DEMO seed and the slice demo run.
 - [ ] Docs updated (D26); the S08 carry-overs above are done or moved, and PROGRESS.md says where.
 
@@ -712,3 +712,15 @@ The rest of S08's tech debt keeps its trigger in PROGRESS.md ("From S08").
   `StructurePublishTests` and `EditionStartTests`, `StructureHistoryMigrationTests`, `DrawTests` (unit: publish, reopen,
   start, the entry mode), the `StructureStatusChange` isolation sample and table policy, `RoleCatalogueTests`;
   `StructureDrawTests` now publishes and reopens through the API instead of setting the status.
+- **T5b2:** `ICompetitionStructure` (D17). Owner decision (plan 2026-12-22): `Competitions.Contracts` references
+  `SportsConfiguration.Contracts` (the first Contracts-to-Contracts reference; `ModuleBoundaryTests` allows it), so the
+  contract gives the `RulesSnapshot` itself and reuses `StageType` and `PairingSideKind`. Owner-approved defaults:
+  `GetAsync(editionId)` returns the edition (competition, variant, dates, `EditionState`), `CurrentRules` (null while
+  the rules are a draft) and every frozen version oldest first (version, snapshot read through `IRulesSnapshots`,
+  `EffectiveFrom`), the approved entrants (registration ID, team ID) in registration order (the order a draw takes
+  them), and `Structure` only when `PUBLISHED` (null for `NONE`, `DRAFT` and a reopened structure): the draw's ID and
+  `output_hash` (as in `StageStructurePublished.V1`, so S10 can tell a replaced draw) and its stages, rounds and
+  pairings with their row IDs. A published pairing keeps a registration withdrawn or disqualified since (D8); it is no
+  longer in the entrants. Null for an unknown or another tenant's edition; checks no action and takes no lock. No
+  migration, no endpoint, no new codes. Evidence for the slice box "`ICompetitionStructure`, `IRosters` and the events
+  are ready": `CompetitionStructureContractTests` (with T4c's `IRosters` test and the events' tests).

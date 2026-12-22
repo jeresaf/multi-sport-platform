@@ -6,6 +6,7 @@ using SportsPlatform.BuildingBlocks.Modules;
 using SportsPlatform.BuildingBlocks.Persistence;
 using SportsPlatform.BuildingBlocks.Persistence.Messaging;
 using SportsPlatform.Modules.Competitions.Contracts.Rosters;
+using SportsPlatform.Modules.Competitions.Contracts.Stages;
 using SportsPlatform.Modules.Competitions.Domain.Draws;
 using SportsPlatform.Modules.Competitions.Domain.Editions;
 using SportsPlatform.Modules.Competitions.Domain.Registrations;
@@ -122,6 +123,7 @@ public sealed class CompetitionsModule : IModule
         services.AddScoped<OverrideEligibilityHandler>();
         services.AddScoped<LockAllRostersHandler>();
         services.AddScoped<IRosters, RostersService>();
+        services.AddScoped<ICompetitionStructure, CompetitionStructureService>();
         services.AddIntegrationEventConsumer<TeamMembershipChanged.V1, MembershipChangedConsumer, CompetitionsDbContext>(
             MembershipChangedConsumer.Name);
         services.AddSingleton<IValidator<OverrideEligibilityRequest>, OverrideEligibilityRequestValidator>();

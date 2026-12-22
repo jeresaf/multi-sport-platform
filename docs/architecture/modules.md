@@ -437,6 +437,10 @@ Sports Configuration's `IFormatGenerators` from the edition's rules snapshot and
 **S09-T5b1:** `POST …/structure/publish` (a stale draw refused, a draft's rules frozen first) and `…/structure/reopen`
 (reason), `POST …/editions/{editionId}/start`; append-only `structure_status_changes` (every draw, publish and
 reopen); Contracts event `StageStructurePublished.V1` (no consumer until S10).
+**S09-T5b2:** Contracts `ICompetitionStructure.GetAsync(editionId)`: the edition, its frozen rules versions with their
+`RulesSnapshot`, its approved entrants and, once published, the structure (draw ID and hash; stages, rounds and
+pairings with their IDs). `Competitions.Contracts` references `SportsConfiguration.Contracts` for the snapshot and the
+stage and pairing kinds.
 **Absorbs:** pack specs 16, 18–22. Owner's system: **Competition Management System** (+ roster data).
 
 ## 8. Match Operations
