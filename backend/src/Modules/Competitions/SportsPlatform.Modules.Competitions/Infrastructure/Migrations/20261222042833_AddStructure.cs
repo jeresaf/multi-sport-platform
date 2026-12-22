@@ -160,6 +160,20 @@ namespace SportsPlatform.Modules.Competitions.Infrastructure.Migrations
                     table.CheckConstraint("ck_pairings_home_side", "(home_kind = 'ENTRANT' AND home_registration_id IS NOT NULL AND home_reference IS NULL) OR (home_kind IN ('WINNER_OF', 'LOSER_OF') AND home_registration_id IS NULL AND home_reference IS NOT NULL) OR (home_kind = 'BYE' AND home_registration_id IS NULL AND home_reference IS NULL)");
                     table.CheckConstraint("ck_pairings_number", "number >= 1");
                     table.ForeignKey(
+                        name: "fk_pairings_registrations_away",
+                        columns: x => new { x.tenant_id, x.away_registration_id },
+                        principalSchema: "competition",
+                        principalTable: "registrations",
+                        principalColumns: new[] { "tenant_id", "id" },
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "fk_pairings_registrations_home",
+                        columns: x => new { x.tenant_id, x.home_registration_id },
+                        principalSchema: "competition",
+                        principalTable: "registrations",
+                        principalColumns: new[] { "tenant_id", "id" },
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
                         name: "fk_pairings_rounds_tenant_id_round_id",
                         columns: x => new { x.tenant_id, x.round_id },
                         principalSchema: "competition",
@@ -191,6 +205,18 @@ namespace SportsPlatform.Modules.Competitions.Infrastructure.Migrations
                 schema: "competition",
                 table: "draws",
                 columns: new[] { "tenant_id", "edition_id", "sequence" });
+
+            migrationBuilder.CreateIndex(
+                name: "ix_pairings_tenant_id_away_registration_id",
+                schema: "competition",
+                table: "pairings",
+                columns: new[] { "tenant_id", "away_registration_id" });
+
+            migrationBuilder.CreateIndex(
+                name: "ix_pairings_tenant_id_home_registration_id",
+                schema: "competition",
+                table: "pairings",
+                columns: new[] { "tenant_id", "home_registration_id" });
 
             migrationBuilder.CreateIndex(
                 name: "ix_pairings_tenant_id_round_id_number",

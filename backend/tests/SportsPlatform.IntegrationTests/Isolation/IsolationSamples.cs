@@ -1219,13 +1219,21 @@ public static class IsolationSamples
 
         public Entity? Referencing(IForeignKey foreignKey, Guid principalId)
         {
-            if (foreignKey.PrincipalEntityType.ClrType != typeof(Round))
+            var pairing = CompetitionsSamples.NewDraw(Guid.CreateVersion7()).Stages.Single().Rounds.Single().Pairings.Single();
+            if (foreignKey.PrincipalEntityType.ClrType == typeof(Round))
+            {
+                typeof(Pairing).GetProperty(nameof(Pairing.RoundId))!.SetValue(pairing, principalId);
+                return pairing;
+            }
+
+            if (foreignKey.PrincipalEntityType.ClrType != typeof(Registration))
             {
                 return null;
             }
 
-            var pairing = CompetitionsSamples.NewDraw(Guid.CreateVersion7()).Stages.Single().Rounds.Single().Pairings.Single();
-            typeof(Pairing).GetProperty(nameof(Pairing.RoundId))!.SetValue(pairing, principalId);
+            // Home or away: the key's own column takes the other tenant's registration.
+            var side = foreignKey.Properties.Single(p => p.Name != nameof(Pairing.TenantId)).Name;
+            typeof(Pairing).GetProperty(side)!.SetValue(pairing, principalId);
             return pairing;
         }
     }
@@ -1233,7 +1241,7 @@ public static class IsolationSamples
     private static class CompetitionsSamples
     {
         /// <summary>
-        /// A competition, its draft edition and a draw of it, added to <paramref name="context"/>. The draw isn't made the
+        /// A competition, its draft edition, two entrants and a draw of them, added to <paramref name="context"/>. The draw isn't made the
         /// edition's structure: a new edition and its current draw point at each other and can't be inserted in one save
         /// (a draw always runs on an edition already saved); <see cref="EditionSample"/> covers that key.
         /// </summary>
@@ -1242,15 +1250,21 @@ public static class IsolationSamples
             var competition = NewCompetition(competitionName);
             context.Add(competition);
             var edition = NewEdition(competition.Id, "2027");
-            var draw = NewDraw(edition.Id);
-            context.AddRange(edition, draw);
+            context.Add(edition);
+            var (home, away) = (Enter(edition), Enter(edition));
+            context.AddRange(home, away);
+            var draw = NewDraw(edition.Id, home.Id, away.Id);
+            context.Add(draw);
             return draw;
         }
 
-        /// <summary>A two-entrant single-contest draw of <paramref name="editionId"/>: one stage, one round, one pairing.</summary>
-        public static Draw NewDraw(Guid editionId)
+        /// <summary>
+        /// A two-entrant single-contest draw of <paramref name="editionId"/>: one stage, one round, one pairing (new
+        /// registration IDs unless given).
+        /// </summary>
+        public static Draw NewDraw(Guid editionId, Guid? homeId = null, Guid? awayId = null)
         {
-            string home = Guid.CreateVersion7().ToString(), away = Guid.CreateVersion7().ToString();
+            string home = (homeId ?? Guid.CreateVersion7()).ToString(), away = (awayId ?? Guid.CreateVersion7()).ToString();
             var generated = new GeneratedFormat(
                 "SINGLE_CONTEST",
                 1,

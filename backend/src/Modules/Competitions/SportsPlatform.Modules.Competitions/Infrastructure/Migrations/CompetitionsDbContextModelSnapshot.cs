@@ -582,6 +582,12 @@ namespace SportsPlatform.Modules.Competitions.Infrastructure.Migrations
                     b.HasKey("Id")
                         .HasName("pk_pairings");
 
+                    b.HasIndex("TenantId", "AwayRegistrationId")
+                        .HasDatabaseName("ix_pairings_tenant_id_away_registration_id");
+
+                    b.HasIndex("TenantId", "HomeRegistrationId")
+                        .HasDatabaseName("ix_pairings_tenant_id_home_registration_id");
+
                     b.HasIndex("TenantId", "RoundId", "Number")
                         .IsUnique()
                         .HasDatabaseName("ix_pairings_tenant_id_round_id_number");
@@ -1766,6 +1772,20 @@ namespace SportsPlatform.Modules.Competitions.Infrastructure.Migrations
 
             modelBuilder.Entity("SportsPlatform.Modules.Competitions.Domain.Draws.Pairing", b =>
                 {
+                    b.HasOne("SportsPlatform.Modules.Competitions.Domain.Registrations.Registration", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "AwayRegistrationId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_pairings_registrations_away");
+
+                    b.HasOne("SportsPlatform.Modules.Competitions.Domain.Registrations.Registration", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "HomeRegistrationId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_pairings_registrations_home");
+
                     b.HasOne("SportsPlatform.Modules.Competitions.Domain.Draws.Round", null)
                         .WithMany("Pairings")
                         .HasForeignKey("TenantId", "RoundId")

@@ -4,6 +4,7 @@ using SportsPlatform.BuildingBlocks.Persistence;
 using SportsPlatform.BuildingBlocks.Privacy;
 using SportsPlatform.Modules.Competitions.Domain.Draws;
 using SportsPlatform.Modules.Competitions.Domain.Editions;
+using SportsPlatform.Modules.Competitions.Domain.Registrations;
 using SportsPlatform.Modules.SportsConfiguration.Contracts.Formats;
 using SportsPlatform.Modules.SportsConfiguration.Contracts.Formats.Generation;
 
@@ -175,5 +176,17 @@ internal sealed class PairingConfiguration : IEntityTypeConfiguration<Pairing>
         builder.Ignore(p => p.IsBye);
 
         builder.HasIndex(p => new { p.TenantId, p.RoundId, p.Number }).IsUnique();
+
+        // A side names a registration of the same tenant (multi-tenancy.md: composite keys onto the parent).
+        builder.HasOne<Registration>().WithMany()
+            .HasForeignKey(p => new { p.TenantId, p.HomeRegistrationId })
+            .HasPrincipalKey(r => new { r.TenantId, r.Id })
+            .HasConstraintName("fk_pairings_registrations_home")
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<Registration>().WithMany()
+            .HasForeignKey(p => new { p.TenantId, p.AwayRegistrationId })
+            .HasPrincipalKey(r => new { r.TenantId, r.Id })
+            .HasConstraintName("fk_pairings_registrations_away")
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }
