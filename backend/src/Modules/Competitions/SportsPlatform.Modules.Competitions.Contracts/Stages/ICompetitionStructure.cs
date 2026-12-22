@@ -62,7 +62,10 @@ public sealed record PairingView(Guid PairingId, string Code, PairingSideView Ho
 /// </summary>
 public sealed record PairingSideView(PairingSideKind Kind, Guid? RegistrationId, string? PairingCode);
 
-/// <summary>An edition's status (docs/domain/state-machines.md, Edition) as S09 builds it.</summary>
+/// <summary>
+/// An edition's status (docs/domain/state-machines.md, Edition) as S09 builds it. S13 adds <c>COMPLETED</c>,
+/// <c>CLOSED</c> and <c>ARCHIVED</c>: don't treat this list as complete.
+/// </summary>
 public enum EditionState
 {
     Draft,

@@ -161,6 +161,33 @@ public sealed class CompetitionStructureContractTests(PostgresFixture fixture) :
     }
 
     [Fact]
+    public async Task A_published_knockout_gives_byes_bracket_places_and_winner_of_sides()
+    {
+        var setup = await SetUpAsync(entrants: 3, knockout: true);
+        var (a, b, c) = (setup.Registrations[0], setup.Registrations[1], setup.Registrations[2]);
+        await PostOkAsync(setup.Owner, DrawPath(setup), new { order = new Guid?[] { a, null, b, c } });
+        await PostOkAsync(setup.Owner, PublishPath(setup), new { });
+
+        var stage = (await ReadAsync(setup.Tenant, setup.Edition)).ShouldNotBeNull().Structure.ShouldNotBeNull().Stages.ShouldHaveSingleItem();
+
+        stage.Type.ShouldBe(StageType.Knockout);
+        var stored = (await DrawOfAsync(setup)).Stages[0].Rounds.OrderBy(r => r.Number).ToList();
+        stage.Rounds.Select(r => (r.RoundId, r.Code, r.BracketPlaces)).ShouldBe(stored.Select(r => (r.Id, r.Code, r.BracketPlaces)));
+        var (semiFinals, final) = (stage.Rounds[0].Pairings, stage.Rounds[1].Pairings.ShouldHaveSingleItem());
+        semiFinals.Select(p => (p.Code, p.Home, p.Away, p.IsBye)).ShouldBe([
+            ("SEMI_FINALS_1", Entrant(a), new PairingSideView(PairingSideKind.Bye, null, null), true),
+            ("SEMI_FINALS_2", Entrant(b), Entrant(c), false),
+        ]);
+        (final.Code, final.Home, final.Away, final.IsBye).ShouldBe((
+            "FINAL_1",
+            new PairingSideView(PairingSideKind.WinnerOf, null, "SEMI_FINALS_1"),
+            new PairingSideView(PairingSideKind.WinnerOf, null, "SEMI_FINALS_2"),
+            false));
+
+        static PairingSideView Entrant(Guid registrationId) => new(PairingSideKind.Entrant, registrationId, null);
+    }
+
+    [Fact]
     public async Task An_unknown_edition_and_another_tenant_s_edition_read_as_null()
     {
         var setup = await SetUpAsync(entrants: 2);
@@ -178,13 +205,27 @@ public sealed class CompetitionStructureContractTests(PostgresFixture fixture) :
 
     /// <summary>
     /// A tenant with football, a league with a direct-entry 2027 edition (a double round robin) and
-    /// <paramref name="entrants"/> teams entered a second apart, so their registration order is the order entered.
+    /// <paramref name="entrants"/> teams entered a second apart (a manual knockout cup with
+    /// <paramref name="knockout"/>), so their registration order is the order entered.
     /// </summary>
-    private async Task<Setup> SetUpAsync(int entrants)
+    private async Task<Setup> SetUpAsync(int entrants, bool knockout = false)
     {
         var (tenant, owner) = await FootballTenantAsync("kmsa", IdentityRoles.TenantOwner);
         var league = await LeagueAsync(owner);
-        var edition = IdOf(await CreateEditionAsync(owner, league, Edition2027()));
+        var body = Edition2027();
+        if (knockout)
+        {
+            var rules = (Dictionary<string, object?>)body["rules"]!;
+            rules["template"] = new Dictionary<string, object?> { ["code"] = "FOOTBALL_CUP" };
+            rules["format"] = new Dictionary<string, object?>
+            {
+                ["code"] = "KNOCKOUT",
+                ["parameters"] = new Dictionary<string, object?> { ["seeding"] = "MANUAL" },
+            };
+            rules["overrides"] = new Dictionary<string, object?>();
+        }
+
+        var edition = IdOf(await CreateEditionAsync(owner, league, body));
         var teams = new List<Guid>();
         var registrations = new List<Guid>();
         for (var i = 0; i < entrants; i++)
