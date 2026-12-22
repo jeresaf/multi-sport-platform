@@ -375,6 +375,24 @@
       "since": "S09"
     },
     {
+      "code": "edition.start",
+      "module": "Competitions",
+      "description": "Start an edition whose registration is closed (or a direct-entry draft): it needs two approved entrants and a published structure. A draft's rules freeze as version 1.",
+      "scope": "TENANT",
+      "scopableBy": [
+        "TENANT",
+        "COMPETITION"
+      ],
+      "audit": "REQUIRED",
+      "entitlement": null,
+      "idempotent": false,
+      "allowsAnonymous": false,
+      "availableWhenBlocked": false,
+      "availableWhenReadOnly": false,
+      "grantedToEveryMember": false,
+      "since": "S09"
+    },
+    {
       "code": "edition.update",
       "module": "Competitions",
       "description": "Change an edition's label, dates and registration days, and while it is a draft its entry mode and rules (resolved again); a cancelled edition takes no change.",
@@ -2083,6 +2101,24 @@
       "since": "S09"
     },
     {
+      "code": "stage.publish",
+      "module": "Competitions",
+      "description": "Publish an edition's draft structure when its draw still matches the edition; a draft's rules freeze as version 1.",
+      "scope": "TENANT",
+      "scopableBy": [
+        "TENANT",
+        "COMPETITION"
+      ],
+      "audit": "REQUIRED",
+      "entitlement": null,
+      "idempotent": false,
+      "allowsAnonymous": false,
+      "availableWhenBlocked": false,
+      "availableWhenReadOnly": false,
+      "grantedToEveryMember": false,
+      "since": "S09"
+    },
+    {
       "code": "stage.read",
       "module": "Competitions",
       "description": "View an edition's structure (its stages, rounds and pairings, whether the draw is stale) and every draw with its inputs, seed and hash.",
@@ -2097,6 +2133,24 @@
       "allowsAnonymous": false,
       "availableWhenBlocked": false,
       "availableWhenReadOnly": true,
+      "grantedToEveryMember": false,
+      "since": "S09"
+    },
+    {
+      "code": "stage.reopen",
+      "module": "Competitions",
+      "description": "Reopen an edition's published structure, with a reason, so it can be drawn again; the rules stay frozen.",
+      "scope": "TENANT",
+      "scopableBy": [
+        "TENANT",
+        "COMPETITION"
+      ],
+      "audit": "REQUIRED_WITH_REASON",
+      "entitlement": null,
+      "idempotent": false,
+      "allowsAnonymous": false,
+      "availableWhenBlocked": false,
+      "availableWhenReadOnly": false,
       "grantedToEveryMember": false,
       "since": "S09"
     },

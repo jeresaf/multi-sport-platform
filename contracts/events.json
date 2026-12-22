@@ -316,6 +316,49 @@
       "consumers": []
     },
     {
+      "name": "StageStructurePublished",
+      "version": 1,
+      "module": "Competitions",
+      "payload": [
+        {
+          "name": "tenantId",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "competitionId",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "editionId",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "drawId",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "outputHash",
+          "type": "string",
+          "nullable": false
+        },
+        {
+          "name": "rulesVersion",
+          "type": "integer",
+          "nullable": false
+        },
+        {
+          "name": "publishedAt",
+          "type": "instant",
+          "nullable": false
+        }
+      ],
+      "consumers": []
+    },
+    {
       "name": "TeamMembershipChanged",
       "version": 1,
       "module": "Team Operations",

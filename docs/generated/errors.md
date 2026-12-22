@@ -49,6 +49,7 @@ the message is the default title and may change.
 | `EDITION_ENTRANTS_FULL` | 409 | The edition already has as many entrants as its format takes. | Competitions |
 | `EDITION_LABEL_TAKEN` | 409 | Another edition of this competition that isn't cancelled already has this label. | Competitions |
 | `EDITION_NOT_FOUND` | 404 | The edition was not found in this competition. | Competitions |
+| `EDITION_NOT_READY` | 422 | The edition can't start yet. | Competitions |
 | `EDITION_REGISTRATION_CLOSED` | 409 | The edition's registration isn't open: a team applies and submits only while it is. | Competitions |
 | `EDITION_RULES_FROZEN` | 409 | The edition's rules are frozen: change them with an amendment and a reason. | Competitions |
 | `EDITION_RULES_UNCHANGED` | 422 | The amendment gives the same rules as the current version. | Competitions |
@@ -181,8 +182,10 @@ the message is the default title and may change.
 | `STAFF_ASSIGNMENT_STATUS_INVALID` | 409 | The assignment's current status doesn't allow this change. | Team Operations |
 | `STAFF_ASSIGNMENT_TEAM_NOT_FOUND` | 404 | The team was not found. | Team Operations |
 | `STAFF_ASSIGNMENT_TEAM_UNAVAILABLE` | 409 | The team is disbanded or archived: it takes no new staff. | Team Operations |
+| `STAGE_DRAW_NOT_CURRENT` | 409 | Another draw has replaced that one: read the structure again. | Competitions |
 | `STAGE_DRAW_ORDER_INVALID` | 422 | The draw's order must name each of the edition's entrants once. | Competitions |
 | `STAGE_DRAW_OVERRIDE_NOT_ALLOWED` | 422 | The format's draw already takes a manual order, or takes no order at all: run the draw instead. | Competitions |
+| `STAGE_DRAW_STALE` | 409 | The entrants or the format's rules changed since the draw: run the draw again. | Competitions |
 | `STAGE_STRUCTURE_STATUS_INVALID` | 409 | The edition's structure can't do that in its current status. | Competitions |
 | `TEAM_ALIAS_EXISTS` | 409 | The team is already known by this name: its name or short name or a current alias gives the same name key. | Registry |
 | `TEAM_ALIAS_FORMER_NAME` | 409 | A former name is the team's name history and can't be removed: only nicknames and spellings can. | Registry |
