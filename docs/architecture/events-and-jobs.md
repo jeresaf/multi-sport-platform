@@ -26,7 +26,9 @@ Decision: ADR-0009.
   membership or assignment; a move changes two aggregates and publishes two. Competitions' `EditionRulesFrozen.V1` and
   `EditionRulesAmended.V1` (S09-T2c) come from one domain event, `EditionRulesVersionAdded`, split by version;
   `RegistrationApproved.V1` and `EntrantRemoved.V1` (S09-T3a) come from the registration's own two, with the
-  registration as the aggregate.
+  registration as the aggregate. `StageStructurePublished.V1` (S09-T5b) has the edition as its aggregate, as the rules
+  events: publishing a direct-entry draft freezes its rules in the same save, so `EditionRulesFrozen.V1` is delivered
+  first.
 - Consumers: Competitions' `competitions.roster_eligibility` (S09-T4c) consumes `TeamMembershipChanged.V1`: for a player
   membership it evaluates the person's active entries again on the team's current rosters, in the delivery's transaction,
   and adds rows only (redelivery is skipped by the inbox; a late or reordered message re-reads the current memberships).

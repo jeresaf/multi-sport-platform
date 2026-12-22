@@ -324,6 +324,9 @@ scopable by `TENANT` and `COMPETITION`, on the competition's door) with the rost
 Structure (S09-T5a, D13): `stage.read` (audit `NONE`, available while read-only, scopable by `TENANT` and
 `COMPETITION`) for every role holding `competition.read`; `stage.draw.run` (`REQUIRED`) and `stage.draw.override`
 (`REQUIRED_WITH_REASON`), both granted with `stage.read`, for `TENANT_OWNER`, `TENANT_ADMIN` and `COMPETITION_MANAGER`.
+S09-T5b: `stage.publish` (`REQUIRED`) and `stage.reopen` (`REQUIRED_WITH_REASON`), granted with `stage.read`, and
+`edition.start` (`REQUIRED`, granted with `edition.read`), all scopable by `TENANT` and `COMPETITION`, for the same three
+roles.
 
 Team operations (S08 D11, D13): `player_membership.read` and `staff_assignment.read` (audit `NONE`, available while
 read-only) for every role holding `team.read`; `player_membership.create`, `.update`, `.reinstate`, `.end` and

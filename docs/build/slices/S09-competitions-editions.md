@@ -436,9 +436,9 @@ Deliver:
 Acceptance:
 - [x] Six entrants in a double round robin give ten rounds of three pairings; every stored draw re-runs to its
       `output_hash` (tests).
-- [ ] A change to the entrants after a draw makes publish refuse with `STAGE_DRAW_STALE`; after publishing it changes
+- [x] A change to the entrants after a draw makes publish refuse with `STAGE_DRAW_STALE`; after publishing it changes
       nothing (tests).
-- [ ] `edition.start` needs the published structure and two entrants (test).
+- [x] `edition.start` needs the published structure and two entrants (test).
 
 ### T6 — Screens (~5 PRs, about 3,000 lines)
 Deliver:
@@ -691,3 +691,24 @@ The rest of S08's tech debt keeps its trigger in PROGRESS.md ("From S08").
   (every test of the class re-runs each stored draw and compares `output_hash`, Q34). Other tests: the rest of
   `StructureDrawTests`, `DrawTests` (unit), the isolation samples for the four tables, `TableAccessPolicies`,
   `RoleCatalogueTests`.
+- **T5b1:** publish, reopen, start and the event (D4, D6, D13, D17's `StageStructurePublished.V1`, D22). T5b is two PRs
+  (owner, plan 2026-12-22): T5b1 these, T5b2 `ICompetitionStructure`. Owner-approved defaults: every structure move is
+  kept in `competition.structure_status_changes` (append-only, RLS, `sequence`; edition, draw, from, to, reopen's reason,
+  actor, instant), the migration copying one row per earlier draw; publish takes an optional `{ drawId }` (`409
+  STAGE_DRAW_NOT_CURRENT` when another draw replaced it); a direct-entry draft frozen at publish keeps D7's statuses for
+  amendments (none before it starts) and its entry mode (the PROGRESS tech debt item, now keyed on `RulesFrozen` too).
+  Routes `POST …/editions/{editionId}/structure/publish` (`stage.publish`, `REQUIRED`) and `…/structure/reopen`
+  (`stage.reopen`, `REQUIRED_WITH_REASON`, `{ reason }`), both in every edition status but `CANCELLED`, under the
+  structure lock, a share lock on the competition and the edition `FOR UPDATE`; publish reads the approved registrations
+  `FOR SHARE`, refuses a stale draw with `409 STAGE_DRAW_STALE` and `staleReasons`, freezes a draft's rules as version 1
+  first (`EditionRulesFrozen.V1`, then `StageStructurePublished.V1`, both on the edition's outbox aggregate); reopen
+  keeps the draw current and the rules frozen. `POST …/editions/{editionId}/start` (`edition.start`, `REQUIRED`, `{
+  version? }`, `If-Match`): `REGISTRATION_CLOSED` or a `DIRECT` draft, at least two approved entrants and a published
+  structure, else `422 EDITION_NOT_READY` with `missing` (`ENTRANTS`, `STRUCTURE`); it locks the edition for update
+  (no advisory lock: draws, publishes and registration changes all lock that row). The structure read gives each entrant
+  its registration's `status`, so a published pairing shows a withdrawn or disqualified entrant (D8). Evidence for T5's
+  second box: `StructurePublishTests.A_change_to_the_entrants_after_a_draw_makes_publish_stale_and_after_publishing_changes_nothing`;
+  third box: `EditionStartTests.Start_needs_the_published_structure_and_two_entrants`. Other tests: the rest of
+  `StructurePublishTests` and `EditionStartTests`, `StructureHistoryMigrationTests`, `DrawTests` (unit: publish, reopen,
+  start, the entry mode), the `StructureStatusChange` isolation sample and table policy, `RoleCatalogueTests`;
+  `StructureDrawTests` now publishes and reopens through the API instead of setting the status.
