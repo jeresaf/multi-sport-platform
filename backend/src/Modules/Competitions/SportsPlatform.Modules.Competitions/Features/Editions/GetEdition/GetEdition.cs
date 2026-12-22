@@ -12,6 +12,7 @@ using SportsPlatform.Modules.Competitions.Domain.Editions;
 using SportsPlatform.Modules.Competitions.Domain.Registrations;
 using SportsPlatform.Modules.Competitions.Domain.Rosters;
 using SportsPlatform.Modules.Competitions.Features.Competitions;
+using SportsPlatform.Modules.Competitions.Features.Draws;
 using SportsPlatform.Modules.Competitions.Infrastructure;
 using SportsPlatform.Modules.SportsConfiguration.Contracts.Parameters;
 
@@ -21,7 +22,7 @@ namespace SportsPlatform.Modules.Competitions.Features.Editions.GetEdition;
 /// One edition of a competition of the request's tenant, whatever its status; another competition's edition, like
 /// another tenant's (RLS), is not found (S09 D15).
 /// </summary>
-public sealed class GetEditionHandler(CompetitionsDbContext context)
+public sealed class GetEditionHandler(CompetitionsDbContext context, StructureReader structure)
 {
     public async Task<Result<EditionResponse>> HandleAsync(Guid competitionId, Guid editionId, CancellationToken cancellationToken)
     {
@@ -64,9 +65,10 @@ public sealed class GetEditionHandler(CompetitionsDbContext context)
             rosterCounts.GetValueOrDefault(RosterStatus.Approved),
             rosterCounts.GetValueOrDefault(RosterStatus.Locked),
             rosterCounts.GetValueOrDefault(RosterStatus.Reopened));
+        var (structureStatus, stale) = await structure.SummaryAsync(e, cancellationToken);
         return Result.Success(new EditionResponse(
             e.Id, e.CompetitionId, e.Label, e.Slug, e.StartDate, e.EndDate, e.RegistrationOpensOn, e.RegistrationClosesOn,
-            e.EntryMode, e.Status, rules, registrations, rosters, found.Version));
+            e.EntryMode, e.Status, rules, registrations, rosters, new EditionStructureResponse(structureStatus, stale), found.Version));
     }
 
     /// <summary>A stored JSON object of rules values (parameters or overrides) by code or path.</summary>
@@ -87,7 +89,7 @@ internal static class GetEditionEndpoint
             "the rules it asked for (`rules`: the template and format at the versions used, the format's parameters and " +
             "the overrides as sent, the snapshot's `hash`, and `currentVersion`: the frozen version they are, null while the " +
             "edition is a draft), `registrations` (the checklist's counts: `approved` entrants, `submitted` and " +
-            "`waitlisted` registrations waiting for a decision), `rosters` (the entrants' rosters by status) and `version` (also the `ETag`). An edition of another " +
+            "`waitlisted` registrations waiting for a decision), `rosters` (the entrants' rosters by status), `structure` (its `status` and, while DRAFT, whether the draw is `stale`) and `version` (also the `ETag`). An edition of another " +
             "competition is EDITION_NOT_FOUND.")
         .RequireAction(CompetitionsActions.EditionRead)
         .ScopedBy(AssignmentScope.Competition, CompetitionsEndpoints.CompetitionIdRouteValue)

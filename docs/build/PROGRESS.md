@@ -7,13 +7,13 @@ at the start of every review.
 
 - **Current slice:** S09 — Competitions and editions (docs/build/slices/S09-competitions-editions.md, written by the S08
   slice review). S00–S08 are done
-- **Current task:** S09-T4c — the `TeamMembershipChanged` consumer, `IRosters`, lock all
-- **Next:** S09-T5 — `ICompetitionStructure`, edition start
+- **Current task:** S09-T5a — the draw, stages, rounds and pairings, the reads, staleness
+- **Next:** S09-T5b — publish and reopen, `edition.start`, `ICompetitionStructure`, `StageStructurePublished`
 - **Blocked on:** —
 
 ## Next up
 
-1. S09-T5 — `ICompetitionStructure`, edition start (see the slice spec)
+1. S09-T5b — publish and reopen, `edition.start`, `ICompetitionStructure`, `StageStructurePublished` (see the slice spec)
 
 ## Log
 
@@ -190,9 +190,15 @@ at the start of every review.
 | 2026-12-20 | S09-T4b1 | #178 | Competitions (D11, D16): `eligibility_evaluations` (append-only, RLS, `sequence`); evaluation on add, submit, approve, lock and `POST …/rosters/{rosterId}/eligibility/recheck` (both doors, `roster.eligibility.recheck`, audit `NONE`); submit refuses `INELIGIBLE` entries (`422 ROSTER_INELIGIBLE_ENTRIES`, `ineligibleEntries`); reads show each entry's latest eligibility and the list counts by result. Registry: `IPeopleDirectory.GetEligibilityFactsAsync`. Tenancy: `ITenantSettings` | Owner (plan 2026-12-20): T4b split in two, defaults in Deviations; Q79 opened (person status). Builder: `CONSENT_MISSING` for `RECOMMENDED` too (conditional); the consent rule applied stored per row; `PersonConsentScope` in Registry Contracts |
 | 2026-12-20 | S09-T4b2 | #179 | Competitions (D11): `eligibility_overrides` (append-only, RLS, composite keys to the entry and the evaluation, `sequence`); `POST …/rosters/{rosterId}/entries/{entryId}/eligibility/override` (competition's door, `roster.eligibility.override`, audit `REQUIRED_WITH_REASON`, roles of the roster decisions), body `reason` and optional `expiresOn`; `422 ELIGIBILITY_OVERRIDE_NOT_ALLOWED` for an `ELIGIBLE` or never evaluated entry and a missing consent under `REQUIRED`; submit lets an overridden entry through; reads show `OVERRIDDEN` with `override`, the list counts `overridden` | Owner (plan 2026-12-20): an override ends at a differing result **or reasons** (see Deviations); any roster status; no `If-Match` (the roster row doesn't change); one error code for every refusal, the cause in `detail`; no event. Tests in `RosterEligibilityTests` (beside T4b1's, sharing its setup), `EligibilityOverrideTests` (unit) |
 | 2026-12-21 | S09-T4c | — | Competitions (D9, D11, D16): consumer `competitions.roster_eligibility` of `TeamMembershipChanged.V1` (players only) evaluates the person's active entries again on the team's rosters of approved entrants in editions not cancelled or ended, competition not archived, under the rosters lock; roster status unchanged. `POST …/editions/{editionId}/rosters/lock` (`edition.rosters.lock`, audit `REQUIRED`, roles of the roster decisions) locks every `APPROVED` roster of the approved registrations, evaluates each and publishes `RosterLocked.V1` for each; answers the list; the audit lists the locked roster IDs. Contracts: `IRosters.GetRosterAsync(editionId, teamId, onDate)` (entries active on the day, eligibility and overrides judged on it, null without a roster). Tests `RosterTeamChangesTests` | Owner (plan 2026-12-21): one PR, no migration; nothing to lock answers 200; no `If-Match`; refuses a cancelled edition (`EDITION_STATUS_INVALID`) and an archived competition. Pre-review: ready, no blocker or major; its test gaps closed (withdrawn entrant and ended edition skipped by the consumer, archived competition, a withdrawn entrant's approved roster left unlocked, audit metadata, evaluations per locked roster, a real edition of another competition). Staff kind untested: a staff change can only reach a person who is also on the roster. No new codes, no dependencies |
+| 2026-12-22 | S09-T5a | — | Competitions (D13, D22): `POST …/editions/{editionId}/structure/draw` (`stage.draw.run`; RANDOM takes no order and a new seed, SEEDED/MANUAL an order of every approved entrant once, byes as `null`) and `…/draw/override` (`stage.draw.override`, reason, MANUAL order); `GET …/structure` (status, staleness, the current draw, stages → rounds → pairings with team names) and `GET …/draws` (newest first); edition read gains `structure { status, stale }`; tables `draws`, `stages`, `rounds`, `pairings` (append-only, RLS), `editions.structure_status`/`current_draw_id`; codes `STAGE_DRAW_ORDER_INVALID`, `STAGE_DRAW_OVERRIDE_NOT_ALLOWED`, `STAGE_STRUCTURE_STATUS_INVALID`; every stored draw re-runs to its `output_hash` (Q34) | Rows per draw, never updated; `current_draw_id` names the structure; staleness derived on read; draws in every status but `CANCELLED`; no structure JSON on `draws` (owner, plan; last one builder) |
 
 ## Deviations from spec (agreed)
 
+- **S09-T5a (owner, plan 2026-12-22):** T5 split in T5a (draws, structure, reads, staleness) and T5b (publish, reopen,
+  start, the contract, the event). The structure tables keep every draw's rows (never updated or deleted) and
+  `editions.current_draw_id` names the current one, where the spec says the tables hold the current draw; staleness is
+  computed on read (and on publish in T5b), never stored; a draw runs in every edition status but `CANCELLED`. Builder:
+  `draws` has no structure JSON column, the per-draw tables keep it.
 - **S09-T4c (owner, plan 2026-12-21):** the consumer reacts to every change kind of a player membership and skips cancelled or
   ended editions (end date before the tenant's today), archived competitions and removed entrants; it never changes a roster's
   status. Lock all takes no `If-Match`, answers the edition's rosters, and with nothing to lock answers 200 without saving.

@@ -372,6 +372,362 @@ namespace SportsPlatform.Modules.Competitions.Infrastructure.Migrations
                     b.HasAnnotation("SportsPlatform:AppendOnly", true);
                 });
 
+            modelBuilder.Entity("SportsPlatform.Modules.Competitions.Domain.Draws.Draw", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset>("DrawnAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("drawn_at")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<Guid>("DrawnBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("drawn_by")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<Guid>("EditionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("edition_id");
+
+                    b.PrimitiveCollection<Guid?[]>("Entrants")
+                        .IsRequired()
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("entrants")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<string>("FormatCode")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("format_code")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<int>("FormatVersion")
+                        .HasColumnType("integer")
+                        .HasColumnName("format_version")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("kind")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<string>("OutputHash")
+                        .IsRequired()
+                        .HasMaxLength(71)
+                        .HasColumnType("character varying(71)")
+                        .HasColumnName("output_hash")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<string>("ParametersJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("parameters")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("reason")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<string>("RulesParametersJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("rules_parameters")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<string>("RulesTemplateCode")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("rules_template_code")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<int>("RulesTemplateVersion")
+                        .HasColumnType("integer")
+                        .HasColumnName("rules_template_version")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<decimal>("Seed")
+                        .HasColumnType("numeric(20,0)")
+                        .HasColumnName("seed")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<string>("Seeding")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("seeding")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<long>("Sequence")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("sequence");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Sequence"));
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_draws");
+
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_draws_tenant_id_id");
+
+                    b.HasIndex("TenantId", "EditionId", "Sequence")
+                        .HasDatabaseName("ix_draws_tenant_id_edition_id_sequence");
+
+                    b.ToTable("draws", "competition", t =>
+                        {
+                            t.HasCheckConstraint("ck_draws_kind", "kind IN ('RUN', 'OVERRIDE')");
+
+                            t.HasCheckConstraint("ck_draws_output_hash", "output_hash ~ '^sha256:[0-9a-f]{64}$'");
+
+                            t.HasCheckConstraint("ck_draws_parameters", "jsonb_typeof(parameters) = 'object' AND jsonb_typeof(rules_parameters) = 'object'");
+
+                            t.HasCheckConstraint("ck_draws_reason", "(kind = 'OVERRIDE') = (reason IS NOT NULL) AND (reason IS NULL OR char_length(btrim(reason)) BETWEEN 1 AND 500)");
+
+                            t.HasCheckConstraint("ck_draws_versions", "format_version >= 1 AND rules_template_version >= 1");
+                        });
+
+                    b.HasAnnotation("SportsPlatform:AppendOnly", true);
+                });
+
+            modelBuilder.Entity("SportsPlatform.Modules.Competitions.Domain.Draws.Pairing", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("AwayKind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("away_kind")
+                        .HasAnnotation("pii", "PUBLIC");
+
+                    b.Property<string>("AwayReference")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("away_reference")
+                        .HasAnnotation("pii", "PUBLIC");
+
+                    b.Property<Guid?>("AwayRegistrationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("away_registration_id")
+                        .HasAnnotation("pii", "PUBLIC");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("code")
+                        .HasAnnotation("pii", "PUBLIC");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<string>("HomeKind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("home_kind")
+                        .HasAnnotation("pii", "PUBLIC");
+
+                    b.Property<string>("HomeReference")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("home_reference")
+                        .HasAnnotation("pii", "PUBLIC");
+
+                    b.Property<Guid?>("HomeRegistrationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("home_registration_id")
+                        .HasAnnotation("pii", "PUBLIC");
+
+                    b.Property<int>("Number")
+                        .HasColumnType("integer")
+                        .HasColumnName("number")
+                        .HasAnnotation("pii", "PUBLIC");
+
+                    b.Property<Guid>("RoundId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("round_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_pairings");
+
+                    b.HasIndex("TenantId", "AwayRegistrationId")
+                        .HasDatabaseName("ix_pairings_tenant_id_away_registration_id");
+
+                    b.HasIndex("TenantId", "HomeRegistrationId")
+                        .HasDatabaseName("ix_pairings_tenant_id_home_registration_id");
+
+                    b.HasIndex("TenantId", "RoundId", "Number")
+                        .IsUnique()
+                        .HasDatabaseName("ix_pairings_tenant_id_round_id_number");
+
+                    b.ToTable("pairings", "competition", t =>
+                        {
+                            t.HasCheckConstraint("ck_pairings_away_kind", "away_kind IN ('ENTRANT', 'WINNER_OF', 'LOSER_OF', 'BYE')");
+
+                            t.HasCheckConstraint("ck_pairings_away_side", "(away_kind = 'ENTRANT' AND away_registration_id IS NOT NULL AND away_reference IS NULL) OR (away_kind IN ('WINNER_OF', 'LOSER_OF') AND away_registration_id IS NULL AND away_reference IS NOT NULL) OR (away_kind = 'BYE' AND away_registration_id IS NULL AND away_reference IS NULL)");
+
+                            t.HasCheckConstraint("ck_pairings_home_kind", "home_kind IN ('ENTRANT', 'WINNER_OF', 'LOSER_OF', 'BYE')");
+
+                            t.HasCheckConstraint("ck_pairings_home_side", "(home_kind = 'ENTRANT' AND home_registration_id IS NOT NULL AND home_reference IS NULL) OR (home_kind IN ('WINNER_OF', 'LOSER_OF') AND home_registration_id IS NULL AND home_reference IS NOT NULL) OR (home_kind = 'BYE' AND home_registration_id IS NULL AND home_reference IS NULL)");
+
+                            t.HasCheckConstraint("ck_pairings_number", "number >= 1");
+                        });
+
+                    b.HasAnnotation("SportsPlatform:AppendOnly", true);
+                });
+
+            modelBuilder.Entity("SportsPlatform.Modules.Competitions.Domain.Draws.Round", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int?>("BracketPlaces")
+                        .HasColumnType("integer")
+                        .HasColumnName("bracket_places")
+                        .HasAnnotation("pii", "PUBLIC");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("code")
+                        .HasAnnotation("pii", "PUBLIC");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<int>("Number")
+                        .HasColumnType("integer")
+                        .HasColumnName("number")
+                        .HasAnnotation("pii", "PUBLIC");
+
+                    b.Property<Guid>("StageId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("stage_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_rounds");
+
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_rounds_tenant_id_id");
+
+                    b.HasIndex("TenantId", "StageId", "Number")
+                        .IsUnique()
+                        .HasDatabaseName("ix_rounds_tenant_id_stage_id_number");
+
+                    b.ToTable("rounds", "competition", t =>
+                        {
+                            t.HasCheckConstraint("ck_rounds_bracket_places", "bracket_places IS NULL OR bracket_places >= 2");
+
+                            t.HasCheckConstraint("ck_rounds_number", "number >= 1");
+                        });
+
+                    b.HasAnnotation("SportsPlatform:AppendOnly", true);
+                });
+
+            modelBuilder.Entity("SportsPlatform.Modules.Competitions.Domain.Draws.Stage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("code")
+                        .HasAnnotation("pii", "PUBLIC");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<Guid>("DrawId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("draw_id");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position")
+                        .HasAnnotation("pii", "PUBLIC");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("type")
+                        .HasAnnotation("pii", "PUBLIC");
+
+                    b.HasKey("Id")
+                        .HasName("pk_stages");
+
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_stages_tenant_id_id");
+
+                    b.HasIndex("TenantId", "DrawId", "Position")
+                        .IsUnique()
+                        .HasDatabaseName("ix_stages_tenant_id_draw_id_position");
+
+                    b.ToTable("stages", "competition", t =>
+                        {
+                            t.HasCheckConstraint("ck_stages_position", "position >= 1");
+
+                            t.HasCheckConstraint("ck_stages_type", "type IN ('LEAGUE', 'GROUP', 'KNOCKOUT', 'SERIES', 'SINGLE')");
+                        });
+
+                    b.HasAnnotation("SportsPlatform:AppendOnly", true);
+                });
+
             modelBuilder.Entity("SportsPlatform.Modules.Competitions.Domain.Editions.Edition", b =>
                 {
                     b.Property<Guid>("Id")
@@ -389,6 +745,11 @@ namespace SportsPlatform.Modules.Competitions.Infrastructure.Migrations
                     b.Property<Guid>("CreatedBy")
                         .HasColumnType("uuid")
                         .HasColumnName("created_by");
+
+                    b.Property<Guid?>("CurrentDrawId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("current_draw_id")
+                        .HasAnnotation("pii", "INTERNAL");
 
                     b.Property<int?>("CurrentRulesVersion")
                         .HasColumnType("integer")
@@ -500,6 +861,15 @@ namespace SportsPlatform.Modules.Competitions.Infrastructure.Migrations
                         .HasColumnName("status")
                         .HasAnnotation("pii", "PUBLIC");
 
+                    b.Property<string>("StructureStatus")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("NONE")
+                        .HasColumnName("structure_status")
+                        .HasAnnotation("pii", "PUBLIC");
+
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uuid")
                         .HasColumnName("tenant_id");
@@ -524,6 +894,9 @@ namespace SportsPlatform.Modules.Competitions.Infrastructure.Migrations
                     b.HasAlternateKey("TenantId", "Id")
                         .HasName("ak_editions_tenant_id_id");
 
+                    b.HasIndex("TenantId", "CurrentDrawId")
+                        .HasDatabaseName("ix_editions_tenant_id_current_draw_id");
+
                     b.HasIndex("TenantId", "Status")
                         .HasDatabaseName("ix_editions_tenant_id_status");
 
@@ -538,6 +911,8 @@ namespace SportsPlatform.Modules.Competitions.Infrastructure.Migrations
 
                     b.ToTable("editions", "competition", t =>
                         {
+                            t.HasCheckConstraint("ck_editions_current_draw", "(structure_status = 'NONE') = (current_draw_id IS NULL)");
+
                             t.HasCheckConstraint("ck_editions_current_rules_version", "current_rules_version IS NULL OR current_rules_version >= 1");
 
                             t.HasCheckConstraint("ck_editions_dates", "end_date >= start_date");
@@ -559,6 +934,8 @@ namespace SportsPlatform.Modules.Competitions.Infrastructure.Migrations
                             t.HasCheckConstraint("ck_editions_slug", "slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$' AND char_length(slug) BETWEEN 2 AND 80");
 
                             t.HasCheckConstraint("ck_editions_status", "status IN ('DRAFT', 'REGISTRATION_OPEN', 'REGISTRATION_CLOSED', 'IN_PROGRESS', 'CANCELLED')");
+
+                            t.HasCheckConstraint("ck_editions_structure_status", "structure_status IN ('NONE', 'DRAFT', 'PUBLISHED')");
                         });
                 });
 
@@ -1382,6 +1759,64 @@ namespace SportsPlatform.Modules.Competitions.Infrastructure.Migrations
                         .HasConstraintName("fk_competition_status_changes_competitions_tenant_id_competiti");
                 });
 
+            modelBuilder.Entity("SportsPlatform.Modules.Competitions.Domain.Draws.Draw", b =>
+                {
+                    b.HasOne("SportsPlatform.Modules.Competitions.Domain.Editions.Edition", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "EditionId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_draws_editions");
+                });
+
+            modelBuilder.Entity("SportsPlatform.Modules.Competitions.Domain.Draws.Pairing", b =>
+                {
+                    b.HasOne("SportsPlatform.Modules.Competitions.Domain.Registrations.Registration", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "AwayRegistrationId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_pairings_registrations_away");
+
+                    b.HasOne("SportsPlatform.Modules.Competitions.Domain.Registrations.Registration", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "HomeRegistrationId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_pairings_registrations_home");
+
+                    b.HasOne("SportsPlatform.Modules.Competitions.Domain.Draws.Round", null)
+                        .WithMany("Pairings")
+                        .HasForeignKey("TenantId", "RoundId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_pairings_rounds_tenant_id_round_id");
+                });
+
+            modelBuilder.Entity("SportsPlatform.Modules.Competitions.Domain.Draws.Round", b =>
+                {
+                    b.HasOne("SportsPlatform.Modules.Competitions.Domain.Draws.Stage", null)
+                        .WithMany("Rounds")
+                        .HasForeignKey("TenantId", "StageId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_rounds_stages_tenant_id_stage_id");
+                });
+
+            modelBuilder.Entity("SportsPlatform.Modules.Competitions.Domain.Draws.Stage", b =>
+                {
+                    b.HasOne("SportsPlatform.Modules.Competitions.Domain.Draws.Draw", null)
+                        .WithMany("Stages")
+                        .HasForeignKey("TenantId", "DrawId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_stages_draws_tenant_id_draw_id");
+                });
+
             modelBuilder.Entity("SportsPlatform.Modules.Competitions.Domain.Editions.Edition", b =>
                 {
                     b.HasOne("SportsPlatform.Modules.Competitions.Domain.Competitions.Competition", null)
@@ -1391,6 +1826,13 @@ namespace SportsPlatform.Modules.Competitions.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_editions_competitions_tenant_id_competition_id");
+
+                    b.HasOne("SportsPlatform.Modules.Competitions.Domain.Draws.Draw", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "CurrentDrawId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_editions_draws_current_draw");
                 });
 
             modelBuilder.Entity("SportsPlatform.Modules.Competitions.Domain.Editions.EditionRulesVersion", b =>
@@ -1511,6 +1953,21 @@ namespace SportsPlatform.Modules.Competitions.Infrastructure.Migrations
             modelBuilder.Entity("SportsPlatform.Modules.Competitions.Domain.Competitions.Competition", b =>
                 {
                     b.Navigation("StatusHistory");
+                });
+
+            modelBuilder.Entity("SportsPlatform.Modules.Competitions.Domain.Draws.Draw", b =>
+                {
+                    b.Navigation("Stages");
+                });
+
+            modelBuilder.Entity("SportsPlatform.Modules.Competitions.Domain.Draws.Round", b =>
+                {
+                    b.Navigation("Pairings");
+                });
+
+            modelBuilder.Entity("SportsPlatform.Modules.Competitions.Domain.Draws.Stage", b =>
+                {
+                    b.Navigation("Rounds");
                 });
 
             modelBuilder.Entity("SportsPlatform.Modules.Competitions.Domain.Editions.Edition", b =>

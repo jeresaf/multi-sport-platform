@@ -1051,6 +1051,24 @@
       "owner": "Team Operations"
     },
     {
+      "code": "STAGE_DRAW_ORDER_INVALID",
+      "status": 422,
+      "message": "The draw's order must name each of the edition's entrants once.",
+      "owner": "Competitions"
+    },
+    {
+      "code": "STAGE_DRAW_OVERRIDE_NOT_ALLOWED",
+      "status": 422,
+      "message": "The format's draw already takes a manual order, or takes no order at all: run the draw instead.",
+      "owner": "Competitions"
+    },
+    {
+      "code": "STAGE_STRUCTURE_STATUS_INVALID",
+      "status": 409,
+      "message": "The edition's structure can't do that in its current status.",
+      "owner": "Competitions"
+    },
+    {
       "code": "TEAM_ALIAS_EXISTS",
       "status": 409,
       "message": "The team is already known by this name: its name or short name or a current alias gives the same name key.",

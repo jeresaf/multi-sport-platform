@@ -2543,7 +2543,7 @@ export interface paths {
         };
         /**
          * Get an edition
-         * @description An edition of the competition, whatever its status: label, slug, dates, registration days, entry mode, status, the rules it asked for (`rules`: the template and format at the versions used, the format's parameters and the overrides as sent, the snapshot's `hash`, and `currentVersion`: the frozen version they are, null while the edition is a draft), `registrations` (the checklist's counts: `approved` entrants, `submitted` and `waitlisted` registrations waiting for a decision), `rosters` (the entrants' rosters by status) and `version` (also the `ETag`). An edition of another competition is EDITION_NOT_FOUND.
+         * @description An edition of the competition, whatever its status: label, slug, dates, registration days, entry mode, status, the rules it asked for (`rules`: the template and format at the versions used, the format's parameters and the overrides as sent, the snapshot's `hash`, and `currentVersion`: the frozen version they are, null while the edition is a draft), `registrations` (the checklist's counts: `approved` entrants, `submitted` and `waitlisted` registrations waiting for a decision), `rosters` (the entrants' rosters by status), `structure` (its `status` and, while DRAFT, whether the draw is `stale`) and `version` (also the `ETag`). An edition of another competition is EDITION_NOT_FOUND.
          */
         get: operations["GetEdition"];
         /**
@@ -2672,6 +2672,86 @@ export interface paths {
         get: operations["ListEntrantCandidates"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/v1/competitions/{competitionId}/editions/{editionId}/structure": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get an edition's structure
+         * @description The edition's structure: `status` (NONE until a draw runs, DRAFT, PUBLISHED), the current `draw` (its inputs, seed and `outputHash`) and its `stages`, each with its rounds in playing order and their pairings; a side is an entrant (`entrant`: the registration and its team named as on the edition's start), the winner or loser of an earlier pairing (`pairing`: its code) or a bye. While DRAFT, `stale` says whether the draw still matches the edition and `staleReasons` why not: ENTRANTS_CHANGED (the approved entrants aren't the ones drawn) or RULES_CHANGED (the rules' template, format or format parameters aren't the ones the draw read). An edition of another competition is EDITION_NOT_FOUND.
+         */
+        get: operations["GetEditionStructure"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/v1/competitions/{competitionId}/editions/{editionId}/draws": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List an edition's draws
+         * @description Every draw of the edition, newest first, each with what the generator was given (the entrants as registration IDs in order, a null for a bye; every parameter; the seed as a string; the format at its version), its `outputHash` (re-running the same inputs gives it again), an override's reason, who drew it and when, and `current` for the structure's draw. An edition of another competition is EDITION_NOT_FOUND.
+         */
+        get: operations["ListEditionDraws"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/v1/competitions/{competitionId}/editions/{editionId}/structure/draw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run the draw
+         * @description Draws the edition's structure from its approved entrants and the format of its current rules (the draft's while the edition is DRAFT), stores the draw with everything it was given, and makes it the structure (DRAFT), replacing an unpublished one (every draw stays in GET …/draws). The format's `seeding` decides the order: RANDOM takes the entrants in registration order (the order the registrations were created) with a seed the server draws (shown in `draw.seed`), and an `order` is refused; SEEDED and MANUAL need `order` (body `{ "order": [registrationId, …] }`), each entrant exactly once, and a knockout's MANUAL order is its bracket lines with a null for each bye; a format without `seeding` takes `order` or registration order. A wrong order is 422 STAGE_DRAW_ORDER_INVALID on `order`. The generator's refusals carry Sports Configuration's codes: 422 FORMAT_PARTICIPANT_COUNT_INVALID on `entrants` (the edition's entrants are outside the format's participants), FORMAT_ENTRANTS_INVALID on `order` (a knockout's manual bracket lines that don't fit its entrants) and FORMAT_PARAMETER_INVALID on `rules.format.parameters` (a parameter that can't apply to these entrants, such as a third-place contest with fewer than 4). A published structure is 409 STAGE_STRUCTURE_STATUS_INVALID (reopen it first); the competition must not be archived (COMPETITION_ARCHIVED) and the edition not cancelled (409 EDITION_STATUS_INVALID). No If-Match. Answers the structure as GET …/structure does.
+         */
+        post: operations["RunEditionDraw"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/v1/competitions/{competitionId}/editions/{editionId}/structure/draw/override": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Draw from a manual order
+         * @description Draws the structure as POST …/structure/draw does, but from a manual order given by hand when the format would seed or draw at random: the generator gets MANUAL seeding and `order` (required: each entrant exactly once, a knockout's bracket lines with a null for each bye; else 422 STAGE_DRAW_ORDER_INVALID). A format whose seeding is already MANUAL, or that has none, is 422 STAGE_DRAW_OVERRIDE_NOT_ALLOWED: run the draw instead. The reason (body `{ "order": […], "reason": … }`) is required, at most 500 characters, and kept permanently in the draw and the audit trail: don't include personal data. The generator's refusals carry Sports Configuration's codes: 422 FORMAT_PARTICIPANT_COUNT_INVALID on `entrants` (the edition's entrants are outside the format's participants), FORMAT_ENTRANTS_INVALID on `order` (a knockout's manual bracket lines that don't fit its entrants) and FORMAT_PARAMETER_INVALID on `rules.format.parameters` (a parameter that can't apply to these entrants, such as a third-place contest with fewer than 4). Refused as the draw is otherwise. Answers the structure as GET …/structure does.
+         */
+        post: operations["OverrideEditionDraw"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5030,6 +5110,47 @@ export interface components {
         };
         /** @enum {unknown} */
         DominantSide: "LEFT" | "RIGHT" | "BOTH" | null;
+        /** @description An entrant in a pairing: its registration and its team as named on the edition's start. */
+        DrawEntrantResponse: {
+            /** Format: uuid */
+            registrationId: string;
+            team: components["schemas"]["RegistrationTeamResponse"];
+        };
+        /**
+         * @description Whether a draw ran on the format's own seeding or was a manual order given by hand (S09 D13).
+         * @enum {unknown}
+         */
+        DrawKind: "RUN" | "OVERRIDE";
+        /** @description An edition's draws (`GET …/draws`), newest first. */
+        DrawListResponse: {
+            items: components["schemas"]["DrawResponse"][];
+        };
+        /**
+         * @description A draw: what the generator was given (the entrants as registration IDs in order, a null for a bye; every parameter;
+         *     the seed, as a string since a 64-bit number doesn't fit a JSON number safely; the format) and its
+         *     `outputHash`, an override's reason, who drew it and when. `current` says whether it is the structure.
+         */
+        DrawResponse: {
+            /** Format: uuid */
+            id: string;
+            kind: components["schemas"]["DrawKind"];
+            seeding: null | string;
+            seed: string;
+            entrants: (null | string)[];
+            parameters: {
+                [key: string]: number | boolean | string | string[] | null;
+            };
+            formatCode: string;
+            /** Format: int32 */
+            formatVersion: number;
+            outputHash: string;
+            reason: null | string;
+            /** Format: uuid */
+            drawnBy: string;
+            /** Format: date-time */
+            drawnAt: string;
+            current: boolean;
+        };
         /**
          * @description A person who matched. `EXACT_IDENTIFIER` blocks creation; `LIKELY` and `POSSIBLE` need a reason to
          *     proceed. `status` marks an archived, inactive or deceased person. `athleteVariants`: the sport variants of
@@ -5124,7 +5245,7 @@ export interface components {
          *     EditionRulesResponse EditionResponse.Rules is what the edition asked the resolver, with the versions it pinned, in the request's shape (so a
          *     read can be sent back as an update), and the snapshot's hash. EditionRegistrationCountsResponse EditionResponse.Registrations are the checklist's counts
          *     of entrants and of registrations waiting for a decision; EditionRosterCountsResponse EditionResponse.Rosters counts the entrants' rosters by status
-         *     (S09-T4a); the structure comes with the task that builds it.
+         *     (S09-T4a); EditionStructureResponse EditionResponse.Structure is the structure's status and staleness (S09-T5a).
          */
         EditionResponse: {
             /** Format: uuid */
@@ -5146,6 +5267,7 @@ export interface components {
             rules: components["schemas"]["EditionRulesResponse"];
             registrations: components["schemas"]["EditionRegistrationCountsResponse"];
             rosters: components["schemas"]["EditionRosterCountsResponse"];
+            structure: components["schemas"]["EditionStructureResponse"];
             /** Format: uint32 */
             version: number;
         };
@@ -5217,6 +5339,14 @@ export interface components {
          * @enum {unknown}
          */
         EditionStatus: "DRAFT" | "REGISTRATION_OPEN" | "REGISTRATION_CLOSED" | "IN_PROGRESS" | "CANCELLED";
+        /**
+         * @description The structure's part of the checklist (S09 D13): its status and, while `DRAFT`, whether the draw no longer matches
+         *     the edition (`GET …/structure` says why).
+         */
+        EditionStructureResponse: {
+            status: components["schemas"]["StructureStatus"];
+            stale: boolean;
+        };
         /** @description An edition in its competition's list (S09 D18): what the competition page shows of it. */
         EditionSummaryResponse: {
             /** Format: uuid */
@@ -6127,6 +6257,14 @@ export interface components {
          */
         OutboxMessageStatus: "PENDING" | "PROCESSED" | "FAILED";
         /**
+         * @description `stage.draw.override`'s body: the manual order (required) and why (`reason`, audit
+         *             `REQUIRED_WITH_REASON`: kept permanently, so no personal data).
+         */
+        OverrideDrawRequest: {
+            order: null | (null | string)[];
+            reason: null | string;
+        };
+        /**
          * @description Why an entry's evaluation is overridden (`reason`, audit `REQUIRED_WITH_REASON`: kept permanently and not
          *     redacted, so no personal data) and its optional last day (`expiresOn`, the organisation's date, today or later).
          */
@@ -6142,6 +6280,24 @@ export interface components {
         PageInfo: {
             nextCursor: null | string;
             hasMore: boolean;
+        };
+        /** @description A pairing (`ROUND_3_2`) with its home and away sides; a bye pairing makes no contest. */
+        PairingResponse: {
+            code: string;
+            home: components["schemas"]["PairingSideResponse"];
+            away: components["schemas"]["PairingSideResponse"];
+            bye: boolean;
+        };
+        /** @enum {unknown} */
+        PairingSideKind: "ENTRANT" | "WINNER_OF" | "LOSER_OF" | "BYE";
+        /**
+         * @description A side: an entrant (`entrant`: its registration and team), the winner or loser of an earlier pairing
+         *     (`pairing`: that pairing's code), or a bye (neither).
+         */
+        PairingSideResponse: {
+            kind: components["schemas"]["PairingSideKind"];
+            entrant: null | components["schemas"]["DrawEntrantResponse"];
+            pairing: null | string;
         };
         /** @description A parameter's value, by the parameter's type: a whole number (NUMBER), true or false (FLAG), one of its values (CHOICE), an ordered list of its values, each once (LIST), or a day as an ISO date (DATE); null for a nullable parameter left empty. */
         ParameterValue: number | boolean | string | string[] | null;
@@ -7137,6 +7293,15 @@ export interface components {
             /** Format: uint32 */
             version: number;
         };
+        /** @description A round: its number, code (`ROUND_3`, `SEMI_FINALS`), a knockout round's places left, and its pairings. */
+        RoundResponse: {
+            /** Format: int32 */
+            number: number;
+            code: string;
+            /** Format: int32 */
+            bracketPlaces: null | number;
+            pairings: components["schemas"]["PairingResponse"][];
+        };
         /** @description `periodSeconds` is keyed by the definition's period codes. */
         RulesetContestResponse: {
             periodSeconds: {
@@ -7300,6 +7465,14 @@ export interface components {
             code: string;
             /** Format: int32 */
             version: number;
+        };
+        /**
+         * @description `stage.draw.run`'s body (S09 D13): the entrants' order as registration IDs, required when the format seeds
+         *             (`SEEDED`) or places (`MANUAL`; a knockout's bracket lines, a null for each bye), refused when it draws at
+         *             random, optional for a format without a `seeding` parameter (registration order when left out).
+         */
+        RunDrawRequest: {
+            order?: null | (null | string)[];
         };
         /** @enum {unknown} */
         ScorerPadKind: "BUTTONS" | "DELIVERY_PAD";
@@ -7642,11 +7815,22 @@ export interface components {
             capabilities: components["schemas"]["StaffCapabilityResponse"][];
             status: components["schemas"]["ProfileStatus"];
         };
+        /** @description A stage with its rounds in playing order. */
+        StageResponse: {
+            code: string;
+            type: components["schemas"]["StageType"];
+            rounds: components["schemas"]["RoundResponse"][];
+        };
         /**
          * @description The stage types of formats.md; `PLACEMENT`, `LEADERBOARD`, `HEATS` and `CARD` come later.
          * @enum {unknown}
          */
         StageType: "LEAGUE" | "GROUP" | "KNOCKOUT" | "SERIES" | "SINGLE";
+        /**
+         * @description Why an unpublished draw no longer matches its edition (S09 D13).
+         * @enum {unknown}
+         */
+        StaleReason: "ENTRANTS_CHANGED" | "RULES_CHANGED";
         StandingsPointsResponse: {
             /** Format: int32 */
             win: number;
@@ -7665,6 +7849,27 @@ export interface components {
         StatisticAggregation: "SUM" | "MAX" | "MIN" | "RATIO" | "BUILTIN";
         /** Format: binary */
         Stream: string;
+        /**
+         * @description An edition's structure (`GET …/structure`, S09 D13, D18): its status; while `DRAFT`, whether the draw is stale
+         *     and why; the current draw; and its stages, rounds and pairings with the entrants named as on the edition's start.
+         *     `NONE` has no draw and no stages. The structure is what the public pages show once published (D19); the draw's
+         *     seed and inputs are `INTERNAL`.
+         */
+        StructureResponse: {
+            /** Format: uuid */
+            editionId: string;
+            status: components["schemas"]["StructureStatus"];
+            stale: boolean;
+            staleReasons: components["schemas"]["StaleReason"][];
+            draw: null | components["schemas"]["DrawResponse"];
+            stages: components["schemas"]["StageResponse"][];
+        };
+        /**
+         * @description An edition's structure (S09 D13, docs/domain/state-machines.md "Stage structure"): `NONE → DRAFT` when a draw
+         *     runs, `DRAFT → PUBLISHED` and `PUBLISHED → DRAFT` (reopen) with S09-T5b.
+         * @enum {unknown}
+         */
+        StructureStatus: "NONE" | "DRAFT" | "PUBLISHED";
         /**
          * @description How a period was granted; for reporting only, never affects its status or access (state-machines.md).
          * @enum {unknown}
@@ -18681,6 +18886,268 @@ export interface operations {
             };
             /** @description Problem Details; `code`: `COMPETITION_NOT_FOUND`, `EDITION_NOT_FOUND` */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetEditionStructure: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                competitionId: string;
+                editionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StructureResponse"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `EDITION_NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ListEditionDraws: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                competitionId: string;
+                editionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DrawListResponse"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `EDITION_NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    RunEditionDraw: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                competitionId: string;
+                editionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RunDrawRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StructureResponse"];
+                };
+            };
+            /** @description Problem Details; `code`: `VALIDATION_INVALID_REQUEST`, `VALIDATION_MALFORMED_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_CSRF_REQUIRED`, `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`, `TENANT_READ_ONLY` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `COMPETITION_NOT_FOUND`, `EDITION_NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `COMPETITION_ARCHIVED`, `EDITION_CONCURRENCY_CONFLICT`, `EDITION_STATUS_INVALID`, `STAGE_STRUCTURE_STATUS_INVALID` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `STAGE_DRAW_ORDER_INVALID` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    OverrideEditionDraw: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                competitionId: string;
+                editionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OverrideDrawRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StructureResponse"];
+                };
+            };
+            /** @description Problem Details; `code`: `VALIDATION_INVALID_REQUEST`, `VALIDATION_MALFORMED_REQUEST`, `VALIDATION_REASON_REQUIRED` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_CSRF_REQUIRED`, `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`, `TENANT_READ_ONLY` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `COMPETITION_NOT_FOUND`, `EDITION_NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `COMPETITION_ARCHIVED`, `EDITION_CONCURRENCY_CONFLICT`, `EDITION_STATUS_INVALID`, `STAGE_STRUCTURE_STATUS_INVALID` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `STAGE_DRAW_ORDER_INVALID`, `STAGE_DRAW_OVERRIDE_NOT_ALLOWED` */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

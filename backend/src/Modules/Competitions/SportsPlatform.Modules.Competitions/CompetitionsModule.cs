@@ -18,6 +18,7 @@ using SportsPlatform.Modules.Competitions.Features.Competitions.ListCompetitions
 using SportsPlatform.Modules.Competitions.Features.Competitions.ListCompetitionStatusChanges;
 using SportsPlatform.Modules.Competitions.Features.Competitions.Logo;
 using SportsPlatform.Modules.Competitions.Features.Competitions.UpdateCompetition;
+using SportsPlatform.Modules.Competitions.Features.Draws;
 using SportsPlatform.Modules.Competitions.Features.Editions;
 using SportsPlatform.Modules.Competitions.Features.Editions.AmendEditionRules;
 using SportsPlatform.Modules.Competitions.Features.Editions.ChangeEditionStatus;
@@ -48,7 +49,8 @@ namespace SportsPlatform.Modules.Competitions;
 /// (docs/architecture/modules.md; S09). Every table is tenant-owned. S09-T1a: competitions (create, update, lifecycle,
 /// logo, the directory, one competition and its history); S09-T1b: the <c>COMPETITION</c> scope chain; S09-T2b:
 /// editions with draft rules and <c>MAX_ACTIVE_EDITIONS</c>; S09-T2c: the edition's lifecycle, frozen and amended rules
-/// and their events; S09-T3a: direct entry, the competition's decisions on registrations, their reads and events.
+/// and their events; S09-T3a: direct entry, the competition's decisions on registrations, their reads and events; S09-T5a: draws and
+/// the structure they make, with its reads.
 /// </summary>
 public sealed class CompetitionsModule : IModule
 {
@@ -129,6 +131,11 @@ public sealed class CompetitionsModule : IModule
         services.AddSingleton<IValidator<UpdateRosterEntryRequest>, UpdateRosterEntryRequestValidator>();
         services.AddSingleton<IValidator<RemoveRosterEntryRequest>, RemoveRosterEntryRequestValidator>();
         services.AddDomainEventSubscriber<RegistrationBecameEntrant, CreateRosterOnApproval>();
+
+        services.AddScoped<StructureReader>();
+        services.AddScoped<RunDrawHandler>();
+        services.AddSingleton<IValidator<RunDrawRequest>, RunDrawRequestValidator>();
+        services.AddSingleton<IValidator<OverrideDrawRequest>, OverrideDrawRequestValidator>();
     }
 
     public void MapEndpoints(ApiEndpointGroups groups)
@@ -159,6 +166,7 @@ public sealed class CompetitionsModule : IModule
         DecideRegistrationEndpoints.Map(registrations);
         EntrantCandidatesEndpoint.Map(editions);
         RostersEndpoints.MapForCompetition(editions);
+        DrawsEndpoints.Map(editions);
 
         var team = TeamRegistrationsEndpoints.Group(groups.Admin);
         TeamReadsEndpoints.Map(team);

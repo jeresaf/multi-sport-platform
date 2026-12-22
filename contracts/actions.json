@@ -2047,6 +2047,60 @@
       "since": "S06"
     },
     {
+      "code": "stage.draw.override",
+      "module": "Competitions",
+      "description": "Draw an edition's structure from a manual order given by hand, with a reason, when the format's draw would seed or draw at random; replaces an unpublished structure.",
+      "scope": "TENANT",
+      "scopableBy": [
+        "TENANT",
+        "COMPETITION"
+      ],
+      "audit": "REQUIRED_WITH_REASON",
+      "entitlement": null,
+      "idempotent": false,
+      "allowsAnonymous": false,
+      "availableWhenBlocked": false,
+      "availableWhenReadOnly": false,
+      "grantedToEveryMember": false,
+      "since": "S09"
+    },
+    {
+      "code": "stage.draw.run",
+      "module": "Competitions",
+      "description": "Run the draw for an edition's approved entrants with the format of its rules: at random with a stored seed, or in the seeded or manual order given; replaces an unpublished structure.",
+      "scope": "TENANT",
+      "scopableBy": [
+        "TENANT",
+        "COMPETITION"
+      ],
+      "audit": "REQUIRED",
+      "entitlement": null,
+      "idempotent": false,
+      "allowsAnonymous": false,
+      "availableWhenBlocked": false,
+      "availableWhenReadOnly": false,
+      "grantedToEveryMember": false,
+      "since": "S09"
+    },
+    {
+      "code": "stage.read",
+      "module": "Competitions",
+      "description": "View an edition's structure (its stages, rounds and pairings, whether the draw is stale) and every draw with its inputs, seed and hash.",
+      "scope": "TENANT",
+      "scopableBy": [
+        "TENANT",
+        "COMPETITION"
+      ],
+      "audit": "NONE",
+      "entitlement": null,
+      "idempotent": false,
+      "allowsAnonymous": false,
+      "availableWhenBlocked": false,
+      "availableWhenReadOnly": true,
+      "grantedToEveryMember": false,
+      "since": "S09"
+    },
+    {
       "code": "subscription.assign",
       "module": "Tenancy",
       "description": "Give a tenant a subscription period: a plan from one date to another, which must not overlap another period.",

@@ -361,4 +361,34 @@ public static class CompetitionsActions
         since: "S09",
         scopableBy: _competitionScopes,
         grantedWith: ["roster.read"]);
+
+    public static readonly ActionDefinition StageRead = new(
+        "stage.read",
+        "View an edition's structure (its stages, rounds and pairings, whether the draw is stale) and every draw with its " +
+        "inputs, seed and hash.",
+        ActionScope.Tenant,
+        AuditRequirement.None,
+        since: "S09",
+        scopableBy: _competitionScopes,
+        availableWhenReadOnly: true);
+
+    public static readonly ActionDefinition StageDrawRun = new(
+        "stage.draw.run",
+        "Run the draw for an edition's approved entrants with the format of its rules: at random with a stored seed, or in " +
+        "the seeded or manual order given; replaces an unpublished structure.",
+        ActionScope.Tenant,
+        AuditRequirement.Required,
+        since: "S09",
+        scopableBy: _competitionScopes,
+        grantedWith: ["stage.read"]);
+
+    public static readonly ActionDefinition StageDrawOverride = new(
+        "stage.draw.override",
+        "Draw an edition's structure from a manual order given by hand, with a reason, when the format's draw would seed or " +
+        "draw at random; replaces an unpublished structure.",
+        ActionScope.Tenant,
+        AuditRequirement.RequiredWithReason,
+        since: "S09",
+        scopableBy: _competitionScopes,
+        grantedWith: ["stage.read"]);
 }
