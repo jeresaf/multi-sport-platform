@@ -5,8 +5,10 @@ using SportsPlatform.IntegrationTests.Infrastructure;
 using SportsPlatform.IntegrationTests.Registry;
 using SportsPlatform.IntegrationTests.Tenancy;
 using SportsPlatform.Modules.Competitions.Domain.Competitions;
+using SportsPlatform.Modules.Competitions.Domain.Editions;
 using SportsPlatform.Modules.Identity.Domain.Roles;
 using static SportsPlatform.IntegrationTests.Competitions.CompetitionRequests;
+using static SportsPlatform.IntegrationTests.Competitions.EditionRequests;
 using static SportsPlatform.IntegrationTests.Identity.MembershipTestData;
 using static SportsPlatform.IntegrationTests.Tenancy.TestSportDefinitions;
 
@@ -32,9 +34,35 @@ public sealed class CompetitionReadsTests(PostgresFixture fixture) : Competition
         var inactive = await viewer.ReadJsonAsync($"{CompetitionsPath}?status=INACTIVE", Ct);
 
         Names(page).ShouldBe(["Metro Football League", "Metro Under-17 Cup", "Metro Women's League"]);
-        page.GetProperty("items")[0].EnumerateObject().Select(p => p.Name).ShouldBe(["id", "variant", "name", "shortName", "slug", "status"]);
+        page.GetProperty("items")[0].EnumerateObject().Select(p => p.Name).ShouldBe(["id", "variant", "name", "shortName", "slug", "status", "currentEdition"]);
         Names(archived).ShouldBe(["Kampala Schools Cup"]);
         Names(inactive).ShouldBe(["Metro Under-17 Cup"]);
+    }
+
+    [Fact]
+    public async Task Each_competition_has_its_latest_edition_that_isn_t_cancelled_else_its_latest()
+    {
+        var (kmsa, viewer) = await TenantAsync("kmsa", IdentityRoles.Viewer);
+        var league = await SaveCompetitionAsync(App.Services, kmsa, "Metro Football League");
+        var cup = await SaveCompetitionAsync(App.Services, kmsa, "Metro Under-17 Cup");
+        await SaveCompetitionAsync(App.Services, kmsa, "Metro Women's League");
+        await SaveEditionAsync(App.Services, kmsa, league.Id, "2026", EditionStatus.RegistrationClosed, startDate: new DateOnly(2026, 2, 7));
+        var season2027 = await SaveEditionAsync(App.Services, kmsa, league.Id, "2027", EditionStatus.RegistrationOpen);
+        await SaveEditionAsync(App.Services, kmsa, league.Id, "2027 Play-offs", EditionStatus.Cancelled, startDate: new DateOnly(2027, 9, 4));
+        await SaveEditionAsync(App.Services, kmsa, cup.Id, "2026", EditionStatus.Cancelled, startDate: new DateOnly(2026, 3, 7));
+        var cup2027 = await SaveEditionAsync(App.Services, kmsa, cup.Id, "2027", EditionStatus.Cancelled);
+
+        var items = (await viewer.ReadJsonAsync(CompetitionsPath, Ct)).GetProperty("items");
+
+        var leagueEdition = items[0].GetProperty("currentEdition");
+        leagueEdition.GetProperty("id").GetGuid().ShouldBe(season2027.Id);
+        leagueEdition.GetProperty("label").GetString().ShouldBe("2027");
+        leagueEdition.GetProperty("status").GetString().ShouldBe("REGISTRATION_OPEN");
+        leagueEdition.EnumerateObject().Select(p => p.Name).ShouldBe(["id", "label", "status"]);
+        var cupEdition = items[1].GetProperty("currentEdition");
+        cupEdition.GetProperty("id").GetGuid().ShouldBe(cup2027.Id);
+        cupEdition.GetProperty("status").GetString().ShouldBe("CANCELLED");
+        items[2].GetProperty("currentEdition").ValueKind.ShouldBe(System.Text.Json.JsonValueKind.Null);
     }
 
     [Theory]
