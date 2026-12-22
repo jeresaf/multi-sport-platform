@@ -387,6 +387,11 @@ and records the version it checked (null before the freeze). Locking is by hand,
 deadline and first-contest locks wait for jobs and S11), and publishes `RosterLocked.V1`; reopening publishes nothing.
 Eligibility at submit, approve and lock comes with T4b, locking every roster of an edition with T4c.
 
+As built (S09-T4c): `POST …/editions/{editionId}/rosters/lock` moves every `APPROVED` roster of the edition's approved
+registrations to `LOCKED` in one save, evaluating each and publishing `RosterLocked.V1` for each; rosters in any other
+status are left as they are. A membership change (`TeamMembershipChanged.V1`) evaluates the person's entries again but
+never moves a roster.
+
 ### Eligibility evaluation
 
 Result: `ELIGIBLE`, `INELIGIBLE`, `CONDITIONAL`. Override → `OVERRIDDEN` (reason, by, optional expiry).

@@ -335,6 +335,15 @@ public static class CompetitionsActions
         scopableBy: _competitionScopes,
         grantedWith: ["roster.read"]);
 
+    public static readonly ActionDefinition EditionRostersLock = new(
+        "edition.rosters.lock",
+        "Lock every approved roster of an edition at once: each takes no change until reopened.",
+        ActionScope.Tenant,
+        AuditRequirement.Required,
+        since: "S09",
+        scopableBy: _competitionScopes,
+        grantedWith: ["roster.read"]);
+
     public static readonly ActionDefinition RosterLock = new(
         "roster.lock",
         "Lock an approved roster: it takes no change until reopened.",

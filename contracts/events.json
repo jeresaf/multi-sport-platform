@@ -371,7 +371,9 @@
           "nullable": false
         }
       ],
-      "consumers": []
+      "consumers": [
+        "competitions.roster_eligibility"
+      ]
     },
     {
       "name": "TenantCreated",

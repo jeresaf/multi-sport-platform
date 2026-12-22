@@ -78,6 +78,7 @@ internal static class RostersEndpoints
         MapRoster(rosters, "/{rosterId:guid}", Competition, competitionDoor: true);
         RosterLifecycleEndpoints.MapDecisions(rosters, "/{rosterId:guid}", Competition, _competition);
         OverrideEligibilityEndpoint.Map(rosters, "/{rosterId:guid}", Competition, _competition);
+        LockAllRostersEndpoint.Map(rosters);
     }
 
     /// <summary>The team's door: <c>/teams/{teamId}/rosters/{rosterId}</c>.</summary>

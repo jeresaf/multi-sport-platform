@@ -426,6 +426,10 @@ Operations' `ITeamMembers` (memberships on the roster's day), Registry's `IPeopl
 Tenancy's `ITenantSettings` and the edition's current rules. Evaluated on add, submit, approve, lock and
 `…/eligibility/recheck` (both doors); only the outcome and its codes are stored (ADR-0015). **S09-T4b2:** append-only
 `eligibility_overrides` (competition's door), read with the evaluations by `RosterEligibility.CurrentAsync`.
+**S09-T4c:** consumes Team Operations' `TeamMembershipChanged.V1` (`competitions.roster_eligibility`, players only) to
+evaluate the person's entries on current rosters again; `POST …/editions/{editionId}/rosters/lock` locks every approved
+roster; Contracts `IRosters.GetRosterAsync(editionId, teamId, onDate)` gives a roster's status and its entries active on
+the day with their eligibility on it (null without a roster).
 **Absorbs:** pack specs 16, 18–22. Owner's system: **Competition Management System** (+ roster data).
 
 ## 8. Match Operations

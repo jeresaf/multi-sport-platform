@@ -130,6 +130,7 @@ public static class IdentityRoles
     private static readonly string[] _rosterDecisions =
     [
         "roster.approve", "roster.return", "roster.lock", "roster.reopen", "roster.eligibility.override",
+        "edition.rosters.lock",
     ];
     private static readonly string[] _competitionChanges =
     [

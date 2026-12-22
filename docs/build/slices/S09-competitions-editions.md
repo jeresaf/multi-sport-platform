@@ -421,7 +421,7 @@ Acceptance:
 - [x] An over-age player, one without a date of birth under an age limit and a minor without consent under `REQUIRED`
       are `INELIGIBLE` with their reasons; `RECOMMENDED` is `CONDITIONAL`; an override with a reason passes submit, a
       consent refusal can't be overridden (tests).
-- [ ] A membership ended after approval makes the entry `INELIGIBLE` through the consumer and leaves the roster as it is
+- [x] A membership ended after approval makes the entry `INELIGIBLE` through the consumer and leaves the roster as it is
       (test with the outbox).
 - [x] A roster without required approval goes from submit to `APPROVED`; a locked roster takes no change until reopened
       with a reason (tests).
@@ -472,7 +472,7 @@ Acceptance:
   PROGRESS tech debt "From S05"). T2a (D16's `IRulesSnapshots.Read`). Done in T2a.
 - Q34 (does a generator change need a new format version?): S09 stores draws with their hash and re-runs them (D13).
   T5a: the reproducibility test; the owner confirms Q34's default in T5a's plan.
-- `TeamMembershipChanged.V1` has no consumer (S08 D16): T4c's eligibility consumer is the first.
+- `TeamMembershipChanged.V1` has no consumer (S08 D16): T4c's eligibility consumer is the first. **Done (S09-T4c).**
 - Assigning at `COMPETITION` is `AUTH_SCOPE_NOT_FOUND` for every competition (S08-T3a): T1b registers the provider.
   Done in T1b (#170).
 - `RosterLockPolicy` holds only `FIRST_CONTEST` and `MinorConsentRequirement` only `TENANT_DEFAULT` (S05-T4a: "the
@@ -646,3 +646,22 @@ The rest of S08's tech debt keeps its trigger in PROGRESS.md ("From S08").
   `…A_conditional_entry_can_be_overridden_and_one_never_evaluated_can_t`,
   `…An_override_needs_the_competition_s_permission_and_an_active_entry`, `EligibilityOverrideTests` (unit), the isolation
   sample, `RoleCatalogueTests`.
+- **T4c:** the consumer, lock all and `IRosters` (D9, D11, D17). Owner-approved defaults (plan 2026-12-21): the consumer
+  `competitions.roster_eligibility` takes every change kind of a **player** membership (staff are ignored) and evaluates
+  the person's active entries again on the team's rosters, under the rosters lock, where the registration is `APPROVED`,
+  the edition isn't `CANCELLED` and hasn't ended (end day before the tenant's today) and the competition isn't archived;
+  it never changes a roster's status, and a redelivery is skipped by the inbox. `POST …/editions/{editionId}/rosters/lock`
+  (`edition.rosters.lock`, audit `REQUIRED`, the roles of the roster decisions, competition's door) locks every
+  `APPROVED` roster of the edition's approved registrations, evaluates each and publishes `RosterLocked.V1` for each;
+  it takes no `If-Match`, answers the edition's rosters (200 with nothing to lock, nothing saved), refuses a cancelled
+  edition (`EDITION_STATUS_INVALID`) and an archived competition, and the audit's metadata lists the locked roster IDs.
+  `IRosters.GetRosterAsync(editionId, teamId, onDate)` (Contracts) returns the roster's status and its entries active on
+  `onDate` (by shirt number) with their eligibility judged on that day (an override past its last day no longer counts),
+  or null without a roster; S11 reads it for lineups. No migration, no new codes. Evidence for T4's third box:
+  `RosterTeamChangesTests.A_membership_ended_after_approval_makes_the_entry_ineligible_through_the_consumer_and_leaves_the_roster`.
+  Other tests: `…A_cancelled_edition_s_rosters_aren_t_evaluated_again`,
+  `…A_withdrawn_entrant_s_roster_and_an_ended_edition_s_rosters_aren_t_evaluated_again`,
+  `…Lock_all_locks_every_approved_roster_and_leaves_the_others`,
+  `…Lock_all_refuses_a_cancelled_edition_an_edition_of_another_competition_and_an_archived_competition`,
+  `…IRosters_reads_the_entries_active_on_a_day_with_their_eligibility_on_it`, `RoleCatalogueTests`. The slice box
+  "`ICompetitionStructure`, `IRosters` and the events are ready" waits for T5's `ICompetitionStructure`.
