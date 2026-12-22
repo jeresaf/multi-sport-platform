@@ -112,7 +112,7 @@ public sealed class StructureReader(CompetitionsDbContext context, IRulesSnapsho
         var ids = registrationIds.Distinct().ToList();
         var registrations = await context.Set<Registration>().AsNoTracking()
             .Where(r => ids.Contains(r.Id))
-            .Select(r => new { r.Id, r.TeamId })
+            .Select(r => new { r.Id, r.TeamId, r.Status })
             .ToListAsync(cancellationToken);
         var named = (await teams.GetSummariesAsync([.. registrations.Select(r => r.TeamId).Distinct()], edition.StartDate, cancellationToken))
             .ToDictionary(team => team.Id);
@@ -121,7 +121,7 @@ public sealed class StructureReader(CompetitionsDbContext context, IRulesSnapsho
         return registrations.ToDictionary(
             r => r.Id,
             r => named.TryGetValue(r.TeamId, out var team)
-                ? new DrawEntrantResponse(r.Id, new RegistrationTeamResponse(team.Id, team.Name, team.ShortName, team.Code, team.Status))
+                ? new DrawEntrantResponse(r.Id, r.Status, new RegistrationTeamResponse(team.Id, team.Name, team.ShortName, team.Code, team.Status))
                 : throw new InvalidOperationException("A drawn team exists in its tenant."));
     }
 

@@ -109,6 +109,60 @@ internal static class DrawsEndpoints
             .ScopedBy(AssignmentScope.Competition, CompetitionsEndpoints.CompetitionIdRouteValue)
             .ValidateRequest<OverrideDrawRequest>(CommonErrors.ReasonRequired)
             .ProducesErrors([.. _drawErrors, CompetitionsErrors.StageDrawOverrideNotAllowed, CommonErrors.ReasonRequired]);
+
+        MapMoves(editions);
+    }
+
+    private static void MapMoves(IEndpointRouteBuilder editions)
+    {
+        Error[] moveErrors =
+        [
+            CommonErrors.InvalidRequest, CompetitionsErrors.CompetitionNotFound, CompetitionsErrors.CompetitionArchived,
+            CompetitionsErrors.EditionNotFound, CompetitionsErrors.EditionStatusInvalid, CompetitionsErrors.StageStructureStatusInvalid,
+        ];
+
+        editions.MapPost("/{editionId:guid}/structure/publish", (
+                    Guid competitionId, Guid editionId, PublishStructureRequest? request, PublishStructureHandler handler,
+                    StructureReader reader, CancellationToken cancellationToken) =>
+                AnswerAsync(reader, competitionId, editionId, () =>
+                    handler.PublishAsync(competitionId, editionId, request, cancellationToken), cancellationToken))
+            .WithName("PublishEditionStructure")
+            .WithSummary("Publish the structure")
+            .WithDescription(
+                "DRAFT → PUBLISHED: the current draw's stages, rounds and pairings become the edition's structure, the one " +
+                "fixtures are generated from. The draw must still match the edition: a change to the approved entrants or to " +
+                "the rules' template, format or format parameters since the draw is 409 STAGE_DRAW_STALE with `staleReasons` " +
+                "(run the draw again). Body optional: `{ \"drawId\": … }` from the last read, else 409 STAGE_DRAW_NOT_CURRENT " +
+                "when another draw has replaced it. A structure that is NONE or already PUBLISHED is 409 " +
+                "STAGE_STRUCTURE_STATUS_INVALID. An edition still in DRAFT (direct entry) has its rules frozen as version 1, as " +
+                "leaving DRAFT does: from then on they change only by amendment. Once published, a change to the entrants " +
+                "leaves the structure as it is (a removed entrant shows its registration's status). The competition must not " +
+                "be archived (COMPETITION_ARCHIVED) and the edition not cancelled (409 EDITION_STATUS_INVALID). No If-Match. " +
+                "Answers the structure as GET …/structure does.")
+            .RequireAction(CompetitionsActions.StagePublish)
+            .ScopedBy(AssignmentScope.Competition, CompetitionsEndpoints.CompetitionIdRouteValue)
+            .ValidateRequest<PublishStructureRequest>(CommonErrors.InvalidRequest)
+            .ProducesErrors([.. moveErrors, CompetitionsErrors.StageDrawStale, CompetitionsErrors.StageDrawNotCurrent,
+                CompetitionsErrors.EditionConcurrencyConflict])
+            .ProducesProblem<StructureStaleProblem>(StatusCodes.Status409Conflict);
+
+        editions.MapPost("/{editionId:guid}/structure/reopen", (
+                    Guid competitionId, Guid editionId, ReopenStructureRequest request, PublishStructureHandler handler,
+                    StructureReader reader, CancellationToken cancellationToken) =>
+                AnswerAsync(reader, competitionId, editionId, () =>
+                    handler.ReopenAsync(competitionId, editionId, request, cancellationToken), cancellationToken))
+            .WithName("ReopenEditionStructure")
+            .WithSummary("Reopen the structure")
+            .WithDescription(
+                "PUBLISHED → DRAFT, with a reason (body `{ \"reason\": … }`, required, at most 500 characters, kept " +
+                "permanently in the structure's history and the audit trail: don't include personal data). The draw stays " +
+                "current until the draw is run again; the rules stay frozen. A structure that isn't published is 409 " +
+                "STAGE_STRUCTURE_STATUS_INVALID. The competition must not be archived (COMPETITION_ARCHIVED) and the edition " +
+                "not cancelled (409 EDITION_STATUS_INVALID). No If-Match. Answers the structure as GET …/structure does.")
+            .RequireAction(CompetitionsActions.StageReopen)
+            .ScopedBy(AssignmentScope.Competition, CompetitionsEndpoints.CompetitionIdRouteValue)
+            .ValidateRequest<ReopenStructureRequest>(CommonErrors.ReasonRequired)
+            .ProducesErrors([.. moveErrors, CommonErrors.ReasonRequired]);
     }
 
     private static async Task<Results<Ok<StructureResponse>, ProblemHttpResult>> AnswerAsync(
