@@ -47,8 +47,10 @@ public sealed class CreateEditionTests(PostgresFixture fixture) : EditionsTest(f
         edition.EnumerateObject().Select(p => p.Name).ShouldBe(
         [
             "id", "competitionId", "label", "slug", "startDate", "endDate", "registrationOpensOn", "registrationClosesOn",
-            "entryMode", "status", "rules", "registrations", "rosters", "version",
+            "entryMode", "status", "rules", "registrations", "rosters", "structure", "version",
         ]);
+        (edition.GetProperty("structure").GetProperty("status").GetString(), edition.GetProperty("structure").GetProperty("stale").GetBoolean())
+            .ShouldBe(("NONE", false));
         (edition.GetProperty("competitionId").GetGuid(), edition.GetProperty("label").GetString(), edition.GetProperty("slug").GetString())
             .ShouldBe((league, "2027", "2027"));
         (edition.GetProperty("startDate").GetString(), edition.GetProperty("endDate").GetString(),
