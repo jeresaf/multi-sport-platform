@@ -187,4 +187,16 @@ public static class CompetitionsErrors
 
     public static readonly Error StageStructureStatusInvalid = new(
         "STAGE_STRUCTURE_STATUS_INVALID", "The edition's structure can't do that in its current status.", ErrorKind.Conflict);
+
+    /// <summary>Publish (S09 D13): the draft structure's draw no longer matches the edition (<c>staleReasons</c> says why).</summary>
+    public static readonly Error StageDrawStale = new(
+        "STAGE_DRAW_STALE", "The entrants or the format's rules changed since the draw: run the draw again.", ErrorKind.Conflict);
+
+    /// <summary>Publish (owner, S09-T5b plan): the <c>drawId</c> sent isn't the structure's current draw.</summary>
+    public static readonly Error StageDrawNotCurrent = new(
+        "STAGE_DRAW_NOT_CURRENT", "Another draw has replaced that one: read the structure again.", ErrorKind.Conflict);
+
+    /// <summary>Start (S09 D4): fewer than two approved entrants or no published structure (<c>missing</c> says which).</summary>
+    public static readonly Error EditionNotReady = new(
+        "EDITION_NOT_READY", "The edition can't start yet.", ErrorKind.Unprocessable);
 }

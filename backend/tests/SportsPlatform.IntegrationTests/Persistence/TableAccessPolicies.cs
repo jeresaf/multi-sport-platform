@@ -161,6 +161,9 @@ public static class TableAccessPolicies
         ["competition.rounds"] = TableAccess.AppendOnly,
         ["competition.pairings"] = TableAccess.AppendOnly,
 
+        // S09-T5b: the structure's history (draws, publishes, reopens with their reasons).
+        ["competition.structure_status_changes"] = TableAccess.AppendOnly,
+
         ["identity.outbox_messages"] = TableAccess.ReadWrite,
         ["registry.outbox_messages"] = TableAccess.ReadWrite,
         ["registry.inbox_messages"] = TableAccess.ReadWrite,

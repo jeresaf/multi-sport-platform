@@ -728,6 +728,97 @@ namespace SportsPlatform.Modules.Competitions.Infrastructure.Migrations
                     b.HasAnnotation("SportsPlatform:AppendOnly", true);
                 });
 
+            modelBuilder.Entity("SportsPlatform.Modules.Competitions.Domain.Draws.StructureStatusChange", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("actor_id");
+
+                    b.Property<string>("ActorKind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("actor_kind");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<Guid>("DrawId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("draw_id")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<Guid>("EditionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("edition_id");
+
+                    b.Property<string>("FromStatus")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("from_status")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<DateTimeOffset>("OccurredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("occurred_at");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("reason")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<long>("Sequence")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("sequence");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Sequence"));
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<string>("ToStatus")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("to_status")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.HasKey("Id")
+                        .HasName("pk_structure_status_changes");
+
+                    b.HasIndex("TenantId", "DrawId")
+                        .HasDatabaseName("ix_structure_status_changes_tenant_id_draw_id");
+
+                    b.HasIndex("TenantId", "EditionId", "Sequence")
+                        .HasDatabaseName("ix_structure_status_changes_tenant_id_edition_id_sequence");
+
+                    b.ToTable("structure_status_changes", "competition", t =>
+                        {
+                            t.HasCheckConstraint("ck_structure_status_changes_actor_kind", "actor_kind IN ('USER', 'SYSTEM', 'ANONYMOUS')");
+
+                            t.HasCheckConstraint("ck_structure_status_changes_from_status", "from_status IN ('NONE', 'DRAFT', 'PUBLISHED')");
+
+                            t.HasCheckConstraint("ck_structure_status_changes_reason", "(from_status = 'PUBLISHED' AND to_status = 'DRAFT') = (reason IS NOT NULL) AND (reason IS NULL OR char_length(btrim(reason)) BETWEEN 1 AND 500)");
+
+                            t.HasCheckConstraint("ck_structure_status_changes_to_status", "to_status IN ('NONE', 'DRAFT', 'PUBLISHED')");
+                        });
+
+                    b.HasAnnotation("SportsPlatform:AppendOnly", true);
+                });
+
             modelBuilder.Entity("SportsPlatform.Modules.Competitions.Domain.Editions.Edition", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1817,6 +1908,25 @@ namespace SportsPlatform.Modules.Competitions.Infrastructure.Migrations
                         .HasConstraintName("fk_stages_draws_tenant_id_draw_id");
                 });
 
+            modelBuilder.Entity("SportsPlatform.Modules.Competitions.Domain.Draws.StructureStatusChange", b =>
+                {
+                    b.HasOne("SportsPlatform.Modules.Competitions.Domain.Draws.Draw", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "DrawId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_structure_status_changes_draws");
+
+                    b.HasOne("SportsPlatform.Modules.Competitions.Domain.Editions.Edition", null)
+                        .WithMany("StructureHistory")
+                        .HasForeignKey("TenantId", "EditionId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_structure_status_changes_editions_tenant_id_edition_id");
+                });
+
             modelBuilder.Entity("SportsPlatform.Modules.Competitions.Domain.Editions.Edition", b =>
                 {
                     b.HasOne("SportsPlatform.Modules.Competitions.Domain.Competitions.Competition", null)
@@ -1975,6 +2085,8 @@ namespace SportsPlatform.Modules.Competitions.Infrastructure.Migrations
                     b.Navigation("RulesVersions");
 
                     b.Navigation("StatusHistory");
+
+                    b.Navigation("StructureHistory");
                 });
 
             modelBuilder.Entity("SportsPlatform.Modules.Competitions.Domain.Registrations.Registration", b =>

@@ -2598,6 +2598,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/v1/competitions/{competitionId}/editions/{editionId}/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start an edition
+         * @description REGISTRATION_CLOSED → IN_PROGRESS, or DRAFT → IN_PROGRESS for an edition with `entryMode` DIRECT (a REGISTRATION one in DRAFT is EDITION_STATUS_INVALID). The edition needs at least two approved entrants and a PUBLISHED structure: otherwise 422 EDITION_NOT_READY with `missing` naming ENTRANTS, STRUCTURE or both. The body is optional. Leaving DRAFT freezes the edition's rules: they become version 1 (GET …/rules), and from then on they change only by an amendment (POST …/rules/amendments). Any other move is EDITION_STATUS_INVALID. An archived competition's edition is COMPETITION_ARCHIVED; an edition of another competition is EDITION_NOT_FOUND. Send `version` or `If-Match` from the last read to get 409 EDITION_CONCURRENCY_CONFLICT if the edition changed since. Answers the edition as GET …/editions/{editionId} does.
+         */
+        post: operations["StartEdition"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/v1/competitions/{competitionId}/editions/{editionId}/cancel": {
         parameters: {
             query?: never;
@@ -2752,6 +2772,46 @@ export interface paths {
          * @description Draws the structure as POST …/structure/draw does, but from a manual order given by hand when the format would seed or draw at random: the generator gets MANUAL seeding and `order` (required: each entrant exactly once, a knockout's bracket lines with a null for each bye; else 422 STAGE_DRAW_ORDER_INVALID). A format whose seeding is already MANUAL, or that has none, is 422 STAGE_DRAW_OVERRIDE_NOT_ALLOWED: run the draw instead. The reason (body `{ "order": […], "reason": … }`) is required, at most 500 characters, and kept permanently in the draw and the audit trail: don't include personal data. The generator's refusals carry Sports Configuration's codes: 422 FORMAT_PARTICIPANT_COUNT_INVALID on `entrants` (the edition's entrants are outside the format's participants), FORMAT_ENTRANTS_INVALID on `order` (a knockout's manual bracket lines that don't fit its entrants) and FORMAT_PARAMETER_INVALID on `rules.format.parameters` (a parameter that can't apply to these entrants, such as a third-place contest with fewer than 4). Refused as the draw is otherwise. Answers the structure as GET …/structure does.
          */
         post: operations["OverrideEditionDraw"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/v1/competitions/{competitionId}/editions/{editionId}/structure/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publish the structure
+         * @description DRAFT → PUBLISHED: the current draw's stages, rounds and pairings become the edition's structure, the one fixtures are generated from. The draw must still match the edition: a change to the approved entrants or to the rules' template, format or format parameters since the draw is 409 STAGE_DRAW_STALE with `staleReasons` (run the draw again). Body optional: `{ "drawId": … }` from the last read, else 409 STAGE_DRAW_NOT_CURRENT when another draw has replaced it. A structure that is NONE or already PUBLISHED is 409 STAGE_STRUCTURE_STATUS_INVALID. An edition still in DRAFT (direct entry) has its rules frozen as version 1, as leaving DRAFT does: from then on they change only by amendment. Once published, a change to the entrants leaves the structure as it is (a removed entrant shows its registration's status). The competition must not be archived (COMPETITION_ARCHIVED) and the edition not cancelled (409 EDITION_STATUS_INVALID). No If-Match. Answers the structure as GET …/structure does.
+         */
+        post: operations["PublishEditionStructure"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/v1/competitions/{competitionId}/editions/{editionId}/structure/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reopen the structure
+         * @description PUBLISHED → DRAFT, with a reason (body `{ "reason": … }`, required, at most 500 characters, kept permanently in the structure's history and the audit trail: don't include personal data). The draw stays current until the draw is run again; the rules stay frozen. A structure that isn't published is 409 STAGE_STRUCTURE_STATUS_INVALID. The competition must not be archived (COMPETITION_ARCHIVED) and the edition not cancelled (409 EDITION_STATUS_INVALID). No If-Match. Answers the structure as GET …/structure does.
+         */
+        post: operations["ReopenEditionStructure"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5110,10 +5170,14 @@ export interface components {
         };
         /** @enum {unknown} */
         DominantSide: "LEFT" | "RIGHT" | "BOTH" | null;
-        /** @description An entrant in a pairing: its registration and its team as named on the edition's start. */
+        /**
+         * @description An entrant in a pairing: its registration, the registration's status now (`WITHDRAWN` or `DISQUALIFIED` for an
+         *     entrant removed after the draw: a published structure keeps it, D8) and its team as named on the edition's start.
+         */
         DrawEntrantResponse: {
             /** Format: uuid */
             registrationId: string;
+            status: components["schemas"]["RegistrationStatus"];
             team: components["schemas"]["RegistrationTeamResponse"];
         };
         /**
@@ -5226,6 +5290,25 @@ export interface components {
             /** Format: uuid */
             id: string;
             label: string;
+        };
+        /** @description `EDITION_NOT_READY` (S09 D4): what the edition lacks to start (`ENTRANTS`, `STRUCTURE`). */
+        EditionNotReadyProblem: {
+            type?: null | string;
+            title?: null | string;
+            /** Format: int32 */
+            status?: null | number;
+            detail?: null | string;
+            instance?: null | string;
+            missing?: null | components["schemas"]["StartRequirement"][];
+            /** @description Stable error code, `<AREA>_<CONDITION>` (contracts/errors.json). Clients branch on it. */
+            code: string;
+            /** @description The request's correlation ID (also the `X-Correlation-Id` response header). */
+            correlationId: string;
+            /** @description Validation failures, one per field: `field` (camelCase) and `code`. */
+            errors?: {
+                field: string;
+                code: string;
+            }[];
         };
         /**
          * @description The edition's registrations counted for its checklist (S09 D18): `approved` are the entrants; `submitted` and
@@ -6766,6 +6849,14 @@ export interface components {
             status: components["schemas"]["VenueStatus"];
         };
         /**
+         * @description `stage.publish`'s optional body (owner, S09-T5b plan): `drawId`, when sent, must be the structure's current
+         *             draw (`STAGE_DRAW_NOT_CURRENT` otherwise), so a structure drawn again since it was read isn't published unseen.
+         */
+        PublishStructureRequest: {
+            /** Format: uuid */
+            drawId?: null | string;
+        };
+        /**
          * @description One quota's usage (S04 D15): `used` of `limit` (null = unlimited) when a module measures it
          *     (`measured`); otherwise `used` is null: not measured yet. `warning`: the tenant uses 80 % of the
          *     limit or more.
@@ -7022,6 +7113,10 @@ export interface components {
             reason: null | string;
             /** Format: uint32 */
             version?: null | number;
+        };
+        /** @description Why a published structure is reopened (`stage.reopen`, audit `REQUIRED_WITH_REASON`): kept permanently. */
+        ReopenStructureRequest: {
+            reason: null | string;
         };
         /** @description Set a new password with the token from a reset email's link. */
         ResetPasswordRequest: {
@@ -7845,6 +7940,16 @@ export interface components {
             /** Format: int32 */
             forfeitLoss: number;
         };
+        /** @description The optional body of starting an edition (S09 D4): `version`, as opening and closing registration take. */
+        StartEditionRequest: {
+            /** Format: uint32 */
+            version?: null | number;
+        };
+        /**
+         * @description What an edition lacks to start (S09 D4): named in `EDITION_NOT_READY`'s `missing`.
+         * @enum {unknown}
+         */
+        StartRequirement: "ENTRANTS" | "STRUCTURE";
         /** @enum {unknown} */
         StatisticAggregation: "SUM" | "MAX" | "MIN" | "RATIO" | "BUILTIN";
         /** Format: binary */
@@ -7863,6 +7968,25 @@ export interface components {
             staleReasons: components["schemas"]["StaleReason"][];
             draw: null | components["schemas"]["DrawResponse"];
             stages: components["schemas"]["StageResponse"][];
+        };
+        /** @description `STAGE_DRAW_STALE` (S09 D13): why the draft structure's draw no longer matches the edition. */
+        StructureStaleProblem: {
+            type?: null | string;
+            title?: null | string;
+            /** Format: int32 */
+            status?: null | number;
+            detail?: null | string;
+            instance?: null | string;
+            staleReasons?: null | components["schemas"]["StaleReason"][];
+            /** @description Stable error code, `<AREA>_<CONDITION>` (contracts/errors.json). Clients branch on it. */
+            code: string;
+            /** @description The request's correlation ID (also the `X-Correlation-Id` response header). */
+            correlationId: string;
+            /** @description Validation failures, one per field: `field` (camelCase) and `code`. */
+            errors?: {
+                field: string;
+                code: string;
+            }[];
         };
         /**
          * @description An edition's structure (S09 D13, docs/domain/state-machines.md "Stage structure"): `NONE → DRAFT` when a draw
@@ -18620,6 +18744,92 @@ export interface operations {
             };
         };
     };
+    StartEdition: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The `ETag` of the last read (or `*`). If the resource changed since, the change fails with 409 `*_CONCURRENCY_CONFLICT`; a body `version`, if also sent, must match too. */
+                "If-Match"?: string;
+            };
+            path: {
+                competitionId: string;
+                editionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": null | components["schemas"]["StartEditionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    /** @description The resource's `version`, quoted (a strong entity tag). Send it back as `If-Match`. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EditionResponse"];
+                };
+            };
+            /** @description Problem Details; `code`: `VALIDATION_INVALID_REQUEST`, `VALIDATION_MALFORMED_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_CSRF_REQUIRED`, `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`, `TENANT_READ_ONLY` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `COMPETITION_NOT_FOUND`, `EDITION_NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `COMPETITION_ARCHIVED`, `EDITION_CONCURRENCY_CONFLICT`, `EDITION_STATUS_INVALID` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `EDITION_NOT_READY` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["EditionNotReadyProblem"];
+                };
+            };
+        };
+    };
     CancelEdition: {
         parameters: {
             query?: never;
@@ -19148,6 +19358,150 @@ export interface operations {
             };
             /** @description Problem Details; `code`: `STAGE_DRAW_ORDER_INVALID`, `STAGE_DRAW_OVERRIDE_NOT_ALLOWED` */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    PublishEditionStructure: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                competitionId: string;
+                editionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": null | components["schemas"]["PublishStructureRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StructureResponse"];
+                };
+            };
+            /** @description Problem Details; `code`: `VALIDATION_INVALID_REQUEST`, `VALIDATION_MALFORMED_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_CSRF_REQUIRED`, `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`, `TENANT_READ_ONLY` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `COMPETITION_NOT_FOUND`, `EDITION_NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `COMPETITION_ARCHIVED`, `EDITION_CONCURRENCY_CONFLICT`, `EDITION_STATUS_INVALID`, `STAGE_DRAW_NOT_CURRENT`, `STAGE_DRAW_STALE`, `STAGE_STRUCTURE_STATUS_INVALID` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["StructureStaleProblem"];
+                };
+            };
+        };
+    };
+    ReopenEditionStructure: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                competitionId: string;
+                editionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReopenStructureRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StructureResponse"];
+                };
+            };
+            /** @description Problem Details; `code`: `VALIDATION_INVALID_REQUEST`, `VALIDATION_MALFORMED_REQUEST`, `VALIDATION_REASON_REQUIRED` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_CSRF_REQUIRED`, `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`, `TENANT_READ_ONLY` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `COMPETITION_NOT_FOUND`, `EDITION_NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `COMPETITION_ARCHIVED`, `EDITION_STATUS_INVALID`, `STAGE_STRUCTURE_STATUS_INVALID` */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

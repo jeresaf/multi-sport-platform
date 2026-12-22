@@ -1,5 +1,7 @@
+using Microsoft.AspNetCore.Mvc;
 using SportsPlatform.BuildingBlocks.Privacy;
 using SportsPlatform.Modules.Competitions.Domain.Draws;
+using SportsPlatform.Modules.Competitions.Domain.Registrations;
 using SportsPlatform.Modules.Competitions.Features.Registrations;
 using SportsPlatform.Modules.SportsConfiguration.Contracts.Formats;
 using SportsPlatform.Modules.SportsConfiguration.Contracts.Formats.Generation;
@@ -73,7 +75,20 @@ public sealed record PairingSideResponse(
     [property: PersonalData(PersonalDataClass.Public)] DrawEntrantResponse? Entrant,
     [property: PersonalData(PersonalDataClass.Public)] string? Pairing);
 
-/// <summary>An entrant in a pairing: its registration and its team as named on the edition's start.</summary>
+/// <summary>
+/// An entrant in a pairing: its registration, the registration's status now (<c>WITHDRAWN</c> or <c>DISQUALIFIED</c> for an
+/// entrant removed after the draw: a published structure keeps it, D8) and its team as named on the edition's start.
+/// </summary>
 public sealed record DrawEntrantResponse(
     [property: PersonalData(PersonalDataClass.Public)] Guid RegistrationId,
+    [property: PersonalData(PersonalDataClass.Public)] RegistrationStatus Status,
     [property: PersonalData(PersonalDataClass.Public)] RegistrationTeamResponse Team);
+
+/// <summary><c>STAGE_DRAW_STALE</c> (S09 D13): why the draft structure's draw no longer matches the edition.</summary>
+public sealed class StructureStaleProblem : ProblemDetails
+{
+    public const string ReasonsExtension = "staleReasons";
+
+    [PersonalData(PersonalDataClass.Internal)]
+    public IReadOnlyList<StaleReason>? StaleReasons { get; init; }
+}

@@ -101,6 +101,11 @@ internal sealed class EditionConfiguration : IEntityTypeConfiguration<Edition>
             .HasPrincipalKey(e => new { e.TenantId, e.Id })
             .OnDelete(DeleteBehavior.Restrict);
         builder.Navigation(e => e.RulesVersions).HasField("_rulesVersions").UsePropertyAccessMode(PropertyAccessMode.Field);
+        builder.HasMany(e => e.StructureHistory).WithOne()
+            .HasForeignKey(change => new { change.TenantId, change.EditionId })
+            .HasPrincipalKey(e => new { e.TenantId, e.Id })
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.Navigation(e => e.StructureHistory).HasField("_structureHistory").UsePropertyAccessMode(PropertyAccessMode.Field);
 
         // The current draw (S09 D13): a draw of this edition, by the composite tenant key.
         builder.HasOne<Draw>().WithMany()

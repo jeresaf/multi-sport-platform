@@ -134,6 +134,16 @@ public static class CompetitionsActions
         scopableBy: _competitionScopes,
         grantedWith: ["edition.read"]);
 
+    public static readonly ActionDefinition EditionStart = new(
+        "edition.start",
+        "Start an edition whose registration is closed (or a direct-entry draft): it needs two approved entrants and a " +
+        "published structure. A draft's rules freeze as version 1.",
+        ActionScope.Tenant,
+        AuditRequirement.Required,
+        since: "S09",
+        scopableBy: _competitionScopes,
+        grantedWith: ["edition.read"]);
+
     public static readonly ActionDefinition EditionRulesAmend = new(
         "edition.rules.amend",
         "Amend an edition's frozen rules with a reason: new changes to the template's editable rules, stored as the next " +
@@ -386,6 +396,24 @@ public static class CompetitionsActions
         "stage.draw.override",
         "Draw an edition's structure from a manual order given by hand, with a reason, when the format's draw would seed or " +
         "draw at random; replaces an unpublished structure.",
+        ActionScope.Tenant,
+        AuditRequirement.RequiredWithReason,
+        since: "S09",
+        scopableBy: _competitionScopes,
+        grantedWith: ["stage.read"]);
+
+    public static readonly ActionDefinition StagePublish = new(
+        "stage.publish",
+        "Publish an edition's draft structure when its draw still matches the edition; a draft's rules freeze as version 1.",
+        ActionScope.Tenant,
+        AuditRequirement.Required,
+        since: "S09",
+        scopableBy: _competitionScopes,
+        grantedWith: ["stage.read"]);
+
+    public static readonly ActionDefinition StageReopen = new(
+        "stage.reopen",
+        "Reopen an edition's published structure, with a reason, so it can be drawn again; the rules stay frozen.",
         ActionScope.Tenant,
         AuditRequirement.RequiredWithReason,
         since: "S09",

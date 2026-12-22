@@ -126,6 +126,7 @@ public static class IsolationSamples
         new StageSample(),
         new RoundSample(),
         new PairingSample(),
+        new StructureStatusChangeSample(),
     ];
 
     public static IIsolationSample For(Type entityType) =>
@@ -1166,6 +1167,34 @@ public static class IsolationSamples
 
         public Entity? Referencing(IForeignKey foreignKey, Guid principalId) =>
             foreignKey.PrincipalEntityType.ClrType == typeof(Edition) ? CompetitionsSamples.NewDraw(principalId) : null;
+    }
+
+    /// <summary>Competitions: a row of an edition's structure history; it points at its edition and its draw (S09-T5b).</summary>
+    private sealed class StructureStatusChangeSample : IIsolationSample
+    {
+        public Type EntityType => typeof(StructureStatusChange);
+
+        // Added on its own, not through the edition: the edition and its current draw can't be inserted in one save.
+        public Entity Add(DbContext context)
+        {
+            var draw = CompetitionsSamples.AddDraw(context, "Metro Netball League");
+            var change = New(draw.EditionId, draw.Id);
+            context.Add(change);
+            return change;
+        }
+
+        public Entity? Referencing(IForeignKey foreignKey, Guid principalId)
+        {
+            if (foreignKey.PrincipalEntityType.ClrType == typeof(Edition))
+            {
+                return New(principalId, Guid.CreateVersion7());
+            }
+
+            return foreignKey.PrincipalEntityType.ClrType == typeof(Draw) ? New(Guid.CreateVersion7(), principalId) : null;
+        }
+
+        private static StructureStatusChange New(Guid editionId, Guid drawId) =>
+            new(editionId, drawId, StructureStatus.None, StructureStatus.Draft, null, SystemActor.Instance, RegistrySamples.Now);
     }
 
     /// <summary>Competitions: a draw's stage; it points at its draw (S09-T5a).</summary>

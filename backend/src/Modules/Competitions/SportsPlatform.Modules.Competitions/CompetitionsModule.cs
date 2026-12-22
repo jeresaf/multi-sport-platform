@@ -6,6 +6,7 @@ using SportsPlatform.BuildingBlocks.Modules;
 using SportsPlatform.BuildingBlocks.Persistence;
 using SportsPlatform.BuildingBlocks.Persistence.Messaging;
 using SportsPlatform.Modules.Competitions.Contracts.Rosters;
+using SportsPlatform.Modules.Competitions.Domain.Draws;
 using SportsPlatform.Modules.Competitions.Domain.Editions;
 using SportsPlatform.Modules.Competitions.Domain.Registrations;
 using SportsPlatform.Modules.Competitions.Domain.Rosters;
@@ -91,6 +92,7 @@ public sealed class CompetitionsModule : IModule
         services.AddScoped<GetEditionRulesHandler>();
         services.AddSingleton<IValidator<ChangeEditionRegistrationRequest>, ChangeEditionRegistrationRequestValidator>();
         services.AddSingleton<IValidator<CancelEditionRequest>, CancelEditionRequestValidator>();
+        services.AddSingleton<IValidator<StartEditionRequest>, StartEditionRequestValidator>();
         services.AddSingleton<IValidator<AmendEditionRulesBody>, AmendEditionRulesBodyValidator>();
         services.AddDomainEventSubscriber<EditionRulesVersionAdded, PublishEditionRulesEvents>();
 
@@ -136,6 +138,10 @@ public sealed class CompetitionsModule : IModule
         services.AddScoped<RunDrawHandler>();
         services.AddSingleton<IValidator<RunDrawRequest>, RunDrawRequestValidator>();
         services.AddSingleton<IValidator<OverrideDrawRequest>, OverrideDrawRequestValidator>();
+        services.AddScoped<PublishStructureHandler>();
+        services.AddSingleton<IValidator<PublishStructureRequest>, PublishStructureRequestValidator>();
+        services.AddSingleton<IValidator<ReopenStructureRequest>, ReopenStructureRequestValidator>();
+        services.AddDomainEventSubscriber<StructurePublished, PublishStructureEvents>();
     }
 
     public void MapEndpoints(ApiEndpointGroups groups)

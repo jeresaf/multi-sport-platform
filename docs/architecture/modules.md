@@ -434,6 +434,9 @@ the day with their eligibility on it (null without a roster).
 Sports Configuration's `IFormatGenerators` from the edition's rules snapshot and its approved entrants;
 `editions.current_draw_id` and `structure_status` name the structure; `GET …/editions/{editionId}/structure` and
 `…/draws`, `POST …/structure/draw` and `…/draw/override`.
+**S09-T5b1:** `POST …/structure/publish` (a stale draw refused, a draft's rules frozen first) and `…/structure/reopen`
+(reason), `POST …/editions/{editionId}/start`; append-only `structure_status_changes` (every draw, publish and
+reopen); Contracts event `StageStructurePublished.V1` (no consumer until S10).
 **Absorbs:** pack specs 16, 18–22. Owner's system: **Competition Management System** (+ roster data).
 
 ## 8. Match Operations

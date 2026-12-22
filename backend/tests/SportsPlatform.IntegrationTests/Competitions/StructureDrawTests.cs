@@ -12,7 +12,6 @@ using SportsPlatform.IntegrationTests.Identity;
 using SportsPlatform.IntegrationTests.Infrastructure;
 using SportsPlatform.IntegrationTests.Registry;
 using SportsPlatform.Modules.Competitions.Domain.Draws;
-using SportsPlatform.Modules.Competitions.Domain.Editions;
 using SportsPlatform.Modules.Competitions.Infrastructure;
 using SportsPlatform.Modules.Identity.Domain.Roles;
 using SportsPlatform.Modules.SportsConfiguration.Contracts.Formats;
@@ -212,10 +211,17 @@ public sealed class StructureDrawTests(PostgresFixture fixture) : EditionsTest(f
         (await GetAsync(setup.Owner, StructurePath(setup.League, setup.Edition))).GetProperty("status").GetString().ShouldBe("NONE");
         await DrawAsync(setup.Owner, setup.League, setup.Edition, new { });
 
-        // Publishing comes with S09-T5b: until then the test sets the status the way publish will.
-        await SetStructureStatusAsync(setup, StructureStatus.Published);
+        using (var publish = await setup.Owner.PostAsJsonAsync($"{StructurePath(setup.League, setup.Edition)}/publish", new { }, Ct))
+        {
+            publish.StatusCode.ShouldBe(HttpStatusCode.OK, await publish.Content.ReadAsStringAsync(Ct));
+        }
+
         await ShouldRefuseAsync(setup.Owner, path, new { }, HttpStatusCode.Conflict, "STAGE_STRUCTURE_STATUS_INVALID", null);
-        await SetStructureStatusAsync(setup, StructureStatus.Draft);
+        using (var reopen = await setup.Owner.PostAsJsonAsync(
+            $"{StructurePath(setup.League, setup.Edition)}/reopen", new { reason = "Draw again" }, Ct))
+        {
+            reopen.StatusCode.ShouldBe(HttpStatusCode.OK, await reopen.Content.ReadAsStringAsync(Ct));
+        }
 
         var other = await LeagueAsync(setup.Owner, "Metro Women's League");
         await ShouldRefuseAsync(setup.Owner, DrawPath(other, setup.Edition), new { }, HttpStatusCode.NotFound, "EDITION_NOT_FOUND", null);
@@ -389,14 +395,6 @@ public sealed class StructureDrawTests(PostgresFixture fixture) : EditionsTest(f
             again.IsSuccess.ShouldBeTrue();
             again.Value.OutputHash.ShouldBe(draw.OutputHash);
         }
-    }
-
-    private async Task SetStructureStatusAsync(Setup setup, StructureStatus status)
-    {
-        await using var scope = ScopeFor(App.Services, setup.Tenant, out var context);
-        var edition = await context.Set<Edition>().SingleAsync(e => e.Id == setup.Edition, Ct);
-        typeof(Edition).GetProperty(nameof(Edition.StructureStatus))!.SetValue(edition, status);
-        await context.SaveChangesAsync(Ct);
     }
 
     private sealed record Setup(

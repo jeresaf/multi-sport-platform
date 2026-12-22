@@ -7,13 +7,14 @@ at the start of every review.
 
 - **Current slice:** S09 — Competitions and editions (docs/build/slices/S09-competitions-editions.md, written by the S08
   slice review). S00–S08 are done
-- **Current task:** S09-T5a — the draw, stages, rounds and pairings, the reads, staleness
-- **Next:** S09-T5b — publish and reopen, `edition.start`, `ICompetitionStructure`, `StageStructurePublished`
+- **Current task:** S09-T5b1 — publish and reopen, `edition.start`, `StageStructurePublished.V1`, the structure history
+- **Next:** S09-T5b2 — `ICompetitionStructure`
 - **Blocked on:** —
 
 ## Next up
 
-1. S09-T5b — publish and reopen, `edition.start`, `ICompetitionStructure`, `StageStructurePublished` (see the slice spec)
+1. S09-T5b2 — `ICompetitionStructure` (D17: the edition, its rules versions with their snapshots, approved entrants, the
+   published structure) and its contract tests (see the slice spec and the S09-T5b plan)
 
 ## Log
 
@@ -191,9 +192,14 @@ at the start of every review.
 | 2026-12-20 | S09-T4b2 | #179 | Competitions (D11): `eligibility_overrides` (append-only, RLS, composite keys to the entry and the evaluation, `sequence`); `POST …/rosters/{rosterId}/entries/{entryId}/eligibility/override` (competition's door, `roster.eligibility.override`, audit `REQUIRED_WITH_REASON`, roles of the roster decisions), body `reason` and optional `expiresOn`; `422 ELIGIBILITY_OVERRIDE_NOT_ALLOWED` for an `ELIGIBLE` or never evaluated entry and a missing consent under `REQUIRED`; submit lets an overridden entry through; reads show `OVERRIDDEN` with `override`, the list counts `overridden` | Owner (plan 2026-12-20): an override ends at a differing result **or reasons** (see Deviations); any roster status; no `If-Match` (the roster row doesn't change); one error code for every refusal, the cause in `detail`; no event. Tests in `RosterEligibilityTests` (beside T4b1's, sharing its setup), `EligibilityOverrideTests` (unit) |
 | 2026-12-21 | S09-T4c | — | Competitions (D9, D11, D16): consumer `competitions.roster_eligibility` of `TeamMembershipChanged.V1` (players only) evaluates the person's active entries again on the team's rosters of approved entrants in editions not cancelled or ended, competition not archived, under the rosters lock; roster status unchanged. `POST …/editions/{editionId}/rosters/lock` (`edition.rosters.lock`, audit `REQUIRED`, roles of the roster decisions) locks every `APPROVED` roster of the approved registrations, evaluates each and publishes `RosterLocked.V1` for each; answers the list; the audit lists the locked roster IDs. Contracts: `IRosters.GetRosterAsync(editionId, teamId, onDate)` (entries active on the day, eligibility and overrides judged on it, null without a roster). Tests `RosterTeamChangesTests` | Owner (plan 2026-12-21): one PR, no migration; nothing to lock answers 200; no `If-Match`; refuses a cancelled edition (`EDITION_STATUS_INVALID`) and an archived competition. Pre-review: ready, no blocker or major; its test gaps closed (withdrawn entrant and ended edition skipped by the consumer, archived competition, a withdrawn entrant's approved roster left unlocked, audit metadata, evaluations per locked roster, a real edition of another competition). Staff kind untested: a staff change can only reach a person who is also on the roster. No new codes, no dependencies |
 | 2026-12-22 | S09-T5a | — | Competitions (D13, D22): `POST …/editions/{editionId}/structure/draw` (`stage.draw.run`; RANDOM takes no order and a new seed, SEEDED/MANUAL an order of every approved entrant once, byes as `null`) and `…/draw/override` (`stage.draw.override`, reason, MANUAL order); `GET …/structure` (status, staleness, the current draw, stages → rounds → pairings with team names) and `GET …/draws` (newest first); edition read gains `structure { status, stale }`; tables `draws`, `stages`, `rounds`, `pairings` (append-only, RLS), `editions.structure_status`/`current_draw_id`; codes `STAGE_DRAW_ORDER_INVALID`, `STAGE_DRAW_OVERRIDE_NOT_ALLOWED`, `STAGE_STRUCTURE_STATUS_INVALID`; every stored draw re-runs to its `output_hash` (Q34) | Rows per draw, never updated; `current_draw_id` names the structure; staleness derived on read; draws in every status but `CANCELLED`; no structure JSON on `draws` (owner, plan; last one builder) |
+| 2026-12-22 | S09-T5b1 | #182 | Competitions (D4, D6, D13, D22): `POST …/editions/{editionId}/structure/publish` (`stage.publish`; optional `drawId`, `409 STAGE_DRAW_NOT_CURRENT`; a stale draw `409 STAGE_DRAW_STALE` with `staleReasons`; a direct-entry draft's rules freeze as version 1 first) and `…/structure/reopen` (`stage.reopen`, reason); `POST …/editions/{editionId}/start` (`edition.start`: `REGISTRATION_CLOSED` or a `DIRECT` draft, two approved entrants and a published structure, else `422 EDITION_NOT_READY` with `missing`); `competition.structure_status_changes` (append-only, RLS, isolation sample, backfilled from earlier draws); `StageStructurePublished.V1` (Contracts `Stages`); the structure read gives each entrant its registration status; a frozen draft keeps its entry mode | T5b split in two (owner, plan 2026-12-22): T5b2 `ICompetitionStructure`. Owner defaults: history table, optional `drawId`, D7 unchanged for a frozen draft. Builder: start takes no advisory lock (the edition row serialises it); the Contracts namespace is `Stages` (`Structure` is a reserved word, CA1716). No new dependencies |
 
 ## Deviations from spec (agreed)
 
+- **S09-T5b (owner, plan 2026-12-22):** T5b split in T5b1 (publish, reopen, start, `StageStructurePublished.V1`) and
+  T5b2 (`ICompetitionStructure`). Every structure move is kept in `competition.structure_status_changes`, a table the
+  spec doesn't name; publish takes an optional `drawId` with `STAGE_DRAW_NOT_CURRENT`, a code the spec doesn't name. A
+  direct-entry draft frozen at publish takes no amendment until it starts (D7 as written).
 - **S09-T5a (owner, plan 2026-12-22):** T5 split in T5a (draws, structure, reads, staleness) and T5b (publish, reopen,
   start, the contract, the event). The structure tables keep every draw's rows (never updated or deleted) and
   `editions.current_draw_id` names the current one, where the spec says the tables hold the current draw; staleness is
@@ -829,19 +835,24 @@ Each item names where it gets done.
 
 **S09 — competitions and editions** (carried over by the S08 slice review, 2026-12-12;
 docs/build/slices/S09-competitions-editions.md, "Carried over from S08")
+- A direct-entry edition whose structure was published in `DRAFT` has frozen rules that take no amendment until it
+  starts (D7 allows amendments from `REGISTRATION_OPEN` on; owner, S09-T5b plan). Revisit if a manager needs to change a
+  published draft's rules before starting it (reopening doesn't unfreeze them).
+- `stage.reopen` checks no contests yet: "only while no contest in that stage has started" comes with contests (S10/S12;
+  S09 D13).
 - ~~A Contracts-level reader of a stored snapshot (`CanonicalJson` → `RulesSnapshot`) for Competitions and Contest
   Operations~~ — done in S09-T2a (`IRulesSnapshots.Read`, S09 D16; review #85 Q1).
 - ~~`PUT …/editions/{id}` calls `Edition.UpdateDraft`, which throws for an edition that isn't `DRAFT`~~ — done in
   S09-T2c (`Edition.Update`: `EDITION_RULES_FROZEN` on `rules`, `EDITION_STATUS_INVALID` on `entryMode` and for a
   cancelled edition) (S09-T2b pre-review).
-- `edition.start` (`DRAFT | REGISTRATION_CLOSED → IN_PROGRESS`, `422 EDITION_NOT_READY`) is S09-T5b's, with the
-  structure's publish freeze (the spec's T5; confirmed in the S09-T2c plan): T2c builds no start.
+- ~~`edition.start` (`DRAFT | REGISTRATION_CLOSED → IN_PROGRESS`, `422 EDITION_NOT_READY`) is S09-T5b's, with the
+  structure's publish freeze (the spec's T5; confirmed in the S09-T2c plan): T2c builds no start.~~ — done in S09-T5b1.
 - A missing reason answers differently on the two S09-T2c reason endpoints: `POST …/cancel` gives top-level
   `VALIDATION_REASON_REQUIRED`, `POST …/rules/amendments` gives `VALIDATION_INVALID_REQUEST` with an entry coded
   `VALIDATION_REASON_REQUIRED` (both forms exist elsewhere: alias removals and competition status changes). Pick one
   form for reason-only bodies and align the endpoints (PR #173 review R3, owner 2026-12-18).
-- The edition's entry-mode lock is keyed on `status != DRAFT`. When S09-T5b freezes a direct-entry draft at publish,
-  key it on `RulesFrozen` as well (S09 D6; S09-T2c pre-review).
+- ~~The edition's entry-mode lock is keyed on `status != DRAFT`. When S09-T5b freezes a direct-entry draft at publish,
+  key it on `RulesFrozen` as well (S09 D6; S09-T2c pre-review).~~ — done in S09-T5b1 (`Edition.Update`).
 - `eligibility.membership_required: false` is honoured by eligibility (S09-T4b1 skips the membership check) but not by
   adding: a roster still takes only the team's current players (S09-T4a1, owner default 4). No template sets it false;
   do it with the first template that does.

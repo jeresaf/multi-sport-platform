@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using SportsPlatform.BuildingBlocks.Actors;
 using SportsPlatform.BuildingBlocks.Persistence;
 using SportsPlatform.BuildingBlocks.Privacy;
 using SportsPlatform.Modules.Competitions.Domain.Draws;
@@ -188,5 +189,49 @@ internal sealed class PairingConfiguration : IEntityTypeConfiguration<Pairing>
             .HasPrincipalKey(r => new { r.TenantId, r.Id })
             .HasConstraintName("fk_pairings_registrations_away")
             .OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+/// <summary>
+/// <c>competition.structure_status_changes</c> (S09 D13; owner, S09-T5b plan): append-only (migration <c>AppendOnly</c>),
+/// tenant-owned (RLS), each the child of an edition and naming a draw of the same tenant, both by composite keys.
+/// <c>sequence</c> (an identity column) orders an edition's rows. Everything is <c>INTERNAL</c> (D19).
+/// </summary>
+internal sealed class StructureStatusChangeConfiguration : IEntityTypeConfiguration<StructureStatusChange>
+{
+    public const string Table = "structure_status_changes";
+
+    public void Configure(EntityTypeBuilder<StructureStatusChange> builder)
+    {
+        var statuses = EnumColumns.SqlList<StructureStatus>();
+        builder.ToTable(Table, table =>
+        {
+            table.HasCheckConstraint("ck_structure_status_changes_from_status", $"from_status IN ({statuses})");
+            table.HasCheckConstraint("ck_structure_status_changes_to_status", $"to_status IN ({statuses})");
+            table.HasCheckConstraint(
+                "ck_structure_status_changes_actor_kind", $"actor_kind IN ({EnumColumns.SqlList<ActorKind>()})");
+            table.HasCheckConstraint(
+                "ck_structure_status_changes_reason",
+                "(from_status = 'PUBLISHED' AND to_status = 'DRAFT') = (reason IS NOT NULL) " +
+                $"AND (reason IS NULL OR char_length(btrim(reason)) BETWEEN 1 AND {StructureStatusChange.ReasonMaxLength})");
+        });
+        builder.IsAppendOnly();
+
+        builder.Property(c => c.Sequence).UseIdentityByDefaultColumn();
+        builder.Property(c => c.DrawId).IsPersonalData(PersonalDataClass.Internal);
+        builder.Property(c => c.FromStatus).HasConversion(EnumColumns.UpperSnake<StructureStatus>()).HasMaxLength(20)
+            .IsPersonalData(PersonalDataClass.Internal);
+        builder.Property(c => c.ToStatus).HasConversion(EnumColumns.UpperSnake<StructureStatus>()).HasMaxLength(20)
+            .IsPersonalData(PersonalDataClass.Internal);
+        builder.Property(c => c.Reason).HasMaxLength(StructureStatusChange.ReasonMaxLength).IsPersonalData(PersonalDataClass.Internal);
+        builder.Property(c => c.ActorKind).HasConversion(EnumColumns.UpperSnake<ActorKind>()).HasMaxLength(20);
+
+        builder.HasOne<Draw>().WithMany()
+            .HasForeignKey(c => new { c.TenantId, c.DrawId })
+            .HasPrincipalKey(d => new { d.TenantId, d.Id })
+            .HasConstraintName("fk_structure_status_changes_draws")
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasIndex(c => new { c.TenantId, c.EditionId, c.Sequence });
     }
 }

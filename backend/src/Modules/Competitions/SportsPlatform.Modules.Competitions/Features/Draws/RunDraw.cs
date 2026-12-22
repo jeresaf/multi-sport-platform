@@ -148,6 +148,7 @@ public sealed class RunDrawHandler(
             return new FieldRefusal(generated.Error, FieldOf(generated.Error), generated.Error.Message).ToProblem();
         }
 
+        var now = timeProvider.GetUtcNow();
         var draw = Draw.Record(
             editionId,
             kind,
@@ -155,8 +156,8 @@ public sealed class RunDrawHandler(
             generated.Value,
             trimmed,
             actor.ActorId,
-            timeProvider.GetUtcNow());
-        var used = edition.UseDraw(draw);
+            now);
+        var used = edition.UseDraw(draw, actor, now);
         if (used.IsFailure)
         {
             return used.Error.ToProblem();

@@ -259,6 +259,12 @@
       "owner": "Competitions"
     },
     {
+      "code": "EDITION_NOT_READY",
+      "status": 422,
+      "message": "The edition can't start yet.",
+      "owner": "Competitions"
+    },
+    {
       "code": "EDITION_REGISTRATION_CLOSED",
       "status": 409,
       "message": "The edition's registration isn't open: a team applies and submits only while it is.",
@@ -1051,6 +1057,12 @@
       "owner": "Team Operations"
     },
     {
+      "code": "STAGE_DRAW_NOT_CURRENT",
+      "status": 409,
+      "message": "Another draw has replaced that one: read the structure again.",
+      "owner": "Competitions"
+    },
+    {
       "code": "STAGE_DRAW_ORDER_INVALID",
       "status": 422,
       "message": "The draw's order must name each of the edition's entrants once.",
@@ -1060,6 +1072,12 @@
       "code": "STAGE_DRAW_OVERRIDE_NOT_ALLOWED",
       "status": 422,
       "message": "The format's draw already takes a manual order, or takes no order at all: run the draw instead.",
+      "owner": "Competitions"
+    },
+    {
+      "code": "STAGE_DRAW_STALE",
+      "status": 409,
+      "message": "The entrants or the format's rules changed since the draw: run the draw again.",
       "owner": "Competitions"
     },
     {

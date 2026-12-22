@@ -326,13 +326,16 @@ contest goes `LIVE`.
 
 As built (S09-T2c, D4, D6): `DRAFT → REGISTRATION_OPEN` (`edition.registration.open`, only with `entry_mode`
 `REGISTRATION`), `REGISTRATION_OPEN → REGISTRATION_CLOSED` (`edition.registration.close`), and any status but
-`CANCELLED` `→ CANCELLED` (`edition.cancel`, reason). Start (`DRAFT | REGISTRATION_CLOSED → IN_PROGRESS`, `edition.start`)
-comes with S09-T5b, where its readiness (approved entrants, a published structure) exists (owner, S09-T2c plan);
-`COMPLETED`, `CLOSED`, `ARCHIVED` and reopening come with S13. Any other move is `409 EDITION_STATUS_INVALID`. Every
+`CANCELLED` `→ CANCELLED` (`edition.cancel`, reason). Start (S09-T5b, `edition.start`): `REGISTRATION_CLOSED →
+IN_PROGRESS`, and `DRAFT → IN_PROGRESS` for `entry_mode` `DIRECT` only; it needs at least two approved entrants and a
+`PUBLISHED` structure (`422 EDITION_NOT_READY` with `missing`: `ENTRANTS`, `STRUCTURE`). `COMPLETED`, `CLOSED`, `ARCHIVED` and reopening come with S13. Any other move is `409 EDITION_STATUS_INVALID`. Every
 move adds a row to `competition.edition_status_changes`. The first move out of `DRAFT` freezes the rules as version 1,
 whatever it moves to: a cancelled draft's rules freeze too (owner, S09-T2c plan). Once frozen, an update changes the
 label, dates and registration days only (`EDITION_RULES_FROZEN`, `EDITION_STATUS_INVALID` on `entryMode`); a cancelled
-edition takes no change. An archived competition's editions don't move (`COMPETITION_ARCHIVED`).
+edition takes no change. An archived competition's editions don't move (`COMPETITION_ARCHIVED`). Publishing the
+structure of a direct-entry draft freezes its rules too, without a status change (D6): from then on its entry mode is
+fixed as well (S09-T5b), and its rules change only by amendment, which D7 allows from `REGISTRATION_OPEN` on (owner,
+S09-T5b plan), so not before it starts.
 
 ### Registration (competition entry)
 
@@ -416,8 +419,12 @@ under `REQUIRED` can't be overridden (`422 ELIGIBILITY_OVERRIDE_NOT_ALLOWED`). S
 
 As built (S09-T5a, per edition): `NONE` until the first draw; each draw (`stage.draw.run`, `stage.draw.override`)
 makes the structure `DRAFT` with that draw as current, in every edition status but `CANCELLED`; no draw on a
-`PUBLISHED` structure. Staleness (`ENTRANTS_CHANGED`, `RULES_CHANGED`) is derived on read, not a status. Publish and
-reopen come with S09-T5b.
+`PUBLISHED` structure. Staleness (`ENTRANTS_CHANGED`, `RULES_CHANGED`) is derived on read, not a status. S09-T5b:
+`DRAFT → PUBLISHED` (`stage.publish`; refused while stale, `409 STAGE_DRAW_STALE` with `staleReasons`; freezes a
+draft's rules first; publishes `StageStructurePublished.V1`) and `PUBLISHED → DRAFT` (`stage.reopen`, reason; the draw
+stays current until the next one; the rules stay frozen), both in every edition status but `CANCELLED`. S10/S12 add
+"while no contest has started". Once published, a change to the entrants leaves the structure as it is. Every move
+(draw, publish, reopen) adds a row to `competition.structure_status_changes` naming its draw.
 
 ---
 
