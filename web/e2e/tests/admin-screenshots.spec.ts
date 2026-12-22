@@ -1094,3 +1094,81 @@ test("screenshots of the team screens", async ({ browser, page, request }) => {
   await page.goto(`/t/${tenant.slug}/teams`);
   await expect(page.getByText("You can't open this page")).toBeVisible();
 });
+
+test("screenshots of the competition screens", async ({ page, request }) => {
+  // Three competitions made through the API on a tenant of this run's own (the demo data is S09-T7's): a league with a
+  // draft edition and a cancelled one, a cup with an edition taking registrations, made inactive with a reason, and a
+  // league with no edition yet. The sport is the first template's that offers a round robin, so no sport is named here.
+  test.slow();
+  const tenant = await ownTenant(request, "sandgrouse-sports", "Sandgrouse Sports Association");
+  const owner = { email: personEmail("grace.nakato", tenant.slug), password: newPassword() };
+  await acceptByApi(request, await inviteOwnerOf(request, tenant.id, owner.email), owner.password);
+  await signInByApi(request, owner.email, owner.password);
+  const headers = { "X-CSRF": "1", "X-Tenant-Id": tenant.id };
+  const templates = await request.get("/api/admin/v1/ruleset-templates", { headers });
+  expect(templates.status()).toBe(200);
+  type Template = { code: string; formats: string[]; sport: { variant: string } };
+  const template = ((await templates.json()) as { items: Template[] }).items.find((item) =>
+    item.formats.includes("ROUND_ROBIN"),
+  )!;
+  const enabled = await request.post(`/api/admin/v1/tenant/sports/${template.sport.variant}/enable`, { headers });
+  expect(enabled.status(), "enable sport").toBeLessThan(300);
+  const send = async (path: string, data: Record<string, unknown>, status: number, version?: number) => {
+    const sent = await request.post(path, {
+      data,
+      headers: version === undefined ? headers : { ...headers, "If-Match": `"${version}"` },
+    });
+    expect(sent.status(), `${path}: ${await sent.text()}`).toBe(status);
+    return (await sent.json()) as { id: string; version: number };
+  };
+  const rules = { template: { code: template.code }, format: { code: "ROUND_ROBIN", parameters: { cycles: 2 } } };
+  const competition = (name: string, extra: Record<string, unknown> = {}) =>
+    send("/api/admin/v1/competitions", { variant: template.sport.variant, name, ...extra }, 201);
+  const edition = (competitionId: string, data: Record<string, unknown>) =>
+    send(`/api/admin/v1/competitions/${competitionId}/editions`, { entryMode: "DIRECT", rules, ...data }, 201);
+
+  const league = await competition("Metro Football League", {
+    shortName: "Metro League",
+    description: "Senior men's league of the Kampala Metro clubs.\nSaturdays, February to November.",
+  });
+  const lastSeason = await edition(league.id, { label: "2026", startDate: "2026-02-07", endDate: "2026-11-28" });
+  await send(
+    `/api/admin/v1/competitions/${league.id}/editions/${lastSeason.id}/cancel`,
+    { reason: "Season moved to 2027." },
+    200,
+    lastSeason.version,
+  );
+  await edition(league.id, { label: "2027", startDate: "2027-02-06", endDate: "2027-11-27" });
+  const cup = await competition("Metro Under-17 Cup");
+  const cupEdition = await edition(cup.id, {
+    label: "2027",
+    startDate: "2027-03-06",
+    endDate: "2027-07-31",
+    entryMode: "REGISTRATION",
+    registrationOpensOn: "2027-01-04",
+    registrationClosesOn: "2027-02-26",
+  });
+  await send(`/api/admin/v1/competitions/${cup.id}/editions/${cupEdition.id}/registration/open`, {}, 200, cupEdition.version);
+  await send(`/api/admin/v1/competitions/${cup.id}/status`, { status: "INACTIVE", reason: "Paused while the age rules are reviewed." }, 200, cup.version);
+  await competition("Metro Women's League");
+
+  await signIn(page, owner.email, owner.password);
+  await expect(page.getByRole("heading", { level: 1, name: tenant.name })).toBeVisible();
+  await page.getByRole("navigation", { name: "Workspace" }).getByRole("link", { name: "Competitions" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Competitions" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Metro Women's League" })).toBeVisible();
+  await expect(loading(page)).toHaveCount(0);
+  await shoot(page, "competitions", [phone, ...widths]);
+
+  await page.getByRole("link", { name: "Metro Football League" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Metro Football League" })).toBeVisible();
+  await expect(loading(page)).toHaveCount(0);
+  await shoot(page, "competition-overview", [phone, ...widths]);
+  await page.getByRole("tab", { name: "Editions" }).click();
+  await expect(page.getByRole("tabpanel").getByRole("cell", { name: "Direct entry" }).first()).toBeVisible();
+  await shoot(page, "competition-editions", [phone, ...widths]);
+
+  await page.goto(`/t/${tenant.slug}/competitions/${cup.id}?tab=history`);
+  await expect(page.getByRole("tabpanel").getByRole("cell", { name: "Paused while the age rules are reviewed." })).toBeVisible();
+  await shoot(page, "competition-history", [phone, ...widths]);
+});

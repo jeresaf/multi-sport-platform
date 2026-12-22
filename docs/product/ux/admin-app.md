@@ -28,7 +28,7 @@ user's capabilities (docs/architecture/authorization.md); the server still enfor
   /api/platform/v1/me/capabilities`) don't allow are hidden, and their addresses answer "You can't open this page".
   Entries whose screens don't exist yet open "This screen isn't available yet" (never a made-up screen). A tenant
   workspace's entries are grouped (S06-T7a): Overview, then **My teams** (S08-T5d1: the teams the user holds a role
-  at), **Registry** (People), **Sports configuration** (Sports,
+  at), **Competitions** (S09-T6a1: Competitions, `competition.read`), **Registry** (People), **Sports configuration** (Sports,
   Formats, Rules templates) and **Settings** (Organisation, Members & roles, Enabled sports, Team rules, Subscription); a group with
   no entry the user may open isn't shown. On the tablet rail a group starts after a rule and its heading is for screen
   readers only. The console's entries aren't grouped.
@@ -818,6 +818,26 @@ Members & roles (invite, assign roles with scopes) · Sports (enable within enti
   → draw/structure → generate fixtures → assign dates/venues → publish → assign officials), plus tabs:
   Entrants & registrations · Rosters · Structure · Fixtures · Results · Standings · Officials · Rules (frozen
   snapshot, read-only; amend with reason) · Audit.
+
+#### As built (S09-T6a1, the list and a competition's page)
+
+- **Competitions** (`/t/{slug}/competitions`, `competition.read` held tenant-wide; a competition manager's role at one
+  competition doesn't open it, S09 D24): the tenant's competitions sorted by name, 25 a page with **Show more**.
+  **Search** (name or one of its words, by prefix, after a 300 ms pause), **Sport** (the published variants, named from
+  their definitions; shown when the definitions can be read) and **Status** (default "All but archived"), all in the
+  address. Columns: name (with the short name), sport, **current edition** (its label and status: the latest start
+  that isn't cancelled, else the latest start; "No edition yet" without one) and status; on a phone they stack under
+  the name. Empty: "No competitions yet", or "No competition matches" with a search or filter. No **New competition**
+  until the wizard exists (T6b).
+- **A competition** (`/t/{slug}/competitions/{id}`): its pages decide with the capabilities for that competition
+  (`scopeType=COMPETITION`), as a team's, so a competition manager gets it from My competitions (T6e); the back link to
+  Competitions is only for whoever may open the directory. The header: the logo (medium variant, or the initials in a
+  square), the name, the status, the sport and the governing organisation. Tabs, in the address (`?tab=`):
+  **Overview** (name, short name, sport, slug, the governing organisation with its status when it isn't active,
+  linked for whoever reads organisations; the description), **Editions** (label, dates, Registration or Direct
+  entry, status; the latest start first; not linked until the edition dashboard exists, T6c) and **History** (the
+  status changes with their reasons). The status moves and the logo control come with T6a2, **Edit details** and
+  **New edition** with the wizard (T6b).
 
 ### Match day
 - **Match board** — today/this week by status; filters by competition, venue, assigned to me.

@@ -724,3 +724,14 @@ The rest of S08's tech debt keeps its trigger in PROGRESS.md ("From S08").
   longer in the entrants. Null for an unknown or another tenant's edition; checks no action and takes no lock. No
   migration, no endpoint, no new codes. Evidence for the slice box "`ICompetitionStructure`, `IRosters` and the events
   are ready": `CompetitionStructureContractTests` (with T4c's `IRosters` test and the events' tests).
+- **T6a1:** owner split T6a in two (plan 2026-12-22): T6a1 the list and a competition's page read-only, T6a2 the
+  status moves and the logo control; **Edit details** moves to T6b, which builds the same fields for the wizard's Basics.
+  Owner decision: `CompetitionListItem` gains `currentEdition` (ID, label, status; `PUBLIC`): the latest start that
+  isn't `CANCELLED`, else the latest start, null without an edition (T1a's handler said T2 would add it; it hadn't). No
+  migration, no new codes. Web: the **Competitions** navigation group and entry (`competition.read`), the directory,
+  and `competitions/[competitionId]` under a layout with the competition's capabilities (`useCompetitionCapabilities`,
+  `scopeType=COMPETITION`), so T6e's My competitions needs no change to the page; editions aren't linked until T6c, no
+  New competition or New edition until T6b (AR-30). Tests: `CompetitionReadsTests`
+  (`Each_competition_has_its_latest_edition_that_isn_t_cancelled_else_its_latest`), `competitions.test.tsx`,
+  `competition.test.tsx` (a competition manager's page without the back link), `navigation.test.ts`; screenshots from
+  `admin-screenshots.spec.ts` ("competition screens", tenant `sandgrouse-sports`).
