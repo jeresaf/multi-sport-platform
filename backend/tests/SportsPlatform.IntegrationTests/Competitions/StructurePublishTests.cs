@@ -86,7 +86,11 @@ public sealed class StructurePublishTests(PostgresFixture fixture) : EditionsTes
         var setup = await SetUpAsync(entrants: 4);
         var drawId = (await DrawAsync(setup)).GetProperty("draw").GetProperty("id").GetGuid();
 
-        await PublishAsync(setup, new { });
+        // No body at all: drawId is optional.
+        using (var bodyless = await setup.Owner.PostAsync(PublishPath(setup), null, Ct))
+        {
+            bodyless.StatusCode.ShouldBe(HttpStatusCode.OK, await bodyless.Content.ReadAsStringAsync(Ct));
+        }
 
         var edition = await GetAsync(setup.Owner, EditionPath(setup.League, setup.Edition));
         edition.GetProperty("status").GetString().ShouldBe("DRAFT");
@@ -132,6 +136,18 @@ public sealed class StructurePublishTests(PostgresFixture fixture) : EditionsTes
 
         await ShouldRefuseAsync(setup.Owner, PublishPath(setup), new { drawId = first }, HttpStatusCode.Conflict, "STAGE_DRAW_NOT_CURRENT");
         await ShouldRefuseAsync(setup.Owner, PublishPath(setup), new { drawId = "x" }, HttpStatusCode.BadRequest, "VALIDATION_MALFORMED_REQUEST");
+
+        // A change to the draft's format parameters since the draw is stale too.
+        var body = Edition2027();
+        var format = (Dictionary<string, object?>)((Dictionary<string, object?>)body["rules"]!)["format"]!;
+        ((Dictionary<string, object?>)format["parameters"]!)["cycles"] = 1;
+        using (var update = await setup.Owner.PutAsJsonAsync(EditionPath(setup.League, setup.Edition), body, Ct))
+        {
+            update.StatusCode.ShouldBe(HttpStatusCode.OK, await update.Content.ReadAsStringAsync(Ct));
+        }
+
+        var stale = await ShouldRefuseAsync(setup.Owner, PublishPath(setup), new { }, HttpStatusCode.Conflict, "STAGE_DRAW_STALE");
+        stale.GetProperty("staleReasons").EnumerateArray().Select(r => r.GetString()).ShouldBe(["RULES_CHANGED"]);
 
         (await StructureAsync(setup)).GetProperty("status").GetString().ShouldBe("DRAFT");
         (await EventsAsync(setup.Tenant)).ShouldBeEmpty();

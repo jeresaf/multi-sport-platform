@@ -2,11 +2,17 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using SportsPlatform.BuildingBlocks.Actions;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using SportsPlatform.BuildingBlocks.Auditing;
+using SportsPlatform.BuildingBlocks.Persistence.Messaging;
+using SportsPlatform.BuildingBlocks.Tenancy;
 using SportsPlatform.IntegrationTests.Audit;
 using SportsPlatform.IntegrationTests.Identity;
 using SportsPlatform.IntegrationTests.Infrastructure;
 using SportsPlatform.IntegrationTests.Registry;
+using SportsPlatform.Modules.Competitions.Contracts.Stages;
+using SportsPlatform.Modules.Competitions.Infrastructure;
 using SportsPlatform.Modules.Identity.Domain.Roles;
 using static SportsPlatform.IntegrationTests.Competitions.EditionRequests;
 using static SportsPlatform.IntegrationTests.Competitions.RegistrationRequests;
@@ -46,7 +52,9 @@ public sealed class EditionStartTests(PostgresFixture fixture) : EditionsTest(fi
         (await GetAsync(owner, EditionPath(league, edition))).GetProperty("status").GetString().ShouldBe("DRAFT");
 
         await EnterTeamAsync(owner, league, edition, await TeamAsync(tenant, 2));
-        var started = await PostOkAsync(owner, StartPath(league, edition), new { });
+        using var bodyless = await owner.PostAsync(StartPath(league, edition), null, Ct);
+        bodyless.StatusCode.ShouldBe(HttpStatusCode.OK, await bodyless.Content.ReadAsStringAsync(Ct));
+        var started = await bodyless.Content.ReadFromJsonAsync<JsonElement>(Ct);
 
         started.GetProperty("status").GetString().ShouldBe("IN_PROGRESS");
         (await GetAsync(owner, EditionRulesPath(league, edition))).GetProperty("versions").GetArrayLength()
@@ -67,6 +75,7 @@ public sealed class EditionStartTests(PostgresFixture fixture) : EditionsTest(fi
         var edition = IdOf(await CreateEditionAsync(owner, league, RegistrationEdition()));
         await ShouldRefuseAsync(owner, StartPath(league, edition), new { }, HttpStatusCode.Conflict, "EDITION_STATUS_INVALID");
         await OpenRegistrationAsync(owner, league, edition);
+        await AmendRulesAsync(owner, league, edition, benchMax: 9, "Board decision, 12 January");
         foreach (var i in new[] { 0, 1 })
         {
             await EnterTeamAsync(owner, league, edition, await TeamAsync(tenant, i));
@@ -74,6 +83,12 @@ public sealed class EditionStartTests(PostgresFixture fixture) : EditionsTest(fi
 
         await PostOkAsync(owner, $"{StructurePath(league, edition)}/draw", new { });
         await PostOkAsync(owner, $"{StructurePath(league, edition)}/publish", new { });
+
+        // The rules froze when registration opened: publishing adds no version and names the current one, the amendment's.
+        (await GetAsync(owner, EditionRulesPath(league, edition))).GetProperty("versions").GetArrayLength().ShouldBe(2);
+        (await RulesEventsAsync(tenant)).Count.ShouldBe(2);
+        var published = (await StructureEventsAsync(tenant)).ShouldHaveSingleItem();
+        JsonSerializer.Deserialize<StageStructurePublished.V1>(published.Payload, MessageSerialization.Options)!.RulesVersion.ShouldBe(2);
         await ShouldRefuseAsync(owner, StartPath(league, edition), new { }, HttpStatusCode.Conflict, "EDITION_STATUS_INVALID");
         var closed = await PostOkAsync(owner, CloseRegistrationPath(league, edition), new { });
         var version = closed.GetProperty("version").GetUInt32();
@@ -111,6 +126,15 @@ public sealed class EditionStartTests(PostgresFixture fixture) : EditionsTest(fi
         await ShouldRefuseAsync(owner, StartPath(other, edition), new { }, HttpStatusCode.NotFound, "EDITION_NOT_FOUND");
 
         (await PostOkAsync(manager, StartPath(league, edition), new { })).GetProperty("status").GetString().ShouldBe("IN_PROGRESS");
+    }
+
+    private async Task<List<OutboxMessage>> StructureEventsAsync(Guid tenantId)
+    {
+        await using var scope = App.Services.CreateAsyncScope();
+        scope.ServiceProvider.GetRequiredService<TenantContext>().Set(tenantId);
+        return await scope.ServiceProvider.GetRequiredService<CompetitionsDbContext>().Set<OutboxMessage>().AsNoTracking()
+            .Where(m => m.EventName == "StageStructurePublished")
+            .ToListAsync(Ct);
     }
 
     private static string StartPath(Guid league, Guid edition) => $"{EditionPath(league, edition)}/start";
