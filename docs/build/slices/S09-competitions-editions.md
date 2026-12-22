@@ -679,7 +679,7 @@ The rest of S08's tech debt keeps its trigger in PROGRESS.md ("From S08").
   …/structure` and `GET …/draws` (`stage.read`, newest first, `current`), `POST …/structure/draw` (`stage.draw.run`, `{
   order? }`) and `POST …/structure/draw/override` (`stage.draw.override`, `{ order, reason }`). Seeding: RANDOM takes
   no order (`422 STAGE_DRAW_ORDER_INVALID` on `order`) and draws a new 64-bit seed over the approved entrants in
-  registration order; SEEDED and MANUAL need an order naming every approved entrant once (`null` places a bye, which
+  registration order (the order the registrations were created); SEEDED and MANUAL need an order naming every approved entrant once (`null` places a bye, which
   the generator judges); a format without seeding (`SINGLE_CONTEST`) takes an optional order. An override runs the
   format with seeding `MANUAL` and the order given; it is refused for a format without seeding or already `MANUAL` (`422
   STAGE_DRAW_OVERRIDE_NOT_ALLOWED`). Generator refusals pass through with their codes: `FORMAT_PARTICIPANT_COUNT_INVALID`

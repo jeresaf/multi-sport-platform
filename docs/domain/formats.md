@@ -133,7 +133,7 @@ When an edition's entrants are confirmed:
 2. Seed/draw participants (`stage.draw.run` stores inputs + seed + result; `stage.draw.override` needs a reason).
    As built (S09-T5a): every draw is kept (`draws` with its stages, rounds and pairings, append-only) and re-runs from
    its stored inputs and seed to its `output_hash`; the edition names its current draw. RANDOM seeding takes a new seed
-   over the approved entrants in registration order; SEEDED and MANUAL take an order of every entrant once (`null` =
+   over the approved entrants in registration order (the order they were created); SEEDED and MANUAL take an order of every entrant once (`null` =
    bye); an override draws with MANUAL seeding and a reason. A draft structure is stale when the approved entrants or
    the format's rules (template, format, format parameters) differ from the draw's.
 3. Publish the structure (`stage.publish`).

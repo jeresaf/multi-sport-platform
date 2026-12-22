@@ -77,7 +77,7 @@ internal static class DrawsEndpoints
                 "Draws the edition's structure from its approved entrants and the format of its current rules (the draft's while " +
                 "the edition is DRAFT), stores the draw with everything it was given, and makes it the structure (DRAFT), " +
                 "replacing an unpublished one (every draw stays in GET …/draws). The format's `seeding` decides the order: " +
-                "RANDOM takes the entrants in registration order with a seed the server draws (shown in `draw.seed`), and an " +
+                "RANDOM takes the entrants in registration order (the order the registrations were created) with a seed the server draws (shown in `draw.seed`), and an " +
                 "`order` is refused; SEEDED and MANUAL need `order` (body `{ \"order\": [registrationId, …] }`), each entrant " +
                 "exactly once, and a knockout's MANUAL order is its bracket lines with a null for each bye; a format without " +
                 "`seeding` takes `order` or registration order. A wrong order is 422 STAGE_DRAW_ORDER_INVALID on `order`. " +
