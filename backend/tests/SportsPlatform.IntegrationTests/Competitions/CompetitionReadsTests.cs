@@ -51,6 +51,10 @@ public sealed class CompetitionReadsTests(PostgresFixture fixture) : Competition
         await SaveEditionAsync(App.Services, kmsa, league.Id, "2027 Play-offs", EditionStatus.Cancelled, startDate: new DateOnly(2027, 9, 4));
         await SaveEditionAsync(App.Services, kmsa, cup.Id, "2026", EditionStatus.Cancelled, startDate: new DateOnly(2026, 3, 7));
         var cup2027 = await SaveEditionAsync(App.Services, kmsa, cup.Id, "2027", EditionStatus.Cancelled);
+        // Another tenant's edition, later than every KMSA one, is never anyone's current edition here.
+        var (elssc, _) = await TenantAsync("elssc", IdentityRoles.Viewer);
+        var festival = await SaveCompetitionAsync(App.Services, elssc, "Inter-Schools Football Festival");
+        await SaveEditionAsync(App.Services, elssc, festival.Id, "2027", startDate: new DateOnly(2027, 10, 2));
 
         var items = (await viewer.ReadJsonAsync(CompetitionsPath, Ct)).GetProperty("items");
 
@@ -63,6 +67,7 @@ public sealed class CompetitionReadsTests(PostgresFixture fixture) : Competition
         cupEdition.GetProperty("id").GetGuid().ShouldBe(cup2027.Id);
         cupEdition.GetProperty("status").GetString().ShouldBe("CANCELLED");
         items[2].GetProperty("currentEdition").ValueKind.ShouldBe(System.Text.Json.JsonValueKind.Null);
+        items.GetArrayLength().ShouldBe(3);
     }
 
     [Theory]

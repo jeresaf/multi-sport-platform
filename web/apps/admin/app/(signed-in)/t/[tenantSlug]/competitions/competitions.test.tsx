@@ -4,7 +4,7 @@
 import { act, cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { competitionAnswers, listItem, listPage, series, underSeventeen, womens } from "@/test/competitions";
-import { fakeApi, renderWithQuery, type Answers } from "@/test/render";
+import { fakeApi, problem, renderWithQuery, type Answers } from "@/test/render";
 import TenantWorkspaceLayout from "../layout";
 import CompetitionsPage from "./page";
 
@@ -133,7 +133,7 @@ describe("competitions directory", () => {
     expect(screen.queryByRole("button", { name: "Show more" })).toBeNull();
   });
 
-  it("says there are no competitions yet, or none that match", async () => {
+  it("says there are no competitions yet, none that match, or why they couldn't be read", async () => {
     open(viewer, { "GET /api/admin/v1/competitions": listPage([]) });
     expect(await screen.findByText("No competitions yet")).toBeTruthy();
     cleanup();
@@ -141,6 +141,13 @@ describe("competitions directory", () => {
     navigation.search = "q=netball";
     open(viewer, { "GET /api/admin/v1/competitions": listPage([]) });
     expect(await screen.findByText("No competition matches")).toBeTruthy();
+    cleanup();
+
+    navigation.search = "";
+    open(viewer, {
+      "GET /api/admin/v1/competitions": { status: 500, body: problem("PLATFORM_UNEXPECTED_ERROR", 500) },
+    });
+    expect(await screen.findByRole("alert")).toBeTruthy();
   });
 
   it("is refused without competition.read, and the navigation has no entry for it", async () => {

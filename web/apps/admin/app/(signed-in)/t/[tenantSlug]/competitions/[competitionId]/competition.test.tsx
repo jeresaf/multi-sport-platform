@@ -221,6 +221,21 @@ describe("A competition's page", () => {
     expect(requests.some((request) => request.path === `/api/admin/v1/competitions/${series.id}`)).toBe(false);
   });
 
+  it("says why the competition couldn't be read, keeping the back link", async () => {
+    open({
+      answers: {
+        [`GET /api/admin/v1/competitions/${series.id}`]: {
+          status: 500,
+          body: problem("PLATFORM_UNEXPECTED_ERROR", 500),
+        },
+      },
+    });
+    const alert = await screen.findByRole("alert");
+    expect(within(alert.closest("section")!).getByRole("link", { name: "Competitions" }).getAttribute("href")).toBe(
+      "/t/kmsa/competitions",
+    );
+  });
+
   it("is not found for an unknown competition or an address whose ID isn't one", async () => {
     open({
       answers: {
