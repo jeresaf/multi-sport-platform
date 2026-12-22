@@ -178,9 +178,10 @@ public sealed class CompetitionStructureContractTests(PostgresFixture fixture) :
             ("SEMI_FINALS_1", Entrant(a), new PairingSideView(PairingSideKind.Bye, null, null), true),
             ("SEMI_FINALS_2", Entrant(b), Entrant(c), false),
         ]);
+        // The bye's entrant goes straight through: the final names it, and the other semi-final's winner.
         (final.Code, final.Home, final.Away, final.IsBye).ShouldBe((
             "FINAL_1",
-            new PairingSideView(PairingSideKind.WinnerOf, null, "SEMI_FINALS_1"),
+            Entrant(a),
             new PairingSideView(PairingSideKind.WinnerOf, null, "SEMI_FINALS_2"),
             false));
 
