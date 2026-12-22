@@ -11,7 +11,7 @@ namespace SportsPlatform.UnitTests.Competitions;
 
 /// <summary>
 /// The draw (S09 D13, T5a): which order the generator gets for each seeding and an override, what a draw keeps, and the
-/// edition's structure moving to <c>DRAFT</c>.
+/// edition's structure moving to <c>DRAFT</c>; publishing, reopening and starting (T5b).
 /// </summary>
 public sealed class DrawTests
 {
@@ -123,21 +123,128 @@ public sealed class DrawTests
         var edition = NewEdition();
         edition.StructureStatus.ShouldBe(StructureStatus.None);
         var first = NewDraw(edition.Id, DrawKind.Run, null);
-        edition.UseDraw(first).IsSuccess.ShouldBeTrue();
+        edition.UseDraw(first, SystemActor.Instance, _now).IsSuccess.ShouldBeTrue();
         var second = NewDraw(edition.Id, DrawKind.Run, null);
 
-        edition.UseDraw(second).IsSuccess.ShouldBeTrue();
+        edition.UseDraw(second, SystemActor.Instance, _now).IsSuccess.ShouldBeTrue();
 
         edition.StructureStatus.ShouldBe(StructureStatus.Draft);
         edition.CurrentDrawId.ShouldBe(second.Id);
-        Should.Throw<ArgumentException>(() => edition.UseDraw(NewDraw(Guid.CreateVersion7(), DrawKind.Run, null)));
+        Should.Throw<ArgumentException>(() => edition.UseDraw(NewDraw(Guid.CreateVersion7(), DrawKind.Run, null), SystemActor.Instance, _now));
         edition.Cancel("Not held this year", SystemActor.Instance, _now).IsSuccess.ShouldBeTrue();
-        edition.UseDraw(NewDraw(edition.Id, DrawKind.Run, null)).Error!.Code.ShouldBe("EDITION_STATUS_INVALID");
+        edition.UseDraw(NewDraw(edition.Id, DrawKind.Run, null), SystemActor.Instance, _now).Error!.Code.ShouldBe("EDITION_STATUS_INVALID");
     }
 
-    private static Edition NewEdition() => Edition.Create(
+    [Fact]
+    public void Publishing_a_direct_entry_draft_freezes_its_rules_first_and_records_each_move()
+    {
+        var edition = NewEdition();
+        var draw = NewDraw(edition.Id, DrawKind.Run, null);
+        edition.UseDraw(draw, SystemActor.Instance, _now).IsSuccess.ShouldBeTrue();
+
+        edition.PublishStructure(draw, [], SystemActor.Instance, _now).IsSuccess.ShouldBeTrue();
+
+        edition.StructureStatus.ShouldBe(StructureStatus.Published);
+        edition.Status.ShouldBe(EditionStatus.Draft);
+        edition.CurrentRulesVersion.ShouldBe(1);
+        edition.RulesVersions.ShouldHaveSingleItem().Version.ShouldBe(1);
+        edition.DomainEvents.Select(e => e.GetType()).ShouldBe([typeof(EditionRulesVersionAdded), typeof(StructurePublished)]);
+        var published = edition.DomainEvents.OfType<StructurePublished>().Single();
+        (published.DrawId, published.OutputHash, published.RulesVersion).ShouldBe((draw.Id, draw.OutputHash, 1));
+        edition.StructureHistory.Select(c => (c.FromStatus, c.ToStatus, c.DrawId)).ShouldBe(
+        [
+            (StructureStatus.None, StructureStatus.Draft, draw.Id),
+            (StructureStatus.Draft, StructureStatus.Published, draw.Id),
+        ]);
+        edition.PublishStructure(draw, [], SystemActor.Instance, _now).Error!.Code.ShouldBe("STAGE_STRUCTURE_STATUS_INVALID");
+        edition.UseDraw(NewDraw(edition.Id, DrawKind.Run, null), SystemActor.Instance, _now).Error!.Code
+            .ShouldBe("STAGE_STRUCTURE_STATUS_INVALID");
+    }
+
+    [Fact]
+    public void A_stale_draw_isn_t_published_and_nothing_changes()
+    {
+        var edition = NewEdition();
+        var draw = NewDraw(edition.Id, DrawKind.Run, null);
+        edition.UseDraw(draw, SystemActor.Instance, _now);
+
+        edition.PublishStructure(draw, [StaleReason.EntrantsChanged], SystemActor.Instance, _now).Error!.Code.ShouldBe("STAGE_DRAW_STALE");
+
+        edition.StructureStatus.ShouldBe(StructureStatus.Draft);
+        edition.RulesFrozen.ShouldBeFalse();
+        edition.StructureHistory.Count.ShouldBe(1);
+        NewEdition().PublishStructure(draw, [], SystemActor.Instance, _now).Error!.Code.ShouldBe("STAGE_STRUCTURE_STATUS_INVALID");
+    }
+
+    [Fact]
+    public void Reopening_needs_a_published_structure_keeps_the_rules_frozen_and_takes_a_new_draw()
+    {
+        var edition = NewEdition();
+        var draw = NewDraw(edition.Id, DrawKind.Run, null);
+        edition.UseDraw(draw, SystemActor.Instance, _now);
+        edition.ReopenStructure("Wrong venue rotation", SystemActor.Instance, _now).Error!.Code.ShouldBe("STAGE_STRUCTURE_STATUS_INVALID");
+        edition.PublishStructure(draw, [], SystemActor.Instance, _now);
+
+        edition.ReopenStructure("  Wrong venue rotation ", SystemActor.Instance, _now).IsSuccess.ShouldBeTrue();
+
+        edition.StructureStatus.ShouldBe(StructureStatus.Draft);
+        edition.CurrentDrawId.ShouldBe(draw.Id);
+        edition.RulesFrozen.ShouldBeTrue();
+        edition.StructureHistory[^1].Reason.ShouldBe("Wrong venue rotation");
+        edition.UseDraw(NewDraw(edition.Id, DrawKind.Run, null), SystemActor.Instance, _now).IsSuccess.ShouldBeTrue();
+        edition.Cancel("Not held this year", SystemActor.Instance, _now);
+        edition.PublishStructure(NewDraw(edition.Id, DrawKind.Run, null), [], SystemActor.Instance, _now).Error!.Code
+            .ShouldBe("EDITION_STATUS_INVALID");
+        edition.ReopenStructure("Again", SystemActor.Instance, _now).Error!.Code.ShouldBe("EDITION_STATUS_INVALID");
+    }
+
+    [Fact]
+    public void Starting_needs_two_entrants_and_a_published_structure_and_names_what_is_missing()
+    {
+        var edition = NewEdition();
+        edition.MissingToStart(1).ShouldBe([StartRequirement.Entrants, StartRequirement.Structure]);
+        edition.Start(1, SystemActor.Instance, _now).Error!.Code.ShouldBe("EDITION_NOT_READY");
+        var draw = NewDraw(edition.Id, DrawKind.Run, null);
+        edition.UseDraw(draw, SystemActor.Instance, _now);
+        edition.MissingToStart(2).ShouldBe([StartRequirement.Structure]);
+        edition.PublishStructure(draw, [], SystemActor.Instance, _now);
+        edition.MissingToStart(1).ShouldBe([StartRequirement.Entrants]);
+
+        edition.Start(2, SystemActor.Instance, _now).IsSuccess.ShouldBeTrue();
+
+        edition.Status.ShouldBe(EditionStatus.InProgress);
+        edition.RulesVersions.ShouldHaveSingleItem("publishing froze the rules: starting adds no version");
+        edition.Start(2, SystemActor.Instance, _now).Error!.Code.ShouldBe("EDITION_STATUS_INVALID");
+    }
+
+    [Fact]
+    public void An_edition_teams_register_for_starts_only_once_registration_is_closed()
+    {
+        var edition = NewEdition(EditionEntryMode.Registration);
+        edition.Start(6, SystemActor.Instance, _now).Error!.Code.ShouldBe("EDITION_STATUS_INVALID");
+        edition.OpenRegistration(SystemActor.Instance, _now);
+        edition.Start(6, SystemActor.Instance, _now).Error!.Code.ShouldBe("EDITION_STATUS_INVALID");
+        edition.CloseRegistration(SystemActor.Instance, _now);
+
+        edition.Start(6, SystemActor.Instance, _now).Error!.Code.ShouldBe("EDITION_NOT_READY");
+    }
+
+    [Fact]
+    public void A_direct_entry_draft_whose_rules_froze_at_publish_keeps_its_entry_mode()
+    {
+        var edition = NewEdition();
+        var draw = NewDraw(edition.Id, DrawKind.Run, null);
+        edition.UseDraw(draw, SystemActor.Instance, _now);
+        edition.PublishStructure(draw, [], SystemActor.Instance, _now);
+        var details = new EditionDetails("2027", new DateOnly(2027, 2, 6), new DateOnly(2027, 11, 27), null, null, EditionEntryMode.Registration);
+
+        edition.Update(details, edition.Rules).Error!.Code.ShouldBe("EDITION_STATUS_INVALID");
+        edition.Update(details with { EntryMode = EditionEntryMode.Direct, Label = "2027 season" }, edition.Rules).IsSuccess.ShouldBeTrue();
+    }
+
+    private static Edition NewEdition(EditionEntryMode mode = EditionEntryMode.Direct) => Edition.Create(
         Guid.CreateVersion7(),
-        new EditionDetails("2027", new DateOnly(2027, 2, 6), new DateOnly(2027, 11, 27), null, null, EditionEntryMode.Direct),
+        new EditionDetails("2027", new DateOnly(2027, 2, 6), new DateOnly(2027, 11, 27), null, null, mode),
         new EditionRules("FOOTBALL_LEAGUE", 2, "ROUND_ROBIN", 1, "{}", "{}", """{"format":{}}""", "sha256:" + new string('a', 64)),
         Edition.ProposeSlug("2027"),
         SystemActor.Instance,

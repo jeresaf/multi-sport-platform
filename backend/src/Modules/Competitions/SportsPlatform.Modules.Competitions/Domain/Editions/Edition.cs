@@ -19,6 +19,7 @@ public sealed class Edition : AggregateRoot, ITenantOwned
 {
     private readonly List<EditionStatusChange> _statusHistory = [];
     private readonly List<EditionRulesVersion> _rulesVersions = [];
+    private readonly List<StructureStatusChange> _structureHistory = [];
 
     private Edition()
     {
@@ -94,6 +95,9 @@ public sealed class Edition : AggregateRoot, ITenantOwned
     /// <summary>The versions added through this instance (the stored ones are read by query, not loaded).</summary>
     public IReadOnlyList<EditionRulesVersion> RulesVersions => _rulesVersions;
 
+    /// <summary>The structure moves added through this instance (the stored ones are read by query, not loaded).</summary>
+    public IReadOnlyList<StructureStatusChange> StructureHistory => _structureHistory;
+
     /// <summary>The current rules as one value.</summary>
     public EditionRules Rules => new(
         RulesTemplateCode, RulesTemplateVersion, RulesFormatCode, RulesFormatVersion, RulesParametersJson, RulesOverridesJson,
@@ -127,14 +131,16 @@ public sealed class Edition : AggregateRoot, ITenantOwned
 
     /// <summary>
     /// Changes the edition's details and, while it is a draft, its rules (S09 D5, D6). A cancelled edition takes no
-    /// change, and the entry mode changes only in <c>DRAFT</c> (<c>EDITION_STATUS_INVALID</c>). Once the rules are frozen,
-    /// <paramref name="rules"/> must be the current ones (the same hash): anything else is <c>EDITION_RULES_FROZEN</c>.
+    /// change, and the entry mode changes only in <c>DRAFT</c> before the rules freeze (<c>EDITION_STATUS_INVALID</c>: a
+    /// direct-entry draft whose structure was published keeps its mode). Once the rules are frozen, <paramref name="rules"/>
+    /// must be the current ones (the same hash): anything else is <c>EDITION_RULES_FROZEN</c>.
     /// </summary>
     public Result Update(EditionDetails details, EditionRules rules)
     {
         ArgumentNullException.ThrowIfNull(details);
         ArgumentNullException.ThrowIfNull(rules);
-        if (Status == EditionStatus.Cancelled || (Status != EditionStatus.Draft && details.EntryMode != EntryMode))
+        if (Status == EditionStatus.Cancelled
+            || ((Status != EditionStatus.Draft || RulesFrozen) && details.EntryMode != EntryMode))
         {
             return Result.Failure(CompetitionsErrors.EditionStatusInvalid);
         }
@@ -162,6 +168,44 @@ public sealed class Edition : AggregateRoot, ITenantOwned
     /// <summary><c>REGISTRATION_OPEN → REGISTRATION_CLOSED</c> (D4).</summary>
     public Result CloseRegistration(ICurrentActor actor, DateTimeOffset now) =>
         MoveTo(EditionStatus.RegistrationClosed, null, actor, now);
+
+    /// <summary>
+    /// What the edition lacks to start (S09 D4) with <paramref name="approvedEntrants"/> approved entrants: at least two,
+    /// and a published structure. Empty when it is ready.
+    /// </summary>
+    public IReadOnlyList<StartRequirement> MissingToStart(int approvedEntrants)
+    {
+        var missing = new List<StartRequirement>();
+        if (approvedEntrants < 2)
+        {
+            missing.Add(StartRequirement.Entrants);
+        }
+
+        if (StructureStatus != StructureStatus.Published)
+        {
+            missing.Add(StartRequirement.Structure);
+        }
+
+        return missing;
+    }
+
+    /// <summary>
+    /// <c>REGISTRATION_CLOSED → IN_PROGRESS</c>, or <c>DRAFT → IN_PROGRESS</c> for a direct-entry edition (S09 D4); any
+    /// other move is <c>EDITION_STATUS_INVALID</c>. It needs what <see cref="MissingToStart"/> names
+    /// (<c>EDITION_NOT_READY</c> otherwise). A draft's rules freeze as version 1, unless publishing froze them already.
+    /// </summary>
+    public Result Start(int approvedEntrants, ICurrentActor actor, DateTimeOffset now)
+    {
+        if (!EditionTransitions.IsAllowed(Status, EditionStatus.InProgress)
+            || (Status == EditionStatus.Draft && EntryMode != EditionEntryMode.Direct))
+        {
+            return Result.Failure(CompetitionsErrors.EditionStatusInvalid);
+        }
+
+        return MissingToStart(approvedEntrants).Count > 0
+            ? Result.Failure(CompetitionsErrors.EditionNotReady)
+            : MoveTo(EditionStatus.InProgress, null, actor, now);
+    }
 
     /// <summary>Any status but <c>CANCELLED</c> → <c>CANCELLED</c>, with a reason (D4); the edition keeps everything it had.</summary>
     public Result Cancel(string reason, ICurrentActor actor, DateTimeOffset now)
@@ -204,12 +248,13 @@ public sealed class Edition : AggregateRoot, ITenantOwned
 
     /// <summary>
     /// Makes <paramref name="draw"/> the structure (S09 D13): <c>NONE | DRAFT → DRAFT</c>, replacing the current draw (which
-    /// stays in the history). A cancelled edition is <c>EDITION_STATUS_INVALID</c>; a published structure is
-    /// <c>STAGE_STRUCTURE_STATUS_INVALID</c> until it is reopened.
+    /// stays in the history), with a row of the structure history. A cancelled edition is <c>EDITION_STATUS_INVALID</c>; a
+    /// published structure is <c>STAGE_STRUCTURE_STATUS_INVALID</c> until it is reopened.
     /// </summary>
-    public Result UseDraw(Draw draw)
+    public Result UseDraw(Draw draw, ICurrentActor actor, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(draw);
+        ArgumentNullException.ThrowIfNull(actor);
         if (draw.EditionId != Id)
         {
             throw new ArgumentException("The draw is another edition's.", nameof(draw));
@@ -225,8 +270,77 @@ public sealed class Edition : AggregateRoot, ITenantOwned
             return Result.Failure(CompetitionsErrors.StageStructureStatusInvalid);
         }
 
+        _structureHistory.Add(new StructureStatusChange(Id, draw.Id, StructureStatus, StructureStatus.Draft, null, actor, now));
         StructureStatus = StructureStatus.Draft;
         CurrentDrawId = draw.Id;
+        return Result.Success();
+    }
+
+    /// <summary>
+    /// Publishes the structure (S09 D13): <c>DRAFT → PUBLISHED</c> with <paramref name="draw"/>, the current draw, which
+    /// must match the edition (<paramref name="stale"/> empty, else <c>STAGE_DRAW_STALE</c>). A cancelled edition is
+    /// <c>EDITION_STATUS_INVALID</c>; a structure that isn't <c>DRAFT</c> is <c>STAGE_STRUCTURE_STATUS_INVALID</c>. Rules
+    /// still a draft's (a direct-entry edition in <c>DRAFT</c>) freeze as version 1 first (D6), so a published structure
+    /// never sits on rules that can change. Raises <see cref="StructurePublished"/>.
+    /// </summary>
+    public Result PublishStructure(Draw draw, IReadOnlyCollection<StaleReason> stale, ICurrentActor actor, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(draw);
+        ArgumentNullException.ThrowIfNull(stale);
+        ArgumentNullException.ThrowIfNull(actor);
+        if (Status == EditionStatus.Cancelled)
+        {
+            return Result.Failure(CompetitionsErrors.EditionStatusInvalid);
+        }
+
+        if (StructureStatus != StructureStatus.Draft)
+        {
+            return Result.Failure(CompetitionsErrors.StageStructureStatusInvalid);
+        }
+
+        if (draw.Id != CurrentDrawId)
+        {
+            throw new ArgumentException("Only the current draw is published.", nameof(draw));
+        }
+
+        if (stale.Count > 0)
+        {
+            return Result.Failure(CompetitionsErrors.StageDrawStale);
+        }
+
+        if (!RulesFrozen)
+        {
+            AddRulesVersion(1, null, actor, now);
+        }
+
+        _structureHistory.Add(new StructureStatusChange(Id, draw.Id, StructureStatus, StructureStatus.Published, null, actor, now));
+        StructureStatus = StructureStatus.Published;
+        Raise(new StructurePublished(Id, CompetitionId, draw.Id, draw.OutputHash, CurrentRulesVersion!.Value, now));
+        return Result.Success();
+    }
+
+    /// <summary>
+    /// Reopens the published structure, with a reason (S09 D13): <c>PUBLISHED → DRAFT</c>, keeping its draw, so it can be
+    /// drawn again; the rules stay frozen. A cancelled edition is <c>EDITION_STATUS_INVALID</c>; a structure that isn't
+    /// published is <c>STAGE_STRUCTURE_STATUS_INVALID</c>. S10/S12 add "while no contest has started".
+    /// </summary>
+    public Result ReopenStructure(string reason, ICurrentActor actor, DateTimeOffset now)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(reason);
+        ArgumentNullException.ThrowIfNull(actor);
+        if (Status == EditionStatus.Cancelled)
+        {
+            return Result.Failure(CompetitionsErrors.EditionStatusInvalid);
+        }
+
+        if (StructureStatus != StructureStatus.Published)
+        {
+            return Result.Failure(CompetitionsErrors.StageStructureStatusInvalid);
+        }
+
+        _structureHistory.Add(new StructureStatusChange(
+            Id, CurrentDrawId!.Value, StructureStatus, StructureStatus.Draft, reason.Trim(), actor, now));
+        StructureStatus = StructureStatus.Draft;
         return Result.Success();
     }
 
