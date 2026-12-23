@@ -142,3 +142,53 @@ export const rosterList: RosterSummary[] = [
   rosterSummary(swiftsRoster, { eligible: 1, conditional: 0, ineligible: 0, overridden: 0, notEvaluated: 0 }),
   rosterSummary(ravensRoster, { eligible: 0, conditional: 0, ineligible: 0, overridden: 0, notEvaluated: 0 }),
 ];
+
+type RosterCandidate = Schemas["RosterCandidateResponse"];
+
+/** A player of the team on the roster's day (D10), with the membership's number and position. */
+export function rosterCandidate(overrides: Partial<RosterCandidate> = {}): RosterCandidate {
+  return {
+    person: { id: ssekandi.person.id, displayName: ssekandi.person.displayName },
+    membershipId: ssekandi.id,
+    shirtNumber: "9",
+    position: "WING_RINGER",
+    isLoan: false,
+    entryId: null,
+    ...overrides,
+  };
+}
+
+/** Kisaasi Kestrels FC's roster still being built: John Ssekandi and Peter Ochieng, one short of the minimum of 3. */
+export const draftRoster = roster({
+  status: "DRAFT",
+  checkedRulesVersion: null,
+  entries: [ssekandiEntry, ochiengEntry],
+  removedEntries: [],
+  history: [{ fromStatus: null, toStatus: "DRAFT", reason: null, ...actor, occurredAt: "2027-01-04T09:00:00Z" }],
+  version: 2,
+});
+
+/** Kestrels' players on the roster's day: two on the draft roster, Brenda Akello and Ivan Mukasa (on loan) not yet. */
+export const draftCandidates: RosterCandidate[] = [
+  rosterCandidate({ entryId: ssekandiEntry.id }),
+  rosterCandidate({
+    person: { id: ochieng.person.id, displayName: ochieng.person.displayName },
+    membershipId: ochieng.id,
+    shirtNumber: "15",
+    position: "HOOP_GUARD",
+    entryId: ochiengEntry.id,
+  }),
+  rosterCandidate({
+    person: { id: akello.person.id, displayName: akello.person.displayName },
+    membershipId: akello.id,
+    shirtNumber: null,
+    position: null,
+  }),
+  rosterCandidate({
+    person: { id: mukasa.person.id, displayName: mukasa.person.displayName },
+    membershipId: mukasa.id,
+    shirtNumber: "21",
+    position: "CENTRE_RINGER",
+    isLoan: true,
+  }),
+];
