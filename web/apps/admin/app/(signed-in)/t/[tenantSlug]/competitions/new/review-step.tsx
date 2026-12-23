@@ -35,7 +35,7 @@ const orNone = (value: string) => value.trim() || "None";
  * Review (S09 D21): everything the steps chose, each part with **Change** back to its step. The format's settings and
  * the rules are the preview's (the defaults filled in); only the rules changed from the template are listed.
  */
-export function ReviewStep({ form, choices, format, template, preview, created, goTo }: StepProps) {
+export function ReviewStep({ form, choices, format, template, preview, competition, created, goTo }: StepProps) {
   const values = form.getValues();
   const sport = choices.sports.find((item) => item.variant === values.variant)?.name ?? values.variant;
   const snapshot = preview.data;
@@ -49,8 +49,8 @@ export function ReviewStep({ form, choices, format, template, preview, created, 
       <Part title="Basics" step="basics" goTo={goTo}>
         <Facts
           items={[
-            ["Competition", created ? `${created.name} (created)` : values.name],
-            ...(created
+            ["Competition", competition ? `${competition.name}${created ? " (created)" : ""}` : values.name],
+            ...(competition
               ? []
               : ([
                   ["Short name", orNone(values.shortName)],
@@ -130,10 +130,8 @@ export function ReviewStep({ form, choices, format, template, preview, created, 
         />
       </Part>
       <p className="text-muted-foreground">
-        {created
-          ? "Create adds the edition to the competition."
-          : "Create adds the competition, then its edition. The edition starts as a draft: " +
-            "its rules can still change until registration opens."}
+        {competition ? "Create adds the edition to the competition." : "Create adds the competition, then its edition."}{" "}
+        The edition starts as a draft: its rules can still change until registration opens.
       </p>
     </div>
   );

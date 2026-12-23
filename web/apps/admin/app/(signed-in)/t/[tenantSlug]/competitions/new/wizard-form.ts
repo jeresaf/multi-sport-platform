@@ -6,6 +6,15 @@ import { z } from "zod";
 import { isApiProblem } from "@/lib/api";
 import { failureMessage } from "@/lib/form-errors";
 import { numberRange, type Parameter, type ParameterValue } from "@/lib/parameters";
+import {
+  competitionDetailsShape,
+  limits,
+  optional,
+  required,
+  type CompetitionDetails,
+} from "../competition-form";
+
+export { limits };
 
 type Schemas = components["schemas"];
 export type CreateCompetitionRequest = Schemas["CreateCompetitionRequest"];
@@ -25,16 +34,7 @@ export const wizardSteps = [
 
 export type WizardStep = (typeof wizardSteps)[number]["key"];
 
-/** The competition's and the edition's limits (S09 D2, D3), as the API checks them. */
-export const limits = { name: 100, shortName: 30, description: 1000, label: 50 } as const;
-
-export type WizardValues = {
-  name: string;
-  shortName: string;
-  governingOrganisationId: string;
-  /** The organisation chosen, named on Review (not sent). */
-  governingOrganisationName: string;
-  description: string;
+export type WizardValues = CompetitionDetails & {
   label: string;
   startDate: string;
   endDate: string;
@@ -88,6 +88,9 @@ export const stepFields: Readonly<Record<WizardStep, readonly FieldPath<WizardVa
   review: [],
 };
 
+/** Basics' fields for a competition that exists (chosen, or made by Create): the edition's only. */
+export const editionBasicsFields: readonly FieldPath<WizardValues>[] = ["label", "startDate", "endDate"];
+
 /**
  * The form's field for one the API names (`rules.` taken off the edition's, D5), or null for a parameter's (those go
  * to `ParameterErrors`) and for a field no step shows.
@@ -112,12 +115,6 @@ export function stepOfField(apiField: string): WizardStep | null {
 
 const isoDay = /^\d{4}-\d{2}-\d{2}$/;
 
-const text = (max: number, label: string) =>
-  z.string().refine((value) => value.trim().length <= max, `Keep ${label} to ${max} characters.`);
-
-const required = (max: number, label: string, missing: string) =>
-  text(max, label).refine((value) => value.trim().length > 0, missing);
-
 const day = (missing: string) => z.string().refine((value) => isoDay.test(value), missing);
 
 /**
@@ -126,11 +123,7 @@ const day = (missing: string) => z.string().refine((value) => isoDay.test(value)
  */
 export const wizardSchema = z
   .object({
-    name: required(limits.name, "the name", "Enter the competition's name."),
-    shortName: text(limits.shortName, "the short name"),
-    governingOrganisationId: z.string(),
-    governingOrganisationName: z.string(),
-    description: text(limits.description, "the description"),
+    ...competitionDetailsShape,
     label: required(limits.label, "the label", "Enter the edition's label, such as 2027."),
     startDate: day("Enter the first day."),
     endDate: day("Enter the last day."),
@@ -218,8 +211,6 @@ export function checkParameters(
   }
   return errors;
 }
-
-const optional = (value: string) => value.trim() || null;
 
 export function toCreateCompetition(values: WizardValues): CreateCompetitionRequest {
   return {

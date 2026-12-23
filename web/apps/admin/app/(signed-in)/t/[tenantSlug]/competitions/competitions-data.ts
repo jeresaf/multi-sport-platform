@@ -24,6 +24,12 @@ export type Edition = Schemas["EditionResponse"];
 /** What New competition needs: the competition, then its edition (S09 D14), both tenant-wide there. */
 export const newCompetitionActions: readonly string[] = ["competition.create", "edition.create"];
 
+/** New edition on a competition (S09 D21): held at the competition, so a competition manager has it. */
+export const newEditionAction = "edition.create";
+
+/** Edit details (S09 D2): held at the competition, as New edition. */
+export const editCompetitionAction = "competition.update";
+
 export const competitionStatuses: readonly CompetitionStatus[] = ["ACTIVE", "INACTIVE", "ARCHIVED"];
 
 /** The directory's search and filters, as the address holds them; a missing one is the API's default. */
@@ -67,13 +73,17 @@ export function competitionQueryKey(tenantId: string, competitionId: string) {
   return ["competition", tenantId, competitionId] as const;
 }
 
-/** One competition with its editions (latest start first). Under the competition's layout, `can` is for it. */
-export function useCompetition(competitionId: string) {
+/**
+ * One competition with its editions (latest start first). Under the competition's layout, `can` is for it. `fresh` reads
+ * it again on arrival even when cached (Edit details starts from the latest version).
+ */
+export function useCompetition(competitionId: string, fresh = false) {
   const { tenant, client, can } = useTenantWorkspace();
   return useQuery({
     queryKey: competitionQueryKey(tenant.tenantId, competitionId),
     queryFn: () =>
       call(client.GET("/api/admin/v1/competitions/{competitionId}", { params: { path: { competitionId } } })),
+    refetchOnMount: fresh ? "always" : true,
     enabled: can("competition.read"),
   });
 }
@@ -107,6 +117,28 @@ export function competitionMovesFrom(status: CompetitionStatus): CompetitionStat
     case "ARCHIVED":
       return ["INACTIVE"];
   }
+}
+
+/**
+ * Why the competition takes no new edition (only an active one does: `COMPETITION_UNAVAILABLE`), or null when it takes
+ * one.
+ */
+export function newEditionClosedNote(competition: Pick<Competition, "name" | "status">): string | null {
+  switch (competition.status) {
+    case "ACTIVE":
+      return null;
+    case "INACTIVE":
+      return `${competition.name} is inactive: reactivate it before adding an edition.`;
+    case "ARCHIVED":
+      return `${competition.name} is archived: unarchive and reactivate it before adding an edition.`;
+  }
+}
+
+/** Why the competition's details can't change (an archived one: `COMPETITION_ARCHIVED`), or null when they can. */
+export function editClosedNote(competition: Pick<Competition, "name" | "status">): string | null {
+  return competition.status === "ARCHIVED"
+    ? `${competition.name} is archived: unarchive it before changing its details.`
+    : null;
 }
 
 /** Why the competition takes no new logo (D2: an archived one), or null when it takes one; removing works in any status. */
@@ -245,5 +277,24 @@ export function useCreateEdition() {
       void queryClient.invalidateQueries({ queryKey: competitionQueryKey(tenant.tenantId, competitionId) });
       void queryClient.invalidateQueries({ queryKey: ["competitions", tenant.tenantId] });
     },
+  });
+}
+
+/**
+ * Edit details (`competition.update`): every detail replaced from the version the page opened on (`If-Match`). A new
+ * name is checked against the sport's other competitions (`COMPETITION_NAME_TAKEN` names the one holding it).
+ */
+export function useUpdateCompetition(opened: OpenedCompetition) {
+  const { client } = useTenantWorkspace();
+  const keep = useKeepCompetition();
+  return useMutation({
+    mutationFn: (body: Schemas["UpdateCompetitionRequest"]) =>
+      call(
+        client.PUT("/api/admin/v1/competitions/{competitionId}", {
+          params: { path: { competitionId: opened.id }, header: ifMatch(opened.version) },
+          body,
+        }),
+      ),
+    onSuccess: (saved) => keep(saved),
   });
 }

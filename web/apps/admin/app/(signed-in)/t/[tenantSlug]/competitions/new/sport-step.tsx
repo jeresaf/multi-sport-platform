@@ -6,19 +6,20 @@ import type { StepProps } from "./wizard";
 
 /**
  * Sport (S09 D21): one of the tenant's enabled sports, named from its definition (AR-29). A competition's sport never
- * changes (D2), so once Create has made the competition it is fixed. Another sport starts the format and the rules
- * again: they are the sport's.
+ * changes (D2), so for a competition that exists (chosen, or made by Create) it is fixed. Another sport starts the
+ * format and the rules again: they are the sport's.
  */
-export function SportStep({ form, choices, created, clearParameterErrors }: StepProps) {
+export function SportStep({ form, choices, competition, created, clearParameterErrors }: StepProps) {
   const errors = form.formState.errors;
   const variant = form.watch("variant");
   const name = (code: string) => choices.sports.find((sport) => sport.variant === code)?.name ?? code;
 
   return (
     <Section title="The sport">
-      {created ? (
+      {competition ? (
         <p>
-          {name(created.variant)}: {created.name} was created for it, and a competition&apos;s sport doesn&apos;t change.
+          {name(competition.variant)}: {competition.name} {created ? "was created for it" : "is for it"}, and a
+          competition&apos;s sport doesn&apos;t change.
         </p>
       ) : (
         <SelectField

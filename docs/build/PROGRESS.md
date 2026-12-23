@@ -7,8 +7,9 @@ at the start of every review.
 
 - **Current slice:** S09 — Competitions and editions (docs/build/slices/S09-competitions-editions.md, written by the S08
   slice review). S00–S08 are done
-- **Current task:** — (S09-T6b1 in review, #186)
-- **Next:** S09-T6b2 — New edition from a competition and its Edit details
+- **Current task:** S09-T6b2 — New edition on a competition and its Edit details (branch `s09/t6b2-new-edition`, on
+  top of T6b1's #186)
+- **Next:** S09-T6c — the edition dashboard
 - **Blocked on:** —
 
 ## Next up
