@@ -1,7 +1,7 @@
 // Building a roster (S09 D9, D10, D11, D21): the team's players on the roster's day as candidates, adding one with a
 // number and a position, changing an entry's number and position, removing an entry with a reason, and submitting the
-// roster from the version the page showed. The editor is the same on each door; a door says which routes it calls
-// (the competition's here, the team's with T6d2b). Every change keeps the answer as the roster read.
+// roster from the version the page showed. The editor is the same on each door; a door says which routes it calls (the
+// competition's, under its edition, or the team's). Every change keeps the answer as the roster read.
 import type { components } from "@msp/api-client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { call, isApiProblem } from "@/lib/api";
@@ -12,7 +12,6 @@ import {
   reasonWords,
   rosterQueryKey,
   rostersQueryKey,
-  useRecheckRoster,
   useRosterSaved,
   type EligibilityReason,
   type OpenedRoster,
@@ -23,8 +22,10 @@ type Schemas = components["schemas"];
 export type RosterCandidate = Schemas["RosterCandidateResponse"];
 export type RosterHolder = Schemas["RosterHolderResponse"];
 
-/** Where the editor reaches the roster: through the competition's routes. */
-export type RosterDoor = { kind: "competition"; edition: EditionRef };
+/** Where the editor reaches the roster: the competition's routes (its edition), or the team's (S09 D21). */
+export type CompetitionDoor = { kind: "competition"; edition: EditionRef };
+export type TeamDoor = { kind: "team"; teamId: string };
+export type RosterDoor = CompetitionDoor | TeamDoor;
 
 /** The actions that change a roster's entries or submit it, in the order the page offers them. */
 export const editorActions = {
@@ -136,37 +137,74 @@ export function ineligibleListed(error: unknown, roster: Pick<Roster, "entries">
   });
 }
 
-function rosterKey(tenantId: string, door: RosterDoor, rosterId: string) {
-  return ["roster-candidates", tenantId, door.kind, door.edition.competitionId, door.edition.id, rosterId] as const;
+/** The team's competition entries (`…/teams/{teamId}/competition-entries`): a roster change moves its counts. */
+export function teamEntriesQueryKey(tenantId: string, teamId: string) {
+  return ["team-competition-entries", tenantId, teamId] as const;
 }
 
-function competitionPath(door: RosterDoor, rosterId: string) {
+/** The roster as its door reads it. */
+export function doorRosterQueryKey(tenantId: string, door: RosterDoor, rosterId: string) {
+  return door.kind === "competition"
+    ? rosterQueryKey(tenantId, door.edition.competitionId, door.edition.id, rosterId)
+    : (["team-roster", tenantId, door.teamId, rosterId] as const);
+}
+
+function candidatesKey(tenantId: string, door: RosterDoor, rosterId: string) {
+  return ["roster-candidates", tenantId, ...doorRosterQueryKey(tenantId, door, rosterId).slice(2)] as const;
+}
+
+function competitionPath(door: CompetitionDoor, rosterId: string) {
   return { competitionId: door.edition.competitionId, editionId: door.edition.id, rosterId };
+}
+
+/** A roster through the team's routes (the competition's door reads it with `useRoster`). */
+export function useTeamRoster(teamId: string, rosterId: string) {
+  const { tenant, client, can } = useTenantWorkspace();
+  return useQuery({
+    queryKey: doorRosterQueryKey(tenant.tenantId, { kind: "team", teamId }, rosterId),
+    queryFn: () =>
+      call(client.GET("/api/admin/v1/teams/{teamId}/rosters/{rosterId}", { params: { path: { teamId, rosterId } } })),
+    enabled: can("roster.read"),
+  });
 }
 
 /** The team's players on the roster's day, each with the membership's number and position as defaults (D10). */
 export function useRosterCandidates(door: RosterDoor, rosterId: string, enabled: boolean) {
   const { tenant, client } = useTenantWorkspace();
   return useQuery({
-    queryKey: rosterKey(tenant.tenantId, door, rosterId),
+    queryKey: candidatesKey(tenant.tenantId, door, rosterId),
     queryFn: () =>
-      call(
-        client.GET("/api/admin/v1/competitions/{competitionId}/editions/{editionId}/rosters/{rosterId}/candidates", {
-          params: { path: competitionPath(door, rosterId) },
-        }),
-      ),
+      door.kind === "competition"
+        ? call(
+            client.GET("/api/admin/v1/competitions/{competitionId}/editions/{editionId}/rosters/{rosterId}/candidates", {
+              params: { path: competitionPath(door, rosterId) },
+            }),
+          )
+        : call(
+            client.GET("/api/admin/v1/teams/{teamId}/rosters/{rosterId}/candidates", {
+              params: { path: { teamId: door.teamId, rosterId } },
+            }),
+          ),
     enabled,
   });
 }
 
-/** Keeps the changed roster as read and marks its candidates (who is on it) stale. */
-function useEntrySaved(door: RosterDoor, rosterId: string) {
+/**
+ * Keeps a changed roster as its door read it and marks what follows from it stale: its candidates (who is on it), and
+ * the door's lists (the edition's rosters and counts, or the team's entries).
+ */
+export function useDoorRosterSaved(door: RosterDoor) {
   const { tenant } = useTenantWorkspace();
   const queryClient = useQueryClient();
-  const saved = useRosterSaved(door.edition);
+  const competitionSaved = useRosterSaved(door.kind === "competition" ? door.edition : { id: "", competitionId: "" });
   return (roster: Roster) => {
-    saved(roster);
-    void queryClient.invalidateQueries({ queryKey: rosterKey(tenant.tenantId, door, rosterId) });
+    void queryClient.invalidateQueries({ queryKey: candidatesKey(tenant.tenantId, door, roster.id) });
+    if (door.kind === "competition") {
+      competitionSaved(roster);
+      return;
+    }
+    queryClient.setQueryData(doorRosterQueryKey(tenant.tenantId, door, roster.id), roster);
+    void queryClient.invalidateQueries({ queryKey: teamEntriesQueryKey(tenant.tenantId, door.teamId) });
   };
 }
 
@@ -175,15 +213,24 @@ export type EntryValues = { shirtNumber: string | null; position: string | null 
 /** Adds a candidate; a number or position left null takes the membership's (D10). */
 export function useAddRosterEntry(door: RosterDoor, rosterId: string) {
   const { client } = useTenantWorkspace();
-  const saved = useEntrySaved(door, rosterId);
+  const saved = useDoorRosterSaved(door);
   return useMutation({
-    mutationFn: ({ personId, ...values }: EntryValues & { personId: string }) =>
-      call(
-        client.POST("/api/admin/v1/competitions/{competitionId}/editions/{editionId}/rosters/{rosterId}/entries", {
-          params: { path: competitionPath(door, rosterId) },
-          body: { personId, ...values },
-        }),
-      ),
+    mutationFn: ({ personId, ...values }: EntryValues & { personId: string }) => {
+      const body = { personId, ...values };
+      return door.kind === "competition"
+        ? call(
+            client.POST("/api/admin/v1/competitions/{competitionId}/editions/{editionId}/rosters/{rosterId}/entries", {
+              params: { path: competitionPath(door, rosterId) },
+              body,
+            }),
+          )
+        : call(
+            client.POST("/api/admin/v1/teams/{teamId}/rosters/{rosterId}/entries", {
+              params: { path: { teamId: door.teamId, rosterId } },
+              body,
+            }),
+          );
+    },
     onSuccess: saved,
   });
 }
@@ -191,15 +238,22 @@ export function useAddRosterEntry(door: RosterDoor, rosterId: string) {
 /** Replaces an active entry's number and position (null clears them). */
 export function useUpdateRosterEntry(door: RosterDoor, rosterId: string, entryId: string) {
   const { client } = useTenantWorkspace();
-  const saved = useEntrySaved(door, rosterId);
+  const saved = useDoorRosterSaved(door);
   return useMutation({
     mutationFn: (values: EntryValues) =>
-      call(
-        client.PUT("/api/admin/v1/competitions/{competitionId}/editions/{editionId}/rosters/{rosterId}/entries/{entryId}", {
-          params: { path: { ...competitionPath(door, rosterId), entryId } },
-          body: values,
-        }),
-      ),
+      door.kind === "competition"
+        ? call(
+            client.PUT("/api/admin/v1/competitions/{competitionId}/editions/{editionId}/rosters/{rosterId}/entries/{entryId}", {
+              params: { path: { ...competitionPath(door, rosterId), entryId } },
+              body: values,
+            }),
+          )
+        : call(
+            client.PUT("/api/admin/v1/teams/{teamId}/rosters/{rosterId}/entries/{entryId}", {
+              params: { path: { teamId: door.teamId, rosterId, entryId } },
+              body: values,
+            }),
+          ),
     onSuccess: saved,
   });
 }
@@ -207,15 +261,43 @@ export function useUpdateRosterEntry(door: RosterDoor, rosterId: string, entryId
 /** Removes an active entry with a reason; the entry stays among the removed ones (AR-18). */
 export function useRemoveRosterEntry(door: RosterDoor, rosterId: string, entryId: string) {
   const { client } = useTenantWorkspace();
-  const saved = useEntrySaved(door, rosterId);
+  const saved = useDoorRosterSaved(door);
   return useMutation({
     mutationFn: (reason: string) =>
-      call(
-        client.POST(
-          "/api/admin/v1/competitions/{competitionId}/editions/{editionId}/rosters/{rosterId}/entries/{entryId}/remove",
-          { params: { path: { ...competitionPath(door, rosterId), entryId } }, body: { reason } },
-        ),
-      ),
+      door.kind === "competition"
+        ? call(
+            client.POST(
+              "/api/admin/v1/competitions/{competitionId}/editions/{editionId}/rosters/{rosterId}/entries/{entryId}/remove",
+              { params: { path: { ...competitionPath(door, rosterId), entryId } }, body: { reason } },
+            ),
+          )
+        : call(
+            client.POST("/api/admin/v1/teams/{teamId}/rosters/{rosterId}/entries/{entryId}/remove", {
+              params: { path: { teamId: door.teamId, rosterId, entryId } },
+              body: { reason },
+            }),
+          ),
+    onSuccess: saved,
+  });
+}
+
+/** Checks every active entry again (D11) through the door's route; it decides nothing, so it takes no `If-Match`. */
+export function useDoorRecheck(door: RosterDoor, rosterId: string) {
+  const { client } = useTenantWorkspace();
+  const saved = useDoorRosterSaved(door);
+  return useMutation({
+    mutationFn: () =>
+      door.kind === "competition"
+        ? call(
+            client.POST("/api/admin/v1/competitions/{competitionId}/editions/{editionId}/rosters/{rosterId}/eligibility/recheck", {
+              params: { path: competitionPath(door, rosterId) },
+            }),
+          )
+        : call(
+            client.POST("/api/admin/v1/teams/{teamId}/rosters/{rosterId}/eligibility/recheck", {
+              params: { path: { teamId: door.teamId, rosterId } },
+            }),
+          ),
     onSuccess: saved,
   });
 }
@@ -227,16 +309,22 @@ export function useRemoveRosterEntry(door: RosterDoor, rosterId: string, entryId
  */
 export function useSubmitRoster(door: RosterDoor, opened: OpenedRoster) {
   const { client, can } = useTenantWorkspace();
-  const saved = useEntrySaved(door, opened.id);
-  const recheck = useRecheckRoster(door.edition, opened.id);
+  const saved = useDoorRosterSaved(door);
+  const recheck = useDoorRecheck(door, opened.id);
   const reload = useReloadEditorRoster(door, opened.id);
   return useMutation({
     mutationFn: () =>
-      call(
-        client.POST("/api/admin/v1/competitions/{competitionId}/editions/{editionId}/rosters/{rosterId}/submit", {
-          params: { path: competitionPath(door, opened.id), header: ifMatch(opened.version) },
-        }),
-      ),
+      door.kind === "competition"
+        ? call(
+            client.POST("/api/admin/v1/competitions/{competitionId}/editions/{editionId}/rosters/{rosterId}/submit", {
+              params: { path: competitionPath(door, opened.id), header: ifMatch(opened.version) },
+            }),
+          )
+        : call(
+            client.POST("/api/admin/v1/teams/{teamId}/rosters/{rosterId}/submit", {
+              params: { path: { teamId: door.teamId, rosterId: opened.id }, header: ifMatch(opened.version) },
+            }),
+          ),
     onSuccess: saved,
     onError: (error) => {
       if (!isApiProblem(error, "ROSTER_INELIGIBLE_ENTRIES")) {
@@ -255,11 +343,14 @@ export function useSubmitRoster(door: RosterDoor, opened: OpenedRoster) {
 export function useReloadEditorRoster(door: RosterDoor, rosterId: string) {
   const { tenant } = useTenantWorkspace();
   const queryClient = useQueryClient();
-  const { competitionId, id: editionId } = door.edition;
+  const lists =
+    door.kind === "competition"
+      ? rostersQueryKey(tenant.tenantId, door.edition.competitionId, door.edition.id)
+      : teamEntriesQueryKey(tenant.tenantId, door.teamId);
   return () =>
     Promise.all([
-      queryClient.invalidateQueries({ queryKey: rosterQueryKey(tenant.tenantId, competitionId, editionId, rosterId) }),
-      queryClient.invalidateQueries({ queryKey: rostersQueryKey(tenant.tenantId, competitionId, editionId) }),
-      queryClient.invalidateQueries({ queryKey: rosterKey(tenant.tenantId, door, rosterId) }),
+      queryClient.invalidateQueries({ queryKey: doorRosterQueryKey(tenant.tenantId, door, rosterId) }),
+      queryClient.invalidateQueries({ queryKey: lists }),
+      queryClient.invalidateQueries({ queryKey: candidatesKey(tenant.tenantId, door, rosterId) }),
     ]);
 }

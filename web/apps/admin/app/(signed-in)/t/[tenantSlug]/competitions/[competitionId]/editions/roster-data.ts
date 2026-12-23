@@ -256,21 +256,6 @@ export function useMoveRoster(edition: EditionRef, opened: OpenedRoster) {
   });
 }
 
-/** Checks every active entry again (D11); it decides nothing, so it takes no `If-Match`. */
-export function useRecheckRoster(edition: EditionRef, rosterId: string) {
-  const { client } = useTenantWorkspace();
-  const saved = useRosterSaved(edition);
-  return useMutation({
-    mutationFn: () =>
-      call(
-        client.POST("/api/admin/v1/competitions/{competitionId}/editions/{editionId}/rosters/{rosterId}/eligibility/recheck", {
-          params: { path: { competitionId: edition.competitionId, editionId: edition.id, rosterId } },
-        }),
-      ),
-    onSuccess: saved,
-  });
-}
-
 /** Overrides an entry's eligibility with a reason and an optional last day (D11). */
 export function useOverrideEligibility(edition: EditionRef, rosterId: string, entryId: string) {
   const { client } = useTenantWorkspace();
