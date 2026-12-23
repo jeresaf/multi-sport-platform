@@ -169,8 +169,54 @@ describe("The roster editor", () => {
     fireEvent.click(await within(dialog()).findByLabelText(/Brenda Akello/));
     fireEvent.change(within(dialog()).getByLabelText("Shirt number (optional)"), { target: { value: "15" } });
     press("Add to roster");
-    expect(await within(dialog()).findByText("Peter Ochieng wears 15. Choose another number, or none.")).toBeTruthy();
+    expect(
+      await within(dialog()).findByText("Peter Ochieng wears 15. Choose another number: an empty field takes the membership's."),
+    ).toBeTruthy();
     expect(within(dialog()).queryByRole("alert")).toBeNull();
+  });
+
+  it("says an empty number or position keeps the membership's, and sends neither when cleared", async () => {
+    const requests = render({ answers: { [`POST ${rosterPath}/entries`]: { status: 200, body: akelloAdded } } });
+    await loaded();
+    fireEvent.click(screen.getByRole("button", { name: "Add players" }));
+    fireEvent.click(await within(dialog()).findByLabelText(/Ivan Mukasa/));
+    expect(within(dialog()).getByText("The membership's number is 21: an empty field keeps it. This roster's may differ.")).toBeTruthy();
+    expect(within(dialog()).getByRole("option", { name: "The membership's: Centre ringer" })).toBeTruthy();
+    fireEvent.change(within(dialog()).getByLabelText("Shirt number (optional)"), { target: { value: "" } });
+    fireEvent.change(within(dialog()).getByLabelText(/^Position/), { target: { value: "" } });
+    press("Add to roster");
+    const request = await sent(requests, "POST", `${rosterPath}/entries`);
+    expect(request.body).toEqual({ personId: draftCandidates[3]!.person.id, shirtNumber: null, position: null });
+  });
+
+  it("puts an unknown position beside its field, and a full roster under the alert", async () => {
+    render({
+      answers: {
+        [`POST ${rosterPath}/entries`]: { status: 422, body: problem("ROSTER_POSITION_UNKNOWN", 422) },
+      },
+    });
+    await loaded();
+    fireEvent.click(screen.getByRole("button", { name: "Add players" }));
+    fireEvent.click(await within(dialog()).findByLabelText(/Brenda Akello/));
+    press("Add to roster");
+    expect(await within(dialog()).findByText("Choose one of the sport's positions, or none.")).toBeTruthy();
+    expect(within(dialog()).queryByRole("alert")).toBeNull();
+  });
+
+  it("says the rules' maximum when the roster filled up meanwhile", async () => {
+    render({ answers: { [`POST ${rosterPath}/entries`]: { status: 409, body: problem("ROSTER_FULL", 409) } } });
+    await loaded();
+    fireEvent.click(screen.getByRole("button", { name: "Add players" }));
+    fireEvent.click(await within(dialog()).findByLabelText(/Brenda Akello/));
+    press("Add to roster");
+    expect(await within(dialog()).findByRole("alert")).toBeTruthy();
+    expect(within(dialog()).getByText("The rules allow at most 12 entries: remove one first.")).toBeTruthy();
+  });
+
+  it("disables Add players without the action that reads the team's players", async () => {
+    render({ tenantWide: tenantCapabilities(manager.filter((action) => action !== "roster.candidates")) });
+    await loaded();
+    expect(screen.getByRole("button", { name: "Add players" }).hasAttribute("disabled")).toBe(true);
   });
 
   it("names the team holding a player on another roster of the edition", async () => {
@@ -216,6 +262,25 @@ describe("The roster editor", () => {
     expect(announced()).toContain("Peter Ochieng's entry saved.");
   });
 
+  it("offers none when a changed number is taken", async () => {
+    const path = `${rosterPath}/entries/${ochiengEntry.id}`;
+    render({
+      answers: {
+        [`PUT ${path}`]: {
+          status: 409,
+          body: problem("ROSTER_SHIRT_NUMBER_TAKEN", 409, {
+            heldBy: { rosterId: draftRoster.id, entryId: draftRoster.entries[0]!.id, name: "John Ssekandi" },
+          }),
+        },
+      },
+    });
+    await loaded();
+    await openMenu("Peter Ochieng", "Number and position");
+    fireEvent.change(within(dialog()).getByLabelText("Shirt number (optional)"), { target: { value: "9" } });
+    press("Save");
+    expect(await within(dialog()).findByText("John Ssekandi wears 9. Choose another number, or none.")).toBeTruthy();
+  });
+
   it("removes an entry with a reason", async () => {
     const path = `${rosterPath}/entries/${ochiengEntry.id}/remove`;
     const removed: Roster = { ...draftRoster, entries: [draftRoster.entries[0]!], version: 3 };
@@ -248,10 +313,11 @@ describe("The roster editor", () => {
     expect(announced()).toContain("Kisaasi Kestrels FC's roster submitted and approved.");
   });
 
-  it("lists the players who aren't eligible when a submit is refused, and reads the roster again", async () => {
+  it("lists the players who aren't eligible when a submit is refused, and checks the roster again to save the results", async () => {
     const requests = render({
       roster: ready,
       answers: {
+        [`POST ${rosterPath}/eligibility/recheck`]: { status: 200, body: ready },
         [`POST ${rosterPath}/submit`]: {
           status: 422,
           body: problem("ROSTER_INELIGIBLE_ENTRIES", 422, {
@@ -261,8 +327,6 @@ describe("The roster editor", () => {
       },
     });
     await loaded();
-    const reads = () => requests.filter((request) => request.method === "GET" && request.path === rosterPath).length;
-    const before = reads();
     fireEvent.click(screen.getByRole("button", { name: "Submit roster" }));
     press("Submit");
     expect(await within(dialog()).findByText(/Remove these players, or ask the competition to override/)).toBeTruthy();
@@ -271,7 +335,19 @@ describe("The roster editor", () => {
       within(dialog()).getByText("A minor without a guardian's consent to data processing: the consent is required."),
     ).toBeTruthy();
     expect(within(dialog()).getByRole("button", { name: "Submit" }).hasAttribute("disabled")).toBe(true);
-    await waitFor(() => expect(reads()).toBeGreaterThan(before));
+    // A refused submit saves nothing: the recheck saves the results the refusal lists.
+    await sent(requests, "POST", `${rosterPath}/eligibility/recheck`);
+  });
+
+  it("says how many entries the rules ask for when the roster shrank meanwhile", async () => {
+    render({
+      roster: ready,
+      answers: { [`POST ${rosterPath}/submit`]: { status: 422, body: problem("ROSTER_TOO_SMALL", 422) } },
+    });
+    await loaded();
+    fireEvent.click(screen.getByRole("button", { name: "Submit roster" }));
+    press("Submit");
+    expect(await within(dialog()).findByText("The rules ask for at least 3 entries.")).toBeTruthy();
   });
 
   it("offers Reload when the roster changed since the page showed it", async () => {

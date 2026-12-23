@@ -12,7 +12,9 @@ import {
   reasonWords,
   rosterQueryKey,
   rostersQueryKey,
-  useRosterSaved, type EligibilityReason,
+  useRecheckRoster,
+  useRosterSaved,
+  type EligibilityReason,
   type OpenedRoster,
   type Roster,
 } from "./roster-data";
@@ -26,6 +28,7 @@ export type RosterDoor = { kind: "competition"; edition: EditionRef };
 
 /** The actions that change a roster's entries or submit it, in the order the page offers them. */
 export const editorActions = {
+  candidates: "roster.candidates",
   add: "roster.entry.add",
   update: "roster.entry.update",
   remove: "roster.entry.remove",
@@ -69,13 +72,18 @@ export function rosterHolder(error: unknown): RosterHolder | null {
   return (error.problem as Schemas["RosterConflictProblem"]).heldBy ?? null;
 }
 
-/** The shirt number field's words for a refusal, or undefined when the refusal isn't the number's. */
-export function shirtNumberRefusal(error: unknown, number: string): string | undefined {
+/**
+ * The shirt number field's words for a refusal, or undefined when the refusal isn't the number's. Adding can't leave the
+ * number out (an empty field takes the membership's, D10), so its words don't offer none; changing an entry can.
+ */
+export function shirtNumberRefusal(error: unknown, number: string, form: "add" | "edit"): string | undefined {
   if (!isApiProblem(error, "ROSTER_SHIRT_NUMBER_TAKEN")) {
     return undefined;
   }
   const holder = rosterHolder(error)?.name ?? "Another player on the roster";
-  return `${holder} wears ${number}. Choose another number, or none.`;
+  return form === "edit"
+    ? `${holder} wears ${number}. Choose another number, or none.`
+    : `${holder} wears ${number}. Choose another number: an empty field takes the membership's.`;
 }
 
 /** The person's refusal in words (on another roster, already on this one, not a player of the team), or undefined. */
@@ -213,12 +221,14 @@ export function useRemoveRosterEntry(door: RosterDoor, rosterId: string, entryId
 }
 
 /**
- * Submits the roster from the version its dialog opened on (`If-Match`). A refusal for not-eligible entries means the
- * roster was checked again: it is read again so the page shows the new results.
+ * Submits the roster from the version its dialog opened on (`If-Match`). A refused submit saves nothing, though it
+ * checked every entry: on a refusal for not-eligible entries the roster is checked again (which saves the results), so
+ * the page shows what the refusal lists; without the recheck's action it is only read again.
  */
 export function useSubmitRoster(door: RosterDoor, opened: OpenedRoster) {
-  const { client } = useTenantWorkspace();
+  const { client, can } = useTenantWorkspace();
   const saved = useEntrySaved(door, opened.id);
+  const recheck = useRecheckRoster(door.edition, opened.id);
   const reload = useReloadEditorRoster(door, opened.id);
   return useMutation({
     mutationFn: () =>
@@ -229,7 +239,12 @@ export function useSubmitRoster(door: RosterDoor, opened: OpenedRoster) {
       ),
     onSuccess: saved,
     onError: (error) => {
-      if (isApiProblem(error, "ROSTER_INELIGIBLE_ENTRIES")) {
+      if (!isApiProblem(error, "ROSTER_INELIGIBLE_ENTRIES")) {
+        return;
+      }
+      if (can("roster.eligibility.recheck")) {
+        recheck.mutate();
+      } else {
         void reload();
       }
     },

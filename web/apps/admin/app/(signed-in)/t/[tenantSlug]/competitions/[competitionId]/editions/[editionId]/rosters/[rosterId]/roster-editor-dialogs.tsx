@@ -49,10 +49,11 @@ const numberSchema = z
 function applyEntryRefusal(
   error: unknown,
   sentNumber: string,
+  form: "add" | "edit",
   setError: UseFormSetError<{ shirtNumber: string; position: string }>,
 ): void {
   applyFieldErrors(error, entryFields, setError);
-  const number = shirtNumberRefusal(error, sentNumber);
+  const number = shirtNumberRefusal(error, sentNumber, form);
   if (number) {
     setError("shirtNumber", { type: "server", message: number });
   }
@@ -77,14 +78,15 @@ function PositionField({
   id,
   variant,
   error,
+  emptyLabel = "None",
   ...select
-}: Readonly<{ id: string; variant: string; error?: string } & React.ComponentProps<"select">>) {
+}: Readonly<{ id: string; variant: string; error?: string; emptyLabel?: string } & React.ComponentProps<"select">>) {
   const labels = useSportLabels([variant]);
   const positions = labels.definition(variant)?.positions ?? [];
   const hint = labels.definitionFailed(variant) ? "The sport's positions couldn't be read: leave it empty for now." : undefined;
   return (
     <SelectField id={id} label="Position (optional)" error={error} hint={hint} {...select}>
-      <option value="">None</option>
+      <option value="">{emptyLabel}</option>
       {positions.map((item) => (
         <option key={item.code} value={item.code}>
           {item.label}
@@ -129,7 +131,7 @@ export function AddPlayersDialog({
   const chosenName = chosen?.person.displayName ?? "The player";
 
   useEffect(() => {
-    applyEntryRefusal(add.error, sentNumber, setError);
+    applyEntryRefusal(add.error, sentNumber, "add", setError);
   }, [add.error, sentNumber, setError]);
 
   const choose = (candidate: RosterCandidate) => {
@@ -194,7 +196,6 @@ export function AddPlayersDialog({
       ) : null}
       <fieldset
         className="grid gap-2"
-        aria-invalid={personError ? true : undefined}
         aria-describedby={personError ? "add-player-person-error" : undefined}
       >
         <legend className="mb-2 text-sm font-medium">Player</legend>
@@ -258,14 +259,20 @@ export function AddPlayersDialog({
         autoComplete="off"
         maxLength={3}
         hint={
-          chosen
-            ? `The membership's number is ${chosen.shirtNumber ?? "none"}. This roster's may differ.`
+          chosen?.shirtNumber
+            ? `The membership's number is ${chosen.shirtNumber}: an empty field keeps it. This roster's may differ.`
             : "One to three digits. 0 and 00 are different numbers."
         }
         error={errors.shirtNumber?.message}
         {...form.register("shirtNumber")}
       />
-      <PositionField id="add-player-position" variant={variant} error={errors.position?.message} {...form.register("position")} />
+      <PositionField
+        id="add-player-position"
+        variant={variant}
+        error={errors.position?.message}
+        emptyLabel={chosen?.position ? `The membership's: ${labels.position(variant, chosen.position)}` : "None"}
+        {...form.register("position")}
+      />
     </CommandDialog>
   );
 }
@@ -290,7 +297,7 @@ export function EditEntryDialog({
   const { setError } = form;
   const [sentNumber, setSentNumber] = useState("");
   useEffect(() => {
-    applyEntryRefusal(update.error, sentNumber, setError);
+    applyEntryRefusal(update.error, sentNumber, "edit", setError);
   }, [update.error, sentNumber, setError]);
   const errors = form.formState.errors;
   const name = entry.person.displayName;

@@ -117,12 +117,14 @@ export function RosterView({ door, roster: data, editionStatus, variant, context
   const canEdit = editing && variant !== undefined && held(editorActions.update);
   const canRemove = editing && held(editorActions.remove);
   // The editor's buttons: disabled with the page's note, or with their own (a full roster, one too small to submit).
+  // Adding reads the team's players first: it needs both actions.
+  const canAdd = held(editorActions.add) && held(editorActions.candidates);
   const addState =
-    held(editorActions.add) && variant !== undefined
+    canAdd && variant !== undefined
       ? full
         ? { disabled: true, "aria-describedby": addNoteId }
         : {}
-      : disabled(editorActions.add);
+      : disabled(held(editorActions.add) ? editorActions.candidates : editorActions.add);
   const submitState = held(editorActions.submit)
     ? shortfall
       ? { disabled: true, "aria-describedby": submitNoteId }
@@ -203,7 +205,7 @@ export function RosterView({ door, roster: data, editionStatus, variant, context
             History
           </Button>
         </div>
-        {editing && held(editorActions.add) && full ? (
+        {editing && canAdd && full ? (
           <p id={addNoteId} className="text-sm text-muted-foreground">
             {`The roster is full: the rules allow at most ${data.limits.max} entries. Remove one to add another.`}
           </p>
@@ -243,7 +245,7 @@ export function RosterView({ door, roster: data, editionStatus, variant, context
         {readOnlyNote ? <p className="text-sm text-muted-foreground">{readOnlyNote}</p> : null}
         {data.entries.length === 0 ? (
           <p className="text-muted-foreground">
-            {editing && held(editorActions.add)
+            {editing && canAdd
               ? "No entries yet: add the team's players."
               : "No entries yet: the team adds them from its current members."}
           </p>

@@ -809,7 +809,9 @@ The rest of S08's tech debt keeps its trigger in PROGRESS.md ("From S08").
   `RosterView`, given a door (`RosterDoor`, the competition's here) and the facts the door reads (edition status,
   sport, closed note); only a number or position that differs from the membership's is sent; Submit is disabled below
   `roster.min` with how many entries are missing; a refused submit (`ROSTER_INELIGIBLE_ENTRIES`) lists the players
-  with their reasons in words and reads the roster again. No migration, codes, events or dependencies. Evidence for
+  with their reasons in words and checks the roster again, since a refused submit saves no evaluation (else the table
+  would show older results than the refusal). Adding can't leave a number or position out (null is the membership's,
+  D10), so Add says an empty field keeps the membership's and Number and position clears it. No migration, codes, events or dependencies. Evidence for
   T6's "Vitest for … the roster editor": `roster-editor-data.test.ts` (when entries change, what a submit still needs,
   what submitting does, refusals in words) and `roster-editor.test.tsx` (add with and without changed defaults, a taken
   number, a player on another roster, a full roster, number and position, remove with a reason, submit with `If-Match`

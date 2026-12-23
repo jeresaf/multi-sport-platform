@@ -59,8 +59,12 @@ describe("refusals in words", () => {
     const taken = refusal("ROSTER_SHIRT_NUMBER_TAKEN", 409, {
       heldBy: { rosterId: draftRoster.id, entryId: ochiengEntry.id, name: "Peter Ochieng" },
     });
-    expect(shirtNumberRefusal(taken, "15")).toBe("Peter Ochieng wears 15. Choose another number, or none.");
-    expect(shirtNumberRefusal(refusal("ROSTER_FULL", 409), "15")).toBeUndefined();
+    expect(shirtNumberRefusal(taken, "15", "edit")).toBe("Peter Ochieng wears 15. Choose another number, or none.");
+    // Adding can't leave the number out: an empty field takes the membership's.
+    expect(shirtNumberRefusal(taken, "15", "add")).toBe(
+      "Peter Ochieng wears 15. Choose another number: an empty field takes the membership's.",
+    );
+    expect(shirtNumberRefusal(refusal("ROSTER_FULL", 409), "15", "add")).toBeUndefined();
   });
 
   it("names the team holding a player on another roster", () => {
