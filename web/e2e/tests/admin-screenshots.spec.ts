@@ -1246,6 +1246,7 @@ test("screenshots of the New competition wizard", async ({ page, request }) => {
 
   // T6c2: three clubs apply and submit; Kisaasi Kestrels FC is approved on the tab and Nakawa Nomads FC entered directly.
   const editionId = new URL(page.url()).pathname.split("/").pop()!;
+  const competitionId = new URL(page.url()).pathname.split("/")[4]!;
   const send = async (path: string, body: unknown, status: number) => {
     const sent = await request.post(path, { headers, data: body });
     expect(sent.status(), `${path}: ${await sent.text()}`).toBe(status);
@@ -1275,6 +1276,57 @@ test("screenshots of the New competition wizard", async ({ page, request }) => {
   await expect(page.getByRole("heading", { level: 3, name: "Entrants (2)" })).toBeVisible();
   await expect(loading(page)).toHaveCount(0);
   await shoot(page, "edition-entrants", [phone, ...widths]);
+
+  // T6d1: three of Kisaasi Kestrels FC's players (a number and position, a suspended member, a minor without either)
+  // added to its roster through the API; the Rosters tab, the roster's page and an override.
+  const member = { tenantId: tenant.id };
+  const definition = await request.get(`/api/admin/v1/sports/${template.sport.variant}`, { headers });
+  const position = ((await definition.json()) as { positions: { code: string }[] }).positions[0]?.code ?? null;
+  const rosters = `/api/admin/v1/competitions/${competitionId}/editions/${editionId}/rosters`;
+  const kestrelsRoster = (
+    (await (await request.get(rosters, { headers })).json()) as { items: { id: string; team: { id: string; name: string } }[] }
+  ).items.find((item) => item.team.name === "Kisaasi Kestrels FC")!;
+  const squad = `/api/admin/v1/teams/${kestrelsRoster.team.id}/player-memberships`;
+  const addPlayer = async (person: Parameters<typeof createPerson>[2], membership: Record<string, unknown>) => {
+    const created = await createPerson(request, member, person);
+    const athlete = await changePerson(request, member, created, "athlete-profiles", {
+      variant: template.sport.variant,
+      primaryPosition: position,
+    });
+    const joined = await send(squad, { personId: athlete.id, startDate: "2026-03-01", ...membership }, 201);
+    await send(`${rosters}/${kestrelsRoster.id}/entries`, { personId: athlete.id }, 200);
+    return joined as { id: string; version: number };
+  };
+  await addPlayer({ firstName: "John", lastName: "Ssekandi", gender: "MALE", dateOfBirth: "1999-05-14" }, { position, shirtNumber: "9" });
+  const peter = await addPlayer(
+    { firstName: "Peter", lastName: "Ochieng", gender: "MALE", dateOfBirth: "2001-08-02" },
+    { shirtNumber: "15" },
+  );
+  const suspended = await request.post(`${squad}/${peter.id}/suspend`, {
+    headers: { ...headers, "If-Match": `"${peter.version}"` },
+    data: { reason: "Registration fee unpaid" },
+  });
+  expect(suspended.status(), `suspend: ${await suspended.text()}`).toBe(200);
+  await addPlayer({ firstName: "Brenda", lastName: "Akello", gender: "FEMALE", dateOfBirth: "2011-04-12" }, {});
+  await send(`${rosters}/${kestrelsRoster.id}/eligibility/recheck`, null, 200);
+
+  await page.getByRole("tab", { name: "Rosters" }).click();
+  await expect(page.getByRole("heading", { level: 3, name: "Rosters (2)" })).toBeVisible();
+  await expect(loading(page)).toHaveCount(0);
+  await shoot(page, "edition-rosters", [phone, ...widths]);
+  await page.getByRole("tabpanel").getByRole("link", { name: "Kisaasi Kestrels FC" }).first().click();
+  await expect(page.getByRole("heading", { level: 1, name: "Kisaasi Kestrels FC: roster" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "Entries (3)" })).toBeVisible();
+  await expect(loading(page)).toHaveCount(0);
+  await shoot(page, "roster-page", [phone, ...widths]);
+  await page.getByRole("button", { name: "Peter Ochieng's entry" }).click();
+  await page.getByRole("menuitem", { name: "Override eligibility" }).click();
+  await page.getByRole("dialog").getByLabel("Reason").fill("Fee paid at the league office; the club's record follows.");
+  await shoot(page, "roster-override-dialog", [phone]);
+  await page.getByRole("dialog").getByRole("button", { name: "Override" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.getByRole("link", { name: "2027: rosters" }).click();
+  await expect(page.getByRole("heading", { level: 3, name: "Rosters (2)" })).toBeVisible();
 
   await page.getByRole("link", { name: "Metro League" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Metro League" })).toBeVisible();
