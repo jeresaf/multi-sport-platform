@@ -827,8 +827,9 @@ Members & roles (invite, assign roles with scopes) · Sports (enable within enti
   their definitions; shown when the definitions can be read) and **Status** (default "All but archived"), all in the
   address. Columns: name (with the short name), sport, **current edition** (its label and status: the latest start
   that isn't cancelled, else the latest start; "No edition yet" without one) and status; on a phone they stack under
-  the name. Empty: "No competitions yet", or "No competition matches" with a search or filter. No **New competition**
-  until the wizard exists (T6b).
+  the name. Empty: "No competitions yet", or "No competition matches" with a search or filter. **New competition**
+  (T6b1) for whoever holds `competition.create` and `edition.create` tenant-wide (disabled with the reason on a
+  read-only tenant).
 - **A competition** (`/t/{slug}/competitions/{id}`): its pages decide with the capabilities for that competition
   (`scopeType=COMPETITION`), as a team's, so a competition manager gets it from My competitions (T6e); the back link to
   Competitions is only for whoever may open the directory. The header: the logo (medium variant, or the initials in a
@@ -850,6 +851,36 @@ Members & roles (invite, assign roles with scopes) · Sports (enable within enti
 - The logo (`competition.logo.set`, `.remove`) is the team logo's control: **Add logo**, **Change logo**, **Remove
   logo**; PNG, JPEG or WebP up to 2 MB. An archived competition takes no new logo ("… is archived: no new logo can be
   added.") but its logo can be removed.
+
+#### As built (S09-T6b1, the New competition wizard)
+
+- **New competition** (`/t/{slug}/competitions/new`, `competition.create` and `edition.create`): six steps whose
+  answers live in the page (a reload starts again), listed at the top with the current one marked; a step already
+  passed opens from the list, **Back** goes one step back, **Next** checks the step's own fields first. With no sport
+  enabled: "No sport is enabled for your organisation yet", linking to Settings → Enabled sports.
+  1. **Basics** — the competition's name, short name, governing organisation (found by a search; a dissolved one
+     can't be chosen) and description; the edition's label, first and last day. No logo: it is added on the
+     competition's page (S09 D20).
+  2. **Sport** — the tenant's enabled sports, named from their definitions; the only one is chosen at once. Another
+     sport clears the format and the rules.
+  3. **Format** — the formats the sport's ruleset templates list (their latest versions), named from their
+     definitions, with how many entrants they take, then the chosen format's settings with their own help.
+  4. **Rules** — the templates for that sport and format (the only one chosen at once), the parameters the template
+     lets a competition change, each with its label, help, range and what empty means ("No limit"), and **Preview**:
+     the resolver's answer for the template's version, the format and what was changed, asked 400 ms after the last
+     change. It shows every rule in the template page's sections, the changed ones marked "(changed)"; its problems
+     go under their fields (a format setting's on the Format step, and listed here by label). While a change waits for
+     its pause or its answer, "Checking the rules…" is said and the earlier answer is dimmed, unmarked. Next waits for
+     an answer without problems: pressed while the rules are checked, it goes on once they are.
+  5. **Entry** — Registration (teams apply; optional opening and closing days, shown to teams, not acted on: Q75) or
+     Direct entry; the roster size and whether rosters need approval, from the preview, read-only.
+  6. **Review** — each part with **Change**; the format's settings with their defaults filled in, and only the rules
+     changed. **Create** adds the competition, then its edition, pinned to the template and format versions the
+     preview answered, and opens the competition's **Editions** tab (the edition dashboard is T6c's). A refusal puts
+     its fields under them and opens the first step that shows one. When the edition fails after the competition was
+     made: "Metro Football League was created; its edition wasn't.", the competition shown as made on Basics (linked,
+     its sport fixed), and **Create the edition** adds only the edition. A plan's limit (`MAX_ACTIVE_EDITIONS`) is said
+     with its detail.
 
 ### Match day
 - **Match board** — today/this week by status; filters by competition, venue, assigned to me.

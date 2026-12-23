@@ -1180,3 +1180,60 @@ test("screenshots of the competition screens", async ({ page, request }) => {
   await expect(page.getByRole("tabpanel").getByRole("cell", { name: "Paused while the age rules are reviewed." })).toBeVisible();
   await shoot(page, "competition-history", [phone, ...widths]);
 });
+
+test("screenshots of the New competition wizard", async ({ page, request }) => {
+  // The S09 demo's wizard on a tenant of this run's own: a league of two cycles, its smallest squad changed, the rules
+  // previewed, then created. The sport is the first template's that offers a round robin, and the changed rule is read
+  // by its label from that template, so no sport is named here.
+  test.slow();
+  const tenant = await ownTenant(request, "hornbill-sports", "Hornbill Sports Association");
+  const owner = { email: personEmail("grace.nakato", tenant.slug), password: newPassword() };
+  await acceptByApi(request, await inviteOwnerOf(request, tenant.id, owner.email), owner.password);
+  await signInByApi(request, owner.email, owner.password);
+  const headers = { "X-CSRF": "1", "X-Tenant-Id": tenant.id };
+  const templates = await request.get("/api/admin/v1/ruleset-templates", { headers });
+  expect(templates.status()).toBe(200);
+  type Template = { formats: string[]; sport: { variant: string }; parameters: Record<string, { label: string }> };
+  const template = ((await templates.json()) as { items: Template[] }).items.find((item) =>
+    item.formats.includes("ROUND_ROBIN"),
+  )!;
+  const enabled = await request.post(`/api/admin/v1/tenant/sports/${template.sport.variant}/enable`, { headers });
+  expect(enabled.status(), "enable sport").toBeLessThan(300);
+
+  await signIn(page, owner.email, owner.password);
+  // Signed in before leaving the page: a navigation would cancel the sign-in request still in flight.
+  await expect(page.getByRole("heading", { level: 1, name: tenant.name })).toBeVisible();
+  await page.goto(`/t/${tenant.slug}/competitions`);
+  await page.getByRole("link", { name: "New competition" }).click();
+  await expect(page.getByRole("heading", { level: 2, name: "Basics" })).toBeVisible();
+  await page.getByLabel("Name", { exact: true }).fill("Metro League");
+  await page.getByLabel("Label").fill("2027");
+  await page.getByLabel("First day").fill("2027-02-06");
+  await page.getByLabel("Last day").fill("2027-11-27");
+  await expect(loading(page)).toHaveCount(0);
+  await shoot(page, "competition-wizard-basics", [phone, ...widths]);
+  await page.getByRole("button", { name: "Next" }).click();
+  await expect(page.getByRole("heading", { level: 2, name: "Sport" })).toBeVisible();
+  await page.getByRole("button", { name: "Next" }).click();
+  await expect(page.getByRole("heading", { level: 2, name: "Format" })).toBeVisible();
+  await page.getByLabel("Format").selectOption("ROUND_ROBIN");
+  await page.getByLabel("Cycles").fill("2");
+  await page.getByRole("button", { name: "Next" }).click();
+
+  await expect(page.getByRole("heading", { level: 2, name: "Rules" })).toBeVisible();
+  await page.getByLabel(template.parameters["roster.min"]!.label).fill("11");
+  await expect(page.getByRole("region", { name: "Preview" }).getByText("(changed)")).toBeVisible();
+  await expect(page.getByText("Checking the rules…")).toHaveCount(0);
+  await shoot(page, "competition-wizard-rules", [phone, ...widths]);
+  await page.getByRole("button", { name: "Next" }).click();
+  await expect(page.getByRole("heading", { level: 2, name: "Entry" })).toBeVisible();
+  await page.getByLabel("Registration opens (optional)").fill("2027-01-04");
+  await page.getByLabel("Registration closes (optional)").fill("2027-01-29");
+  await page.getByRole("button", { name: "Next" }).click();
+
+  await expect(page.getByRole("heading", { level: 2, name: "Review" })).toBeVisible();
+  await shoot(page, "competition-wizard-review", [phone, ...widths]);
+  await page.getByRole("button", { name: "Create", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Metro League" })).toBeVisible();
+  await expect(page.getByRole("tabpanel").getByRole("cell", { name: "2027" })).toBeVisible();
+});

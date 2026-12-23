@@ -66,7 +66,7 @@ describe("competitions directory", () => {
     expect(directoryRequests(requests)[0]?.search).toBe("");
     // The navigation's entry, under its own group.
     expect(screen.getAllByRole("link", { name: "Competitions" }).length).toBeGreaterThan(0);
-    // The wizard comes with T6b: no control for it yet.
+    // A viewer may not create one: no New competition (the wizard's own tests open it as the owner).
     expect(screen.queryByRole("link", { name: /New competition/ })).toBeNull();
   });
 

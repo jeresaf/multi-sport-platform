@@ -743,3 +743,17 @@ The rest of S08's tech debt keeps its trigger in PROGRESS.md ("From S08").
   No migration, codes, events or dependencies. Tests: `actions.test.tsx` (the moves per status, reason and
   `If-Match`, the name refusal, a conflict, the logo, read-only, viewer, a competition manager); screenshots
   `competition-overview` with the controls and `competition-archive-dialog`.
+- **T6b1:** the owner split T6b in two (plan 2026-12-23): T6b1 the New competition wizard, T6b2 New edition on a
+  competition (under its layout, so a competition manager has it) and Edit details. Owner-approved defaults: Basics
+  also asks for the description (the same fields as Edit details); no logo in the wizard (D20 over admin-app.md's
+  list); the answers live in the page only, with no warning on leaving; Create opens the competition's Editions tab
+  until T6c's dashboard. Web only: no migration, codes, events or dependencies. Builder: the template page's rules
+  sections are a piece of their own (`RulesetRules`), which the preview shows for the resolved snapshot; the edition
+  pins the template and format versions the preview answered (`rules.template.version`, `rules.format.version`), and
+  only values changed from their defaults are sent; Next on Rules waits for a preview without problems (pressed
+  while the rules are checked, it goes on when the answer comes); the format's
+  settings are checked for range before the preview (`checkParameters`), the rest is the resolver's. Evidence for
+  T6's first box: `wizard.test.tsx` (`shows the resolver's problems on their fields …`, `creates the competition, then
+  its edition pinned …`, `says when the edition fails after the competition exists …`); `parameter-input.test.tsx`;
+  screenshots `competition-wizard-basics`, `-rules`, `-review`. The third box (ESLint rule) stays open until T6e.
+  Size: about 1,380 production lines in one PR (owner, 2026-12-23).
