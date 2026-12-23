@@ -735,3 +735,11 @@ The rest of S08's tech debt keeps its trigger in PROGRESS.md ("From S08").
   (`Each_competition_has_its_latest_edition_that_isn_t_cancelled_else_its_latest`), `competitions.test.tsx`,
   `competition.test.tsx` (a competition manager's page without the back link), `navigation.test.ts`; screenshots from
   `admin-screenshots.spec.ts` ("competition screens", tenant `sandgrouse-sports`).
+- **T6a2:** the competition page's status moves and logo control, web only (the API is T1a's). Owner-approved defaults
+  (plan 2026-12-23): unarchiving always goes back to inactive, as the API does; a refused unarchive names the
+  competition holding the name (`heldBy`), linked for whoever may open the directory (`ActionDialog` gains
+  `errorDetail`, shown under the refusal's message); archiving a competition with an edition open or in progress is
+  allowed and not warned about (a block would be a backend rule); no SVG logo (the team logo takes PNG, JPEG and WebP).
+  No migration, codes, events or dependencies. Tests: `actions.test.tsx` (the moves per status, reason and
+  `If-Match`, the name refusal, a conflict, the logo, read-only, viewer, a competition manager); screenshots
+  `competition-overview` with the controls and `competition-archive-dialog`.

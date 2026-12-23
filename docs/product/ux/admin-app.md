@@ -836,8 +836,20 @@ Members & roles (invite, assign roles with scopes) · Sports (enable within enti
   **Overview** (name, short name, sport, slug, the governing organisation with its status when it isn't active,
   linked for whoever reads organisations; the description), **Editions** (label, dates, Registration or Direct
   entry, status; the latest start first; not linked until the edition dashboard exists, T6c) and **History** (the
-  status changes with their reasons). The status moves and the logo control come with T6a2, **Edit details** and
-  **New edition** with the wizard (T6b).
+  status changes with their reasons). **Edit details** and **New edition** come with the wizard (T6b).
+
+#### As built (S09-T6a2, a competition's status moves and logo)
+
+- Under the header, for whoever holds `competition.status.change` at the competition (disabled with the reason on a
+  read-only tenant; no control for a viewer): the moves the status allows (state-machines.md, Competition, as
+  built). Active: **Make inactive**, **Archive**; inactive: **Reactivate**, **Archive**; archived: **Unarchive** (back
+  to inactive). Each asks for a reason, kept in the status history and the audit trail, and sends the version the
+  dialog opened on (a conflict offers Reload); after a move the status badge takes the focus. An unarchive refused
+  because another competition of the sport now has the name (`COMPETITION_NAME_TAKEN`) says "Held by" that
+  competition, linked for whoever may open the directory.
+- The logo (`competition.logo.set`, `.remove`) is the team logo's control: **Add logo**, **Change logo**, **Remove
+  logo**; PNG, JPEG or WebP up to 2 MB. An archived competition takes no new logo ("… is archived: no new logo can be
+  added.") but its logo can be removed.
 
 ### Match day
 - **Match board** — today/this week by status; filters by competition, venue, assigned to me.
