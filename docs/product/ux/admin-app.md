@@ -1044,12 +1044,15 @@ Members & roles (invite, assign roles with scopes) · Sports (enable within enti
     is cancelled." for one), the status with the decision's reason, and the roster ("Draft, 4 entries", linking to the
     team's roster page; "After approval" before one exists). A row's menu offers **Submit** (a draft while registration
     is open) and **Withdraw** (draft, submitted, waitlisted or approved, the edition not cancelled; an entrant's roster
-    stays as it is), each confirmed and sent with `If-Match` from the version shown (a conflict offers Reload).
+    stays as it is), each confirmed and sent with `If-Match` from the version shown (a conflict offers Reload). A team
+    that isn't active or inactive keeps its drafts unsubmitted ("… A draft is submitted once the team is."; the API
+    checks the team again on submit) and can still withdraw.
 - **The team's roster page** (`/teams/{teamId}/rosters/{rosterId}`) is the same roster view through the team's routes:
   the edition is named from the team's entries, positions are in the team's sport's words, and the back link returns
   to the tab. It offers the editor (Add players, Number and position, Remove, Submit, Check eligibility again) and none
   of the competition's decisions or overrides, whoever holds them: those stay on the competition's side. A roster that
-  isn't one of the team's entries is "Page not found". An archived competition isn't known on this side: its refusal
+  isn't one of the team's entries is "Page not found". It needs `registration.read` with `roster.read` (the edition is
+  named from the team's entries; every role holds both). An archived competition isn't known on this side: its refusal
   shows in the dialog.
 
 ### Match day
