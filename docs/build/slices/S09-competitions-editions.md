@@ -845,6 +845,7 @@ The rest of S08's tech debt keeps its trigger in PROGRESS.md ("From S08").
   events or dependencies. Evidence for T6 box 2's competition manager half: `competition-manager.test.tsx` (My
   competitions named by the read and no Competitions directory, the Overview's link, the competition's controls,
   another competition refused); `members.test.tsx` (competition roles listed with links, granted, removed beside a
-  team role, an archived competition kept out, invited alone with its refusal; `roleChanges` tells a competition role
+  team role, an archived competition kept out, Scorer chosen with its description, no read without
+  `competition.read`, invited alone with its refusal; `roleChanges` tells a competition role
   from a team role at the same ID); `accept-invitation.test.tsx`; screenshots `roles-dialog-competition-role`,
   `competition-manager-overview`.

@@ -2,8 +2,9 @@
 
 // Roles held at one record (S08 D14, D20; S09 D21, D24), for the roles dialog and the invitation: one field per kind of
 // record a role can be held at (a team, a competition), each with the ones chosen, each with **Remove**, and a record
-// found in its directory with **Add**. The roles offered are the catalogue's roles assignable at that kind (today Team
-// manager and Competition manager); a choice of role appears only when there is more than one. Adding or removing takes
+// found in its directory with **Add**. The roles offered are the catalogue's roles assignable at that kind (at a team:
+// Team manager; at a competition: Competition manager, Results officer, Scorer, Data entry); a choice of role appears
+// only when there is more than one, the chosen role's description under it. Adding or removing takes
 // away the button that did it: the focus moves to the search (after Add) or to the next role or the empty list (after
 // Remove), and the change is announced. Every word here is generic (AR-11).
 import { rolesAssignableAt } from "@msp/api-client/roles";
@@ -225,7 +226,13 @@ function RolesField<T extends Found>({
         )}
       </div>
       {roles.length > 1 ? (
-        <SelectField id={`${id}-role`} label="Role" value={roleCode} onChange={(event) => setRoleCode(event.target.value)}>
+        <SelectField
+          id={`${id}-role`}
+          label="Role"
+          hint={roles.find((role) => role.code === roleCode)?.description}
+          value={roleCode}
+          onChange={(event) => setRoleCode(event.target.value)}
+        >
           {roles.map((role) => (
             <option key={role.code} value={role.code}>
               {humanizeCode(role.code)}

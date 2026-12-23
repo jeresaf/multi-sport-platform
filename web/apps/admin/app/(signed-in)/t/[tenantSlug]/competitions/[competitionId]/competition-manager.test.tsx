@@ -7,7 +7,7 @@ import { cleanup, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { tenantCapabilities } from "@/test/capabilities";
 import { competitionAnswers, createdStatus, moses, series, underSeventeen } from "@/test/competitions";
-import { fakeApi, renderWithQuery, type Answer, type RecordedRequest } from "@/test/render";
+import { fakeApi, problem, renderWithQuery, type Answer, type RecordedRequest } from "@/test/render";
 import TenantWorkspaceLayout from "../../layout";
 import CompetitionLayout from "./layout";
 import TenantOverviewPage from "../../page";
@@ -84,6 +84,24 @@ describe("A competition manager", () => {
     expect(link.getAttribute("href")).toBe(`/t/kmsa/competitions/${series.id}`);
     expect(within(mine[0]!).getAllByRole("link")).toHaveLength(1);
     expect(workspaceNav().queryByRole("link", { name: "Competitions" })).toBeNull();
+  });
+
+  it("says when their competition's name can't be read, never showing its ID", async () => {
+    navigation.competitionId = series.id;
+    fakeApi({
+      ...competitionAnswers(everyMember),
+      "GET /api/account/v1/me": moses,
+      "GET /api/admin/v1/me/capabilities": capabilities,
+      [`GET /api/admin/v1/competitions/${series.id}`]: { status: 404, body: problem("COMPETITION_NOT_FOUND", 404) },
+    });
+    renderWithQuery(
+      <TenantWorkspaceLayout>
+        <TenantOverviewPage />
+      </TenantWorkspaceLayout>,
+    );
+    const mine = await screen.findAllByRole("list", { name: "My competitions" });
+    expect(await within(mine[0]!).findByRole("link", { name: "Competition (name not available)" })).toBeTruthy();
+    expect(screen.queryByText(new RegExp(series.id))).toBeNull();
   });
 
   it("finds their role on the workspace's overview, naming the competition with a link to it", async () => {

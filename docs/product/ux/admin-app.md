@@ -1062,9 +1062,10 @@ Members & roles (invite, assign roles with scopes) · Sports (enable within enti
   - **The lists**: each role held at a competition is a line, "Competition manager — Metro League", the competition
     named by its own read and linked to its page for holders of `competition.read` (without it: "Competition (name
     not available)", and nothing is read).
-  - **Change roles** and **Invite** have a **Roles for one competition** section under the team one: the roles
-    assignable at a competition (the catalogue's), a competition found by name in the directory (`GET
-    /competitions?q=`, with its current edition or "No edition yet"), then **Add Competition manager — {competition}**.
+  - **Change roles** and **Invite** have a **Roles for one competition** section under the team one: a **Role** among
+    those assignable at a competition (the catalogue's: Competition manager, Results officer, Scorer, Data entry; the
+    chosen one's description under it), a competition found by name in the directory (`GET /competitions?q=`, with its
+    current edition or "No edition yet"), then **Add {role} — {competition}**.
     An archived competition is listed but can't be chosen ("Archived: unarchive it to give a role there."): a role
     there would be refused. A grant sends `scopeType: COMPETITION` and `scopeId`; an invitation's competition role may
     come alone, and its refusal shows under its line.

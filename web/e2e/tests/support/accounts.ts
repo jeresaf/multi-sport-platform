@@ -124,7 +124,6 @@ export async function suspendTenant(request: APIRequestContext, id: string, reas
   expect(suspended.status(), "suspend tenant").toBe(200);
 }
 
-/** A role an invitation grants at a team (S08 D14): `TEAM_MANAGER` and the team's ID. */
 /** A role held at one team or one competition (S08 D14, S09 D24). */
 export type ScopedRole = { code: string; scopeType: "TEAM" | "COMPETITION"; scopeId: string };
 

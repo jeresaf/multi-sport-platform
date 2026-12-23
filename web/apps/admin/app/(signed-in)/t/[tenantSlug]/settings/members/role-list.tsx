@@ -27,7 +27,8 @@ const pathOf: Readonly<Record<RoleScope, string>> = { TEAM: "teams", COMPETITION
 
 /**
  * The names of the teams and competitions the roles shown on a page are held at, read once per record when the user may
- * read that kind; otherwise each is "Team (name not available)", as nothing would be answered.
+ * read that kind; otherwise each is "Team (name not available)" or "Competition (name not available)", as nothing would
+ * be answered.
  */
 export function useRoleNames(roles: readonly ListedRole[]): ScopeName {
   const { tenant, can } = useTenantWorkspace();

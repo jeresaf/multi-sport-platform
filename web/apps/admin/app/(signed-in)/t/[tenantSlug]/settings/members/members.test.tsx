@@ -2,8 +2,10 @@
 // are asked for, role changes are chained with If-Match, owner-only choices are offered to owners only.
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { errorMessage } from "@msp/api-client/errors";
+import { rolesAssignableAt } from "@msp/api-client/roles";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { readOnlyCapabilities, tenantCapabilities } from "@/test/capabilities";
+import { humanizeCode } from "@/lib/codes";
 import { fakeApi, problem, renderWithQuery, type Answer } from "@/test/render";
 import { competition, listItem as competitionListItem, series, underSeventeen } from "@/test/competitions";
 import { kingfishers, listItem, meteors, sparrows } from "@/test/teams";
@@ -918,6 +920,47 @@ describe("members & roles: competition roles (S09 D24)", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     const post = requests.find((request) => request.method === "POST")!;
     expect(post.body).toEqual({ roleCode: "COMPETITION_MANAGER", scopeType: "COMPETITION", scopeId: series.id });
+  });
+
+  it("offers each role assignable at a competition, describing the one chosen, and grants it", async () => {
+    const requests = open(["TENANT_OWNER"], withCompetitionRead, {
+      ...competitionReads,
+      "GET /api/admin/v1/competitions": search([competitionListItem(series)]),
+      [`POST ${memberPath}/roles`]: { status: 201, body: { ...brian, version: 6 } },
+    });
+
+    const dialog = await openRoles();
+    const competitions = within(dialog.getByRole("group", { name: "Roles for one competition" }));
+    const roleSelect = competitions.getByLabelText("Role") as HTMLSelectElement;
+    expect([...roleSelect.options].map((option) => option.textContent)).toEqual(
+      rolesAssignableAt("COMPETITION").map((role) => humanizeCode(role.code)),
+    );
+    fireEvent.change(roleSelect, { target: { value: "SCORER" } });
+    const scorer = rolesAssignableAt("COMPETITION").find((role) => role.code === "SCORER")!;
+    expect(document.getElementById(roleSelect.getAttribute("aria-describedby")!)?.textContent).toBe(scorer.description);
+    fireEvent.change(competitions.getByLabelText("Find a competition"), { target: { value: "Sevens" } });
+    fireEvent.click(await competitions.findByRole("button", { name: `Choose ${series.name}` }));
+    fireEvent.click(competitions.getByRole("button", { name: `Add Scorer — ${series.name}` }));
+    fireEvent.click(dialog.getByRole("button", { name: "Save roles" }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(requests.find((request) => request.method === "POST")!.body).toEqual({
+      roleCode: "SCORER",
+      scopeType: "COMPETITION",
+      scopeId: series.id,
+    });
+  });
+
+  it("reads no competition without the competitions' read, and says the names aren't available", async () => {
+    const manager = { ...brian, roles: [competitionRole(series.id, 8)] };
+    const requests = open(["TENANT_OWNER"], ownerActions, {
+      ...competitionReads,
+      "GET /api/admin/v1/members": members([manager]),
+    });
+
+    expect((await screen.findAllByText("Competition (name not available)")).length).toBeGreaterThan(0);
+    expect(screen.queryByRole("link", { name: series.name })).toBeNull();
+    expect(requests.some((request) => request.path.startsWith("/api/admin/v1/competitions"))).toBe(false);
   });
 
   it("takes a competition role away with its assignment, leaving the team roles", async () => {
