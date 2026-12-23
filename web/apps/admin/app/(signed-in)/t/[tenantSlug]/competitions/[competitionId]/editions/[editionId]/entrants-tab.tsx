@@ -80,11 +80,16 @@ export function EntrantsTab({
     ? null
     : (actions.map((action) => unavailable(action)).find((reason) => reason) ?? null);
   const note = refusal ?? closed;
-  const held = (action: string) => can(action) && closed === null;
+  // Until the competition is read, whether it is archived isn't known: nothing is offered yet.
+  const loaded = competition !== undefined;
+  const held = (action: string) => can(action) && loaded && closed === null;
   const teamHref = (registration: Registration) =>
     canTenantWide("team.read") ? `${tenantPath(tenant.slug)}/teams/${registration.team.id}` : null;
 
-  const entering = takesDirectEntry(edition) && (can("registration.enter") || unavailable("registration.enter") !== null);
+  // Entering needs the team search too; a read-only tenant's refusal is said once above the tab.
+  const entering =
+    takesDirectEntry(edition) &&
+    ((can("registration.enter") && can("registration.candidates")) || unavailable("registration.enter") !== null);
   const enterHeld = held("registration.enter") && can("registration.candidates");
 
   const when = (instant: string | null) => (instant ? formatDateTime(instant, timeZone) : "—");
@@ -148,7 +153,7 @@ export function EntrantsTab({
         <div>
           <Button
             onClick={() => setOpen({ kind: "enter" })}
-            {...(enterHeld ? {} : { disabled: true, "aria-describedby": noteId })}
+            {...(enterHeld ? {} : { disabled: true, ...(note ? { "aria-describedby": noteId } : {}) })}
           >
             <Plus aria-hidden="true" />
             Enter a team

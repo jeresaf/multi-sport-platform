@@ -4,6 +4,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@msp/ui/components/tab
 import { CheckCircle2, Circle } from "lucide-react";
 import Link from "next/link";
 import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useRef, type RefObject } from "react";
 import { Loading } from "@/components/loading";
 import { ProblemAlert } from "@/components/problem-alert";
 import { StatusBadge } from "@/components/status-badge";
@@ -24,6 +25,9 @@ import { EntrantsTab } from "./entrants-tab";
 
 type EditionTab = "overview" | "entrants";
 
+/** A tab's heading, focused when a checklist link opens the tab. */
+const tabHeadingId = (tab: EditionTab) => `edition-tab-${tab}`;
+
 /** The checklist steps whose work is on a tab, and that tab. */
 const stepTabs: Partial<Record<ChecklistStep["key"], EditionTab>> = { entry: "entrants", approve: "entrants" };
 
@@ -42,6 +46,8 @@ export default function EditionPage() {
   const { tenant, can } = useTenantWorkspace();
   const competition = useCompetition(competitionId);
   const edition = useEdition(competitionId, editionId);
+  // A checklist link changes the tab under the link: the tab's heading then takes the focus, so it is heard.
+  const followedRef = useRef(false);
 
   if (!can("edition.read")) {
     return <ForbiddenView />;
@@ -103,7 +109,19 @@ export default function EditionPage() {
         <EditionActions edition={data} competition={competition.data} />
       </header>
 
-      <Checklist edition={data} hrefOf={stepHref} />
+      <Checklist
+        edition={data}
+        hrefOf={stepHref}
+        onFollow={(step) => {
+          // The tab already open has its heading: focus it now; another tab's heading focuses itself once shown.
+          const heading = stepTabs[step.key] === tab ? document.getElementById(tabHeadingId(tab)) : null;
+          if (heading) {
+            heading.focus();
+          } else {
+            followedRef.current = true;
+          }
+        }}
+      />
 
       <Tabs
         value={tab}
@@ -122,7 +140,7 @@ export default function EditionPage() {
         </TabsContent>
         {tabs.some((item) => item.value === "entrants") ? (
           <TabsContent value="entrants" className="grid grid-cols-[minmax(0,1fr)] gap-6">
-            <h2 className="sr-only">Entrants & registrations</h2>
+            <TabHeading tab="entrants" label="Entrants & registrations" followedRef={followedRef} />
             <EntrantsTab edition={data} competition={competition.data} />
           </TabsContent>
         ) : null}
@@ -131,10 +149,35 @@ export default function EditionPage() {
   );
 }
 
+/** A tab's heading (read by screen readers only); shown after a checklist link, it takes the focus. */
+function TabHeading({
+  tab,
+  label,
+  followedRef,
+}: Readonly<{ tab: EditionTab; label: string; followedRef: RefObject<boolean> }>) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (followedRef.current) {
+      followedRef.current = false;
+      heading.current?.focus();
+    }
+  }, [followedRef]);
+  return (
+    <h2 ref={heading} id={tabHeadingId(tab)} tabIndex={-1} className="sr-only">
+      {label}
+    </h2>
+  );
+}
+
 function Checklist({
   edition,
   hrefOf,
-}: Readonly<{ edition: Edition; hrefOf: (step: ChecklistStep) => string | null }>) {
+  onFollow,
+}: Readonly<{
+  edition: Edition;
+  hrefOf: (step: ChecklistStep) => string | null;
+  onFollow: (step: ChecklistStep) => void;
+}>) {
   const steps = editionChecklist(edition);
   if (steps.length === 0) {
     return null;
@@ -161,6 +204,7 @@ function Checklist({
                 <Link
                   href={href}
                   scroll={false}
+                  onClick={() => onFollow(step)}
                   className="inline-flex min-h-11 w-fit items-center text-sm text-primary underline-offset-4 hover:underline"
                 >
                   Go to {stepLinkWords[step.key] ?? step.label}

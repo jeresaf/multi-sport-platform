@@ -4,6 +4,7 @@
 // competition disable the changes with the reason, a viewer reads, a competition manager decides at their competition;
 // the checklist links to the tab.
 import type { components } from "@msp/api-client";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { readOnlyCapabilities, tenantCapabilities } from "@/test/capabilities";
@@ -121,16 +122,20 @@ function open(
     "GET /api/admin/v1/ruleset-templates": { status: 200, body: { items: [ringLeague, quickBout] } },
     ...answers,
   });
-  renderWithQuery(
+  const page = () => (
     <TenantWorkspaceLayout>
       <CompetitionLayout>
         <EditionPage />
       </CompetitionLayout>
-    </TenantWorkspaceLayout>,
+    </TenantWorkspaceLayout>
   );
+  const { rerender, queryClient } = renderWithQuery(page());
+  // A change of address (the mocked search params aren't reactive): render the page again as it now is.
+  rendered.again = () => rerender(<QueryClientProvider client={queryClient}>{page()}</QueryClientProvider>);
   return requests;
 }
 
+const rendered: { again: () => void } = { again: () => undefined };
 const panel = () => screen.getByRole("tabpanel");
 const loaded = () => screen.findByRole("heading", { level: 3, name: /^Entrants \(/ });
 const section = (title: string | RegExp) => within(panel()).getByRole("heading", { level: 3, name: title }).closest("section")!;
@@ -284,8 +289,8 @@ describe("The Entrants & registrations tab", () => {
     expect(within(dialog()).getByText(/The draw will need to be run again\./)).toBeTruthy();
   });
 
-  it("offers Reload when the registration changed since the dialog opened", async () => {
-    open({
+  it("offers Reload when the registration changed since the dialog opened, and reads it again", async () => {
+    const requests = open({
       answers: {
         [`POST ${registrationsPath}/${comets.id}/withdraw`]: { status: 409, body: problem("REGISTRATION_CONCURRENCY_CONFLICT", 409) },
       },
@@ -294,7 +299,19 @@ describe("The Entrants & registrations tab", () => {
     await choose("Bukoto Comets FC", "Withdraw");
     press("Withdraw");
     expect(await within(dialog()).findByText("This record changed since you opened it")).toBeTruthy();
-    expect(within(dialog()).getByRole("button", { name: "Reload" })).toBeTruthy();
+    const reads = (path: string) => requests.filter((request) => request.method === "GET" && request.path === path).length;
+    const before = { registrations: reads(registrationsPath), edition: reads(editionPath) };
+    press("Reload");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(reads(registrationsPath)).toBeGreaterThan(before.registrations));
+    await waitFor(() => expect(reads(editionPath)).toBeGreaterThan(before.edition));
+  });
+
+  it("shows a direct entry's note with its history", async () => {
+    open({ items: [{ ...kestrels, note: "Late entry agreed at the clubs' meeting" }] });
+    await loaded();
+    await choose("Kisaasi Kestrels FC", "History");
+    expect(within(dialog()).getByText("Late entry agreed at the clubs' meeting")).toBeTruthy();
   });
 });
 
@@ -399,6 +416,20 @@ describe("Who gets the changes", () => {
     expect(await menuItems("Ntinda Swifts FC")).toEqual(["History"]);
   });
 
+  it("offers no change until the competition is read", async () => {
+    open({ answers: { [`GET /api/admin/v1/competitions/${series.id}`]: { status: 500, body: problem("PLATFORM_UNEXPECTED_ERROR", 500) } } });
+    await loaded();
+    expect(screen.getByRole("button", { name: "Enter a team" })).toHaveProperty("disabled", true);
+    expect(await menuItems("Ntinda Swifts FC")).toEqual(["History"]);
+  });
+
+  it("doesn't offer Enter a team without the team search", async () => {
+    open({ tenantWide: tenantCapabilities(manager.filter((action) => action !== "registration.candidates")) });
+    await loaded();
+    expect(screen.queryByRole("button", { name: "Enter a team" })).toBeNull();
+    expect(await menuItems("Ntinda Swifts FC")).toEqual(["History", "Approve", "Waitlist", "Reject", "Withdraw"]);
+  });
+
   it("lets a viewer read, without team links they can't open", async () => {
     open({ tenantWide: tenantCapabilities(viewer) });
     await loaded();
@@ -434,6 +465,16 @@ describe("The checklist", () => {
     );
     expect(within(steps[0]!).queryByRole("link")).toBeNull();
     expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Overview", "Entrants & registrations"]);
+  });
+
+  it("focuses the tab's heading once its link opens it", async () => {
+    navigation.tab = "";
+    open();
+    await screen.findByRole("heading", { level: 1, name: "2027" });
+    fireEvent.click(screen.getByRole("link", { name: "Go to entrants & registrations" }));
+    navigation.tab = "entrants";
+    rendered.again();
+    await waitFor(() => expect(document.activeElement?.id).toBe("edition-tab-entrants"));
   });
 
   it("links entering teams to the tab for direct entry", async () => {

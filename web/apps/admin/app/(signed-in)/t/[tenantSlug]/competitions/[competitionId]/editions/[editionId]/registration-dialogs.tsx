@@ -102,6 +102,12 @@ export function RegistrationHistoryDialog({
           <DialogTitle>History: {registration.team.name}</DialogTitle>
           <DialogDescription>{"Every change to the registration's status, newest first."}</DialogDescription>
         </DialogHeader>
+        {registration.note ? (
+          <p className="text-sm break-words">
+            <span className="font-medium">Note: </span>
+            {registration.note}
+          </p>
+        ) : null}
         <StatusHistory history={{ isPending: false, isError: false, isSuccess: true, error: null, data: { items } }} />
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
@@ -127,11 +133,6 @@ const CandidateSearch = createContext<EditionRef>({ id: "", competitionId: "" })
 
 function useCandidateChoices(q: string) {
   return useEntrantCandidates(useContext(CandidateSearch), q);
-}
-
-/** "Senior Men · Inactive": what tells two teams of one club apart. */
-function candidateFacts(candidate: EntrantCandidate): string {
-  return teamCategoryLabel(candidate);
 }
 
 /** Enter a team (D8): approved at once, as an entrant, with an optional internal note. */
@@ -192,7 +193,7 @@ export function EnterTeamDialog({
               noAccess=""
               useChoices={useCandidateChoices}
               nameOf={(candidate) => candidate.name}
-              describe={(candidate) => ({ facts: candidateFacts(candidate), unavailable: candidateRefusal(candidate) })}
+              describe={(candidate) => ({ facts: teamCategoryLabel(candidate), unavailable: candidateRefusal(candidate) })}
               clearLabel="No team"
               chosenMessage={(name) => `${name} chosen.`}
             />
