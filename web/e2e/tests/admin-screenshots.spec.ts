@@ -150,6 +150,8 @@ test("screenshots of the platform console's tenants", async ({ page, request }) 
 });
 
 test("screenshots of a tenant workspace", async ({ page, request }) => {
+  // About 40 screenshots take 22 s alone (of the 30 s default), over it beside another worker: slow, as its siblings.
+  test.slow();
   // A tenant of this run's own (S06-T7a), so the owner added doesn't count against KMSA's staff limit.
   const tenant = await ownTenant(request, "cassia-games", "Cassia Community Games");
   const email = personEmail("grace.nakato", tenant.slug);
