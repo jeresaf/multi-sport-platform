@@ -7,15 +7,16 @@ at the start of every review.
 
 - **Current slice:** S09 — Competitions and editions (docs/build/slices/S09-competitions-editions.md, written by the S08
   slice review). S00–S08 are done
-- **Current task:** S09-T6d1 — the edition's Rosters tab and a roster's page, the competition's side (branch
-  `s09/t6d-rosters`, on top of T6c2's #189; #186–#190 in review; owner-approved plan 2026-12-23: T6d in two PRs)
-- **Next:** S09-T6d2 — the roster editor on both doors and the team's Competitions & Rosters tab
+- **Current task:** S09-T6d2a — the shared roster view and the roster editor on the competition's side (branch
+  `s09/t6d2a-roster-editor`, on top of T6d1's #190; #186 merged, #187–#190 in review; owner-approved plan 2026-12-23:
+  T6d2 in two PRs)
+- **Next:** S09-T6d2b — the team's Competitions & Rosters tab with Register, and the team's roster page with the editor
 - **Blocked on:** —
 
 ## Next up
 
-1. S09-T6d2 — the roster editor (add from candidates, number and position, remove with reason, submit) on both doors
-   and the team's Competitions & Rosters tab with Register
+1. S09-T6d2b — the team's Competitions & Rosters tab (entries, Register, Submit, Withdraw) and the team's roster page
+   with the editor
 
 ## Log
 
