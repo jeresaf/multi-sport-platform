@@ -788,3 +788,17 @@ The rest of S08's tech debt keeps its trigger in PROGRESS.md ("From S08").
   `entrants.test.tsx` (the list, decisions with `If-Match` and reasons, a conflict, history, Enter a team, read-only,
   archived, viewer, competition manager, the checklist's links); screenshots `edition-entrants`,
   `edition-enter-team-dialog`.
+- **T6d1:** the edition's Rosters tab and a roster's page, the competition's side, web only (the API is T4's;
+  owner-approved plan 2026-12-23: T6d in two PRs, T6d2 the roster editor on both doors and the team's Competitions &
+  Rosters tab). Owner-approved defaults: positions in the sport's latest definition's words (`useSportLabels`, as the
+  Players tab: the pinned version is only in the edition's rules read, which the team's door can't reach); reasons in
+  words from the response's day and consent rule (the age limits aren't in it, so they aren't named); the roster's
+  page is a route. The checklist's Rosters approved step links to the tab. Builder: Override is offered only where the
+  API allows it (an overridden entry too: the new override replaces it); a roster whose entrant is withdrawn or
+  disqualified, or of a cancelled edition, offers no decision or recheck and says why (`ROSTER_ENTRANT_REMOVED`,
+  `EDITION_STATUS_INVALID`); `StatusBadge` gains icons for Locked and Reopened. No migration, codes, events or
+  dependencies. Evidence for T6's "Vitest for … overrides": `roster-data.test.ts` (moves per status, closed notes,
+  reasons in words, which entries can be overridden, what Lock all locks); `rosters.test.tsx` (the tab and its counts,
+  Lock all, the page's entries and labels, approve, return with notes, reopen with a reason, a conflict, recheck, an
+  override with a last day and none where refused, history, read-only, archived, a withdrawn entrant, viewer,
+  competition manager, the checklist's link); screenshots `edition-rosters`, `roster-page`, `roster-override-dialog`.

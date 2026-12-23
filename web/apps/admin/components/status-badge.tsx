@@ -12,6 +12,8 @@ import {
   DoorClosed,
   DoorOpen,
   Hourglass,
+  Lock,
+  LockOpen,
   type LucideIcon,
 } from "lucide-react";
 import { humanizeCode } from "@/lib/codes";
@@ -42,9 +44,11 @@ const icons: Readonly<Record<string, LucideIcon>> = {
   REGISTRATION_OPEN: DoorOpen,
   REGISTRATION_CLOSED: DoorClosed,
   IN_PROGRESS: CirclePlay,
+  LOCKED: Lock,
+  REOPENED: LockOpen,
 };
 
-/** A record's status (membership, invitation, tenant, subscription period, person, profile, consent, venue, organisation, team, competition, edition) as an icon and its name. */
+/** A record's status (membership, invitation, tenant, subscription period, person, profile, consent, venue, organisation, team, competition, edition, registration, roster) as an icon and its name. */
 export function StatusBadge({ status }: Readonly<{ status: string }>) {
   const Icon = icons[status] ?? CircleDashed;
   return (
