@@ -19,9 +19,11 @@ describe("tenant navigation", () => {
       "tenant.sport.read",
       "person.read",
       "team_policy.read",
+      "competition.read",
     ];
     expect(labels(visibleNavigation(items, owner))).toEqual([
       "Overview",
+      "Competitions",
       "People",
       "Sports",
       "Formats",
@@ -43,14 +45,18 @@ describe("tenant navigation", () => {
     expect(labels(visibleNavigation(items, ["tenant.sport.read"]))).toEqual(["Overview", "Enabled sports"]);
     expect(labels(visibleNavigation(items, ["person.read"]))).toEqual(["Overview", "People"]);
     expect(labels(visibleNavigation(items, ["team_policy.read"]))).toEqual(["Overview", "Team rules"]);
+    expect(labels(visibleNavigation(items, ["competition.read"]))).toEqual(["Overview", "Competitions"]);
     expect(labels(visibleNavigation(items, []))).toEqual(["Overview"]);
   });
 
-  it("groups the entries: Registry, Sports configuration, Settings; a group with nothing visible isn't listed", () => {
+  it("groups the entries: Competitions, Registry, Sports configuration, Settings; a group with nothing visible isn't listed", () => {
     const groups = (actions: string[]) =>
       navigationSections(visibleNavigation(items, actions)).map(({ group, items: list }) => [group, labels(list)]);
-    expect(groups(["person.read", "sport.read", "format.read", "tenant.settings.read", "membership.read"])).toEqual([
+    expect(
+      groups(["competition.read", "person.read", "sport.read", "format.read", "tenant.settings.read", "membership.read"]),
+    ).toEqual([
       [undefined, ["Overview"]],
+      ["Competitions", ["Competitions"]],
       ["Registry", ["People"]],
       ["Sports configuration", ["Sports", "Formats"]],
       ["Settings", ["Organisation", "Members & roles"]],
@@ -70,6 +76,7 @@ describe("tenant navigation", () => {
     expect(currentItem(items, "/t/kmsa/settings/sports")?.label).toBe("Enabled sports");
     expect(currentItem(items, "/t/kmsa/formats/A_FORMAT")?.label).toBe("Formats");
     expect(currentItem(items, "/t/kmsa/rules-templates/A_TEMPLATE")?.label).toBe("Rules templates");
+    expect(currentItem(items, "/t/kmsa/competitions/0199a3f0")?.label).toBe("Competitions");
     expect(currentItem(items, "/t/kmsa/settings/membership")).toBeUndefined();
     expect(currentItem(items, "/t/kmsa/elsewhere")).toBeUndefined();
   });

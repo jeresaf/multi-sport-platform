@@ -219,7 +219,8 @@ screenshots, S07-T6c-1, with the independent test team **Nsambya Nightingales**:
 a test case, not demo data, D22); the S06 slice demo uses **Coucal Sports Club** (`coucal-sports`) and
 **Francolin Schools Sports Circle** (`francolin-schools`), and the S07 slice demo **Shoebill Sports Association**
 (`shoebill-association`) and **Sunbird Schools Sports Circle** (`sunbird-schools`), and the S08 slice demo **Mannikin
-Sports Association** (`mannikin-association`) and **Whydah Schools Sports Circle** (`whydah-schools`). They are never
+Sports Association** (`mannikin-association`) and **Whydah Schools Sports Circle** (`whydah-schools`); **Sandgrouse Sports
+Association** (`sandgrouse-sports`) takes the competition screenshots (S09-T6a1). They are never
 seeded; e2e runs make each slug and name run-unique.
 
 ## Privacy notes for this persona

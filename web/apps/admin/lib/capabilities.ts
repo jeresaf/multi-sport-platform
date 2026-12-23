@@ -27,6 +27,22 @@ export function useTeamCapabilities(tenantId: string, teamId: string) {
   });
 }
 
+/**
+ * The actions the user may perform on one competition (S09 D21): the tenant-wide ones and those their roles at the
+ * competition grant (a competition manager's). Under the tenant's key, as a team's.
+ */
+export function useCompetitionCapabilities(tenantId: string, competitionId: string) {
+  return useQuery({
+    queryKey: ["capabilities", "tenant", tenantId, "COMPETITION", competitionId],
+    queryFn: () =>
+      call(
+        tenantApi(tenantId).GET("/api/admin/v1/me/capabilities", {
+          params: { query: { scopeType: "COMPETITION", scopeId: competitionId } },
+        }),
+      ),
+  });
+}
+
 export function usePlatformCapabilities(enabled: boolean) {
   return useQuery({
     queryKey: ["capabilities", "platform"],

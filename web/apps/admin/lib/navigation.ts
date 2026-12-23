@@ -1,6 +1,6 @@
 // The shell's navigation (admin-app.md): every entry names the action its screen needs, and the shell shows only the
 // entries the user's capabilities allow. Entries whose screens come later open a "not available yet" page. A tenant
-// workspace's entries are grouped (My teams, Registry, Sports configuration, Settings); a group with no entry the user
+// workspace's entries are grouped (My teams, Competitions, Registry, Sports configuration, Settings); a group with no entry the user
 // may open isn't shown. My teams lists the teams the user holds a role at (S08 D20): each opens the team page, which
 // shows what the capabilities for that team allow.
 import {
@@ -13,6 +13,7 @@ import {
   LayoutDashboard,
   ListChecks,
   MapPin,
+  Medal,
   Network,
   Package,
   ScrollText,
@@ -36,6 +37,7 @@ export type NavItem = {
 };
 
 const myTeams = "My teams";
+const competitions = "Competitions";
 const registry = "Registry";
 const sportsConfiguration = "Sports configuration";
 const settings = "Settings";
@@ -48,6 +50,13 @@ export function tenantNavigation(slug: string, teams: readonly MyTeam[] = []): N
   return [
     { label: "Overview", href: root, icon: LayoutDashboard },
     ...teams.map((team) => ({ label: team.name, href: `${root}/teams/${team.id}`, icon: Shield, group: myTeams })),
+    {
+      label: "Competitions",
+      href: `${root}/competitions`,
+      icon: Medal,
+      action: "competition.read",
+      group: competitions,
+    },
     { label: "People", href: `${root}/people`, icon: UserRound, action: "person.read", group: registry },
     {
       label: "Organisations",

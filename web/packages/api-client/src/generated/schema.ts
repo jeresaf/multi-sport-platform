@@ -2407,7 +2407,7 @@ export interface paths {
         };
         /**
          * List the tenant's competitions
-         * @description The competitions of the tenant named by `X-Tenant-Id`, sorted by name (ignoring case, accents and punctuation) and ID. `q` matches the name or one of its words by prefix. `variant` keeps competitions of that sport variant; `status` filters by status (without it, archived competitions are left out). `limit` is 1–100 (25). Available while the tenant is read-only.
+         * @description The competitions of the tenant named by `X-Tenant-Id`, sorted by name (ignoring case, accents and punctuation) and ID. `q` matches the name or one of its words by prefix. `variant` keeps competitions of that sport variant; `status` filters by status (without it, archived competitions are left out). Each item has its current edition: the latest start that isn't cancelled, else the latest start, null without one. `limit` is 1–100 (25). Available while the tenant is read-only.
          */
         get: operations["ListCompetitions"];
         put?: never;
@@ -4771,6 +4771,16 @@ export interface components {
             /** Format: date-time */
             expiresAt: string;
         };
+        /**
+         * @description A competition's current edition in the directory (S09 D21): the latest start that isn't cancelled, else the latest
+         *     start; null without an edition. Every field is public (D19).
+         */
+        CompetitionListEdition: {
+            /** Format: uuid */
+            id: string;
+            label: string;
+            status: components["schemas"]["EditionStatus"];
+        };
         /** @description A competition in the directory: enough to recognise it and open it (S09 D18; every field is public, D19). */
         CompetitionListItem: {
             /** Format: uuid */
@@ -4780,6 +4790,7 @@ export interface components {
             shortName: null | string;
             slug: string;
             status: components["schemas"]["CompetitionStatus"];
+            currentEdition: null | components["schemas"]["CompetitionListEdition"];
         };
         /**
          * @description A competition as the admin reads it (S09 D18). The name, short name, slug, variant, governing organisation and status
