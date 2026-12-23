@@ -1029,6 +1029,29 @@ Members & roles (invite, assign roles with scopes) · Sports (enable within enti
 - A read-only tenant disables the editor with the reason; a viewer reads; a competition manager builds and submits at
   their competition. No API change: a competition manager already holds the editor's actions there.
 
+#### As built (S09-T6d2b, the team's Competitions & Rosters)
+
+- A team's page has a **Competitions & Rosters** tab (`?tab=competitions`, for `registration.read`, under the team's
+  capabilities, so a team manager sees it for their team only):
+  - **Open for registration (n)**: the editions of the team's sport whose registration is open (`…/open-editions`),
+    with dates and the closing day. Where the team has a registration it says "Registered: approved" (its status);
+    else **Register** (`registration.create` and `registration.submit`), disabled with the reason on a read-only tenant
+    or for a team that isn't active or inactive ("Only an active or inactive team can register."). Register's dialog
+    says what follows and takes an optional internal note; it creates a draft and submits it from the draft's version.
+    If the submit is refused (registration just closed, say), the dialog says "The registration is saved as a draft:
+    submit it from Entries while registration is open."
+  - **Entries (n)**: the team's registrations, newest first (`…/competition-entries`): the edition (with "The edition
+    is cancelled." for one), the status with the decision's reason, and the roster ("Draft, 4 entries", linking to the
+    team's roster page; "After approval" before one exists). A row's menu offers **Submit** (a draft while registration
+    is open) and **Withdraw** (draft, submitted, waitlisted or approved, the edition not cancelled; an entrant's roster
+    stays as it is), each confirmed and sent with `If-Match` from the version shown (a conflict offers Reload).
+- **The team's roster page** (`/teams/{teamId}/rosters/{rosterId}`) is the same roster view through the team's routes:
+  the edition is named from the team's entries, positions are in the team's sport's words, and the back link returns
+  to the tab. It offers the editor (Add players, Number and position, Remove, Submit, Check eligibility again) and none
+  of the competition's decisions or overrides, whoever holds them: those stay on the competition's side. A roster that
+  isn't one of the team's entries is "Page not found". An archived competition isn't known on this side: its refusal
+  shows in the dialog.
+
 ### Match day
 - **Match board** — today/this week by status; filters by competition, venue, assigned to me.
 - **Contest operations page** — score/status hero, readiness checklist (with override + reason), lineups (both
