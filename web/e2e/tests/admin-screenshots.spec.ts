@@ -1201,6 +1201,8 @@ test("screenshots of the New competition wizard", async ({ page, request }) => {
   expect(enabled.status(), "enable sport").toBeLessThan(300);
 
   await signIn(page, owner.email, owner.password);
+  // Signed in before leaving the page: a navigation would cancel the sign-in request still in flight.
+  await expect(page.getByRole("heading", { level: 1, name: tenant.name })).toBeVisible();
   await page.goto(`/t/${tenant.slug}/competitions`);
   await page.getByRole("link", { name: "New competition" }).click();
   await expect(page.getByRole("heading", { level: 2, name: "Basics" })).toBeVisible();
