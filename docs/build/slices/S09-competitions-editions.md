@@ -776,3 +776,15 @@ The rest of S08's tech debt keeps its trigger in PROGRESS.md ("From S08").
   the structure is published, **Start** done in progress; none for a cancelled edition; S10–S11's steps aren't listed
   (AR-30). Evidence for T6's "Vitest for … the checklist": `edition-data.test.ts`; the dashboard and its moves:
   `edition-dashboard.test.tsx`; screenshots `edition-dashboard`, `edition-open-registration-dialog`.
+- **T6c2:** the edition's Entrants & registrations tab, web only (the API exists; owner-approved plan 2026-12-23, one
+  PR). The dashboard gets tabs (Overview, Entrants & registrations, `?tab=`), and the checklist's Enter teams and
+  Approve entrants steps link to the new one. Owner-approved defaults: registrations in three sections (waiting,
+  entrants, others); each row's menu has History and the decisions its status and the edition's allow; **Enter a
+  team** is a dialog over `entrant-candidates` (`RecordSearchField`) with an optional note. Builder: the entrant limit
+  isn't shown (`EditionResponse` doesn't carry the format's `participants.max`); `CommandDialog` takes an
+  `errorDetail`, as `ActionDialog`; refusals keep the catalogue's message and add only what to do next (a full edition,
+  a team already registered). No migration, codes, events or dependencies. Evidence: `registration-data.test.ts`
+  (moves per status, sections, what a removal says about the structure, teams that can't be entered);
+  `entrants.test.tsx` (the list, decisions with `If-Match` and reasons, a conflict, history, Enter a team, read-only,
+  archived, viewer, competition manager, the checklist's links); screenshots `edition-entrants`,
+  `edition-enter-team-dialog`.
