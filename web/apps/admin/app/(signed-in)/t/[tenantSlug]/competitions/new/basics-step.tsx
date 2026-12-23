@@ -7,7 +7,7 @@ import { useTenantWorkspace } from "@/lib/tenant-workspace";
 import { tenantPath } from "@/lib/workspace";
 import { CompetitionFields } from "../competition-fields";
 import type { StepProps } from "./wizard";
-import { limits } from "./wizard-form";
+import { limits } from "../competition-form";
 
 export function Section({ title, children }: Readonly<{ title: string; children: ReactNode }>) {
   return (

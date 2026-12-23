@@ -177,6 +177,34 @@ describe("A competition's Edit details", () => {
     expect(screen.getByRole("button", { name: "Reload" })).toBeTruthy();
   });
 
+  it("starts again from the competition as it is now after Reload, and saves from its version", async () => {
+    let reads = 0;
+    const renamed = { ...governed, name: "Metro Sevens Championship", version: 4 };
+    const requests = open({
+      answers: {
+        [`GET ${seriesPath}`]: () => ({ status: 200, body: ++reads === 1 ? governed : renamed }),
+        [`PUT ${seriesPath}`]: (request) =>
+          request.headers.get("If-Match") === '"3"'
+            ? { status: 409, body: problem("COMPETITION_CONCURRENCY_CONFLICT", 409) }
+            : { status: 200, body: { ...renamed, version: 5 } },
+      },
+    });
+    await loaded();
+    type("Name", "Metro Sevens League");
+    save();
+    fireEvent.click(await screen.findByRole("button", { name: "Reload" }));
+
+    await waitFor(() =>
+      expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("Metro Sevens Championship"),
+    );
+    type("Short name (optional)", "Championship");
+    save();
+    await waitFor(() => expect(navigation.push).toHaveBeenCalledWith(`/t/kmsa/competitions/${series.id}`));
+    const puts = requests.filter((request) => request.method === "PUT");
+    expect(puts.map((request) => request.headers.get("If-Match"))).toEqual(['"3"', '"4"']);
+    expect(puts[1]?.body).toMatchObject({ name: "Metro Sevens Championship", shortName: "Championship" });
+  });
+
   it("doesn't change an archived competition's details", async () => {
     open({ shown: competition({ status: "ARCHIVED" }) });
     expect(

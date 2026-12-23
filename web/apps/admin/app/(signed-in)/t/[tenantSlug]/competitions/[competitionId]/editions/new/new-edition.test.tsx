@@ -224,6 +224,23 @@ describe("New edition on a competition", () => {
     expect(navigation.push).not.toHaveBeenCalled();
   });
 
+  it("says when the competition stopped taking editions while the wizard was open", async () => {
+    open({
+      answers: {
+        [`POST ${editionsPath(series)}`]: { status: 409, body: problem("COMPETITION_UNAVAILABLE", 409) },
+      },
+    });
+    await toReview();
+    fireEvent.click(screen.getByRole("button", { name: "Create the edition" }));
+
+    expect(
+      await screen.findByText("The competition is inactive or archived: make it active before adding an edition."),
+    ).toBeTruthy();
+    expect(screen.queryByText(/was created/)).toBeNull();
+    expect(screen.getByRole("heading", { level: 2, name: "Review" })).toBeTruthy();
+    expect(navigation.push).not.toHaveBeenCalled();
+  });
+
   it.each([
     ["an inactive", underSeventeen, "Metro Under-17 Cup is inactive: reactivate it before adding an edition."],
     [

@@ -25,7 +25,8 @@ import { NewCompetitionWizard } from "../../../new/wizard";
 export default function NewEditionPage() {
   const { competitionId } = useParams<{ competitionId: string }>();
   const { tenant, can, unavailable } = useTenantWorkspace();
-  const competition = useCompetition(competitionId);
+  // Read again on arrival: whether it still takes an edition is its status now.
+  const competition = useCompetition(competitionId, true);
   const sports = useSportVariants();
   const formats = useFormats();
   const templates = useRulesetTemplates();

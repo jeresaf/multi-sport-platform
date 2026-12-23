@@ -14,8 +14,6 @@ import {
   type CompetitionDetails,
 } from "../competition-form";
 
-export { limits };
-
 type Schemas = components["schemas"];
 export type CreateCompetitionRequest = Schemas["CreateCompetitionRequest"];
 export type CreateEditionRequest = Schemas["CreateEditionRequest"];
