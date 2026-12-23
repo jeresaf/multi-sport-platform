@@ -22,21 +22,26 @@ import { editionDates, entryModes } from "../../editions-tab";
 import { editionChecklist, useEdition, type ChecklistStep, type Edition } from "../edition-data";
 import { EditionActions, editionStatusId } from "./edition-actions";
 import { EntrantsTab } from "./entrants-tab";
+import { RostersTab } from "./rosters-tab";
 
-type EditionTab = "overview" | "entrants";
+type EditionTab = "overview" | "entrants" | "rosters";
 
 /** A tab's heading, focused when a checklist link opens the tab. */
 const tabHeadingId = (tab: EditionTab) => `edition-tab-${tab}`;
 
 /** The checklist steps whose work is on a tab, and that tab. */
-const stepTabs: Partial<Record<ChecklistStep["key"], EditionTab>> = { entry: "entrants", approve: "entrants" };
+const stepTabs: Partial<Record<ChecklistStep["key"], EditionTab>> = {
+  entry: "entrants",
+  approve: "entrants",
+  rosters: "rosters",
+};
 
 /**
  * A competition → an edition (S09 D21): the edition's dashboard. The header (the competition, the edition's label,
  * status, dates and how teams enter) with its status moves, the next-actions checklist and the edition's overview:
  * registration days and the rules it uses. Under the competition's layout, so a competition manager has it. Under the
- * checklist, the tabs Overview and Entrants & registrations (T6c2; for `registration.read`), the tab in the address
- * (`?tab=`); Rosters, Structure and Rules come with T6d–T6e.
+ * checklist, the tabs Overview, Entrants & registrations (T6c2; for `registration.read`) and Rosters (T6d1; for
+ * `roster.read`), the tab in the address (`?tab=`); Structure and Rules come with T6e.
  */
 export default function EditionPage() {
   const { competitionId, editionId } = useParams<{ competitionId: string; editionId: string }>();
@@ -72,6 +77,7 @@ export default function EditionPage() {
   const tabs: ReadonlyArray<{ value: EditionTab; label: string }> = [
     { value: "overview", label: "Overview" },
     ...(can("registration.read") ? [{ value: "entrants" as const, label: "Entrants & registrations" }] : []),
+    ...(can("roster.read") ? [{ value: "rosters" as const, label: "Rosters" }] : []),
   ];
   const tab: EditionTab = tabs.find((item) => item.value === searchParams.get("tab"))?.value ?? "overview";
   const tabHref = (value: EditionTab) => {
@@ -142,6 +148,12 @@ export default function EditionPage() {
           <TabsContent value="entrants" className="grid grid-cols-[minmax(0,1fr)] gap-6">
             <TabHeading tab="entrants" label="Entrants & registrations" followedRef={followedRef} />
             <EntrantsTab edition={data} competition={competition.data} />
+          </TabsContent>
+        ) : null}
+        {tabs.some((item) => item.value === "rosters") ? (
+          <TabsContent value="rosters" className="grid grid-cols-[minmax(0,1fr)] gap-6">
+            <TabHeading tab="rosters" label="Rosters" followedRef={followedRef} />
+            <RostersTab edition={data} competition={competition.data} />
           </TabsContent>
         ) : null}
       </Tabs>
@@ -223,6 +235,7 @@ function Checklist({
 const stepLinkWords: Partial<Record<ChecklistStep["key"], string>> = {
   entry: "entrants & registrations",
   approve: "entrants & registrations",
+  rosters: "rosters",
 };
 
 function Overview({ edition }: Readonly<{ edition: Edition }>) {
