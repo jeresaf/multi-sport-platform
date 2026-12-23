@@ -32,8 +32,11 @@ export function applyFieldErrors<T extends FieldValues>(
   }
 }
 
-// The problem's own code carries its detail (e.g. the password rules); a finer code has its catalogue message.
-function failureMessage(problem: { code: string; detail?: string | null }, code: string): string {
+/**
+ * A failure's message: the problem's own code carries its detail (e.g. the password rules); a finer code has its
+ * catalogue message.
+ */
+export function failureMessage(problem: { code: string; detail?: string | null }, code: string): string {
   return code === problem.code && problem.detail ? problem.detail : (errorMessage(code) ?? invalidValueMessage);
 }
 
