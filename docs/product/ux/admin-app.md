@@ -869,8 +869,9 @@ Members & roles (invite, assign roles with scopes) · Sports (enable within enti
      lets a competition change, each with its label, help, range and what empty means ("No limit"), and **Preview**:
      the resolver's answer for the template's version, the format and what was changed, asked 400 ms after the last
      change. It shows every rule in the template page's sections, the changed ones marked "(changed)"; its problems
-     go under their fields (a format setting's on the Format step, and listed here by label). Next waits for an answer
-     without problems.
+     go under their fields (a format setting's on the Format step, and listed here by label). While a change waits for
+     its pause or its answer, "Checking the rules…" is said and the earlier answer is dimmed, unmarked. Next waits for
+     an answer without problems: pressed while the rules are checked, it goes on once they are.
   5. **Entry** — Registration (teams apply; optional opening and closing days, shown to teams, not acted on: Q75) or
      Direct entry; the roster size and whether rosters need approval, from the preview, read-only.
   6. **Review** — each part with **Change**; the format's settings with their defaults filled in, and only the rules
