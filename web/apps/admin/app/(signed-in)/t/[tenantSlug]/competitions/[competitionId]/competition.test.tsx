@@ -5,7 +5,7 @@
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { tenantCapabilities } from "@/test/capabilities";
-import { competition, competitionAnswers, createdStatus, madeInactive, series, womens } from "@/test/competitions";
+import { competition, competitionAnswers, createdStatus, madeInactive, moses, series, womens } from "@/test/competitions";
 import { fakeApi, problem, renderWithQuery, type Answer, type Answers, type RecordedRequest } from "@/test/render";
 import { tenantId } from "@/test/venues";
 import TenantWorkspaceLayout from "../../layout";
@@ -24,26 +24,6 @@ vi.mock("next/navigation", () => ({
 /** What every member reads (S08-T3b): the settings, the sports' words, their capabilities. */
 const everyMember = ["tenant.capabilities.read", "tenant.settings.read", "sport.read", "tenant.sport.read"];
 const viewer = [...everyMember, "competition.read", "organisation.read"];
-
-/** Moses Okello, competition manager of one competition only. */
-const moses: Answer = {
-  status: 200,
-  body: {
-    id: "0199a3f0-0000-7000-8000-000000000009",
-    email: "moses.okello@kmsa.example",
-    platformRoles: [],
-    tenants: [
-      {
-        tenantId,
-        slug: "kmsa",
-        displayName: "Kampala Metro Sports Association",
-        status: "ACTIVE",
-        roles: ["COMPETITION_MANAGER"],
-        assignments: [{ roleCode: "COMPETITION_MANAGER", scopeType: "COMPETITION", scopeId: series.id }],
-      },
-    ],
-  },
-};
 
 /** The tenant-wide capabilities, and the competition's when asked with its scope. */
 function capabilities(tenantWide: string[], atCompetition: string[]) {
