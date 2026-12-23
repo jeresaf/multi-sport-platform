@@ -28,6 +28,11 @@ vi.mock("next/navigation", () => ({
 const everyMember = ["tenant.capabilities.read", "tenant.settings.read", "sport.read", "tenant.sport.read"];
 const viewer = [...everyMember, "competition.read", "organisation.read"];
 const editor = [...viewer, "competition.update"];
+/**
+ * A competition manager's grants at their competition that Edit details uses: `organisation.read` is scopable by the
+ * tenant only (authorization.md), so it isn't among them.
+ */
+const managerHere = ["competition.read", "competition.update"];
 
 const governed = competition({
   governingOrganisation: { id: "0199a3f0-0000-7000-8000-0000000000e1", displayName: "Ntinda Swifts SC", status: "ACTIVE" },
@@ -213,11 +218,42 @@ describe("A competition's Edit details", () => {
     expect(screen.queryByLabelText("Name")).toBeNull();
   });
 
-  it("is for a competition manager at their competition, and not for a viewer", async () => {
-    open({ me: moses, tenantWide: tenantCapabilities(everyMember), atCompetition: editor });
+  it("keeps a governing organisation dissolved since it was chosen", async () => {
+    const requests = open({
+      shown: competition({
+        governingOrganisation: {
+          id: "0199a3f0-0000-7000-8000-0000000000e1",
+          displayName: "Ntinda Swifts SC",
+          status: "DISSOLVED",
+        },
+      }),
+    });
+    await loaded();
+    expect(screen.getAllByText("Ntinda Swifts SC").length).toBeGreaterThan(0);
+    type("Short name (optional)", "Sevens");
+    save();
+    expect((await sent(requests, "PUT", seriesPath)).body).toMatchObject({
+      shortName: "Sevens",
+      governingOrganisationId: "0199a3f0-0000-7000-8000-0000000000e1",
+    });
+  });
+
+  it("is for a competition manager at their competition, who keeps its organisation but can't search for another", async () => {
+    const requests = open({ me: moses, tenantWide: tenantCapabilities(everyMember), atCompetition: managerHere });
     await loaded();
     expect(await screen.findByLabelText("Name")).toBeTruthy();
-    cleanup();
+    expect(screen.getByText("Choosing an organisation needs access to the organisations.")).toBeTruthy();
+    expect(screen.queryByLabelText(/Find/)).toBeNull();
+    expect(screen.getAllByText("Ntinda Swifts SC").length).toBeGreaterThan(0);
+    type("Description (optional)", "Saturdays, February to November.");
+    save();
+    expect((await sent(requests, "PUT", seriesPath)).body).toMatchObject({
+      governingOrganisationId: "0199a3f0-0000-7000-8000-0000000000e1",
+      description: "Saturdays, February to November.",
+    });
+  });
+
+  it("isn't for a viewer", async () => {
 
     open({ tenantWide: tenantCapabilities(viewer) });
     expect(await screen.findByText("You can't open this page")).toBeTruthy();
@@ -248,7 +284,7 @@ describe("Edit details in the competition's header", () => {
   });
 
   it("is a competition manager's at their competition, and isn't there for a viewer", async () => {
-    open({ me: moses, tenantWide: tenantCapabilities(everyMember), atCompetition: editor, page: <CompetitionPage /> });
+    open({ me: moses, tenantWide: tenantCapabilities(everyMember), atCompetition: managerHere, page: <CompetitionPage /> });
     expect(await within(await header()).findByRole("link", { name: "Edit details" })).toBeTruthy();
     cleanup();
 

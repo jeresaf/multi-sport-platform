@@ -25,7 +25,8 @@ import { NewCompetitionWizard } from "../../../new/wizard";
 export default function NewEditionPage() {
   const { competitionId } = useParams<{ competitionId: string }>();
   const { tenant, can, unavailable } = useTenantWorkspace();
-  // Read again on arrival: whether it still takes an edition is its status now.
+  // Read again on arrival: a competition no longer active closes the wizard when the read answers (a cached one shows it
+  // meanwhile); Create is refused with COMPETITION_UNAVAILABLE in any case.
   const competition = useCompetition(competitionId, true);
   const sports = useSportVariants();
   const formats = useFormats();
