@@ -216,7 +216,7 @@ export function overrideRefusal(entry: Pick<RosterEntry, "status" | "eligibility
 export type OpenedRoster = Pick<Roster, "id" | "version">;
 
 /** Keeps a changed roster as read and marks the list and the edition (the checklist's counts) stale. */
-function useRosterSaved(edition: EditionRef) {
+export function useRosterSaved(edition: EditionRef) {
   const { tenant } = useTenantWorkspace();
   const queryClient = useQueryClient();
   return (saved: Roster) => {
