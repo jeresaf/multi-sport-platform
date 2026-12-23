@@ -100,7 +100,7 @@ export type StepProps = Readonly<{
  * parameters with the resolver's preview on each change, its problems on their fields), Entry and Review — then
  * **Create**: the competition, then its edition, pinned to the versions the preview answered. Next checks the step's
  * own fields; a refusal on Create opens the first step with a field it names. A failure after the competition exists
- * says so and keeps it (as S08 D19): Create then adds only the edition. Created, it opens the competition's Editions.
+ * says so and keeps it (as S08 D19): Create then adds only the edition. Created, it opens the edition's dashboard.
  * Given a competition (New edition on it), the wizard starts with it chosen: its sport is the only choice, and Create
  * adds only the edition.
  */
@@ -245,11 +245,11 @@ export function NewCompetitionWizard({
       }
     }
     try {
-      await createEdition.mutateAsync({
+      const edition = await createEdition.mutateAsync({
         competitionId: competition.id,
         body: toCreateEdition(values, current ? preview.data : undefined),
       });
-      router.push(`${tenantPath(tenant.slug)}/competitions/${competition.id}?tab=editions`);
+      router.push(`${tenantPath(tenant.slug)}/competitions/${competition.id}/editions/${edition.id}`);
     } catch (error) {
       refused(error);
     }

@@ -18,7 +18,7 @@ import { NewCompetitionWizard } from "../../../new/wizard";
 
 /**
  * A competition → New edition (S09 D21): the New competition wizard at Basics with this competition chosen, so only the
- * edition is asked and its sport is fixed; Create adds the edition and opens the competition's Editions. Under the
+ * edition is asked and its sport is fixed; Create adds the edition and opens its dashboard. Under the
  * competition's layout, so a competition manager, who holds `edition.create` at this competition, has it. Only an
  * active competition takes a new edition.
  */

@@ -904,6 +904,33 @@ Members & roles (invite, assign roles with scopes) · Sports (enable within enti
   doesn't hold `organisation.read` (scopable by the tenant only): they see "Choosing an organisation needs access to
   the organisations.", keep or clear the one chosen, and can't search for another (Q80).
 
+#### As built (S09-T6c1, the edition dashboard)
+
+- **An edition** (`/t/{slug}/competitions/{id}/editions/{editionId}`, `edition.read`, under the competition's layout,
+  so a competition manager has it): the back link to the competition's Editions tab, the competition's name, the
+  edition's label, status, dates and how teams enter. The Editions tab's rows now link here, and **Create** in New
+  competition and New edition opens the new edition here (no longer the Editions tab).
+- **Status moves**, only those the status and entry mode allow (state-machines.md, Edition, as built): a draft taking
+  registrations **Open registration**; a direct-entry draft **Start**; registration open **Close registration**;
+  registration closed **Start**; any status but cancelled **Cancel edition** (a reason, kept in the history and the
+  audit trail). Leaving a draft whose rules aren't frozen yet says they freeze as version 1 (publishing the structure
+  may have frozen them already). A start refused for what is missing says "It still
+  needs at least two approved entrants and a published structure." (either or both). Each move sends the version the
+  dialog opened on (a conflict offers Reload); the status badge takes the focus after it, and the move is announced
+  even when none is left (a cancel). Disabled with the reason on a read-only tenant and for an archived competition's
+  edition ("… is archived: unarchive it before changing its editions."); none for a viewer.
+- **Next actions**: **Open registration** ("Open: close it before starting" while open; or **Enter teams**, for direct
+  entry: done at two), **Approve entrants**
+  ("6 approved, 2 waiting"; done at two approved and none waiting), **Rosters approved** ("3 of 6 approved", "No
+  rosters yet"), **Run the draw and publish** ("Not drawn", "Drawn, not published", "Drawn, but the entrants changed
+  since: run it again", "Published"), **Start** ("Not started: close registration first" while open). Each marked done or to do with an icon and words; the steps S10–S11
+  build aren't listed, and none links to a tab yet (Entrants & registrations is T6c2, Rosters T6d, Structure T6e). A
+  cancelled edition has none.
+- **Edition**: label, dates, how teams enter, registration days, the rules template and format with their versions
+  (named from their definitions), how many rules were changed from the template, and the rules version ("A draft: the
+  rules can still change until the edition leaves draft", or "Version 1 (frozen)"). Editing the edition is T6e's,
+  beside its Rules tab.
+
 ### Match day
 - **Match board** — today/this week by status; filters by competition, venue, assigned to me.
 - **Contest operations page** — score/status hero, readiness checklist (with override + reason), lineups (both

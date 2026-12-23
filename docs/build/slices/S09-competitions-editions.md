@@ -767,3 +767,12 @@ The rest of S08's tech debt keeps its trigger in PROGRESS.md ("From S08").
   for T6's first box (the existing-competition path): `new-edition.test.tsx` (`creates only the edition, pinned to the
   versions previewed …`, `puts a refusal of the edition under its field on Basics …`); Edit details:
   `edit-competition.test.tsx`; screenshots `competition-edit-details`, `competition-new-edition-basics`.
+- **T6c1:** the owner split T6c in two (plan 2026-12-23): T6c1 the edition dashboard, T6c2 the Entrants &
+  registrations tab. Owner-approved defaults: editing an edition (`edition.update`) comes with T6e beside the Rules
+  tab; checklist steps whose tab doesn't exist yet show their facts without a link. Web only (the API exists). The
+  checklist (`editionChecklist`) reads the edition's counts: **Open registration** done once it leaves draft (or
+  **Enter teams**, direct entry, done at two approved), **Approve entrants** done at two approved and none submitted or
+  waitlisted, **Rosters approved** done when every roster is approved or locked, **Run the draw and publish** done when
+  the structure is published, **Start** done in progress; none for a cancelled edition; S10–S11's steps aren't listed
+  (AR-30). Evidence for T6's "Vitest for … the checklist": `edition-data.test.ts`; the dashboard and its moves:
+  `edition-dashboard.test.tsx`; screenshots `edition-dashboard`, `edition-open-registration-dialog`.
