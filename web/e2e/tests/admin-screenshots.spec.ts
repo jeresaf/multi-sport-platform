@@ -1350,6 +1350,30 @@ test("screenshots of the New competition wizard", async ({ page, request }) => {
   await page.getByRole("link", { name: "2027: rosters" }).click();
   await expect(page.getByRole("heading", { level: 3, name: "Rosters (2)" })).toBeVisible();
 
+  // T6d2b: the team's door. Kyebando Ravens FC registers from its Competitions & Rosters tab (a draft, then submitted);
+  // Kestrels' tab shows its entry with the roster, whose page on the team's side has the editor without the decisions.
+  const ravens = await newTeam("Kyebando Ravens FC");
+  await page.goto(`/t/${tenant.slug}/teams/${ravens.id}?tab=competitions`);
+  await page.getByRole("button", { name: "Register for Metro League 2027" }).click();
+  await page.getByRole("dialog").getByLabel("Note (optional)").fill("Our first season in the senior league.");
+  await shoot(page, "team-register-dialog", [phone]);
+  await page.getByRole("dialog").getByRole("button", { name: "Register" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByText("Registered: submitted")).toBeVisible();
+
+  await page.goto(`/t/${tenant.slug}/teams/${kestrelsRoster.team.id}?tab=competitions`);
+  await expect(page.getByRole("heading", { level: 3, name: "Entries (1)" })).toBeVisible();
+  await expect(loading(page)).toHaveCount(0);
+  await shoot(page, "team-competitions", [phone, ...widths]);
+  await page.getByRole("link", { name: "Draft, 4 entries: Metro League 2027 roster" }).first().click();
+  await expect(page.getByRole("heading", { level: 1, name: "Kisaasi Kestrels FC: roster" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Kisaasi Kestrels FC: competitions" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Add players" })).toBeVisible();
+  await expect(loading(page)).toHaveCount(0);
+  await shoot(page, "team-roster", [phone, ...widths]);
+  await page.goto(`/t/${tenant.slug}/competitions/${competitionId}/editions/${editionId}?tab=rosters`);
+  await expect(page.getByRole("heading", { level: 3, name: "Rosters (2)" })).toBeVisible();
+
   await page.getByRole("link", { name: "Metro League" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Metro League" })).toBeVisible();
   await expect(page.getByRole("tabpanel").getByRole("link", { name: "2027" }).first()).toBeVisible();

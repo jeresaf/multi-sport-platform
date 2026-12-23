@@ -181,10 +181,17 @@ export function CompetitionsTab({ team }: Readonly<{ team: Team }>) {
             <TableBody>
               {entries.data.items.map((entry) => {
                 const name = editionName(entry.edition);
+                const rosterWords = entry.roster
+                  ? `${rosterStatusWords[entry.roster.status]}, ${entry.roster.activeEntries === 1 ? "1 entry" : `${entry.roster.activeEntries} entries`}`
+                  : null;
+                // The name starts with the words shown (WCAG 2.5.3) and says whose roster, for a list of links.
                 const roster = entry.roster ? (
-                  <Link className="text-primary underline-offset-4 hover:underline" href={rosterLink(entry.roster.id)}>
-                    {`${rosterStatusWords[entry.roster.status]}, ${entry.roster.activeEntries === 1 ? "1 entry" : `${entry.roster.activeEntries} entries`}`}
-                    <span className="sr-only">{`: ${name} roster`}</span>
+                  <Link
+                    className="text-primary underline-offset-4 hover:underline"
+                    href={rosterLink(entry.roster.id)}
+                    aria-label={`${rosterWords}: ${name} roster`}
+                  >
+                    {rosterWords}
                   </Link>
                 ) : (
                   <span className="text-muted-foreground">After approval</span>
