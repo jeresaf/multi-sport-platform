@@ -936,7 +936,7 @@ Members & roles (invite, assign roles with scopes) · Sports (enable within enti
 - **Tabs** under the checklist: **Overview** (the Edition facts above) and **Entrants & registrations** (for
   `registration.read`), the tab in the address (`?tab=entrants`). The checklist's **Enter teams** and **Approve
   entrants** link to it ("Go to entrants & registrations"; the tab's heading then takes the focus); the other steps
-  link once their tabs exist (T6d, T6e).
+  link once their tabs exist (Rosters: T6d1; Structure: T6e).
 - **Sections**: **Waiting for a decision** (submitted, waitlisted), **Entrants (n)** (approved) and **Other
   registrations** (draft, rejected, withdrawn, disqualified), each oldest first ("None waiting.", "No entrants yet.",
   "None."). Columns: the team as named on the edition's start (linked for `team.read` held tenant-wide), status, how it
@@ -958,6 +958,43 @@ Members & roles (invite, assign roles with scopes) · Sports (enable within enti
 - A read-only tenant (the reason, once, above the tab) or an archived competition ("… is archived: unarchive it before
   changing its editions.") disables **Enter a team** and leaves only **History** in the menus, as does a competition
   not read yet; a viewer reads; a competition manager decides at their competition.
+
+#### As built (S09-T6d1, the edition's Rosters tab and a roster's page, the competition's side)
+
+- **Rosters** tab (for `roster.read`, `?tab=rosters`), after Entrants & registrations. The checklist's **Rosters
+  approved** links to it ("Go to rosters"). **Rosters (n)**: one row per entrant's roster, with the team (linking to
+  the roster's page), status (and "Entrant withdrawn" or "Entrant disqualified" when the registration ended), active
+  entries ("3 entries") and the eligibility counts that aren't zero ("1 eligible, 1 conditional, 1 not eligible",
+  "2 overridden, 1 not checked yet", "No entries"). With none: "No rosters yet: each entrant gets one when its
+  registration is approved."
+- **Lock all approved rosters** (`edition.rosters.lock`), under it "n rosters are approved and can be locked." or "No
+  roster is approved yet." (then disabled). Its dialog says how many lock and that the others stay as they are; the
+  answer replaces the list and is announced ("2 rosters locked.").
+- **A roster's page** (`/competitions/{competitionId}/editions/{editionId}/rosters/{rosterId}`), back to the tab
+  ("2027: rosters"). Header: the competition and edition, "{team}: roster", status, active entries; then the decisions
+  its status allows (state-machines.md, Roster, as built): **Approve** and **Return** (submitted; return takes "Notes
+  for the team"), **Lock** (approved), **Reopen** (locked; a reason), each from the version its dialog opened on (a
+  conflict offers Reload); **Check eligibility again** (no `If-Match`); **History** (every status change, newest
+  first, with notes and reasons).
+- **Roster rules**: size ("3 to 12 entries"), approval ("The competition approves the roster once it is submitted" or
+  "Approved when it is submitted"), the rules version it was last checked against ("Not submitted yet").
+- **Entries (n)**, by number (none last): number, name, position (the sport's latest definition's words, as the
+  Players tab; the code as words until it's read), eligibility: an icon with **Eligible**, **Conditional**, **Not
+  eligible**, **Overridden** or **Not checked yet**, the reasons in words ("No current membership in the team on 6 Feb
+  2027.", "The membership in the team is suspended.", "Outside the edition's age limits.", "No date of birth recorded,
+  and the edition has an age limit.", "A minor without a guardian's consent to data processing: the consent is
+  required." or "… recommended."), an override ("Overridden from conditional on …: {reason} Until …") and the day it
+  was checked for. On a phone the position and eligibility stack under the name. The response gives no age limits, so
+  the words don't name them.
+- **Override eligibility** (`roster.eligibility.override`), an entry's menu, only where the API allows it: a
+  conditional, not eligible or already overridden entry (the new override replaces the old), never an eligible or
+  unchecked one, nor a minor's missing consent under **REQUIRED**. The dialog repeats the reasons and takes a reason
+  and an optional last day (the organisation's date, today or later).
+- **Removed entries (n)**: name, the day removed and the reason.
+- A read-only tenant (the reason, once), an archived competition, a cancelled edition or an entrant withdrawn or
+  disqualified ("{team} is no longer an entrant (withdrawn): its roster stays as it is.") disables the decisions and
+  the recheck and hides the overrides; a viewer reads; a competition manager decides at their competition. The roster
+  editor (add, number and position, remove, submit) and the team's side come with T6d2.
 
 ### Match day
 - **Match board** — today/this week by status; filters by competition, venue, assigned to me.
