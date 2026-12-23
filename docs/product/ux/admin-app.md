@@ -837,7 +837,7 @@ Members & roles (invite, assign roles with scopes) · Sports (enable within enti
   **Overview** (name, short name, sport, slug, the governing organisation with its status when it isn't active,
   linked for whoever reads organisations; the description), **Editions** (label, dates, Registration or Direct
   entry, status; the latest start first; not linked until the edition dashboard exists, T6c) and **History** (the
-  status changes with their reasons). **Edit details** and **New edition** come with the wizard (T6b).
+  status changes with their reasons). **Edit details** and **New edition**: T6b2, below.
 
 #### As built (S09-T6a2, a competition's status moves and logo)
 
@@ -881,6 +881,28 @@ Members & roles (invite, assign roles with scopes) · Sports (enable within enti
      made: "Metro Football League was created; its edition wasn't.", the competition shown as made on Basics (linked,
      its sport fixed), and **Create the edition** adds only the edition. A plan's limit (`MAX_ACTIVE_EDITIONS`) is said
      with its detail.
+
+#### As built (S09-T6b2, New edition and Edit details)
+
+- **New edition** (`/t/{slug}/competitions/{id}/editions/new`, `edition.create` at the competition, so a competition
+  manager has it): the New competition wizard with the competition chosen. Basics shows it ("Metro Football League
+  gets the new edition. Its details change on its page.", linked) and asks only the edition's label and days; Sport
+  shows its sport, fixed; Format, Rules and Entry as in New competition; Review lists the competition by name, and
+  **Create the edition** adds only the edition, pinned to the versions previewed, then opens its **Editions** tab. A
+  refusal goes under its field as in New competition. Offered on the competition's **Editions** tab (above the list,
+  and when it has none); disabled with the reason on a read-only tenant, and for a competition that isn't active
+  ("… is inactive: reactivate it before adding an edition."; an archived one is unarchived and reactivated first).
+  New competition itself doesn't offer an existing competition: an edition is added from the competition's page.
+- **Edit details** (`/t/{slug}/competitions/{id}/edit`, `competition.update`, also a competition manager's): the
+  sport and the slug shown (neither changes), then the fields of New competition's Basics: name, short name,
+  governing organisation, description. The form starts from the competition read on arrival; **Save** replaces the
+  details from that version (`If-Match`) and goes back to the competition; a conflict offers Reload. A name another
+  competition of the sport has is refused under the field, with "Held by" that competition (linked for whoever may
+  open the directory). In the header, before the status moves: disabled with the reason on a read-only tenant, and
+  for an archived competition ("… is archived: unarchive it before changing its details."). A governing organisation
+  chosen before stays chosen whatever its status now. A competition manager whose role is at the competition only
+  doesn't hold `organisation.read` (scopable by the tenant only): they see "Choosing an organisation needs access to
+  the organisations.", keep or clear the one chosen, and can't search for another (Q80).
 
 ### Match day
 - **Match board** — today/this week by status; filters by competition, venue, assigned to me.

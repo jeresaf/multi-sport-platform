@@ -37,7 +37,7 @@ type CompetitionTab = (typeof competitionTabs)[number]["value"];
  * Competitions → a competition (S09 D21): the header (logo, name, status, sport and governing organisation), then the
  * tabs Overview, Editions and History, the tab in the address (`?tab=`). The back link to Competitions is for whoever
  * may open the directory (a competition manager reaches the page from My competitions, T6e). Under the header, the
- * status moves and the logo control (T6a2), for whoever holds their actions here; Edit details comes with T6b.
+ * status moves and Edit details (T6a2, T6b2) and the logo control, for whoever holds their actions here.
  */
 export default function CompetitionPage() {
   const { competitionId } = useParams<{ competitionId: string }>();

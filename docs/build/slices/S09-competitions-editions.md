@@ -757,3 +757,13 @@ The rest of S08's tech debt keeps its trigger in PROGRESS.md ("From S08").
   its edition pinned …`, `says when the edition fails after the competition exists …`); `parameter-input.test.tsx`;
   screenshots `competition-wizard-basics`, `-rules`, `-review`. The third box (ESLint rule) stays open until T6e.
   Size: about 1,380 production lines in one PR (owner, 2026-12-23).
+- **T6b2:** New edition on a competition and its Edit details, web only (the API exists). Owner-approved
+  defaults (plan 2026-12-23): New competition's Basics doesn't offer an existing competition (D21's "an existing
+  competition or a new one"): **New edition** on the competition's Editions tab opens the same wizard with it chosen
+  (`/competitions/{id}/editions/new`, under the competition's layout, so a competition manager has it), only while the
+  competition is active; Edit details is its own page (`/competitions/{id}/edit`), as a team's. Builder: the
+  competition's fields are `CompetitionFields` and `competition-form.ts`, shared by Basics and Edit details; with a
+  competition chosen, Basics checks only the edition's fields. No migration, codes, events or dependencies. Evidence
+  for T6's first box (the existing-competition path): `new-edition.test.tsx` (`creates only the edition, pinned to the
+  versions previewed …`, `puts a refusal of the edition under its field on Basics …`); Edit details:
+  `edit-competition.test.tsx`; screenshots `competition-edit-details`, `competition-new-edition-basics`.

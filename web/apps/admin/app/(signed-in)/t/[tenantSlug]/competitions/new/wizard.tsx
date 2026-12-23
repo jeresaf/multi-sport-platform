@@ -22,6 +22,7 @@ import { RulesStep } from "./rules-step";
 import { SportStep } from "./sport-step";
 import {
   checkParameters,
+  editionBasicsFields,
   emptyWizard,
   formatParameterField,
   formField,
@@ -84,8 +85,13 @@ export type StepProps = Readonly<{
   checking: boolean;
   /** Forgets the parameters' problems: another sport, format or template has other parameters. */
   clearParameterErrors: () => void;
-  /** The competition Create made when its edition then failed: Basics shows it, and Create adds only the edition. */
-  created: Competition | null;
+  /**
+   * The competition the edition is for once it exists: the one chosen (New edition), or the one Create made when its
+   * edition then failed. Basics and Sport show it as fixed, and Create adds only the edition.
+   */
+  competition: Competition | null;
+  /** Whether Create made that competition here (rather than it being chosen). */
+  created: boolean;
   goTo: (step: WizardStep) => void;
 }>;
 
@@ -95,21 +101,27 @@ export type StepProps = Readonly<{
  * **Create**: the competition, then its edition, pinned to the versions the preview answered. Next checks the step's
  * own fields; a refusal on Create opens the first step with a field it names. A failure after the competition exists
  * says so and keeps it (as S08 D19): Create then adds only the edition. Created, it opens the competition's Editions.
+ * Given a competition (New edition on it), the wizard starts with it chosen: its sport is the only choice, and Create
+ * adds only the edition.
  */
-export function NewCompetitionWizard({ choices }: Readonly<{ choices: WizardChoices }>) {
+export function NewCompetitionWizard({
+  choices,
+  competition: chosen = null,
+}: Readonly<{ choices: WizardChoices; competition?: Competition | null }>) {
   const { tenant } = useTenantWorkspace();
   const router = useRouter();
   const form = useForm<WizardValues>({
     resolver: zodResolver(wizardSchema),
     defaultValues: {
       ...emptyWizard,
-      variant: choices.sports.length === 1 ? choices.sports[0]!.variant : "",
+      variant: chosen ? chosen.variant : choices.sports.length === 1 ? choices.sports[0]!.variant : "",
     },
   });
   const values = useWatch({ control: form.control }) as WizardValues;
   const [step, setStep] = useState<WizardStep>("basics");
   const [checked, setChecked] = useState<ParameterErrors>({});
   const [created, setCreated] = useState<Competition | null>(null);
+  const existing = chosen ?? created;
   const [refusal, setRefusal] = useState<unknown>(null);
   // Next pressed on Rules while the rules were being checked: it goes on once they have been, if without a problem.
   const [nextWhenChecked, setNextWhenChecked] = useState(false);
@@ -177,7 +189,9 @@ export function NewCompetitionWizard({ choices }: Readonly<{ choices: WizardChoi
   const goTo = (next: WizardStep) => setStep(next);
 
   const next = async () => {
-    const valid = await form.trigger([...stepFields[step]]);
+    // For a competition that exists, Basics asks only for the edition: its own details aren't checked.
+    const fields = existing && step === "basics" ? editionBasicsFields : stepFields[step];
+    const valid = await form.trigger([...fields]);
     const own =
       step === "format" && format
         ? checkParameters(format.parameters, values.formatParameters, formatParameterField)
@@ -220,7 +234,7 @@ export function NewCompetitionWizard({ choices }: Readonly<{ choices: WizardChoi
 
   const create = async () => {
     setRefusal(null);
-    let competition = created;
+    let competition = existing;
     if (!competition) {
       try {
         competition = await createCompetition.mutateAsync(toCreateCompetition(values));
@@ -253,7 +267,8 @@ export function NewCompetitionWizard({ choices }: Readonly<{ choices: WizardChoi
     previewCurrent: current,
     checking,
     clearParameterErrors,
-    created,
+    competition: existing,
+    created: created !== null,
     goTo,
   };
   const pending = createCompetition.isPending || createEdition.isPending;
@@ -327,7 +342,7 @@ export function NewCompetitionWizard({ choices }: Readonly<{ choices: WizardChoi
           ) : null}
           {step === "review" ? (
             <Button type="submit" disabled={pending}>
-              {pending ? "Creating…" : created ? "Create the edition" : "Create"}
+              {pending ? "Creating…" : existing ? "Create the edition" : "Create"}
             </Button>
           ) : (
             <Button type="submit">Next</Button>
