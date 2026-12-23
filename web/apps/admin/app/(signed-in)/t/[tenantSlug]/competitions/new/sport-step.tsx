@@ -9,7 +9,7 @@ import type { StepProps } from "./wizard";
  * changes (D2), so once Create has made the competition it is fixed. Another sport starts the format and the rules
  * again: they are the sport's.
  */
-export function SportStep({ form, choices, created }: StepProps) {
+export function SportStep({ form, choices, created, clearParameterErrors }: StepProps) {
   const errors = form.formState.errors;
   const variant = form.watch("variant");
   const name = (code: string) => choices.sports.find((sport) => sport.variant === code)?.name ?? code;
@@ -33,6 +33,7 @@ export function SportStep({ form, choices, created }: StepProps) {
             form.setValue("formatParameters", {});
             form.setValue("templateCode", "");
             form.setValue("overrides", {});
+            clearParameterErrors();
           }}
         >
           {variant === "" ? <option value="">Choose…</option> : null}

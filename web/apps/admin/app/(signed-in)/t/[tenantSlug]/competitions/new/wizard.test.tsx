@@ -324,6 +324,52 @@ describe("new competition wizard", () => {
     expect(editions[1]?.body).toMatchObject({ label: "2027 Season A", entryMode: "DIRECT", registrationOpensOn: null });
   });
 
+  it("waits for the rules to be checked when Next is pressed straight after a change, then goes on", async () => {
+    const requests = open();
+    await toRules();
+    await screen.findByText("The rules this edition will start with: Ring league, version 2.");
+
+    type("Points for a bout won", "4");
+    // At once: the change is still waiting for its pause.
+    expect(screen.getByText("Checking the rules…")).toBeTruthy();
+    expect(screen.queryByText("(changed)")).toBeNull();
+    next();
+    await stepHeading("Entry");
+    expect(previews(requests)).toHaveLength(2);
+    expect(previews(requests)[1]?.body).toMatchObject({ overrides: { "standings.points.win": 4 } });
+  });
+
+  it("puts a refusal of the edition's rules under its field on the Rules step", async () => {
+    open({
+      [`POST /api/admin/v1/competitions/${made.id}/editions`]: {
+        status: 422,
+        body: problem("RULESET_PARAMETER_OUT_OF_RANGE", 422, {
+          detail: "Points for a bout won can't be 4 under this version.",
+          errors: [{ field: "rules.overrides.standings.points.win", code: "RULESET_PARAMETER_OUT_OF_RANGE" }],
+        }),
+      },
+    });
+    await toRules();
+    await screen.findByText("The rules this edition will start with: Ring league, version 2.");
+    type("Points for a bout won", "4");
+    next();
+    await stepHeading("Entry");
+    next();
+    await stepHeading("Review");
+    fireEvent.click(screen.getByRole("button", { name: "Create" }));
+
+    await stepHeading("Rules");
+    expect(await screen.findByText(/Metro Ring League was created; its edition wasn't/)).toBeTruthy();
+    const field = screen.getByLabelText("Points for a bout won");
+    expect(field.getAttribute("aria-invalid")).toBe("true");
+    expect(document.getElementById(field.getAttribute("aria-describedby")!.split(" ").at(-1)!)?.textContent).toBe(
+      "Points for a bout won can't be 4 under this version.",
+    );
+    // Another value clears it.
+    type("Points for a bout won", "3");
+    expect(field.getAttribute("aria-invalid")).toBeNull();
+  });
+
   it("says the plan's limit when the edition is refused for it", async () => {
     open({
       [`POST /api/admin/v1/competitions/${made.id}/editions`]: {

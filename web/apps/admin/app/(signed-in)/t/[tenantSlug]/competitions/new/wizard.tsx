@@ -78,6 +78,12 @@ export type StepProps = Readonly<{
   setFormatParameter: (code: string, value: ParameterValue) => void;
   setOverride: (path: string, value: ParameterValue) => void;
   preview: ReturnType<typeof useRulesPreview>;
+  /** Whether the preview shown is the answer for the values as they are now (not while a change waits or is asked). */
+  previewCurrent: boolean;
+  /** A change waits for its pause or its answer: the rules are being checked. */
+  checking: boolean;
+  /** Forgets the parameters' problems: another sport, format or template has other parameters. */
+  clearParameterErrors: () => void;
   /** The competition Create made when its edition then failed: Basics shows it, and Create adds only the edition. */
   created: Competition | null;
   goTo: (step: WizardStep) => void;
@@ -105,6 +111,8 @@ export function NewCompetitionWizard({ choices }: Readonly<{ choices: WizardChoi
   const [checked, setChecked] = useState<ParameterErrors>({});
   const [created, setCreated] = useState<Competition | null>(null);
   const [refusal, setRefusal] = useState<unknown>(null);
+  // Next pressed on Rules while the rules were being checked: it goes on once they have been, if without a problem.
+  const [nextWhenChecked, setNextWhenChecked] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const moved = useRef(false);
   const createCompetition = useCreateCompetition();
@@ -127,8 +135,16 @@ export function NewCompetitionWizard({ choices }: Readonly<{ choices: WizardChoi
     asked === null ? null : JSON.parse(asked),
   );
   const current = asked === body && !preview.isPlaceholderData;
+  const checking = body !== null && (asked !== body || preview.isFetching);
   const previewErrors = current ? parameterErrorsOf(preview.error) : {};
   const parameterErrors = { ...previewErrors, ...checked };
+  const rulesReady = current && !checking && preview.isSuccess;
+
+  // Rendering decides, not an effect: Next's wait ends with the check (S09 D21: Next on Rules needs an answer).
+  if (nextWhenChecked && !checking) {
+    setNextWhenChecked(false);
+    if (step === "rules" && rulesReady) setStep("entry");
+  }
 
   // The step's heading takes the focus when the step changes (not on arrival), so a screen reader starts there.
   useEffect(() => {
@@ -136,6 +152,12 @@ export function NewCompetitionWizard({ choices }: Readonly<{ choices: WizardChoi
     moved.current = true;
   }, [step]);
 
+  const clearParameterErrors = () =>
+    setChecked((errors) =>
+      Object.fromEntries(
+        Object.entries(errors).filter(([key]) => stepOfField(key) !== "format" && stepOfField(key) !== "rules"),
+      ),
+    );
   const unset = (field: string) =>
     setChecked((errors) => Object.fromEntries(Object.entries(errors).filter(([key]) => key !== field)));
   const setFormatParameter = (code: string, value: ParameterValue) => {
@@ -162,18 +184,26 @@ export function NewCompetitionWizard({ choices }: Readonly<{ choices: WizardChoi
         : step === "rules" && template
           ? checkParameters(template.parameters, values.overrides, overrideField)
           : {};
-    setChecked((errors) => ({ ...errors, ...own }));
-    // The rules go on once the resolver has answered for them without a problem.
-    const rulesWaiting = step === "rules" && (!current || !preview.isSuccess);
+    // This step's own problems replace those found before (the preview says the resolver's again).
+    setChecked((errors) => ({
+      ...Object.fromEntries(Object.entries(errors).filter(([key]) => stepOfField(key) !== step)),
+      ...own,
+    }));
     const problems = Object.keys({ ...own, ...(step === "format" || step === "rules" ? previewErrors : {}) }).filter(
       (field) => stepOfField(field) === step,
     );
-    if (valid && problems.length === 0 && !rulesWaiting) {
-      setStep(wizardSteps[index + 1]!.key);
+    if (!valid || problems.length > 0) return;
+    if (step === "rules") {
+      // The rules go on once the resolver has answered for them without a problem; while it is asked, Next waits.
+      if (rulesReady) setStep("entry");
+      else if (checking) setNextWhenChecked(true);
+      return;
     }
+    setStep(wizardSteps[index + 1]!.key);
   };
 
-  // A refusal's fields go under their fields; the first step that shows one opens.
+  // A refusal's fields go under their fields; the first step that shows one opens. Problems on a later step are found
+  // again there, by Next or by the server on the next Create: the alert above says the refusal meanwhile.
   const refused = (error: unknown) => {
     setRefusal(error);
     if (!isApiProblem(error)) return;
@@ -220,6 +250,9 @@ export function NewCompetitionWizard({ choices }: Readonly<{ choices: WizardChoi
     setFormatParameter,
     setOverride,
     preview,
+    previewCurrent: current,
+    checking,
+    clearParameterErrors,
     created,
     goTo,
   };

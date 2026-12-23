@@ -11,7 +11,7 @@ import { formatParameterField, valueOf } from "./wizard-form";
  * Format (S09 D21): the formats the templates for the sport list (latest versions), named from their definitions, then
  * the chosen one's parameters with their own help. Another format keeps the rules chosen only if they are for it too.
  */
-export function FormatStep({ form, choices, format, parameterErrors, setFormatParameter }: StepProps) {
+export function FormatStep({ form, choices, format, parameterErrors, setFormatParameter, clearParameterErrors }: StepProps) {
   const errors = form.formState.errors;
   const [variant, formatCode, templateCode] = form.watch(["variant", "formatCode", "templateCode"]);
   const offered = formatsFor(choices, variant);
@@ -32,6 +32,7 @@ export function FormatStep({ form, choices, format, parameterErrors, setFormatPa
               const code = event.target.value;
               form.setValue("formatCode", code, { shouldValidate: form.formState.isSubmitted });
               form.setValue("formatParameters", {});
+              clearParameterErrors();
               if (!templatesFor(choices, variant, code).some((item) => item.code === templateCode)) {
                 form.setValue("templateCode", "");
                 form.setValue("overrides", {});

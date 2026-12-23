@@ -53,7 +53,7 @@ export function BasicsStep({ form, created }: StepProps) {
             <FormField
               id="competition-name"
               label="Name"
-              hint="The name it is known by, such as Metro Football League."
+              hint="The name it is known by, such as Metro League."
               autoComplete="off"
               maxLength={limits.name}
               error={errors.name?.message}

@@ -19,7 +19,18 @@ import { overrideField, valueOf } from "./wizard-form";
  * changed, asked again a moment after each change. Its problems go under their fields here (a format setting's on the
  * Format step, and listed here); the rules a competition changed are marked in the preview.
  */
-export function RulesStep({ form, choices, format, template, parameterErrors, setOverride, preview }: StepProps) {
+export function RulesStep({
+  form,
+  choices,
+  format,
+  template,
+  parameterErrors,
+  setOverride,
+  preview,
+  previewCurrent,
+  checking,
+  clearParameterErrors,
+}: StepProps) {
   const errors = form.formState.errors;
   const [variant, formatCode, templateCode, overrides] = form.watch([
     "variant",
@@ -55,6 +66,7 @@ export function RulesStep({ form, choices, format, template, parameterErrors, se
             onChange={(event) => {
               form.setValue("templateCode", event.target.value, { shouldValidate: form.formState.isSubmitted });
               form.setValue("overrides", {});
+              clearParameterErrors();
             }}
           >
             {templateCode === "" ? <option value="">Choose…</option> : null}
@@ -90,7 +102,7 @@ export function RulesStep({ form, choices, format, template, parameterErrors, se
             Preview
           </h3>
           <p aria-live="polite" className="text-sm text-muted-foreground">
-            {preview.isFetching
+            {checking
               ? "Checking the rules…"
               : preview.isError
                 ? "The rules can't be checked as they are: see the problems marked."
@@ -115,12 +127,18 @@ export function RulesStep({ form, choices, format, template, parameterErrors, se
           ) : null}
           {otherProblem ? <ProblemAlert error={preview.error} /> : null}
           {preview.data ? (
-            <RulesetRules
-              template={template}
-              values={preview.data.values}
-              definition={definition.data}
-              note={(paths) => (paths.some((path) => Object.hasOwn(overrides, path)) ? "changed" : null)}
-            />
+            // An earlier answer stays shown, dimmed and unmarked, while the change is checked: only an answer for the
+            // values as they are marks what was changed.
+            <div aria-busy={!previewCurrent} className={previewCurrent ? "grid gap-6" : "grid gap-6 opacity-60"}>
+              <RulesetRules
+                template={template}
+                values={preview.data.values}
+                definition={definition.data}
+                note={(paths) =>
+                  previewCurrent && paths.some((path) => Object.hasOwn(overrides, path)) ? "changed" : null
+                }
+              />
+            </div>
           ) : preview.isPending && preview.fetchStatus !== "idle" ? (
             <Loading />
           ) : null}
