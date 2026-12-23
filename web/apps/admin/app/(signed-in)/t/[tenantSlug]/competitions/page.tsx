@@ -3,6 +3,7 @@
 import { Button } from "@msp/ui/components/button";
 import { Input } from "@msp/ui/components/input";
 import { Label } from "@msp/ui/components/label";
+import { Plus } from "lucide-react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@msp/ui/components/table";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -13,7 +14,9 @@ import { ProblemAlert } from "@/components/problem-alert";
 import { SelectField } from "@/components/select-field";
 import { StatusBadge } from "@/components/status-badge";
 import { ForbiddenView } from "@/components/status-page";
+import { UnavailableNote } from "@/components/unavailable-note";
 import { RowName, wide } from "@/components/viewer/facts";
+import { actionAccess } from "@/lib/action-access";
 import { humanizeCode } from "@/lib/codes";
 import { useTenantWorkspace } from "@/lib/tenant-workspace";
 import { tenantPath } from "@/lib/workspace";
@@ -21,6 +24,7 @@ import { useSportVariants } from "../sports/sports-data";
 import {
   competitionFilters,
   competitionStatuses,
+  newCompetitionActions,
   useCompetitions,
   type CompetitionFilters,
   type CompetitionListItem,
@@ -50,7 +54,8 @@ function CurrentEdition({ edition }: Readonly<{ edition: CompetitionListItem["cu
  * comes with the wizard (T6b).
  */
 export default function CompetitionsPage() {
-  const { tenant, can } = useTenantWorkspace();
+  const { tenant, can, unavailable } = useTenantWorkspace();
+  const add = actionAccess(newCompetitionActions, can, unavailable);
   const searchParams = useSearchParams();
   const pathname = usePathname();
   const router = useRouter();
@@ -107,12 +112,28 @@ export default function CompetitionsPage() {
 
   return (
     <section className="grid grid-cols-[minmax(0,1fr)] gap-6">
-      <header className="grid gap-1">
-        <h1 className="text-2xl font-semibold">Competitions</h1>
-        <p className="text-muted-foreground">
-          The leagues, cups and tournaments your organisation runs, each with its editions.
-        </p>
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div className="grid gap-1">
+          <h1 className="text-2xl font-semibold">Competitions</h1>
+          <p className="text-muted-foreground">
+            The leagues, cups and tournaments your organisation runs, each with its editions.
+          </p>
+        </div>
+        {add.allowed ? (
+          <Button asChild>
+            <Link href={`${root}/competitions/new`}>
+              <Plus aria-hidden="true" />
+              New competition
+            </Link>
+          </Button>
+        ) : add.reason ? (
+          <Button disabled aria-describedby="new-competition-unavailable">
+            <Plus aria-hidden="true" />
+            New competition
+          </Button>
+        ) : null}
       </header>
+      {add.reason ? <UnavailableNote id="new-competition-unavailable" reason={add.reason} /> : null}
 
       <form
         role="search"

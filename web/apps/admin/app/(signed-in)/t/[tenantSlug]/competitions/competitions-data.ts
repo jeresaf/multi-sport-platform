@@ -1,11 +1,12 @@
 "use client";
 
 // Competitions data (S09 D18, D21): the directory with each competition's current edition, a competition with its
-// editions, its status history, and the changes the competition page makes (D2's status moves, D20's logo). Every
+// editions, its status history, the changes the competition page makes (D2's status moves, D20's logo), and the New
+// competition wizard's calls (the rules preview, then the competition and its edition). Every
 // field the list answers is public (D19); the competition's read adds internal ones (the description, the logo's
 // signed URLs, the version). None is personal.
 import type { components } from "@msp/api-client";
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { RecordImageApi } from "@/components/registry/image-control";
 import { call, isApiProblem } from "@/lib/api";
 import { humanizeCode } from "@/lib/codes";
@@ -18,6 +19,10 @@ export type Competition = Schemas["CompetitionResponse"];
 export type CompetitionStatus = Schemas["CompetitionStatus"];
 export type EditionSummary = Schemas["EditionSummaryResponse"];
 export type CompetitionHolder = Schemas["CompetitionHolderResponse"];
+export type Edition = Schemas["EditionResponse"];
+
+/** What New competition needs: the competition, then its edition (S09 D14), both tenant-wide there. */
+export const newCompetitionActions: readonly string[] = ["competition.create", "edition.create"];
 
 export const competitionStatuses: readonly CompetitionStatus[] = ["ACTIVE", "INACTIVE", "ARCHIVED"];
 
@@ -187,4 +192,58 @@ export function useCompetitionLogoApi(competitionId: string): RecordImageApi<Com
     keep,
     reload,
   };
+}
+
+/**
+ * The resolver's answer for a template's version, its format and what was changed (`POST
+ * /ruleset-templates/{code}/preview`, `ruleset.read`): the snapshot an edition would store, or a `422` naming each
+ * problem's field. An answer is kept per body, so going back to values already asked shows their answer at once; while
+ * a new one is asked the last one stays shown. `body` null asks nothing.
+ */
+export function useRulesPreview(template: { code: string; version: number } | null, body: Schemas["PreviewRulesetRequest"] | null) {
+  const { client, can } = useTenantWorkspace();
+  return useQuery({
+    queryKey: ["ruleset-preview", template?.code, template?.version, body],
+    queryFn: () =>
+      call(
+        client.POST("/api/admin/v1/ruleset-templates/{code}/preview", {
+          params: { path: { code: template!.code }, query: { version: template!.version } },
+          body: body!,
+        }),
+      ),
+    enabled: template !== null && body !== null && can("ruleset.read"),
+    placeholderData: keepPreviousData,
+    staleTime: Infinity,
+  });
+}
+
+/** A new competition (`competition.create`); the directory is marked stale. */
+export function useCreateCompetition() {
+  const { tenant, client } = useTenantWorkspace();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: Schemas["CreateCompetitionRequest"]) =>
+      call(client.POST("/api/admin/v1/competitions", { body })),
+    onSuccess: (created) => {
+      queryClient.setQueryData(competitionQueryKey(tenant.tenantId, created.id), created);
+      void queryClient.invalidateQueries({ queryKey: ["competitions", tenant.tenantId] });
+    },
+  });
+}
+
+/**
+ * A new edition of a competition (`edition.create`, `MAX_ACTIVE_EDITIONS`); the competition (its Editions tab) and the
+ * directory (its current edition) are marked stale.
+ */
+export function useCreateEdition() {
+  const { tenant, client } = useTenantWorkspace();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ competitionId, body }: { competitionId: string; body: Schemas["CreateEditionRequest"] }) =>
+      call(client.POST("/api/admin/v1/competitions/{competitionId}/editions", { params: { path: { competitionId } }, body })),
+    onSuccess: (_, { competitionId }) => {
+      void queryClient.invalidateQueries({ queryKey: competitionQueryKey(tenant.tenantId, competitionId) });
+      void queryClient.invalidateQueries({ queryKey: ["competitions", tenant.tenantId] });
+    },
+  });
 }
