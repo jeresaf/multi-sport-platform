@@ -7,15 +7,15 @@ at the start of every review.
 
 - **Current slice:** S09 — Competitions and editions (docs/build/slices/S09-competitions-editions.md, written by the S08
   slice review). S00–S08 are done
-- **Current task:** S09-T6c1 — the edition dashboard (branch `s09/t6c1-edition-dashboard`, on top of T6b2's #187;
-  #186 and #187 in review)
-- **Next:** S09-T6c2 — the edition's Entrants & registrations tab
+- **Current task:** S09-T6c2 — the edition's Entrants & registrations tab (branch `s09/t6c2-edition-entrants`, on
+  top of T6c1's #188; #186–#188 in review)
+- **Next:** S09-T6d — Rosters on both sides with eligibility
 - **Blocked on:** —
 
 ## Next up
 
-1. S09-T6c2 — the edition's Entrants & registrations tab: the registrations with their status, enter a team,
-   approve, reject, waitlist, withdraw, disqualify (D21)
+1. S09-T6d — Rosters on both sides with eligibility (D21): the edition's Rosters tab and a roster's page, the team's
+   Competitions & Rosters tab with Register and the roster editor
 
 ## Log
 
