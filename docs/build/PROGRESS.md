@@ -7,9 +7,10 @@ at the start of every review.
 
 - **Current slice:** S09 — Competitions and editions (docs/build/slices/S09-competitions-editions.md, written by the S08
   slice review). S00–S08 are done
-- **Current task:** S09-T6b1 — the New competition wizard (owner split T6b, plan 2026-12-23); S09-T6a2 in review
+- **Current task:** S09-T6b1 — the New competition wizard (owner split T6b, plan 2026-12-23); one PR at about 1,380
+  production lines (owner, 2026-12-23)
 - **Next:** S09-T6b2 — New edition from a competition and its Edit details
-- **Blocked on:** — (T6b1 is built on T6a2's branch: its PR waits for #185 to merge)
+- **Blocked on:** —
 
 ## Next up
 
