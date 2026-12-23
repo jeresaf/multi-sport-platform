@@ -175,6 +175,30 @@ describe("A competition's status moves", () => {
     );
   });
 
+  it("names the holder without a link for a competition manager, who can't open the directory", async () => {
+    const holder = { id: "0199a3f0-0000-7000-8000-0000000009c9", name: "Metro Sevens Series" };
+    open({
+      shown: competition({ status: "ARCHIVED" }),
+      me: moses,
+      tenantWide: tenantCapabilities(everyMember),
+      atCompetition: manager,
+      answers: {
+        [`POST ${seriesPath}/status`]: {
+          status: 409,
+          body: problem("COMPETITION_NAME_TAKEN", 409, {
+            errors: [{ field: "name", code: "COMPETITION_NAME_TAKEN" }],
+            heldBy: holder,
+          }),
+        },
+      },
+    });
+    fireEvent.click(await within(await loaded().then(header)).findByRole("button", { name: "Unarchive" }));
+    giveReason("Brought back for the 2028 season");
+    press("Unarchive");
+    expect(await within(dialog()).findByText(/Held by Metro Sevens Series\./)).toBeTruthy();
+    expect(within(dialog()).queryByRole("link", { name: holder.name })).toBeNull();
+  });
+
   it("offers Reload when the competition changed since the dialog opened", async () => {
     open({
       answers: { [`POST ${seriesPath}/status`]: { status: 409, body: problem("COMPETITION_CONCURRENCY_CONFLICT", 409) } },

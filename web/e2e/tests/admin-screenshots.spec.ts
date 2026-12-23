@@ -1167,7 +1167,7 @@ test("screenshots of the competition screens", async ({ page, request }) => {
   await expect(page.getByRole("button", { name: "Add logo" })).toBeVisible();
   await shoot(page, "competition-overview", [phone, ...widths]);
   // The dialog only: the league stays active for the shots after it.
-  await page.getByRole("button", { name: "Archive" }).click();
+  await page.getByRole("button", { name: "Archive", exact: true }).click();
   await expect(page.getByRole("dialog").getByLabel("Reason")).toBeVisible();
   await shoot(page, "competition-archive-dialog", [phone, ...widths]);
   await page.getByRole("dialog").getByRole("button", { name: "Cancel" }).click();

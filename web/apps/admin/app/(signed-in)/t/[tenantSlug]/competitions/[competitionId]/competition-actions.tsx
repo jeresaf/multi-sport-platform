@@ -36,14 +36,15 @@ export const competitionMoves: Readonly<Record<CompetitionMove, MoveWords>> = {
   },
   deactivate: {
     label: "Make inactive",
-    description: "It isn't running for now (between editions, say) and can be reactivated. Its editions stay as they are.",
+    description:
+      "It isn't running for now (between editions, say) and takes no new edition until it is reactivated. Its editions stay as they are.",
     done: "made inactive",
     target: "INACTIVE",
   },
   archive: {
     label: "Archive",
     description:
-      "It leaves the directory and takes no change to its details or a new logo. Its editions and history stay. It can be unarchived.",
+      "It leaves the directory and takes no new edition, change to its details or new logo. Its editions and history stay. It can be unarchived.",
     done: "archived",
     target: "ARCHIVED",
   },
@@ -160,7 +161,13 @@ function MoveDialog({
       reasonHint="Kept in the status history and the audit trail with your name. Don't include personal details."
       pending={change.isPending}
       error={change.error}
-      errorDetail={holder ? <p>Held by {holderName}. Rename or archive one of them first.</p> : null}
+      errorDetail={
+        holder ? (
+          <p>
+            Held by {holderName}. Rename or archive {holder.name} first, then unarchive this one.
+          </p>
+        ) : null
+      }
       onConfirm={(reason) =>
         change.mutate(
           { status: words.target, reason: reason ?? "" },

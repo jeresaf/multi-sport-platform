@@ -1,8 +1,9 @@
 "use client";
 
 // Competitions data (S09 D18, D21): the directory with each competition's current edition, a competition with its
-// editions, its status history, and the changes the competition page makes (D2's status moves, D20's logo). Every field the list answers is public (D19); the competition's read adds internal
-// ones (the description, the logo's signed URLs, the version). None is personal.
+// editions, its status history, and the changes the competition page makes (D2's status moves, D20's logo). Every
+// field the list answers is public (D19); the competition's read adds internal ones (the description, the logo's
+// signed URLs, the version). None is personal.
 import type { components } from "@msp/api-client";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { RecordImageApi } from "@/components/registry/image-control";
