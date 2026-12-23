@@ -7,14 +7,15 @@ at the start of every review.
 
 - **Current slice:** S09 — Competitions and editions (docs/build/slices/S09-competitions-editions.md, written by the S08
   slice review). S00–S08 are done
-- **Current task:** — (S09-T6b1 in review, #186; S09-T6b2 in review, #187, on top of it)
-- **Next:** S09-T6c — the edition dashboard
+- **Current task:** S09-T6c1 — the edition dashboard (branch `s09/t6c1-edition-dashboard`, on top of T6b2's #187;
+  #186 and #187 in review)
+- **Next:** S09-T6c2 — the edition's Entrants & registrations tab
 - **Blocked on:** —
 
 ## Next up
 
-1. S09-T6c — the edition dashboard (`/competitions/{competitionId}/editions/{editionId}`), its status actions, the
-   next-actions checklist and the Entrants & registrations tab (D21)
+1. S09-T6c2 — the edition's Entrants & registrations tab: the registrations with their status, enter a team,
+   approve, reject, waitlist, withdraw, disqualify (D21)
 
 ## Log
 

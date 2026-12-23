@@ -6,7 +6,15 @@ import type { components } from "@msp/api-client";
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { tenantCapabilities, readOnlyCapabilities } from "@/test/capabilities";
-import { competition, competitionAnswers, createdStatus, moses, series, underSeventeen } from "@/test/competitions";
+import {
+  competition,
+  competitionAnswers,
+  createdStatus,
+  editionDetail,
+  moses,
+  series,
+  underSeventeen,
+} from "@/test/competitions";
 import { ladder, showdown } from "@/test/formats";
 import { fakeApi, problem, renderWithQuery, type Answer, type Answers, type RecordedRequest } from "@/test/render";
 import { quickBout, ringLeague } from "@/test/ruleset-templates";
@@ -70,6 +78,8 @@ function snapshot(request: RecordedRequest): Answer {
   };
 }
 
+const created = editionDetail({ id: "0199a3f0-0000-7000-8000-0000000009eb", label: "2028", status: "DRAFT" });
+
 const editionsPath = (shown: Competition) => `/api/admin/v1/competitions/${shown.id}/editions`;
 
 function open(
@@ -100,7 +110,7 @@ function open(
     "GET /api/admin/v1/ruleset-templates": { status: 200, body: { items: [ringLeague, quickBout] } },
     "GET /api/admin/v1/sports/RINGBALL_SEVENS": { status: 200, body: ringball },
     "POST /api/admin/v1/ruleset-templates/RING_LEAGUE/preview": snapshot,
-    [`POST ${editionsPath(shown)}`]: { status: 201, body: {} },
+    [`POST ${editionsPath(shown)}`]: { status: 201, body: created },
     ...answers,
   });
   renderWithQuery(
@@ -178,7 +188,7 @@ describe("New edition on a competition", () => {
     expect([...format.options].map((option) => option.text)).toEqual(["Choose…", "Ladder climb", "Showdown"]);
   });
 
-  it("creates only the edition, pinned to the versions previewed, and opens the competition's editions", async () => {
+  it("creates only the edition, pinned to the versions previewed, and opens it", async () => {
     const requests = open();
     await toReview();
     const basics = screen.getByRole("heading", { level: 3, name: "Basics" }).closest("section")!;
@@ -186,7 +196,7 @@ describe("New edition on a competition", () => {
     expect(within(basics).queryByText("Short name")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Create the edition" }));
 
-    await waitFor(() => expect(navigation.push).toHaveBeenCalledWith(`/t/kmsa/competitions/${series.id}?tab=editions`));
+    await waitFor(() => expect(navigation.push).toHaveBeenCalledWith(`/t/kmsa/competitions/${series.id}/editions/${created.id}`));
     expect(posts(requests, "/api/admin/v1/competitions")).toEqual([]);
     expect(posts(requests, editionsPath(series))[0]?.body).toEqual({
       label: "2028",

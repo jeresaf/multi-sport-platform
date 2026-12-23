@@ -18,17 +18,19 @@ export function editionDates(edition: Pick<EditionSummary, "startDate" | "endDat
   return `${formatDay(edition.startDate)} to ${formatDay(edition.endDate)}`;
 }
 
-const entryModes: Readonly<Record<EditionSummary["entryMode"], string>> = {
+export const entryModes: Readonly<Record<EditionSummary["entryMode"], string>> = {
   REGISTRATION: "Registration",
   DIRECT: "Direct entry",
 };
 
 /**
  * Editions (S09 D21): every edition of the competition, the latest start first, with its dates, how teams enter and
- * its status. Each opens its dashboard once that exists (T6c). **New edition** (T6b2) opens the wizard with this
+ * its status. Each opens its dashboard (T6c1) for whoever reads editions. **New edition** (T6b2) opens the wizard with this
  * competition chosen, for whoever holds `edition.create` here; only an active competition takes one.
  */
 export function EditionsTab({ competition }: Readonly<{ competition: Competition }>) {
+  const { tenant, can } = useTenantWorkspace();
+  const editionHref = (id: string) => `${tenantPath(tenant.slug)}/competitions/${competition.id}/editions/${id}`;
   return (
     <ViewerSection title="Editions">
       <NewEdition competition={competition} />
@@ -52,7 +54,18 @@ export function EditionsTab({ competition }: Readonly<{ competition: Competition
                 <TableRow key={edition.id}>
                   <TableHead scope="row" className="h-auto py-2 align-top whitespace-normal">
                     <RowName
-                      name={edition.label}
+                      name={
+                        can("edition.read") ? (
+                          <Link
+                            href={editionHref(edition.id)}
+                            className="break-words text-primary underline-offset-4 hover:underline"
+                          >
+                            {edition.label}
+                          </Link>
+                        ) : (
+                          edition.label
+                        )
+                      }
                       details={[
                         ["Dates", dates],
                         ["Entry", entry],

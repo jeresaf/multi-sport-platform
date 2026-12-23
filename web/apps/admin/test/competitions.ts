@@ -9,6 +9,7 @@ type Competition = Schemas["CompetitionResponse"];
 type CompetitionListItem = Schemas["CompetitionListItem"];
 type EditionSummary = Schemas["EditionSummaryResponse"];
 type StatusChange = Schemas["CompetitionStatusChangeResponse"];
+type EditionDetail = Schemas["EditionResponse"];
 
 export { listPage, me };
 
@@ -23,6 +24,37 @@ export function edition(overrides: Partial<EditionSummary> = {}): EditionSummary
     endDate: "2027-11-27",
     entryMode: "REGISTRATION",
     status: "REGISTRATION_OPEN",
+    ...overrides,
+  };
+}
+
+/**
+ * An edition as its dashboard reads it (D18): the Metro Sevens Series' 2027 season with registration open, six teams
+ * approved and two waiting, their rosters still drafts, no draw yet.
+ */
+export function editionDetail(overrides: Partial<EditionDetail> = {}): EditionDetail {
+  return {
+    id: "0199a3f0-0000-7000-8000-0000000009e1",
+    competitionId: "0199a3f0-0000-7000-8000-0000000009c1",
+    label: "2027",
+    slug: "2027",
+    startDate: "2027-02-06",
+    endDate: "2027-11-27",
+    registrationOpensOn: "2027-01-04",
+    registrationClosesOn: "2027-01-29",
+    entryMode: "REGISTRATION",
+    status: "REGISTRATION_OPEN",
+    rules: {
+      template: { code: "RING_LEAGUE", version: 2 },
+      format: { code: "LADDER_CLIMB", version: 3, parameters: { challenges: 3 } },
+      overrides: { "standings.points.win": 4 },
+      hash: "sha256:9a8b7c6d5e4f30211f2e3d4c5b6a79881f2e3d4c5b6a79881f2e3d4c5b6a7988",
+      currentVersion: 1,
+    },
+    registrations: { approved: 6, submitted: 1, waitlisted: 1 },
+    rosters: { draft: 6, submitted: 0, approved: 0, locked: 0, reopened: 0 },
+    structure: { status: "NONE", stale: false },
+    version: 4,
     ...overrides,
   };
 }

@@ -3,7 +3,7 @@
 // edition pinned to the versions previewed; a failure after the competition exists says so and keeps it.
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { competition, competitionAnswers } from "@/test/competitions";
+import { competition, competitionAnswers, editionDetail } from "@/test/competitions";
 import { ladder, showdown } from "@/test/formats";
 import { fakeApi, problem, renderWithQuery, type Answers, type RecordedRequest } from "@/test/render";
 import { quickBout, ringLeague } from "@/test/ruleset-templates";
@@ -32,6 +32,7 @@ const reads = [
   "tenant.settings.read",
 ];
 const owner = [...reads, "competition.create", "edition.create"];
+const createdEdition = editionDetail({ id: "0199a3f0-0000-7000-8000-0000000009ea", status: "DRAFT" });
 const made = competition({
   id: "0199a3f0-0000-7000-8000-0000000009c9",
   name: "Metro Ring League",
@@ -77,7 +78,7 @@ function open(answers: Answers = {}, actions: string[] = owner, page = <NewCompe
     "GET /api/admin/v1/sports/RINGBALL_SEVENS": { status: 200, body: ringball },
     [previewPath]: snapshot,
     "POST /api/admin/v1/competitions": { status: 201, body: made },
-    [`POST /api/admin/v1/competitions/${made.id}/editions`]: { status: 201, body: {} },
+    [`POST /api/admin/v1/competitions/${made.id}/editions`]: { status: 201, body: createdEdition },
     ...answers,
   });
   renderWithQuery(<TenantWorkspaceLayout>{page}</TenantWorkspaceLayout>);
@@ -232,7 +233,7 @@ describe("new competition wizard", () => {
     expect(previews(requests)).toHaveLength(2);
   });
 
-  it("creates the competition, then its edition pinned to the versions previewed, and opens its editions", async () => {
+  it("creates the competition, then its edition pinned to the versions previewed, and opens the edition", async () => {
     const requests = open();
     await toRules();
     await screen.findByText("The rules this edition will start with: Ring league, version 2.");
@@ -251,7 +252,7 @@ describe("new competition wizard", () => {
     expect(within(screen.getByRole("list", { name: "Rules changed" })).getByText("Points for a bout won: 4")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Create" }));
 
-    await waitFor(() => expect(navigation.push).toHaveBeenCalledWith(`/t/kmsa/competitions/${made.id}?tab=editions`));
+    await waitFor(() => expect(navigation.push).toHaveBeenCalledWith(`/t/kmsa/competitions/${made.id}/editions/${createdEdition.id}`));
     expect(posts(requests, "/api/admin/v1/competitions")[0]?.body).toEqual({
       variant: "RINGBALL_SEVENS",
       name: "Metro Ring League",
@@ -284,7 +285,7 @@ describe("new competition wizard", () => {
               status: 409,
               body: problem("EDITION_LABEL_TAKEN", 409, { errors: [{ field: "label", code: "EDITION_LABEL_TAKEN" }] }),
             }
-          : { status: 201, body: {} },
+          : { status: 201, body: createdEdition },
     });
     await toRules();
     await screen.findByText("The rules this edition will start with: Ring league, version 2.");
@@ -317,7 +318,7 @@ describe("new competition wizard", () => {
     }
     fireEvent.click(screen.getByRole("button", { name: "Create the edition" }));
 
-    await waitFor(() => expect(navigation.push).toHaveBeenCalledWith(`/t/kmsa/competitions/${made.id}?tab=editions`));
+    await waitFor(() => expect(navigation.push).toHaveBeenCalledWith(`/t/kmsa/competitions/${made.id}/editions/${createdEdition.id}`));
     expect(posts(requests, "/api/admin/v1/competitions")).toHaveLength(1);
     const editions = posts(requests, editionsPath);
     expect(editions).toHaveLength(2);
