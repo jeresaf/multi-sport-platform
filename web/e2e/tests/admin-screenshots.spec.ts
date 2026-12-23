@@ -1234,4 +1234,23 @@ test("screenshots of the New competition wizard", async ({ page, request }) => {
   await page.getByRole("button", { name: "Create", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Metro League" })).toBeVisible();
   await expect(page.getByRole("tabpanel").getByRole("cell", { name: "2027" })).toBeVisible();
+
+  // T6b2: the competition's Edit details, then New edition from its Editions tab (the wizard with it chosen).
+  await page.getByRole("link", { name: "Edit details" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Edit details" })).toBeVisible();
+  await page.getByLabel("Short name (optional)").fill("Metro");
+  await page.getByLabel("Description (optional)").fill("The association's league for its senior clubs, Saturdays from February.");
+  await expect(loading(page)).toHaveCount(0);
+  await shoot(page, "competition-edit-details", [phone, ...widths]);
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Metro League" })).toBeVisible();
+
+  await page.getByRole("tab", { name: "Editions" }).click();
+  await page.getByRole("tabpanel").getByRole("link", { name: "New edition" }).click();
+  await expect(page.getByRole("heading", { level: 2, name: "Basics" })).toBeVisible();
+  await page.getByLabel("Label").fill("2028");
+  await page.getByLabel("First day").fill("2028-02-05");
+  await page.getByLabel("Last day").fill("2028-11-25");
+  await expect(loading(page)).toHaveCount(0);
+  await shoot(page, "competition-new-edition-basics", [phone, ...widths]);
 });
