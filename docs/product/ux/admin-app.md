@@ -977,7 +977,8 @@ Members & roles (invite, assign roles with scopes) · Sports (enable within enti
   conflict offers Reload); **Check eligibility again** (no `If-Match`); **History** (every status change, newest
   first, with notes and reasons).
 - **Roster rules**: size ("3 to 12 entries"), approval ("The competition approves the roster once it is submitted" or
-  "Approved when it is submitted"), the rules version it was last checked against ("Not submitted yet").
+  "Approved when it is submitted"), the rules version it was last checked against ("Not submitted yet", or "Submitted before the edition's rules were
+  frozen").
 - **Entries (n)**, by number (none last): number, name, position (the sport's latest definition's words, as the
   Players tab; the code as words until it's read), eligibility: an icon with **Eligible**, **Conditional**, **Not
   eligible**, **Overridden** or **Not checked yet**, the reasons in words ("No current membership in the team on 6 Feb
@@ -991,7 +992,7 @@ Members & roles (invite, assign roles with scopes) · Sports (enable within enti
   unchecked one, nor a minor's missing consent under **REQUIRED**. The dialog repeats the reasons and takes a reason
   and an optional last day (the organisation's date, today or later).
 - **Removed entries (n)**: name, the day removed and the reason.
-- A read-only tenant (the reason, once), an archived competition, a cancelled edition or an entrant withdrawn or
+- A read-only tenant or a missing entitlement (the reason, once, for the changes it disables), an archived competition, a cancelled edition or an entrant withdrawn or
   disqualified ("{team} is no longer an entrant (withdrawn): its roster stays as it is.") disables the decisions and
   the recheck and hides the overrides; a viewer reads; a competition manager decides at their competition. The roster
   editor (add, number and position, remove, submit) and the team's side come with T6d2.

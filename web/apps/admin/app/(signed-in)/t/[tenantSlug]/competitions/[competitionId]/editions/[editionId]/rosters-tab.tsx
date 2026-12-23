@@ -172,8 +172,10 @@ export function RostersTab({
           error={lockAll.error}
           onConfirm={() =>
             lockAll.mutate(undefined, {
-              onSuccess: () => {
-                setAnnouncement(lockable === 1 ? "1 roster locked." : `${lockable} rosters locked.`);
+              onSuccess: (answer) => {
+                const before = new Set(items.filter((item) => item.status === "LOCKED").map((item) => item.id));
+                const count = answer.items.filter((item) => item.status === "LOCKED" && !before.has(item.id)).length;
+                setAnnouncement(count === 1 ? "1 roster locked." : `${count} rosters locked.`);
                 setConfirming(false);
               },
             })

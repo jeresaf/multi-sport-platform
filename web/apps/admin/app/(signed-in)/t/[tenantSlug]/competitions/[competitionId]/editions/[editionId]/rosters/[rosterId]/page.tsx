@@ -100,9 +100,8 @@ export default function RosterPage() {
 
   const closed =
     (competition.data ? editionsClosedNote(competition.data) : null) ?? rosterClosedNote(data, editionData);
-  const refusal = changeActions.some((action) => can(action))
-    ? null
-    : (changeActions.map((action) => unavailable(action)).find((reason) => reason) ?? null);
+  // A read-only tenant's or a missing entitlement's refusal, said once for whichever changes it disables.
+  const refusal = changeActions.map((action) => (can(action) ? null : unavailable(action))).find((reason) => reason) ?? null;
   const note = refusal ?? closed;
   const loaded = competition.data !== undefined;
   const held = (action: string) => can(action) && loaded && closed === null;
@@ -173,6 +172,7 @@ export default function RosterPage() {
             History
           </Button>
         </div>
+        {competition.isError ? <ProblemAlert error={competition.error} /> : null}
         {recheck.isError ? <ProblemAlert error={recheck.error} /> : null}
       </header>
 
@@ -188,7 +188,11 @@ export default function RosterPage() {
             ],
             [
               "Last checked against",
-              data.checkedRulesVersion === null ? "Not submitted yet" : `Rules version ${data.checkedRulesVersion}`,
+              data.checkedRulesVersion !== null
+                ? `Rules version ${data.checkedRulesVersion}`
+                : data.history.some((change) => change.toStatus === "SUBMITTED")
+                  ? "Submitted before the edition's rules were frozen"
+                  : "Not submitted yet",
             ],
           ]}
         />

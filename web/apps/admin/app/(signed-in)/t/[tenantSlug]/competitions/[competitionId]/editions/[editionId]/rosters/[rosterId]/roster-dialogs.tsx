@@ -130,24 +130,7 @@ export function OverrideDialog({
   return (
     <CommandDialog
       title={`Override eligibility: ${name}`}
-      description={
-        <>
-          {eligibility ? (
-            <>
-              {`${eligibilityWords[judgedResult(eligibility)]} on ${roster.team.name}'s roster:`}
-              <ul className="mt-1 list-disc ps-5">
-                {eligibility.reasons.map((reason) => (
-                  <li key={reason}>{reasonWords(reason, eligibility)}</li>
-                ))}
-              </ul>
-            </>
-          ) : null}
-          <span className="mt-2 block">
-            The entry then counts as eligible until its last day, or until a later check finds something else.
-            {eligibility?.override ? " This replaces the current override." : ""}
-          </span>
-        </>
-      }
+      description={`The entry then counts as eligible until its last day, or until a later check finds something else.${eligibility?.override ? " This replaces the current override." : ""}`}
       submitLabel="Override"
       pending={override.isPending}
       error={override.error}
@@ -155,6 +138,16 @@ export function OverrideDialog({
       onSubmit={() => void submit()}
       onOpenChange={onOpenChange}
     >
+      {eligibility ? (
+        <div className="grid gap-1 text-sm">
+          <p className="font-medium">{`${eligibilityWords[judgedResult(eligibility)]} on ${roster.team.name}'s roster:`}</p>
+          <ul className="list-disc ps-5 text-muted-foreground">
+            {eligibility.reasons.map((reason) => (
+              <li key={reason}>{reasonWords(reason, eligibility)}</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
       <div className="grid gap-2">
         <Label htmlFor="override-reason">Reason</Label>
         <Textarea

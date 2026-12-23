@@ -291,6 +291,28 @@ describe("A roster's page", () => {
     expect(request.headers.get("If-Match")).toBe('"8"');
   });
 
+  it("locks an approved roster from the version it opened on", async () => {
+    const approved: Roster = { ...kestrelsRoster, status: "APPROVED", version: 7 };
+    const requests = render("roster", {
+      roster: approved,
+      answers: { [`POST ${rosterPath}/lock`]: { status: 200, body: { ...approved, status: "LOCKED", version: 8 } } },
+    });
+    await rosterLoaded();
+    expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Lock" }));
+    press("Lock");
+    const request = await sent(requests, "POST", `${rosterPath}/lock`);
+    expect(request.headers.get("If-Match")).toBe('"7"');
+    expect(await screen.findByRole("button", { name: "Reopen" })).toBeTruthy();
+    expect(screen.getAllByRole("status").map((item) => item.textContent)).toContain("Kisaasi Kestrels FC's roster: locked.");
+  });
+
+  it("says a roster submitted before the rules were frozen wasn't checked against a version", async () => {
+    render("roster", { roster: { ...kestrelsRoster, checkedRulesVersion: null } });
+    await rosterLoaded();
+    expect(screen.getByText("Submitted before the edition's rules were frozen")).toBeTruthy();
+  });
+
   it("offers Reload when the roster changed since the dialog opened, and reads it again", async () => {
     const requests = render("roster", {
       answers: { [`POST ${rosterPath}/approve`]: { status: 409, body: problem("ROSTER_CONCURRENCY_CONFLICT", 409) } },
