@@ -7,15 +7,17 @@ at the start of every review.
 
 - **Current slice:** S09 — Competitions and editions (docs/build/slices/S09-competitions-editions.md, written by the S08
   slice review). S00–S08 are done
-- **Current task:** S09-T6d2b — the team's Competitions & Rosters tab and the team's roster page with the editor
-  (branch `s09/t6d2b-team-rosters`, on top of T6d2a's #191; #186–#190 merged, #191–#192 in review; owner-approved plan
-  2026-12-23)
-- **Next:** S09-T6e — Structure, Rules, Members & roles with competition scopes and My competitions
+- **Current task:** S09-T6e1 — Roles for one competition in Members & roles, and My competitions (branch
+  `s09/t6e1-competition-roles`, on top of T6d2b's #192; #186–#191 merged; owner-approved plan 2026-12-23: T6e in
+  three PRs, the ESLint rule extended to sport codes in JSX text)
+- **Next:** S09-T6e2 — the edition's Rules tab with Amend, and Edit edition
 - **Blocked on:** —
 
 ## Next up
 
-1. S09-T6e — the edition's Structure and Rules tabs, roles for one competition and My competitions
+1. S09-T6e2 — the edition's Rules tab with Amend, and Edit edition
+2. S09-T6e3 — the edition's Structure tab, and the ESLint rule over JSX text
+3. S09-T7 — demo data and slice close
 
 ## Log
 
