@@ -7,8 +7,8 @@ at the start of every review.
 
 - **Current slice:** S09 — Competitions and editions (docs/build/slices/S09-competitions-editions.md, written by the S08
   slice review). S00–S08 are done
-- **Current task:** S09-T6a1 — the Competitions list and page (read-only; owner split T6a in two, 2026-12-22)
-- **Next:** S09-T6a2 — the competition's status moves and logo
+- **Current task:** S09-T6a2 — the competition page's status moves and logo control (owner approved the plan, 2026-12-23)
+- **Next:** S09-T6b — the New competition wizard and Edit details
 - **Blocked on:** —
 
 ## Next up

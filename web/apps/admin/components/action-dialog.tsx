@@ -63,6 +63,8 @@ type ActionDialogProps = {
   confirmDisabled?: boolean;
   /** Where focus goes when the dialog closes (by default, back to what had it when the dialog opened). */
   onCloseAutoFocus?: (event: Event) => void;
+  /** Under the refusal's message: what the refusal names (the record holding a name, say). */
+  errorDetail?: ReactNode;
 };
 
 /** Confirms a change, asking for its reason when the action needs one; the API's refusal stays in the dialog. */
@@ -79,6 +81,7 @@ export function ActionDialog({
   onConfirm,
   onReload,
   onCloseAutoFocus,
+  errorDetail,
   confirmDisabled = false,
   reasonLabel = "Reason",
   reasonHint = "Kept in the audit trail with your name. Don't include personal details.",
@@ -120,7 +123,7 @@ export function ActionDialog({
           {conflict ? (
             <ConflictAlert onReload={onReload} />
           ) : error && needsAlert(error, fields) ? (
-            <ProblemAlert error={error} />
+            <ProblemAlert error={error}>{errorDetail}</ProblemAlert>
           ) : null}
           {withReason ? (
             <div className="grid gap-2">

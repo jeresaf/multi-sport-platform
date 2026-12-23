@@ -15,8 +15,10 @@ import { useTenantWorkspace } from "@/lib/tenant-workspace";
 import { tenantPath } from "@/lib/workspace";
 import { useSportVariants } from "../../sports/sports-data";
 import { useCompetition, type Competition } from "../competitions-data";
+import { CompetitionActions, competitionStatusId } from "./competition-actions";
 import { EditionsTab } from "./editions-tab";
 import { HistoryTab } from "./history-tab";
+import { CompetitionLogoControl } from "./logo-control";
 import { OverviewTab } from "./overview-tab";
 
 const competitionTabs = [
@@ -34,8 +36,8 @@ type CompetitionTab = (typeof competitionTabs)[number]["value"];
 /**
  * Competitions → a competition (S09 D21): the header (logo, name, status, sport and governing organisation), then the
  * tabs Overview, Editions and History, the tab in the address (`?tab=`). The back link to Competitions is for whoever
- * may open the directory (a competition manager reaches the page from My competitions, T6e). The status moves and the
- * logo control come with T6a2, Edit details with T6b.
+ * may open the directory (a competition manager reaches the page from My competitions, T6e). Under the header, the
+ * status moves and the logo control (T6a2), for whoever holds their actions here; Edit details comes with T6b.
  */
 export default function CompetitionPage() {
   const { competitionId } = useParams<{ competitionId: string }>();
@@ -85,13 +87,21 @@ export default function CompetitionPage() {
           <div className="grid min-w-0 gap-2">
             <h1 className="text-2xl font-semibold break-words">{data.name}</h1>
             <div className="flex flex-wrap items-center gap-2">
-              <StatusBadge status={data.status} />
+              <span
+                id={competitionStatusId}
+                tabIndex={-1}
+                className="rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <StatusBadge status={data.status} />
+              </span>
               <span className="text-muted-foreground">
                 {[sport, data.governingOrganisation?.displayName].filter(Boolean).join(" · ")}
               </span>
             </div>
           </div>
         </div>
+        <CompetitionActions competition={data} />
+        <CompetitionLogoControl competition={data} />
       </header>
 
       <Tabs value={tab} onValueChange={changeTab} className="min-w-0">

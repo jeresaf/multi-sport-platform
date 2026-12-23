@@ -1,7 +1,8 @@
 // Competition test data (S09 T6a): KMSA's competitions from pilot-customer.md, playing the test-only sport
 // (sport-definitions.ts), and the answers the competition screens need. Each test file mocks `next/navigation` itself.
 import type { components } from "@msp/api-client";
-import { listPage, me, venueAnswers } from "./venues";
+import type { Answer } from "./render";
+import { listPage, me, tenantId, venueAnswers } from "./venues";
 
 type Schemas = components["schemas"];
 type Competition = Schemas["CompetitionResponse"];
@@ -104,4 +105,24 @@ export const madeInactive: StatusChange = {
   toStatus: "INACTIVE",
   reason: "Not held in 2027",
   occurredAt: "2026-12-10T09:00:00Z",
+};
+
+/** Moses Okello, competition manager of one competition only. */
+export const moses: Answer = {
+  status: 200,
+  body: {
+    id: "0199a3f0-0000-7000-8000-000000000009",
+    email: "moses.okello@kmsa.example",
+    platformRoles: [],
+    tenants: [
+      {
+        tenantId,
+        slug: "kmsa",
+        displayName: "Kampala Metro Sports Association",
+        status: "ACTIVE",
+        roles: ["COMPETITION_MANAGER"],
+        assignments: [{ roleCode: "COMPETITION_MANAGER", scopeType: "COMPETITION", scopeId: series.id }],
+      },
+    ],
+  },
 };

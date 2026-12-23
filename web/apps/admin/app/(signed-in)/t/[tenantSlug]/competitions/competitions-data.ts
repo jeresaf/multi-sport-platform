@@ -1,11 +1,14 @@
 "use client";
 
 // Competitions data (S09 D18, D21): the directory with each competition's current edition, a competition with its
-// editions, and its status history. Every field the list answers is public (D19); the competition's read adds internal
+// editions, its status history, and the changes the competition page makes (D2's status moves, D20's logo). Every field the list answers is public (D19); the competition's read adds internal
 // ones (the description, the logo's signed URLs, the version). None is personal.
 import type { components } from "@msp/api-client";
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { call } from "@/lib/api";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { RecordImageApi } from "@/components/registry/image-control";
+import { call, isApiProblem } from "@/lib/api";
+import { humanizeCode } from "@/lib/codes";
+import { ifMatch } from "@/lib/concurrency";
 import { useTenantWorkspace } from "@/lib/tenant-workspace";
 
 type Schemas = components["schemas"];
@@ -13,6 +16,7 @@ export type CompetitionListItem = Schemas["CompetitionListItem"];
 export type Competition = Schemas["CompetitionResponse"];
 export type CompetitionStatus = Schemas["CompetitionStatus"];
 export type EditionSummary = Schemas["EditionSummaryResponse"];
+export type CompetitionHolder = Schemas["CompetitionHolderResponse"];
 
 export const competitionStatuses: readonly CompetitionStatus[] = ["ACTIVE", "INACTIVE", "ARCHIVED"];
 
@@ -82,4 +86,104 @@ export function useCompetitionStatusChanges(competitionId: string) {
       ),
     enabled: can("competition.read"),
   });
+}
+
+/**
+ * The statuses a competition can move to from its own (state-machines.md, Competition, as built): `ACTIVE ⇄ INACTIVE`,
+ * either to `ARCHIVED`, and `ARCHIVED → INACTIVE` (unarchive).
+ */
+export function competitionMovesFrom(status: CompetitionStatus): CompetitionStatus[] {
+  switch (status) {
+    case "ACTIVE":
+      return ["INACTIVE", "ARCHIVED"];
+    case "INACTIVE":
+      return ["ACTIVE", "ARCHIVED"];
+    case "ARCHIVED":
+      return ["INACTIVE"];
+  }
+}
+
+/** Why the competition takes no new logo (D2: an archived one), or null when it takes one; removing works in any status. */
+export function competitionClosedNote(competition: Pick<Competition, "name" | "status">): string | null {
+  return competition.status === "ARCHIVED"
+    ? `${competition.name} is ${humanizeCode(competition.status).toLowerCase()}: no new logo can be added.`
+    : null;
+}
+
+/** The competition that holds the name an unarchive would bring back (`COMPETITION_NAME_TAKEN`), else null. */
+export function nameHolder(error: unknown): CompetitionHolder | null {
+  if (!isApiProblem(error, "COMPETITION_NAME_TAKEN")) {
+    return null;
+  }
+  return (error.problem as Schemas["CompetitionConflictProblem"]).heldBy ?? null;
+}
+
+/** The competition as a dialog first showed it: what a change is based on. */
+export type OpenedCompetition = Pick<Competition, "id" | "version">;
+
+/**
+ * Keeps the competition a change answered and marks stale the directory (status and logo show there) and its status
+ * history.
+ */
+export function useKeepCompetition() {
+  const { tenant } = useTenantWorkspace();
+  const queryClient = useQueryClient();
+  return (competition: Competition) => {
+    queryClient.setQueryData(competitionQueryKey(tenant.tenantId, competition.id), competition);
+    void queryClient.invalidateQueries({ queryKey: ["competitions", tenant.tenantId] });
+    void queryClient.invalidateQueries({ queryKey: competitionStatusChangesQueryKey(tenant.tenantId, competition.id) });
+  };
+}
+
+export function useReloadCompetition(competitionId: string) {
+  const { tenant } = useTenantWorkspace();
+  const queryClient = useQueryClient();
+  return () => queryClient.invalidateQueries({ queryKey: competitionQueryKey(tenant.tenantId, competitionId) });
+}
+
+/**
+ * Moves the status from the version the dialog opened on (`competition.status.change`, a reason required). Unarchiving
+ * checks the name again: `COMPETITION_NAME_TAKEN` names the competition that holds it.
+ */
+export function useChangeCompetitionStatus(competition: OpenedCompetition) {
+  const { client } = useTenantWorkspace();
+  const keep = useKeepCompetition();
+  return useMutation({
+    mutationFn: ({ status, reason }: { status: CompetitionStatus; reason: string }) =>
+      call(
+        client.POST("/api/admin/v1/competitions/{competitionId}/status", {
+          params: { path: { competitionId: competition.id }, header: ifMatch(competition.version) },
+          body: { status, reason },
+        }),
+      ),
+    onSuccess: (changed) => keep(changed),
+  });
+}
+
+/** The logo's calls (D20: `competition.logo.set`, `.remove`), each from the version its dialog opened on. */
+export function useCompetitionLogoApi(competitionId: string): RecordImageApi<Competition> {
+  const { client } = useTenantWorkspace();
+  const keep = useKeepCompetition();
+  const reload = useReloadCompetition(competitionId);
+  const params = (opened: OpenedCompetition) => ({
+    path: { competitionId: opened.id },
+    header: ifMatch(opened.version),
+  });
+  return {
+    set: (opened, file) => {
+      const form = new FormData();
+      form.append("file", file);
+      // FormData goes as it is: the browser sets the multipart Content-Type and its boundary.
+      return call(
+        client.PUT("/api/admin/v1/competitions/{competitionId}/logo", {
+          params: params(opened),
+          body: {},
+          bodySerializer: () => form,
+        }),
+      );
+    },
+    remove: (opened) => call(client.DELETE("/api/admin/v1/competitions/{competitionId}/logo", { params: params(opened) })),
+    keep,
+    reload,
+  };
 }
