@@ -91,7 +91,9 @@ export function ParameterInput({
         </SelectField>
       );
     case "FLAG":
-      return <FlagInput id={id} parameter={parameter} value={value === true} onChange={onChange} hint={hint(null)} error={error} />;
+      return (
+        <FlagInput id={id} parameter={parameter} value={value === true} onChange={onChange} hint={hint(null)} error={error} />
+      );
     case "LIST":
       return (
         <ListInput
@@ -242,7 +244,12 @@ function ListInput({
       {left.length > 0 ? (
         <div className="flex flex-wrap items-end gap-2">
           <div className="min-w-0 flex-1">
-            <SelectField id={`${id}-add`} label={`Add to ${parameter.label.toLowerCase()}`} value={toAdd} onChange={(event) => setAdding(event.target.value)}>
+            <SelectField
+              id={`${id}-add`}
+              label={`Add to ${parameter.label.toLowerCase()}`}
+              value={toAdd}
+              onChange={(event) => setAdding(event.target.value)}
+            >
               {left.map((code) => (
                 <option key={code} value={code}>
                   {valueLabel(code)}

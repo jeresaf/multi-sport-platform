@@ -272,7 +272,11 @@ export function NewCompetitionWizard({ choices }: Readonly<{ choices: WizardChoi
           else void next();
         }}
       >
-        <h2 ref={heading} tabIndex={-1} className="text-xl font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <h2
+          ref={heading}
+          tabIndex={-1}
+          className="text-xl font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
           {wizardSteps[index]!.label}
         </h2>
         {step === "basics" ? <BasicsStep {...props} /> : null}

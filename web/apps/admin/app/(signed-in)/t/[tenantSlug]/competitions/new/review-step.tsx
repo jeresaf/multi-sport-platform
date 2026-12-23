@@ -132,7 +132,8 @@ export function ReviewStep({ form, choices, format, template, preview, created, 
       <p className="text-muted-foreground">
         {created
           ? "Create adds the edition to the competition."
-          : "Create adds the competition, then its edition. The edition starts as a draft: its rules can still change until registration opens."}
+          : "Create adds the competition, then its edition. The edition starts as a draft: " +
+            "its rules can still change until registration opens."}
       </p>
     </div>
   );

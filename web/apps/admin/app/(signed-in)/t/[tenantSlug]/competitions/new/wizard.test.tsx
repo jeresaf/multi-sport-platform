@@ -355,7 +355,8 @@ describe("new competition wizard", () => {
   });
 
   it("is offered from the directory to whoever may create a competition", async () => {
-    open({ "GET /api/admin/v1/competitions": { status: 200, body: { items: [], page: { nextCursor: null, hasMore: false } } } }, owner, <CompetitionsPage />);
+    const empty = { status: 200, body: { items: [], page: { nextCursor: null, hasMore: false } } };
+    open({ "GET /api/admin/v1/competitions": empty }, owner, <CompetitionsPage />);
     const link = await screen.findByRole("link", { name: "New competition" });
     expect(link.getAttribute("href")).toBe("/t/kmsa/competitions/new");
   });
