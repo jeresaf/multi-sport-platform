@@ -995,7 +995,36 @@ Members & roles (invite, assign roles with scopes) · Sports (enable within enti
 - A read-only tenant or a missing entitlement (the reason, once, for the changes it disables), an archived competition, a cancelled edition or an entrant withdrawn or
   disqualified ("{team} is no longer an entrant (withdrawn): its roster stays as it is.") disables the decisions and
   the recheck and hides the overrides; a viewer reads; a competition manager decides at their competition. The roster
-  editor (add, number and position, remove, submit) and the team's side come with T6d2.
+  editor (add, number and position, remove, submit) comes with T6d2a, the team's side with T6d2b.
+
+#### As built (S09-T6d2a, the roster editor on the competition's side)
+
+- The roster's page is one view (`RosterView`) for both doors; the competition's page gives it the competition and
+  the edition, under the competition's capabilities. The team's door (T6d2b) reuses it.
+- While the roster is **Draft** or **Reopened**, for `roster.entry.add` and `roster.submit`:
+  - **Add players**: a dialog over the team's players on the roster's day (`…/candidates`), one radio per player with
+    "Number 9 · {position} · On loan · On the roster" (players already on it are disabled). Choosing one fills the
+    number and position with the membership's ("The membership's number is 21. This roster's may differ."); only what
+    differs is sent, the rest is the membership's. The dialog stays open after each add and announces it ("Ivan Mukasa
+    added to Kisaasi Kestrels FC's roster."). A full roster disables the button with "The roster is full: the rules allow
+    at most 30 entries. Remove one to add another."
+  - An entry's menu: **Number and position** (`roster.entry.update`; for this roster only, the membership keeps its own;
+    an empty field clears it) and **Remove from the roster** (`roster.entry.remove`; a reason; the entry moves to
+    Removed entries). The menu still holds **Override eligibility** where it is allowed.
+  - **Submit roster**: disabled below the rules' minimum, with "Add 8 more entries to submit: the rules ask for at
+    least 11."; its dialog says what happens ("The competition then approves … or returns it with notes." or "The
+    edition's rules don't ask for approval: … is approved at once.") and sends `If-Match` from the version shown (a
+    conflict offers Reload). Refused for players who aren't eligible, it lists them with their reasons in words
+    ("Remove these players, or ask the competition to override their eligibility, then submit again"), disables Submit
+    and reads the roster again (the submit checked every entry).
+  - Refusals beside their fields: a taken number names who wears it ("Peter Ochieng wears 15. Choose another number,
+    or none."), a player on another roster of the edition names the team ("Brenda Akello is already on Ntinda Swifts
+    FC's roster in this edition. A player can be on one roster of an edition."), an unknown position asks for one of the
+    sport's; a full roster says the limit under the alert.
+- Once submitted the roster reads: no Add players or Submit, and "Submitted: entries change again if the competition
+  returns the roster." (approved or locked: "Entries change only if the competition reopens the roster.").
+- A read-only tenant disables the editor with the reason; a viewer reads; a competition manager builds and submits at
+  their competition. No API change: a competition manager already holds the editor's actions there.
 
 ### Match day
 - **Match board** — today/this week by status; filters by competition, venue, assigned to me.

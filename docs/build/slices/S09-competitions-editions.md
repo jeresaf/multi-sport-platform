@@ -802,3 +802,17 @@ The rest of S08's tech debt keeps its trigger in PROGRESS.md ("From S08").
   Lock all, the page's entries and labels, approve, return with notes, reopen with a reason, a conflict, recheck, an
   override with a last day and none where refused, history, read-only, archived, a withdrawn entrant, viewer,
   competition manager, the checklist's link); screenshots `edition-rosters`, `roster-page`, `roster-override-dialog`.
+- **T6d2a:** the shared roster view and the roster editor on the competition's side, web only (the API is T4's;
+  owner-approved plan 2026-12-23: T6d2 in two PRs, T6d2b the team's Competitions & Rosters tab and the team's roster
+  page). Owner-approved defaults: Add players picks one player at a time and stays open for the next; the competition
+  door gets the editor too (the competition manager role holds its actions). Builder: the roster page's body is
+  `RosterView`, given a door (`RosterDoor`, the competition's here) and the facts the door reads (edition status,
+  sport, closed note); only a number or position that differs from the membership's is sent; Submit is disabled below
+  `roster.min` with how many entries are missing; a refused submit (`ROSTER_INELIGIBLE_ENTRIES`) lists the players
+  with their reasons in words and reads the roster again. No migration, codes, events or dependencies. Evidence for
+  T6's "Vitest for … the roster editor": `roster-editor-data.test.ts` (when entries change, what a submit still needs,
+  what submitting does, refusals in words) and `roster-editor.test.tsx` (add with and without changed defaults, a taken
+  number, a player on another roster, a full roster, number and position, remove with a reason, submit with `If-Match`
+  and approved at once, a refused submit's list, a conflict, read-only once submitted, a read-only tenant, viewer,
+  competition manager); screenshots `roster-page` (now with the editor) and `roster-add-players-dialog`. No screenshot
+  of a refused submit: the demo's roster stays below its minimum of 11, so Submit is disabled there.
