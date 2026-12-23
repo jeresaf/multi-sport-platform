@@ -1,8 +1,8 @@
 // The shell's navigation (admin-app.md): every entry names the action its screen needs, and the shell shows only the
 // entries the user's capabilities allow. Entries whose screens come later open a "not available yet" page. A tenant
-// workspace's entries are grouped (My teams, Competitions, Registry, Sports configuration, Settings); a group with no entry the user
-// may open isn't shown. My teams lists the teams the user holds a role at (S08 D20): each opens the team page, which
-// shows what the capabilities for that team allow.
+// workspace's entries are grouped (My teams, My competitions, Competitions, Registry, Sports configuration, Settings); a
+// group with no entry the user may open isn't shown. My teams lists the teams the user holds a role at (S08 D20), My
+// competitions the competitions (S09 D24): each opens the record's page, which shows what the capabilities there allow.
 import {
   Activity,
   BookOpen,
@@ -37,6 +37,7 @@ export type NavItem = {
 };
 
 const myTeams = "My teams";
+const myCompetitions = "My competitions";
 const competitions = "Competitions";
 const registry = "Registry";
 const sportsConfiguration = "Sports configuration";
@@ -44,12 +45,24 @@ const settings = "Settings";
 
 /** A team the user holds a role at, named as the team's read answers (or a placeholder until then). */
 export type MyTeam = { id: string; name: string };
+/** A competition the user holds a role at (S09 D24), named as its read answers (or a placeholder until then). */
+export type MyCompetition = { id: string; name: string };
 
-export function tenantNavigation(slug: string, teams: readonly MyTeam[] = []): NavItem[] {
+export function tenantNavigation(
+  slug: string,
+  teams: readonly MyTeam[] = [],
+  competitionsHeld: readonly MyCompetition[] = [],
+): NavItem[] {
   const root = tenantPath(slug);
   return [
     { label: "Overview", href: root, icon: LayoutDashboard },
     ...teams.map((team) => ({ label: team.name, href: `${root}/teams/${team.id}`, icon: Shield, group: myTeams })),
+    ...competitionsHeld.map((competition) => ({
+      label: competition.name,
+      href: `${root}/competitions/${competition.id}`,
+      icon: Medal,
+      group: myCompetitions,
+    })),
     {
       label: "Competitions",
       href: `${root}/competitions`,

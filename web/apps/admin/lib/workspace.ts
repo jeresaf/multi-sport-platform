@@ -13,8 +13,17 @@ export function tenantPath(slug: string): string {
 
 /** The teams the user holds a role at in the tenant (S08 D14: `me`'s assignments), each once, in `me`'s order. */
 export function teamScopes(tenant: MeTenant): string[] {
+  return scopesOf(tenant, "TEAM");
+}
+
+/** The competitions the user holds a role at in this tenant (S09 D24: My competitions), each once. */
+export function competitionScopes(tenant: MeTenant): string[] {
+  return scopesOf(tenant, "COMPETITION");
+}
+
+function scopesOf(tenant: MeTenant, scopeType: string): string[] {
   const ids = tenant.assignments.flatMap((assignment) =>
-    assignment.scopeType === "TEAM" && assignment.scopeId !== null ? [assignment.scopeId] : [],
+    assignment.scopeType === scopeType && assignment.scopeId !== null ? [assignment.scopeId] : [],
   );
   return [...new Set(ids)];
 }

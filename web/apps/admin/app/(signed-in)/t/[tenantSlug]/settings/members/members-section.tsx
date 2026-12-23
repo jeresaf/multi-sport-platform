@@ -26,7 +26,7 @@ import { ifMatch } from "@/lib/concurrency";
 import { formatDate, useTenantTimeZone } from "@/lib/tenant-settings";
 import { useTenantWorkspace } from "@/lib/tenant-workspace";
 import { ownerRole, useMembers, useRefreshMembership, type Member, type MembershipStatus } from "./members-data";
-import { RoleList, useRoleTeamNames } from "./role-list";
+import { RoleList, useRoleNames } from "./role-list";
 import { RolesDialog } from "./roles-dialog";
 
 type StatusChange = "suspend" | "restore" | "remove";
@@ -157,7 +157,7 @@ export function MembersSection({ isOwner }: Readonly<{ isOwner: boolean }>) {
       )) ||
     (!canChangeRoles && member.status !== "REMOVED" && (unavailable("role.assign") ?? unavailable("role.revoke")) !== null);
   const rows = members.data?.pages.flatMap((page) => page.items) ?? [];
-  const teamName = useRoleTeamNames(rows.flatMap((member) => member.roles));
+  const nameOf = useRoleNames(rows.flatMap((member) => member.roles));
   // Said only where a row shows a disabled menu for it to explain.
   const refusal = rows.some(refusedChanges)
     ? [...Object.values(changes).map((change) => change.action), "role.assign", "role.revoke"]
@@ -228,13 +228,13 @@ export function MembersSection({ isOwner }: Readonly<{ isOwner: boolean }>) {
                     </p>
                     {/* On a phone the roles and status sit under the email instead of in their own columns. */}
                     <div className="mt-2 grid gap-2 tablet:hidden">
-                      <RoleList roles={member.roles} teamName={teamName} />
+                      <RoleList roles={member.roles} nameOf={nameOf} />
                       <StatusBadge status={member.status} />
                       <StatusReason member={member} />
                     </div>
                   </TableCell>
                   <TableCell className={wide}>
-                    <RoleList roles={member.roles} teamName={teamName} />
+                    <RoleList roles={member.roles} nameOf={nameOf} />
                   </TableCell>
                   <TableCell className={wide}>
                     <StatusBadge status={member.status} />

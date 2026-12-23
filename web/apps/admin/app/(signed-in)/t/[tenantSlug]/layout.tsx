@@ -14,13 +14,22 @@ import { isApiProblem, isUnauthenticated } from "@/lib/api";
 import { useTenantCapabilities } from "@/lib/capabilities";
 import { tenantNavigation, visibleNavigation } from "@/lib/navigation";
 import { TenantProvider } from "@/lib/tenant-workspace";
-import { findTenant, forgetWorkspace, isBlocked, rememberWorkspace, teamScopes, tenantPath } from "@/lib/workspace";
+import {
+  competitionScopes,
+  findTenant,
+  forgetWorkspace,
+  isBlocked,
+  rememberWorkspace,
+  teamScopes,
+  tenantPath,
+} from "@/lib/workspace";
 import { WorkspaceProvider } from "@/lib/workspace-context";
+import { useCompetitionNames } from "./competitions/competitions-data";
 import { useMyTeams } from "./teams/teams-data";
 
 /**
  * A tenant's workspace (`/t/{slug}`): one of the user's tenants from `/me`, its navigation filtered by the user's
- * capabilities there, with My teams for the teams they hold a role at (S08 D20). An unknown slug is a 404; a suspended
+ * capabilities there, with My teams and My competitions for the records they hold a role at (S08 D20, S09 D24). An unknown slug is a 404; a suspended
  * or archived tenant says why; a refusal says why. Every member sees the banner for an ending subscription or a read-only workspace (S04 D19).
  */
 export default function TenantWorkspaceLayout({ children }: Readonly<{ children: ReactNode }>) {
@@ -31,7 +40,9 @@ export default function TenantWorkspaceLayout({ children }: Readonly<{ children:
   const capabilities = useTenantCapabilities(tenant?.tenantId ?? "", tenant !== undefined && !blocked);
   const teamIds = useMemo(() => (tenant ? teamScopes(tenant) : []), [tenant]);
   const myTeams = useMyTeams(tenant?.tenantId ?? "", capabilities.isSuccess ? teamIds : []);
-  const items = tenantNavigation(tenantSlug, myTeams);
+  const competitionIds = useMemo(() => (tenant ? competitionScopes(tenant) : []), [tenant]);
+  const myCompetitions = useCompetitionNames(tenant?.tenantId ?? "", capabilities.isSuccess ? competitionIds : []);
+  const items = tenantNavigation(tenantSlug, myTeams, myCompetitions);
 
   const queryClient = useQueryClient();
   const refusal = !blocked && isApiProblem(capabilities.error) && capabilities.error.status === 403 ? capabilities.error : null;

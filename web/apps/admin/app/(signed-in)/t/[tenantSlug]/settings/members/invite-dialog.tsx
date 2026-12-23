@@ -26,7 +26,7 @@ import { humanizeCode } from "@/lib/codes";
 import { applyFieldErrors, invalidValueMessage, needsAlert } from "@/lib/form-errors";
 import { useTenantWorkspace } from "@/lib/tenant-workspace";
 import { ownerRole, useRefreshMembership, useStaffUsage } from "./members-data";
-import { sameTeamRole, TeamRolesField } from "./team-roles-field";
+import { roleScopes, sameScopedRole, ScopedRolesField } from "./scoped-roles-field";
 
 const tenantRoles = rolesAssignableAt("TENANT");
 const chooseARole = "Choose at least one role.";
@@ -35,30 +35,37 @@ const schema = z
   .object({
     email: z.email("Enter an email address, such as name@example.org."),
     roleCodes: z.array(z.string()),
-    teamRoles: z.array(z.object({ roleCode: z.string(), teamId: z.string(), name: z.string() })),
+    scopedRoles: z.array(
+      z.object({
+        roleCode: z.string(),
+        scopeType: z.enum(roleScopes),
+        scopeId: z.string(),
+        name: z.string(),
+      }),
+    ),
   })
-  // A team role may come alone (S08 D14).
-  .refine((values) => values.roleCodes.length > 0 || values.teamRoles.length > 0, {
+  // A team or competition role may come alone (S08 D14, S09 D24).
+  .refine((values) => values.roleCodes.length > 0 || values.scopedRoles.length > 0, {
     message: chooseARole,
     path: ["roleCodes"],
   });
 type Values = z.infer<typeof schema>;
 const fields = { email: "email", roles: "roleCodes" } as const;
 
-/** The request's roles: the tenant-wide ones first, then the team roles, in the order chosen. */
-export function invitationRoles(values: Pick<Values, "roleCodes" | "teamRoles">) {
+/** The request's roles: the tenant-wide ones first, then the roles at a team or a competition, in the order chosen. */
+export function invitationRoles(values: Pick<Values, "roleCodes" | "scopedRoles">) {
   return [
     ...values.roleCodes.map((code) => ({ code, scopeType: "TENANT" as const })),
-    ...values.teamRoles.map((role) => ({ code: role.roleCode, scopeType: "TEAM" as const, scopeId: role.teamId })),
+    ...values.scopedRoles.map((role) => ({ code: role.roleCode, scopeType: role.scopeType, scopeId: role.scopeId })),
   ];
 }
 
 /**
  * The server's refusals of single roles (`roles[i].code`, `roles[i].scopeId`): a tenant-wide one goes under the
- * roles, a team one under that team role (by its place among the team roles).
+ * roles, one at a team or a competition under that role (by its place among those roles).
  */
 function roleFailures(error: unknown, tenantWideCount: number) {
-  const teamErrors: Record<number, string> = {};
+  const scopedErrors: Record<number, string> = {};
   const shown: string[] = [];
   const tenantWideMessages = new Set<string>();
   for (const failure of isApiProblem(error) ? (error.problem.errors ?? []) : []) {
@@ -72,16 +79,16 @@ function roleFailures(error: unknown, tenantWideCount: number) {
     if (index < tenantWideCount) {
       tenantWideMessages.add(message);
     } else {
-      teamErrors[index - tenantWideCount] = message;
+      scopedErrors[index - tenantWideCount] = message;
     }
   }
   // Every distinct refusal of a tenant-wide role is said under those roles (PR 163, review R5).
   const tenantWide = tenantWideMessages.size > 0 ? [...tenantWideMessages].join(" ") : undefined;
-  return { tenantWide, teamErrors, shown };
+  return { tenantWide, scopedErrors, shown };
 }
 
 /**
- * Invites a person by email with tenant-wide roles, team roles or both (S08 D14); they get a link that lasts 7 days. Shows the staff users against
+ * Invites a person by email with tenant-wide roles, roles at a team or a competition, or both (S08 D14, S09 D24); they get a link that lasts 7 days. Shows the staff users against
  * the plan (S04 D15); the server decides at the limit. The section disables its button once every seat is taken, so a
  * re-invitation to a pending address (which takes no new seat, D13) waits for a free seat too (tech debt, #73 R2).
  */
@@ -94,7 +101,7 @@ export function InviteDialog({
   const staffUsage = useStaffUsage(true);
   const form = useForm<Values>({
     resolver: zodResolver(schema),
-    defaultValues: { email: "", roleCodes: [], teamRoles: [] },
+    defaultValues: { email: "", roleCodes: [], scopedRoles: [] },
   });
   const [refused, setRefused] = useState<ReturnType<typeof roleFailures> | null>(null);
 
@@ -198,23 +205,31 @@ export function InviteDialog({
           />
           <Controller
             control={form.control}
-            name="teamRoles"
+            name="scopedRoles"
             render={({ field }) => (
-              <TeamRolesField
-                id="invite-team"
-                value={field.value}
-                errors={refused?.teamErrors}
-                onAdd={(role) => {
-                  setRefused(null);
-                  form.clearErrors("roleCodes");
-                  field.onChange([...field.value, role]);
-                }}
-                onRemove={(role) => {
-                  // The places of the refusals shift once a role goes: they are dropped, the server says again.
-                  setRefused(null);
-                  field.onChange(field.value.filter((kept) => !sameTeamRole(kept, role)));
-                }}
-              />
+              <>
+                {roleScopes.map((scope) => (
+                  <ScopedRolesField
+                    key={scope}
+                    scope={scope}
+                    id={`invite-${scope.toLowerCase()}`}
+                    value={field.value}
+                    errorOf={(role) =>
+                      refused?.scopedErrors[field.value.findIndex((chosen) => sameScopedRole(chosen, role))]
+                    }
+                    onAdd={(role) => {
+                      setRefused(null);
+                      form.clearErrors("roleCodes");
+                      field.onChange([...field.value, role]);
+                    }}
+                    onRemove={(role) => {
+                      // The places of the refusals shift once a role goes: they are dropped, the server says again.
+                      setRefused(null);
+                      field.onChange(field.value.filter((kept) => !sameScopedRole(kept, role)));
+                    }}
+                  />
+                ))}
+              </>
             )}
           />
           <DialogFooter>

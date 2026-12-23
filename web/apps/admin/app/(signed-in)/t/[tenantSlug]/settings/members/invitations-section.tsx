@@ -16,7 +16,7 @@ import { call, isApiProblem } from "@/lib/api";
 import { formatDate, useTenantTimeZone } from "@/lib/tenant-settings";
 import { useTenantWorkspace } from "@/lib/tenant-workspace";
 import { InviteDialog } from "./invite-dialog";
-import { RoleList, useRoleTeamNames } from "./role-list";
+import { RoleList, useRoleNames } from "./role-list";
 import {
   ownerRole,
   staffLimitReason,
@@ -100,7 +100,7 @@ export function InvitationsSection({ isOwner }: Readonly<{ isOwner: boolean }>) 
   const rows = invitations.data?.pages.flatMap((page) => page.items) ?? [];
   const listed = (invitation: Invitation) =>
     invitation.roles.map((role) => ({ roleCode: role.code, scopeType: role.scopeType, scopeId: role.scopeId }));
-  const teamName = useRoleTeamNames(rows.flatMap(listed));
+  const nameOf = useRoleNames(rows.flatMap(listed));
 
   return (
     <section className="grid gap-4" aria-labelledby="invitations-heading">
@@ -167,7 +167,7 @@ export function InvitationsSection({ isOwner }: Readonly<{ isOwner: boolean }>) 
                   </p>
                   {/* On a phone the roles and status sit under the email instead of in their own columns. */}
                   <div className="mt-2 grid gap-2 whitespace-normal tablet:hidden">
-                    <RoleList roles={listed(invitation)} teamName={teamName} />
+                    <RoleList roles={listed(invitation)} nameOf={nameOf} />
                     <StatusBadge status={invitation.status} />
                     {showsExpiry(invitation) ? (
                       <span className="text-sm text-muted-foreground">
@@ -177,7 +177,7 @@ export function InvitationsSection({ isOwner }: Readonly<{ isOwner: boolean }>) 
                   </div>
                 </TableCell>
                 <TableCell className={`whitespace-normal ${wide}`}>
-                  <RoleList roles={listed(invitation)} teamName={teamName} />
+                  <RoleList roles={listed(invitation)} nameOf={nameOf} />
                 </TableCell>
                 <TableCell className={wide}>
                   <StatusBadge status={invitation.status} />

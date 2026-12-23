@@ -6,11 +6,20 @@
 // field the list answers is public (D19); the competition's read adds internal ones (the description, the logo's
 // signed URLs, the version). None is personal.
 import type { components } from "@msp/api-client";
-import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useMutation,
+  useQueries,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import { useMemo } from "react";
 import type { RecordImageApi } from "@/components/registry/image-control";
-import { call, isApiProblem } from "@/lib/api";
+import { call, isApiProblem, tenantApi } from "@/lib/api";
 import { humanizeCode } from "@/lib/codes";
 import { ifMatch } from "@/lib/concurrency";
+import type { MyCompetition } from "@/lib/navigation";
 import { useTenantWorkspace } from "@/lib/tenant-workspace";
 
 type Schemas = components["schemas"];
@@ -85,6 +94,51 @@ export function useCompetition(competitionId: string, fresh = false) {
       call(client.GET("/api/admin/v1/competitions/{competitionId}", { params: { path: { competitionId } } })),
     refetchOnMount: fresh ? "always" : true,
     enabled: can("competition.read"),
+  });
+}
+
+export type NamedCompetition = MyCompetition & { known: boolean };
+
+/**
+ * Competitions named for My competitions and the competition roles in Members & roles (S09 D21, D24). Each is read with
+ * the competition's own read (which a competition manager may perform at their competition) under the competition
+ * page's key, so one read serves both; it takes its own client, as the workspace layout asks it outside the pages'
+ * context. A name not read yet, or that can't be, is said so (`known` false). Not `enabled`: nothing is read.
+ */
+export function useCompetitionNames(
+  tenantId: string,
+  competitionIds: readonly string[],
+  enabled = true,
+): NamedCompetition[] {
+  const client = useMemo(() => tenantApi(tenantId), [tenantId]);
+  const competitions = useQueries({
+    queries: competitionIds.map((competitionId) => ({
+      queryKey: competitionQueryKey(tenantId, competitionId),
+      queryFn: () =>
+        call(client.GET("/api/admin/v1/competitions/{competitionId}", { params: { path: { competitionId } } })),
+      enabled,
+    })),
+  });
+  return competitionIds.map((id, index) => {
+    const competition = competitions[index];
+    const data = competition?.data;
+    const name = data
+      ? data.name
+      : competition?.isError || !enabled
+        ? "Competition (name not available)"
+        : "Loading competition…";
+    return { id, name, known: data !== undefined };
+  });
+}
+
+/** The directory's first page for a choice of competition (Members & roles: the competition a role is given for). */
+export function useCompetitionChoices(q: string) {
+  const { tenant, client, can } = useTenantWorkspace();
+  return useQuery({
+    queryKey: ["competitions", tenant.tenantId, { q, purpose: "competition-role" }],
+    queryFn: () => call(client.GET("/api/admin/v1/competitions", { params: { query: { q } } })),
+    enabled: q !== "" && can("competition.read"),
+    placeholderData: keepPreviousData,
   });
 }
 
