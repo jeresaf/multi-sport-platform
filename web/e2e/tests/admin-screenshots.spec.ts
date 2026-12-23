@@ -1327,6 +1327,26 @@ test("screenshots of the New competition wizard", async ({ page, request }) => {
   await shoot(page, "roster-override-dialog", [phone]);
   await page.getByRole("dialog").getByRole("button", { name: "Override" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  // T6d2a: the editor on the competition's side. Ivan Mukasa joins the squad (not the roster); Add players offers him
+  // with his number, and he is added. Submit waits for the rules' minimum of 11 (the wizard's change above).
+  const ivan = await createPerson(request, member, { firstName: "Ivan", lastName: "Mukasa", gender: "MALE", dateOfBirth: "2000-11-23" });
+  const ivanAthlete = await changePerson(request, member, ivan, "athlete-profiles", {
+    variant: template.sport.variant,
+    primaryPosition: position,
+  });
+  await send(squad, { personId: ivanAthlete.id, startDate: "2026-03-01", position, shirtNumber: "21" }, 201);
+  await expect(page.getByText("Add 8 more entries to submit: the rules ask for at least 11.")).toBeVisible();
+  await page.getByRole("button", { name: "Add players" }).click();
+  await page.getByRole("dialog").getByLabel(/Ivan Mukasa/).check();
+  await expect(page.getByRole("dialog").getByLabel("Shirt number (optional)")).toHaveValue("21");
+  await shoot(page, "roster-add-players-dialog", [phone, ...widths]);
+  await page.getByRole("dialog").getByRole("button", { name: "Add to roster" }).click();
+  // The dialog stays open for the next player; the page behind it is hidden from the accessibility tree until it closes.
+  await expect(page.getByRole("dialog").getByRole("status")).toHaveText("Ivan Mukasa added to Kisaasi Kestrels FC's roster.");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("heading", { level: 2, name: "Entries (4)" })).toBeVisible();
   await page.getByRole("link", { name: "2027: rosters" }).click();
   await expect(page.getByRole("heading", { level: 3, name: "Rosters (2)" })).toBeVisible();
 
