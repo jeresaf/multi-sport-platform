@@ -53,6 +53,8 @@ type ScopeWords<T extends Found> = {
   readAction: string;
   noAccess: string;
   hint: string;
+  /** What the search matches. */
+  placeholder: string;
   useChoices: (q: string) => UseQueryResult<{ items: readonly T[] }>;
   nameOf: (item: T) => string;
   facts: (item: T) => string;
@@ -68,6 +70,7 @@ const teamWords: ScopeWords<TeamListItem> = {
   noAccess: "Choosing a team needs access to the teams.",
   // The directory leaves archived teams out (no `status` asked); the server refuses one anyway (`ExistsAsync`).
   hint: "Archived teams aren't listed.",
+  placeholder: "Name, alias or identifier",
   useChoices: useTeamChoices,
   nameOf: teamWithCategory,
   facts: (item) => item.organisation?.displayName ?? "Independent team",
@@ -81,6 +84,8 @@ const competitionWords: ScopeWords<CompetitionListItem> = {
   readAction: "competition.read",
   noAccess: "Choosing a competition needs access to the competitions.",
   hint: "An archived competition takes no new role.",
+  // The competitions' search reads the name only.
+  placeholder: "Name",
   useChoices: useCompetitionChoices,
   nameOf: (item) => item.name,
   facts: (item) => (item.currentEdition ? `Current edition: ${item.currentEdition.label}` : "No edition yet"),
@@ -238,6 +243,7 @@ function RolesField<T extends Found>({
         onChange={(_, chosen) => setRecord(chosen)}
         canSearch={can(words.readAction)}
         noAccess={words.noAccess}
+        placeholder={words.placeholder}
         useChoices={words.useChoices}
         nameOf={words.nameOf}
         describe={(item) => ({
