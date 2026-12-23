@@ -1,7 +1,10 @@
 "use client";
 
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@msp/ui/components/tabs";
 import { CheckCircle2, Circle } from "lucide-react";
-import { useParams } from "next/navigation";
+import Link from "next/link";
+import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useRef, type RefObject } from "react";
 import { Loading } from "@/components/loading";
 import { ProblemAlert } from "@/components/problem-alert";
 import { StatusBadge } from "@/components/status-badge";
@@ -16,20 +19,35 @@ import { useFormats } from "../../../../formats/formats-data";
 import { useRulesetTemplates } from "../../../../rules-templates/rules-templates-data";
 import { useCompetition } from "../../../competitions-data";
 import { editionDates, entryModes } from "../../editions-tab";
-import { editionChecklist, useEdition, type Edition } from "../edition-data";
+import { editionChecklist, useEdition, type ChecklistStep, type Edition } from "../edition-data";
 import { EditionActions, editionStatusId } from "./edition-actions";
+import { EntrantsTab } from "./entrants-tab";
+
+type EditionTab = "overview" | "entrants";
+
+/** A tab's heading, focused when a checklist link opens the tab. */
+const tabHeadingId = (tab: EditionTab) => `edition-tab-${tab}`;
+
+/** The checklist steps whose work is on a tab, and that tab. */
+const stepTabs: Partial<Record<ChecklistStep["key"], EditionTab>> = { entry: "entrants", approve: "entrants" };
 
 /**
  * A competition → an edition (S09 D21): the edition's dashboard. The header (the competition, the edition's label,
  * status, dates and how teams enter) with its status moves, the next-actions checklist and the edition's overview:
- * registration days and the rules it uses. Under the competition's layout, so a competition manager has it. The tabs
- * (Entrants & registrations, Rosters, Structure, Rules) come with T6c2–T6e.
+ * registration days and the rules it uses. Under the competition's layout, so a competition manager has it. Under the
+ * checklist, the tabs Overview and Entrants & registrations (T6c2; for `registration.read`), the tab in the address
+ * (`?tab=`); Rosters, Structure and Rules come with T6d–T6e.
  */
 export default function EditionPage() {
   const { competitionId, editionId } = useParams<{ competitionId: string; editionId: string }>();
+  const searchParams = useSearchParams();
+  const pathname = usePathname();
+  const router = useRouter();
   const { tenant, can } = useTenantWorkspace();
   const competition = useCompetition(competitionId);
   const edition = useEdition(competitionId, editionId);
+  // A checklist link changes the tab under the link: the tab's heading then takes the focus, so it is heard.
+  const followedRef = useRef(false);
 
   if (!can("edition.read")) {
     return <ForbiddenView />;
@@ -51,6 +69,20 @@ export default function EditionPage() {
     );
   }
   const data = edition.data;
+  const tabs: ReadonlyArray<{ value: EditionTab; label: string }> = [
+    { value: "overview", label: "Overview" },
+    ...(can("registration.read") ? [{ value: "entrants" as const, label: "Entrants & registrations" }] : []),
+  ];
+  const tab: EditionTab = tabs.find((item) => item.value === searchParams.get("tab"))?.value ?? "overview";
+  const tabHref = (value: EditionTab) => {
+    const next = new URLSearchParams(searchParams.toString());
+    next.set("tab", value);
+    return `${pathname}?${next.toString()}`;
+  };
+  const stepHref = (step: ChecklistStep) => {
+    const target = stepTabs[step.key];
+    return target && tabs.some((item) => item.value === target) ? tabHref(target) : null;
+  };
 
   return (
     <section className="grid grid-cols-[minmax(0,1fr)] gap-6">
@@ -77,13 +109,75 @@ export default function EditionPage() {
         <EditionActions edition={data} competition={competition.data} />
       </header>
 
-      <Checklist edition={data} />
-      <Overview edition={data} />
+      <Checklist
+        edition={data}
+        hrefOf={stepHref}
+        onFollow={(step) => {
+          // The tab already open has its heading: focus it now; another tab's heading focuses itself once shown.
+          const heading = stepTabs[step.key] === tab ? document.getElementById(tabHeadingId(tab)) : null;
+          if (heading) {
+            heading.focus();
+          } else {
+            followedRef.current = true;
+          }
+        }}
+      />
+
+      <Tabs
+        value={tab}
+        onValueChange={(value) => router.replace(tabHref(value as EditionTab), { scroll: false })}
+        className="min-w-0"
+      >
+        <TabsList aria-label="Edition">
+          {tabs.map(({ value, label }) => (
+            <TabsTrigger key={value} value={value}>
+              {label}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+        <TabsContent value="overview" className="grid grid-cols-[minmax(0,1fr)] gap-6">
+          <Overview edition={data} />
+        </TabsContent>
+        {tabs.some((item) => item.value === "entrants") ? (
+          <TabsContent value="entrants" className="grid grid-cols-[minmax(0,1fr)] gap-6">
+            <TabHeading tab="entrants" label="Entrants & registrations" followedRef={followedRef} />
+            <EntrantsTab edition={data} competition={competition.data} />
+          </TabsContent>
+        ) : null}
+      </Tabs>
     </section>
   );
 }
 
-function Checklist({ edition }: Readonly<{ edition: Edition }>) {
+/** A tab's heading (read by screen readers only); shown after a checklist link, it takes the focus. */
+function TabHeading({
+  tab,
+  label,
+  followedRef,
+}: Readonly<{ tab: EditionTab; label: string; followedRef: RefObject<boolean> }>) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (followedRef.current) {
+      followedRef.current = false;
+      heading.current?.focus();
+    }
+  }, [followedRef]);
+  return (
+    <h2 ref={heading} id={tabHeadingId(tab)} tabIndex={-1} className="sr-only">
+      {label}
+    </h2>
+  );
+}
+
+function Checklist({
+  edition,
+  hrefOf,
+  onFollow,
+}: Readonly<{
+  edition: Edition;
+  hrefOf: (step: ChecklistStep) => string | null;
+  onFollow: (step: ChecklistStep) => void;
+}>) {
   const steps = editionChecklist(edition);
   if (steps.length === 0) {
     return null;
@@ -91,7 +185,9 @@ function Checklist({ edition }: Readonly<{ edition: Edition }>) {
   return (
     <ViewerSection title="Next actions" level={2}>
       <ol aria-label="Next actions" className="grid gap-2">
-        {steps.map((step, position) => (
+        {steps.map((step, position) => {
+          const href = hrefOf(step);
+          return (
           <li key={step.key} className="flex min-w-0 items-start gap-3 rounded-md border p-3">
             {step.done ? (
               <CheckCircle2 aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-success" />
@@ -104,13 +200,30 @@ function Checklist({ edition }: Readonly<{ edition: Edition }>) {
                 <span className="sr-only">{step.done ? ": done" : ": to do"}</span>
               </p>
               <p className="text-sm text-muted-foreground">{step.facts}</p>
+              {href ? (
+                <Link
+                  href={href}
+                  scroll={false}
+                  onClick={() => onFollow(step)}
+                  className="inline-flex min-h-11 w-fit items-center text-sm text-primary underline-offset-4 hover:underline"
+                >
+                  Go to {stepLinkWords[step.key] ?? step.label}
+                </Link>
+              ) : null}
             </div>
           </li>
-        ))}
+          );
+        })}
       </ol>
     </ViewerSection>
   );
 }
+
+/** What a step's link opens, after "Go to". */
+const stepLinkWords: Partial<Record<ChecklistStep["key"], string>> = {
+  entry: "entrants & registrations",
+  approve: "entrants & registrations",
+};
 
 function Overview({ edition }: Readonly<{ edition: Edition }>) {
   const formats = useFormats();

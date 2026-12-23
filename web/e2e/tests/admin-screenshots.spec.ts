@@ -1245,6 +1245,39 @@ test("screenshots of the New competition wizard", async ({ page, request }) => {
   await page.getByRole("dialog").getByRole("button", { name: "Open registration" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Close registration" })).toBeVisible();
+
+  // T6c2: three clubs apply and submit; Kisaasi Kestrels FC is approved on the tab and Nakawa Nomads FC entered directly.
+  const editionId = new URL(page.url()).pathname.split("/").pop()!;
+  const send = async (path: string, body: unknown, status: number) => {
+    const sent = await request.post(path, { headers, data: body });
+    expect(sent.status(), `${path}: ${await sent.text()}`).toBe(status);
+    return (await sent.json()) as { id: string };
+  };
+  const newTeam = (name: string) =>
+    send("/api/admin/v1/teams", { variant: template.sport.variant, name, genderCategory: "MEN", ageGroup: "SENIOR" }, 201);
+  for (const name of ["Ntinda Swifts FC", "Kisaasi Kestrels FC", "Bukoto Comets FC"]) {
+    const team = await newTeam(name);
+    const applied = await send(`/api/admin/v1/teams/${team.id}/registrations`, { editionId }, 201);
+    await send(`/api/admin/v1/teams/${team.id}/registrations/${applied.id}/submit`, null, 200);
+  }
+  await newTeam("Nakawa Nomads FC");
+  await page.getByRole("tab", { name: "Entrants & registrations" }).click();
+  await expect(page.getByRole("heading", { level: 3, name: "Entrants (0)" })).toBeVisible();
+  await page.getByRole("button", { name: "Kisaasi Kestrels FC's registration" }).click();
+  await page.getByRole("menuitem", { name: "Approve" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Approve" }).click();
+  await expect(page.getByRole("heading", { level: 3, name: "Entrants (1)" })).toBeVisible();
+  await page.getByRole("button", { name: "Enter a team" }).click();
+  await page.getByRole("dialog").getByLabel("Find a team").fill("Nakawa");
+  await page.getByRole("dialog").getByRole("button", { name: "Choose Nakawa Nomads FC" }).click();
+  await page.getByRole("dialog").getByLabel("Note (optional)").fill("Late entry agreed at the clubs' meeting.");
+  await shoot(page, "edition-enter-team-dialog", [phone]);
+  await page.getByRole("dialog").getByRole("button", { name: "Enter team" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("heading", { level: 3, name: "Entrants (2)" })).toBeVisible();
+  await expect(loading(page)).toHaveCount(0);
+  await shoot(page, "edition-entrants", [phone, ...widths]);
+
   await page.getByRole("link", { name: "Metro League" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Metro League" })).toBeVisible();
   await expect(page.getByRole("tabpanel").getByRole("link", { name: "2027" }).first()).toBeVisible();

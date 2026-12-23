@@ -31,6 +31,7 @@ export function CommandDialog({
   onOpenChange,
   onReload,
   onCloseAutoFocus,
+  errorDetail,
   children,
 }: Readonly<{
   title: string;
@@ -47,6 +48,8 @@ export function CommandDialog({
   onReload?: () => void;
   /** Where focus goes when the dialog closes (by default, back to what had it when the dialog opened). */
   onCloseAutoFocus?: (event: Event) => void;
+  /** Under the refusal's message: what the refusal means here (a full edition, say). */
+  errorDetail?: ReactNode;
   children: ReactNode;
 }>) {
   const conflict = onReload !== undefined && isConcurrencyConflict(error);
@@ -67,7 +70,7 @@ export function CommandDialog({
             <DialogTitle>{title}</DialogTitle>
             <DialogDescription>{description}</DialogDescription>
           </DialogHeader>
-          {conflict ? <ConflictAlert onReload={onReload} /> : showAlert ? <ProblemAlert error={error} /> : null}
+          {conflict ? <ConflictAlert onReload={onReload} /> : showAlert ? <ProblemAlert error={error}>{errorDetail}</ProblemAlert> : null}
           {children}
           <DialogFooter>
             <Button variant="outline" disabled={pending} onClick={() => onOpenChange(false)}>

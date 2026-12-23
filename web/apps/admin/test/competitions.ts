@@ -158,3 +158,90 @@ export const moses: Answer = {
     ],
   },
 };
+
+type Registration = Schemas["RegistrationResponse"];
+type EntrantCandidate = Schemas["EntrantCandidateResponse"];
+
+/** A user of KMSA who decided or applied (the registrations' history doesn't name them). */
+const actor = { actorKind: "USER" as const, actorId: "0199a3f0-0000-7000-8000-000000000001" };
+
+/**
+ * A registration for the 2027 season of the Metro Sevens Series (D8): Ntinda Swifts FC, applied and submitted,
+ * waiting for a decision.
+ */
+export function registration(overrides: Partial<Registration> = {}): Registration {
+  return {
+    id: "0199a3f0-0000-7000-8000-0000000009a1",
+    editionId: "0199a3f0-0000-7000-8000-0000000009e1",
+    team: { id: "0199a3f0-0000-7000-8000-0000000000a1", name: "Ntinda Swifts FC", shortName: "Swifts", code: "NSW", status: "ACTIVE" },
+    status: "SUBMITTED",
+    source: "APPLIED",
+    submittedAt: "2027-01-06T08:15:00Z",
+    decidedAt: null,
+    decisionReason: null,
+    note: null,
+    history: [
+      { fromStatus: null, toStatus: "DRAFT", reason: null, ...actor, occurredAt: "2027-01-05T17:40:00Z" },
+      { fromStatus: "DRAFT", toStatus: "SUBMITTED", reason: null, ...actor, occurredAt: "2027-01-06T08:15:00Z" },
+    ],
+    version: 2,
+    ...overrides,
+  };
+}
+
+export const swifts = registration();
+/** Kisaasi Kestrels FC, entered directly: an entrant. */
+export const kestrels = registration({
+  id: "0199a3f0-0000-7000-8000-0000000009a2",
+  team: { id: "0199a3f0-0000-7000-8000-0000000000a2", name: "Kisaasi Kestrels FC", shortName: null, code: null, status: "ACTIVE" },
+  status: "APPROVED",
+  source: "DIRECT",
+  submittedAt: null,
+  decidedAt: "2027-01-04T09:00:00Z",
+  history: [{ fromStatus: null, toStatus: "APPROVED", reason: null, ...actor, occurredAt: "2027-01-04T09:00:00Z" }],
+  version: 1,
+});
+/** Bukoto Comets FC, waitlisted. */
+export const comets = registration({
+  id: "0199a3f0-0000-7000-8000-0000000009a3",
+  team: { id: "0199a3f0-0000-7000-8000-0000000000a3", name: "Bukoto Comets FC", shortName: null, code: "BUK", status: "ACTIVE" },
+  status: "WAITLISTED",
+  decidedAt: "2027-01-08T10:00:00Z",
+  version: 3,
+});
+/** Kyebando Ravens FC, rejected with a reason. */
+export const ravens = registration({
+  id: "0199a3f0-0000-7000-8000-0000000009a4",
+  team: { id: "0199a3f0-0000-7000-8000-0000000000a4", name: "Kyebando Ravens FC", shortName: null, code: null, status: "ACTIVE" },
+  status: "REJECTED",
+  decidedAt: "2027-01-09T11:30:00Z",
+  decisionReason: "Applied for the women's competition by mistake",
+  history: [
+    { fromStatus: null, toStatus: "DRAFT", reason: null, ...actor, occurredAt: "2027-01-05T17:40:00Z" },
+    { fromStatus: "DRAFT", toStatus: "SUBMITTED", reason: null, ...actor, occurredAt: "2027-01-06T08:15:00Z" },
+    {
+      fromStatus: "SUBMITTED",
+      toStatus: "REJECTED",
+      reason: "Applied for the women's competition by mistake",
+      ...actor,
+      occurredAt: "2027-01-09T11:30:00Z",
+    },
+  ],
+  version: 3,
+});
+
+/** A team the entrant search finds (D16): Nakawa Nomads FC, with no registration for the edition. */
+export function entrantCandidate(overrides: Partial<EntrantCandidate> = {}): EntrantCandidate {
+  return {
+    id: "0199a3f0-0000-7000-8000-0000000000a5",
+    name: "Nakawa Nomads FC",
+    shortName: null,
+    code: null,
+    genderCategory: "MEN",
+    ageGroup: "SENIOR",
+    level: "FIRST",
+    status: "ACTIVE",
+    registration: null,
+    ...overrides,
+  };
+}

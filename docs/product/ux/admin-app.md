@@ -924,12 +924,40 @@ Members & roles (invite, assign roles with scopes) · Sports (enable within enti
   ("6 approved, 2 waiting"; done at two approved and none waiting), **Rosters approved** ("3 of 6 approved", "No
   rosters yet"), **Run the draw and publish** ("Not drawn", "Drawn, not published", "Drawn, but the entrants changed
   since: run it again", "Published"), **Start** ("Not started: close registration first" while open). Each marked done or to do with an icon and words; the steps S10–S11
-  build aren't listed, and none links to a tab yet (Entrants & registrations is T6c2, Rosters T6d, Structure T6e). A
+  build aren't listed, and none links to a tab yet (Entrants & registrations is T6c2, Rosters T6d, Structure T6e; T6c2 links its two). A
   cancelled edition has none.
 - **Edition**: label, dates, how teams enter, registration days, the rules template and format with their versions
   (named from their definitions), how many rules were changed from the template, and the rules version ("A draft: the
   rules can still change until the edition leaves draft", or "Version 1 (frozen)"). Editing the edition is T6e's,
   beside its Rules tab.
+
+#### As built (S09-T6c2, the edition's Entrants & registrations tab)
+
+- **Tabs** under the checklist: **Overview** (the Edition facts above) and **Entrants & registrations** (for
+  `registration.read`), the tab in the address (`?tab=entrants`). The checklist's **Enter teams** and **Approve
+  entrants** link to it ("Go to entrants & registrations"; the tab's heading then takes the focus); the other steps
+  link once their tabs exist (T6d, T6e).
+- **Sections**: **Waiting for a decision** (submitted, waitlisted), **Entrants (n)** (approved) and **Other
+  registrations** (draft, rejected, withdrawn, disqualified), each oldest first ("None waiting.", "No entrants yet.",
+  "None."). Columns: the team as named on the edition's start (linked for `team.read` held tenant-wide), status, how it
+  began ("Applied by the team", "Entered by the competition"), submitted, decided (with the decision's reason); on a
+  phone they stack under the team. The format's entrant limit isn't shown: the edition's read doesn't give it.
+- **A row's menu**: **History** (a direct entry's note, then every status change, newest first, with its time and
+  reason) for everyone who reads
+  the tab, then the decisions the registration's and the edition's statuses allow (state-machines.md, Registration, as
+  built): **Approve** (submitted or waitlisted), **Waitlist** and **Reject** (submitted; a reason), while registration
+  is open or closed; **Withdraw** (draft, submitted, waitlisted, approved) and **Disqualify** (approved; a reason) in
+  any edition not cancelled. Withdrawing or disqualifying an entrant says the draw must be run again when the structure
+  is drawn, or that a published structure stays as it is. Each sends the version its dialog opened on (a conflict
+  offers Reload); the change is announced and the section the registration moved to takes the focus.
+- **Enter a team** (`registration.enter`, offered only with `registration.candidates` for the search), while the edition is a
+  draft or its registration open or closed: a dialog finds the team among the sport's teams (at most 20; a team holding
+  a place says "Already registered: submitted.", a suspended, disbanded or archived one can't be chosen), with an
+  optional note (at most 500 characters, for the competition's staff only). A full edition adds "Withdraw or disqualify
+  an entrant first to make a place."; a team already registered, "Decide that registration on this tab instead."
+- A read-only tenant (the reason, once, above the tab) or an archived competition ("… is archived: unarchive it before
+  changing its editions.") disables **Enter a team** and leaves only **History** in the menus, as does a competition
+  not read yet; a viewer reads; a competition manager decides at their competition.
 
 ### Match day
 - **Match board** — today/this week by status; filters by competition, venue, assigned to me.
