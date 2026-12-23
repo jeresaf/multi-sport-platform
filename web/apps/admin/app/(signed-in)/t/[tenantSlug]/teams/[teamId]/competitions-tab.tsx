@@ -160,6 +160,11 @@ export function CompetitionsTab({ team }: Readonly<{ team: Team }>) {
       <ViewerSection title={`Entries${entries.data ? ` (${entries.data.items.length})` : ""}`} level={3}>
         {moveRefusal && entries.data?.items.some((entry) => teamMovesFrom(entry).length > 0) ? (
           <UnavailableNote id={moveNoteId} reason={moveRefusal} />
+        ) : teamRefusal && entries.data?.items.some((entry) => teamMovesFrom(entry).includes("submit")) ? (
+          // The API checks the team again on submit (D7): a draft of a suspended or disbanded team waits, withdrawable.
+          <p id={moveNoteId} className="text-sm text-muted-foreground">
+            {`${teamRefusal} A draft is submitted once the team is.`}
+          </p>
         ) : null}
         {entries.isPending ? <Loading /> : null}
         {entries.isError ? <ProblemAlert error={entries.error} /> : null}
@@ -197,7 +202,9 @@ export function CompetitionsTab({ team }: Readonly<{ team: Team }>) {
                   <span className="text-muted-foreground">After approval</span>
                 );
                 const moves = teamMovesFrom(entry).filter((move) => offered(teamMoveActions[move]));
-                const allowed = moves.filter((move) => can(teamMoveActions[move]));
+                const allowed = moves.filter(
+                  (move) => can(teamMoveActions[move]) && !(move === "submit" && teamRefusal !== null),
+                );
                 return (
                   <TableRow key={entry.id}>
                     <TableHead scope="row" className="h-auto py-2 align-top whitespace-normal">

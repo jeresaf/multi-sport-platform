@@ -25,10 +25,15 @@ export default function TeamRosterPage() {
   const roster = useTeamRoster(teamId, rosterId);
   const entries = useCompetitionEntries(teamId);
 
-  if (!can("roster.read")) {
+  // The edition is named from the team's entries (`registration.read`); every role with one holds the other.
+  if (!can("roster.read") || !can("registration.read")) {
     return <ForbiddenView />;
   }
-  if (isApiProblem(roster.error, "ROSTER_NOT_FOUND") || isApiProblem(team.error, "TEAM_NOT_FOUND")) {
+  if (
+    isApiProblem(roster.error, "ROSTER_NOT_FOUND") ||
+    isApiProblem(roster.error, "COMPETITION_TEAM_NOT_FOUND") ||
+    isApiProblem(team.error, "TEAM_NOT_FOUND")
+  ) {
     return <NotFoundView />;
   }
   const entry = roster.data ? entries.data?.items.find((item) => item.id === roster.data.registrationId) : undefined;

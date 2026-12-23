@@ -2,7 +2,7 @@
 
 // A competition → an edition → a roster (S09 D9, D11, D21), the competition's door: the roster view (roster-view.tsx)
 // with the competition and the edition it belongs to, read under the competition's capabilities, so a competition
-// manager builds, submits and decides at their competition. The team's door (its own route) comes with T6d2b.
+// manager builds, submits and decides at their competition. The team's door is `/teams/{teamId}/rosters/{rosterId}`.
 import { useParams } from "next/navigation";
 import { Loading } from "@/components/loading";
 import { ProblemAlert } from "@/components/problem-alert";

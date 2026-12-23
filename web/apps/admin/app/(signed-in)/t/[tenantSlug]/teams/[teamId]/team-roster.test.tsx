@@ -164,11 +164,14 @@ describe("A roster on the team's door", () => {
     expect(screen.queryByRole("menuitem", { name: "Override eligibility" })).toBeNull();
   });
 
-  it("is Page not found for a roster that isn't one of the team's entries, and Forbidden without roster.read", async () => {
+  it("is Page not found for a roster that isn't one of the team's entries, and Forbidden without roster.read or registration.read", async () => {
     render({ answers: { [`GET ${teamPath}/competition-entries`]: { status: 200, body: { items: [] } } } });
     expect(await screen.findByRole("heading", { level: 1, name: "Page not found" })).toBeTruthy();
     cleanup();
     render({ atTeam: ["registration.read"] });
+    expect(await screen.findByRole("heading", { level: 1, name: "You can't open this page" })).toBeTruthy();
+    cleanup();
+    render({ atTeam: teamManager.filter((action) => action !== "registration.read") });
     expect(await screen.findByRole("heading", { level: 1, name: "You can't open this page" })).toBeTruthy();
   });
 });

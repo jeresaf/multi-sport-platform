@@ -196,6 +196,7 @@ export function useRosterCandidates(door: RosterDoor, rosterId: string, enabled:
 export function useDoorRosterSaved(door: RosterDoor) {
   const { tenant } = useTenantWorkspace();
   const queryClient = useQueryClient();
+  // Hooks run unconditionally: a team door passes a placeholder edition, and its update is never called.
   const competitionSaved = useRosterSaved(door.kind === "competition" ? door.edition : { id: "", competitionId: "" });
   return (roster: Roster) => {
     void queryClient.invalidateQueries({ queryKey: candidatesKey(tenant.tenantId, door, roster.id) });

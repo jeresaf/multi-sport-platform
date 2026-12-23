@@ -89,6 +89,7 @@ const sent = async (requests: RecordedRequest[], method: string, path: string) =
 };
 
 afterEach(() => {
+  navigation.search = "tab=competitions";
   cleanup();
   vi.unstubAllGlobals();
 });
@@ -132,11 +133,20 @@ describe("a team's Competitions & Rosters", () => {
     ).toBeTruthy();
   });
 
-  it("keeps the draft when its submit is refused, and says so", async () => {
+  it("keeps the draft when its submit is refused, says so, and offers Submit on its row", async () => {
     const draft = { id: "0199a3f0-0000-7000-8000-0000000009b1", version: 1, status: "DRAFT" };
+    const draftEntry = competitionEntry({ id: draft.id, status: "DRAFT", roster: null, edition: underSeventeenEdition });
+    let created = false;
     render({
       answers: {
-        [`POST ${teamPath}/registrations`]: { status: 201, body: draft },
+        [`GET ${teamPath}/competition-entries`]: () => ({
+          status: 200,
+          body: { items: created ? [draftEntry, kestrelsEntry] : [kestrelsEntry] },
+        }),
+        [`POST ${teamPath}/registrations`]: () => {
+          created = true;
+          return { status: 201, body: draft };
+        },
         [`POST ${teamPath}/registrations/${draft.id}/submit`]: {
           status: 409,
           body: problem("EDITION_REGISTRATION_CLOSED", 409),
@@ -149,6 +159,10 @@ describe("a team's Competitions & Rosters", () => {
       await within(dialog()).findByText("The registration is saved as a draft: submit it from Entries while registration is open."),
     ).toBeTruthy();
     expect(within(dialog()).getByRole("button", { name: "Register" }).hasAttribute("disabled")).toBe(true);
+    fireEvent.keyDown(dialog(), { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    fireEvent.pointerDown(await screen.findByRole("button", { name: "Metro Under-17 Cup 2027 registration" }));
+    expect(await screen.findByRole("menuitem", { name: "Submit" })).toBeTruthy();
   });
 
   it("submits a draft and withdraws an entrant from the version shown, with a confirm step", async () => {
@@ -201,11 +215,19 @@ describe("a team's Competitions & Rosters", () => {
     );
   });
 
-  it("offers no Register to a disbanded team, and says why", async () => {
-    render({ shown: team({ ...kestrelsTeam, status: "DISBANDED" }) });
+  it("offers a disbanded team neither Register nor Submit, says why, and still offers Withdraw", async () => {
+    const draftEntry = competitionEntry({ id: "0199a3f0-0000-7000-8000-0000000009b2", status: "DRAFT", roster: null, edition: underSeventeenEdition });
+    render({
+      shown: team({ ...kestrelsTeam, status: "DISBANDED" }),
+      answers: { [`GET ${teamPath}/competition-entries`]: { status: 200, body: { items: [draftEntry] } } },
+    });
     const button = await screen.findByRole("button", { name: "Register for Metro Under-17 Cup 2027" });
     expect(button.hasAttribute("disabled")).toBe(true);
     expect(described(button)).toBe("Only an active or inactive team can register.");
+    fireEvent.pointerDown(await screen.findByRole("button", { name: "Metro Under-17 Cup 2027 registration" }));
+    expect(await screen.findByRole("menuitem", { name: "Withdraw" })).toBeTruthy();
+    expect(screen.queryByRole("menuitem", { name: "Submit" })).toBeNull();
+    expect(screen.getByText("Only an active or inactive team can register. A draft is submitted once the team is.")).toBeTruthy();
   });
 
   it("disables the changes on a read-only tenant, with the reason", async () => {
@@ -229,6 +251,5 @@ describe("a team's Competitions & Rosters", () => {
     render({ atTeam: [] });
     await screen.findByRole("heading", { level: 1, name: kestrelsTeam.name });
     expect(screen.queryByRole("tab", { name: "Competitions & Rosters" })).toBeNull();
-    navigation.search = "tab=competitions";
   });
 });
