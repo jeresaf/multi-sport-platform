@@ -3,8 +3,9 @@
 // The competition header's status moves (S09 D2, D21; state-machines.md, Competition, as built). Every move needs a
 // reason (audit `REQUIRED_WITH_REASON`, owner, S09-T1a plan). Only the moves the machine allows from the competition's
 // status are offered; unarchiving always goes back to inactive and checks the name again, so a refusal names the
-// competition that holds it. Edit details comes with T6b.
+// competition that holds it. Beside them, Edit details (T6b2) opens its own page in any status but archived.
 import { Button } from "@msp/ui/components/button";
+import { Pencil } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { ActionDialog } from "@/components/action-dialog";
@@ -13,6 +14,8 @@ import { useTenantWorkspace } from "@/lib/tenant-workspace";
 import { tenantPath } from "@/lib/workspace";
 import {
   competitionMovesFrom,
+  editClosedNote,
+  editCompetitionAction,
   nameHolder,
   useChangeCompetitionStatus,
   useReloadCompetition,
@@ -68,32 +71,62 @@ export function competitionMovesOffered(status: CompetitionStatus): CompetitionM
 }
 
 const noteId = "competition-actions-note";
+const editNoteId = "competition-edit-note";
 /** The header's status badge, focused after a move. */
 export const competitionStatusId = "competition-status";
 
 export function CompetitionActions({ competition }: Readonly<{ competition: Competition }>) {
-  const { can, unavailable } = useTenantWorkspace();
+  const { tenant, can, unavailable } = useTenantWorkspace();
   const [open, setOpen] = useState<CompetitionMove | null>(null);
   const [announcement, setAnnouncement] = useState("");
   const moved = useRef(false);
 
-  // A viewer holds neither the action nor a reason it is unavailable: no control at all.
+  // A viewer holds neither action nor a reason one is unavailable: no control at all.
   const refusal = can(statusAction) ? null : unavailable(statusAction);
-  if (!can(statusAction) && refusal === null) {
+  const editRefusal = can(editCompetitionAction) ? null : unavailable(editCompetitionAction);
+  const offersMoves = can(statusAction) || refusal !== null;
+  const offersEdit = can(editCompetitionAction) || editRefusal !== null;
+  if (!offersMoves && !offersEdit) {
     return null;
   }
+  // A read-only tenant's reason is the same for both: said once.
+  const note = refusal ?? editRefusal;
   const disabled = refusal === null ? {} : { disabled: true, "aria-describedby": noteId };
+  const editClosed = editRefusal === null ? editClosedNote(competition) : null;
+  const editHref = `${tenantPath(tenant.slug)}/competitions/${competition.id}/edit`;
 
   return (
     <div className="grid gap-2">
       <div className="flex flex-wrap gap-2">
-        {competitionMovesOffered(competition.status).map((move) => (
-          <Button key={move} variant="outline" onClick={() => setOpen(move)} {...disabled}>
-            {competitionMoves[move].label}
-          </Button>
-        ))}
+        {offersEdit ? (
+          editRefusal === null && editClosed === null ? (
+            <Button asChild variant="outline">
+              <Link href={editHref}>
+                <Pencil aria-hidden="true" />
+                Edit details
+              </Link>
+            </Button>
+          ) : (
+            <Button variant="outline" disabled aria-describedby={editClosed ? editNoteId : noteId}>
+              <Pencil aria-hidden="true" />
+              Edit details
+            </Button>
+          )
+        ) : null}
+        {offersMoves
+          ? competitionMovesOffered(competition.status).map((move) => (
+              <Button key={move} variant="outline" onClick={() => setOpen(move)} {...disabled}>
+                {competitionMoves[move].label}
+              </Button>
+            ))
+          : null}
       </div>
-      {refusal ? <UnavailableNote id={noteId} reason={refusal} /> : null}
+      {note ? <UnavailableNote id={noteId} reason={note} /> : null}
+      {editClosed ? (
+        <p id={editNoteId} className="text-sm text-muted-foreground">
+          {editClosed}
+        </p>
+      ) : null}
       <p role="status" className="sr-only">
         {announcement}
       </p>
