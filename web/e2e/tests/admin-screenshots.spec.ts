@@ -1232,8 +1232,20 @@ test("screenshots of the New competition wizard", async ({ page, request }) => {
   await expect(page.getByRole("heading", { level: 2, name: "Review" })).toBeVisible();
   await shoot(page, "competition-wizard-review", [phone, ...widths]);
   await page.getByRole("button", { name: "Create", exact: true }).click();
+
+  // T6c1: Create opens the new edition's dashboard: a draft, its checklist starting with opening registration.
+  await expect(page.getByRole("heading", { level: 1, name: "2027" })).toBeVisible();
+  await expect(page.getByRole("list", { name: "Next actions" })).toBeVisible();
+  await expect(loading(page)).toHaveCount(0);
+  await shoot(page, "edition-dashboard", [phone, ...widths]);
+  await page.getByRole("button", { name: "Open registration" }).click();
+  await shoot(page, "edition-open-registration-dialog", [phone]);
+  await page.getByRole("dialog").getByRole("button", { name: "Open registration" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Close registration" })).toBeVisible();
+  await page.getByRole("link", { name: "Metro League" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Metro League" })).toBeVisible();
-  await expect(page.getByRole("tabpanel").getByRole("cell", { name: "2027" })).toBeVisible();
+  await expect(page.getByRole("tabpanel").getByRole("link", { name: "2027" }).first()).toBeVisible();
 
   // T6b2: the competition's Edit details, then New edition from its Editions tab (the wizard with it chosen).
   await page.getByRole("link", { name: "Edit details" }).click();

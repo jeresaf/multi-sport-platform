@@ -60,7 +60,7 @@ describe("edition checklist", () => {
     const all = editionDetail({ rosters: { draft: 0, submitted: 0, approved: 4, locked: 2, reopened: 0 } });
     expect(step(editionChecklist(all), "rosters")).toMatchObject({ done: true, facts: "6 of 6 approved" });
     const none = editionDetail({ registrations: { approved: 0, submitted: 0, waitlisted: 0 }, rosters: { draft: 0, submitted: 0, approved: 0, locked: 0, reopened: 0 } });
-    expect(step(editionChecklist(none), "rosters")?.done).toBe(false);
+    expect(step(editionChecklist(none), "rosters")).toMatchObject({ done: false, facts: "No rosters yet" });
   });
 
   it.each([

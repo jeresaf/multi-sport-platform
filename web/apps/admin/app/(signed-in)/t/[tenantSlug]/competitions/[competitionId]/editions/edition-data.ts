@@ -218,7 +218,8 @@ export function editionChecklist(edition: Edition): ChecklistStep[] {
       key: "rosters",
       label: "Rosters approved",
       done: approved > 0 && notApproved === 0,
-      facts: `${ready} of ${ready + notApproved} approved`,
+      // An entrant's roster is made with its approval (D9): none yet means no entrant yet.
+      facts: ready + notApproved === 0 ? "No rosters yet" : `${ready} of ${ready + notApproved} approved`,
     },
     {
       key: "structure",
