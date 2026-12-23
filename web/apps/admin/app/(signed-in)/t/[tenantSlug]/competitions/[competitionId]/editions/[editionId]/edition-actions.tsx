@@ -2,13 +2,14 @@
 
 // The edition header's status moves (S09 D4; state-machines.md, Edition, as built): only the moves the status and the
 // entry mode allow, each from the version its dialog opened on. Leaving a draft says the rules freeze; cancelling asks
-// for a reason; a start refused for what is missing (`EDITION_NOT_READY`) names it. A read-only tenant disables them
-// with the reason; a viewer gets none.
+// for a reason; a start refused for what is missing (`EDITION_NOT_READY`) names it. A read-only tenant, or an archived
+// competition (`COMPETITION_ARCHIVED`), disables them with the reason; a viewer gets none.
 import { Button } from "@msp/ui/components/button";
 import { useRef, useState } from "react";
 import { ActionDialog } from "@/components/action-dialog";
 import { UnavailableNote } from "@/components/unavailable-note";
 import { useTenantWorkspace } from "@/lib/tenant-workspace";
+import { editionsClosedNote, type Competition } from "../../../competitions-data";
 import {
   editionMoves,
   editionMovesFrom,
@@ -25,7 +26,10 @@ const noteId = "edition-actions-note";
 /** The header's status badge, focused after a move. */
 export const editionStatusId = "edition-status";
 
-export function EditionActions({ edition }: Readonly<{ edition: Edition }>) {
+export function EditionActions({
+  edition,
+  competition,
+}: Readonly<{ edition: Edition; competition: Pick<Competition, "name" | "status"> | undefined }>) {
   const { can, unavailable } = useTenantWorkspace();
   const [open, setOpen] = useState<EditionMove | null>(null);
   const [announcement, setAnnouncement] = useState("");
@@ -36,18 +40,25 @@ export function EditionActions({ edition }: Readonly<{ edition: Edition }>) {
     const action = editionMoves[move].action;
     return can(action) || unavailable(action) !== null;
   });
+  // The announcement stays rendered when the last move goes (a cancel), so it is still heard.
+  const status = (
+    <p role="status" className="sr-only">
+      {announcement}
+    </p>
+  );
   if (offered.length === 0) {
-    return null;
+    return status;
   }
   const refusal =
     offered.map((move) => editionMoves[move].action).flatMap((action) => (can(action) ? [] : [unavailable(action)]))[0] ??
     null;
+  const closed = competition ? editionsClosedNote(competition) : null;
 
   return (
     <div className="grid gap-2">
       <div className="flex flex-wrap gap-2">
         {offered.map((move) => {
-          const held = can(editionMoves[move].action);
+          const held = can(editionMoves[move].action) && closed === null;
           return (
             <Button
               key={move}
@@ -60,10 +71,14 @@ export function EditionActions({ edition }: Readonly<{ edition: Edition }>) {
           );
         })}
       </div>
-      {refusal ? <UnavailableNote id={noteId} reason={refusal} /> : null}
-      <p role="status" className="sr-only">
-        {announcement}
-      </p>
+      {refusal ? (
+        <UnavailableNote id={noteId} reason={refusal} />
+      ) : closed ? (
+        <p id={noteId} className="text-sm text-muted-foreground">
+          {closed}
+        </p>
+      ) : null}
+      {status}
       {open ? (
         <MoveDialog
           edition={edition}

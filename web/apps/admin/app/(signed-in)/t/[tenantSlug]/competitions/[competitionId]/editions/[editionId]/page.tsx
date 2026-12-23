@@ -74,7 +74,7 @@ export default function EditionPage() {
             </span>
           </div>
         </div>
-        <EditionActions edition={data} />
+        <EditionActions edition={data} competition={competition.data} />
       </header>
 
       <Checklist edition={data} />

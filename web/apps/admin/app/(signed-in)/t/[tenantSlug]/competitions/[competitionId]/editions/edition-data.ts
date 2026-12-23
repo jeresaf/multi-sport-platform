@@ -55,7 +55,7 @@ export const editionMoves: Readonly<Record<EditionMove, MoveWords>> = {
   open: {
     label: "Open registration",
     action: "edition.registration.open",
-    description: `Teams can apply and submit their registrations. ${frozen}`,
+    description: "Teams can apply and submit their registrations.",
     done: "registration opened",
   },
   close: {
@@ -98,16 +98,16 @@ export function editionMovesFrom(edition: Pick<Edition, "status" | "entryMode">)
   }
 }
 
-/** A draft's move but cancel says the rules freeze (D6); cancel says it in its own words. */
-export function moveDescription(edition: Pick<Edition, "status">, move: EditionMove): string {
+/**
+ * A move's words. Leaving a draft whose rules aren't frozen yet says they freeze (D6); a draft's rules may already be
+ * frozen (publishing the structure freezes them), and then nothing is said about them.
+ */
+export function moveDescription(edition: Pick<Edition, "status" | "rules">, move: EditionMove): string {
   const words = editionMoves[move].description;
-  if (move === "start" && edition.status === "DRAFT") {
-    return `${words} ${frozen}`;
+  if (edition.status !== "DRAFT" || edition.rules.currentVersion !== null) {
+    return words;
   }
-  if (move === "cancel" && edition.status === "DRAFT") {
-    return `${words} Its rules are frozen as they are.`;
-  }
-  return words;
+  return move === "cancel" ? `${words} Its rules are frozen as they are.` : `${words} ${frozen}`;
 }
 
 const paths = {
@@ -197,7 +197,7 @@ export function editionChecklist(edition: Edition): ChecklistStep[] {
             edition.status === "DRAFT"
               ? "Not open yet"
               : edition.status === "REGISTRATION_OPEN"
-                ? "Open"
+                ? "Open: close it before starting"
                 : "Closed",
         }
       : {
@@ -234,6 +234,15 @@ export function editionChecklist(edition: Edition): ChecklistStep[] {
               : "Drawn, not published"
             : "Not drawn",
     },
-    { key: "start", label: "Start", done: started, facts: started ? "In progress" : "Not started" },
+    {
+      key: "start",
+      label: "Start",
+      done: started,
+      facts: started
+        ? "In progress"
+        : edition.status === "REGISTRATION_OPEN"
+          ? "Not started: close registration first"
+          : "Not started",
+    },
   ];
 }

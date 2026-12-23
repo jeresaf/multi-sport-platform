@@ -133,11 +133,11 @@ describe("An edition's dashboard", () => {
     expect(within(header()).getByText("6 Feb 2027 to 27 Nov 2027 · Registration")).toBeTruthy();
     const steps = within(screen.getByRole("list", { name: "Next actions" })).getAllByRole("listitem");
     expect(steps.map((item) => item.textContent)).toEqual([
-      "1. Open registration: doneOpen",
+      "1. Open registration: doneOpen: close it before starting",
       "2. Approve entrants: to do6 approved, 2 waiting",
       "3. Rosters approved: to do0 of 6 approved",
       "4. Run the draw and publish: to doNot drawn",
-      "5. Start: to doNot started",
+      "5. Start: to doNot started: close registration first",
     ]);
     expect(await screen.findByText("Ring league (version 2)")).toBeTruthy();
     expect(screen.getByText("Ladder climb (version 3)")).toBeTruthy();
@@ -204,6 +204,12 @@ describe("An edition's dashboard", () => {
     expect(cancel.body).toEqual({ reason: "Not enough clubs this year" });
     expect(cancel.headers.get("If-Match")).toBe('"4"');
     await waitFor(() => expect(screen.queryByRole("list", { name: "Next actions" })).toBeNull());
+    // No move is left, but the change is still announced and the status takes the focus.
+    await waitFor(() =>
+      expect(screen.getAllByRole("status").map((item) => item.textContent)).toContain("2027: cancelled."),
+    );
+    await waitFor(() => expect(document.activeElement?.id).toBe("edition-status"));
+    expect(headerButtons()).toEqual([]);
   });
 
   it("names what a start still needs when it is refused", async () => {
@@ -242,13 +248,28 @@ describe("An edition's dashboard", () => {
 });
 
 describe("Who gets the moves", () => {
-  it("disables them with the reason on a read-only tenant", async () => {
-    open({ tenantWide: readOnlyCapabilities(viewer, moves) });
+  it.each([
+    ["open for registration", editionDetail(), ["Close registration", "Cancel edition"]],
+    ["a draft", editionDetail({ status: "DRAFT" }), ["Open registration", "Cancel edition"]],
+  ] as const)("disables them with the reason on a read-only tenant: %s", async (_, shown, names) => {
+    open({ shown, tenantWide: readOnlyCapabilities(viewer, moves) });
     await loaded();
-    for (const name of ["Close registration", "Cancel edition"]) {
+    for (const name of names) {
       const button = await within(header()).findByRole("button", { name });
       expect(button).toHaveProperty("disabled", true);
       expect(document.getElementById(button.getAttribute("aria-describedby")!)?.textContent).toMatch(/read-only/i);
+    }
+  });
+
+  it("disables them with the reason for an archived competition's edition", async () => {
+    open({ answers: { [`GET /api/admin/v1/competitions/${series.id}`]: { status: 200, body: { ...series, status: "ARCHIVED" } } } });
+    await loaded();
+    for (const name of ["Close registration", "Cancel edition"]) {
+      const button = await within(header()).findByRole("button", { name });
+      await waitFor(() => expect(button).toHaveProperty("disabled", true));
+      expect(document.getElementById(button.getAttribute("aria-describedby")!)?.textContent).toBe(
+        "Metro Sevens Series is archived: unarchive it before changing its editions.",
+      );
     }
   });
 

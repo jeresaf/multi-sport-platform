@@ -2,7 +2,7 @@
 // each checklist step's state and facts from the edition's counts.
 import { describe, expect, it } from "vitest";
 import { editionDetail } from "@/test/competitions";
-import { editionChecklist, editionMovesFrom, type ChecklistStep } from "./edition-data";
+import { editionChecklist, editionMovesFrom, moveDescription, type ChecklistStep } from "./edition-data";
 
 const step = (steps: ChecklistStep[], key: ChecklistStep["key"]) => steps.find((item) => item.key === key);
 
@@ -19,15 +19,36 @@ describe("edition moves", () => {
   });
 });
 
+describe("move words", () => {
+  const draftRules = { ...editionDetail().rules, currentVersion: null };
+  it.each([
+    ["open", "REGISTRATION"],
+    ["start", "DIRECT"],
+  ] as const)("say a draft's rules freeze on %s only while they aren't frozen yet", (move, entryMode) => {
+    const draft = editionDetail({ status: "DRAFT", entryMode, rules: draftRules });
+    expect(moveDescription(draft, move)).toMatch(/Its rules are frozen as version 1/);
+    // Publishing the structure froze them already (D6): nothing is said about them.
+    const frozen = editionDetail({ status: "DRAFT", entryMode, rules: { ...draftRules, currentVersion: 2 } });
+    expect(moveDescription(frozen, move)).not.toMatch(/rules/);
+  });
+
+  it("say nothing of the rules once the edition left its draft", () => {
+    expect(moveDescription(editionDetail({ status: "REGISTRATION_CLOSED" }), "start")).not.toMatch(/rules/);
+    expect(moveDescription(editionDetail({ status: "DRAFT", rules: draftRules }), "cancel")).toMatch(
+      /Its rules are frozen as they are/,
+    );
+  });
+});
+
 describe("edition checklist", () => {
   it("lists the steps S09 builds, in order, for an edition taking registrations", () => {
     const steps = editionChecklist(editionDetail());
     expect(steps.map((item) => [item.label, item.done, item.facts])).toEqual([
-      ["Open registration", true, "Open"],
+      ["Open registration", true, "Open: close it before starting"],
       ["Approve entrants", false, "6 approved, 2 waiting"],
       ["Rosters approved", false, "0 of 6 approved"],
       ["Run the draw and publish", false, "Not drawn"],
-      ["Start", false, "Not started"],
+      ["Start", false, "Not started: close registration first"],
     ]);
   });
 

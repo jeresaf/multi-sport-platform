@@ -134,6 +134,13 @@ export function newEditionClosedNote(competition: Pick<Competition, "name" | "st
   }
 }
 
+/** Why the competition's editions can't move (an archived one: `COMPETITION_ARCHIVED`), or null when they can. */
+export function editionsClosedNote(competition: Pick<Competition, "name" | "status">): string | null {
+  return competition.status === "ARCHIVED"
+    ? `${competition.name} is archived: unarchive it before changing its editions.`
+    : null;
+}
+
 /** Why the competition's details can't change (an archived one: `COMPETITION_ARCHIVED`), or null when they can. */
 export function editClosedNote(competition: Pick<Competition, "name" | "status">): string | null {
   return competition.status === "ARCHIVED"

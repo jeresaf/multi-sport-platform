@@ -913,14 +913,17 @@ Members & roles (invite, assign roles with scopes) · Sports (enable within enti
 - **Status moves**, only those the status and entry mode allow (state-machines.md, Edition, as built): a draft taking
   registrations **Open registration**; a direct-entry draft **Start**; registration open **Close registration**;
   registration closed **Start**; any status but cancelled **Cancel edition** (a reason, kept in the history and the
-  audit trail). Leaving a draft says its rules freeze as version 1. A start refused for what is missing says "It still
+  audit trail). Leaving a draft whose rules aren't frozen yet says they freeze as version 1 (publishing the structure
+  may have frozen them already). A start refused for what is missing says "It still
   needs at least two approved entrants and a published structure." (either or both). Each move sends the version the
-  dialog opened on (a conflict offers Reload); the status badge takes the focus after it. Disabled with the reason on
-  a read-only tenant; none for a viewer.
-- **Next actions**: **Open registration** (or **Enter teams**, for direct entry: done at two), **Approve entrants**
+  dialog opened on (a conflict offers Reload); the status badge takes the focus after it, and the move is announced
+  even when none is left (a cancel). Disabled with the reason on a read-only tenant and for an archived competition's
+  edition ("… is archived: unarchive it before changing its editions."); none for a viewer.
+- **Next actions**: **Open registration** ("Open: close it before starting" while open; or **Enter teams**, for direct
+  entry: done at two), **Approve entrants**
   ("6 approved, 2 waiting"; done at two approved and none waiting), **Rosters approved** ("3 of 6 approved", "No
   rosters yet"), **Run the draw and publish** ("Not drawn", "Drawn, not published", "Drawn, but the entrants changed
-  since: run it again", "Published"), **Start**. Each marked done or to do with an icon and words; the steps S10–S11
+  since: run it again", "Published"), **Start** ("Not started: close registration first" while open). Each marked done or to do with an icon and words; the steps S10–S11
   build aren't listed, and none links to a tab yet (Entrants & registrations is T6c2, Rosters T6d, Structure T6e). A
   cancelled edition has none.
 - **Edition**: label, dates, how teams enter, registration days, the rules template and format with their versions
