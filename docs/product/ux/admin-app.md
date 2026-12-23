@@ -899,7 +899,10 @@ Members & roles (invite, assign roles with scopes) · Sports (enable within enti
   details from that version (`If-Match`) and goes back to the competition; a conflict offers Reload. A name another
   competition of the sport has is refused under the field, with "Held by" that competition (linked for whoever may
   open the directory). In the header, before the status moves: disabled with the reason on a read-only tenant, and
-  for an archived competition ("… is archived: unarchive it before changing its details.").
+  for an archived competition ("… is archived: unarchive it before changing its details."). A governing organisation
+  chosen before stays chosen whatever its status now. A competition manager whose role is at the competition only
+  doesn't hold `organisation.read` (scopable by the tenant only): they see "Choosing an organisation needs access to
+  the organisations.", keep or clear the one chosen, and can't search for another (Q80).
 
 ### Match day
 - **Match board** — today/this week by status; filters by competition, venue, assigned to me.
