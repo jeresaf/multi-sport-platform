@@ -867,8 +867,9 @@ The rest of S08's tech debt keeps its trigger in PROGRESS.md ("From S08").
   words. Builder: how the format draws is its `seeding` parameter (the rules' value, else the format's default; none:
   registration order), so the tab offers the confirmation for RANDOM, the order dialog for SEEDED and MANUAL, and
   Override for SEEDED and RANDOM (`STAGE_DRAW_OVERRIDE_NOT_ALLOWED` otherwise); a manual order on a format whose stage
-  uses the KNOCKOUT generator holds the bracket's byes (the next power of two of lines, as `KnockoutGenerator`), each a
-  line that moves; publish sends the `drawId` read; a draw is held while the approved entrants are outside the format's
+  uses the KNOCKOUT generator holds the bracket's byes (the next power of two of lines, as `KnockoutGenerator`): it starts
+  with the entrants on the seed lines (`PlaceSeeds`), so no pair is two byes, which `CheckBracketLines` refuses and the
+  dialog checks before sending; publish sends the `drawId` read; a draw is held while the approved entrants are outside the format's
   participants. Words come from the format, the stage and round codes and the entrants. The checklist's stale text no
   longer says the entrants changed (the rules can too). Evidence for T6's third box: `sport-rules.test.js` (JSX text
   cases), `pnpm lint` clean. No migration, codes, events or dependencies. Tests: `structure.test.tsx`,

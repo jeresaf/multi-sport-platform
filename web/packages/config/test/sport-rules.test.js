@@ -66,6 +66,7 @@ describe("ESLint sport-literal rule (S05 D6)", () => {
     ["export const P = () => <p>Football on the FOOTBALL_PITCH</p>;"],
     ["export const P = () => <p>Plays football, rugby and basketball</p>;"],
     ["export const P = () => <p>XFOOTBALL</p>;"],
+    ["export const P = () => <p>FOOTBALLs and xFOOTBALL</p>;"],
   ])(
     "accepts %s",
     async (code) => {

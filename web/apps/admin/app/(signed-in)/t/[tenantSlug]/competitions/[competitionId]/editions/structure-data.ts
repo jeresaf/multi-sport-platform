@@ -106,12 +106,37 @@ export function byesFor(format: FormatDefinition, entrants: number, manual: bool
 /** An order's line: an entrant (its registration and team name) or a bye. */
 export type OrderLine = { key: string; registrationId: string | null; name: string };
 
-/** The order a draw starts from: the entrants as given (registration order), then the byes. */
+/** A bracket's seeds in their lines (formats.md, KNOCKOUT): `1, 8, 4, 5, 2, 7, 3, 6` for 8, as the server places them. */
+export function seedLines(size: number): number[] {
+  let lines = [1];
+  while (lines.length < size) {
+    const next = lines.length * 2 + 1;
+    lines = lines.flatMap((seed) => [seed, next - seed]);
+  }
+  return lines;
+}
+
+/**
+ * The order a draw starts from: the entrants as registered. With byes (a bracket's manual order) the entrants take the
+ * standard seed lines in registration order and the byes the lines of the missing seeds, so no pair starts as two byes.
+ */
 export function startingOrder(entrants: ReadonlyArray<{ id: string; name: string }>, byes: number): OrderLine[] {
-  return [
-    ...entrants.map((entrant) => ({ key: entrant.id, registrationId: entrant.id, name: entrant.name })),
-    ...Array.from({ length: byes }, (_, index) => ({ key: `bye-${index + 1}`, registrationId: null, name: "Bye" })),
-  ];
+  const lines = entrants.map((entrant) => ({ key: entrant.id, registrationId: entrant.id, name: entrant.name }));
+  if (byes === 0) return lines;
+  let bye = 0;
+  return seedLines(entrants.length + byes).map((seed) => {
+    if (seed <= lines.length) return lines[seed - 1]!;
+    bye += 1;
+    return { key: `bye-${bye}`, registrationId: null, name: "Bye" };
+  });
+}
+
+/** The first pair of a bracket order (lines 1 and 2, 3 and 4, …) that is two byes, by its first line (1-based); else null. */
+export function byePair(order: readonly OrderLine[]): number | null {
+  for (let line = 0; line + 1 < order.length; line += 2) {
+    if (order[line]!.registrationId === null && order[line + 1]!.registrationId === null) return line + 1;
+  }
+  return null;
 }
 
 /** The order with the line at `from` moved one place up (-1) or down (+1); unchanged at an end. */

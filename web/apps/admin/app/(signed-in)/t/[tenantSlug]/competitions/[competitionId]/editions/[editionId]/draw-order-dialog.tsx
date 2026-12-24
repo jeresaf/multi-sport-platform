@@ -1,8 +1,8 @@
 "use client";
 
 // Run the draw in an order given by hand (a seeded or manual format), or override the format's draw with a manual order
-// and a reason (S09 D13). The order starts as the entrants registered, then a bracket's byes; Move up and Move down
-// change it. The API's refusals: a wrong order under the order, anything else (too few entrants, say) above.
+// and a reason (S09 D13). The order starts as the entrants registered (a bracket's on its seed lines, the byes beside the
+// top seeds); Move up and Move down change it. A bracket pair of two byes is refused before sending, as the server would. The API's refusals: a wrong order under the order, anything else (too few entrants, say) above.
 import { Label } from "@msp/ui/components/label";
 import { Textarea } from "@msp/ui/components/textarea";
 import { useState } from "react";
@@ -10,7 +10,7 @@ import { reasonMaxLength } from "@/components/action-dialog";
 import { CommandDialog } from "@/components/command-dialog";
 import { fieldError } from "@/lib/form-errors";
 import type { Edition } from "../edition-data";
-import { useOverrideDraw, useRunDraw, type OrderLine } from "../structure-data";
+import { byePair, useOverrideDraw, useRunDraw, type OrderLine } from "../structure-data";
 import { DrawOrderField } from "./draw-order-field";
 
 const reasonHintId = "draw-reason-hint";
@@ -44,11 +44,18 @@ export function DrawOrderDialog({
   const [order, setOrder] = useState<OrderLine[]>(() => [...start]);
   const [reason, setReason] = useState("");
   const [reasonError, setReasonError] = useState<string | undefined>();
-  const orderError = fieldError(command.error, "order");
+  const [orderChecked, setOrderChecked] = useState<string | undefined>();
+  const orderRefusal = fieldError(command.error, "order");
+  const orderError = orderChecked ?? orderRefusal;
   const reasonRefusal = fieldError(command.error, "reason");
   const byes = order.filter((line) => line.registrationId === null).length;
 
   const submit = () => {
+    const twoByes = byes > 0 ? byePair(order) : null;
+    if (twoByes !== null) {
+      setOrderChecked(`Lines ${twoByes} and ${twoByes + 1} are both byes: move an entrant between them.`);
+      return;
+    }
     if (mode === "run") {
       run.mutate(order, { onSuccess: () => onSaved("The draw ran: its rounds are below.") });
       return;
@@ -77,7 +84,7 @@ export function DrawOrderDialog({
       submitLabel={mode === "run" ? "Run the draw" : "Draw in this order"}
       pending={command.isPending}
       error={command.error}
-      showAlert={command.error !== null && orderError === undefined && reasonRefusal === undefined}
+      showAlert={command.error !== null && orderRefusal === undefined && reasonRefusal === undefined}
       onSubmit={submit}
       onOpenChange={onOpenChange}
       onCloseAutoFocus={onCloseAutoFocus}
@@ -87,11 +94,14 @@ export function DrawOrderDialog({
         legend={seeded && mode === "run" ? "Seeding order" : "Order"}
         hint={
           byes > 0
-            ? `The bracket has ${order.length} lines: ${order.length - byes} entrants and ${byes === 1 ? "1 bye" : `${byes} byes`}. Two lines next to each other meet in the first round.`
+            ? `The bracket has ${order.length} lines: ${order.length - byes} entrants and ${byes === 1 ? "1 bye" : `${byes} byes`}. Lines 1 and 2, 3 and 4, and so on meet in the first round; a pair can't be two byes.`
             : "They start in the order they were registered."
         }
         order={order}
-        onChange={setOrder}
+        onChange={(next) => {
+          setOrder(next);
+          setOrderChecked(undefined);
+        }}
         error={orderError}
       />
       {mode === "override" ? (

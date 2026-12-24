@@ -49,6 +49,6 @@ export function sportLiteralSelectors(codes = sportCodes()) {
     { selector: `TSPropertySignature > Identifier.key[name=${pattern}]`, message: sportLiteralMessage },
     { selector: `TSEnumMember > Identifier.id[name=${pattern}]`, message: sportLiteralMessage },
     { selector: `MemberExpression[computed=false] > Identifier.property[name=${pattern}]`, message: sportLiteralMessage },
-    { selector: `JSXText[value=/(^|[^A-Z0-9_])(${codes.join("|")})([^A-Z0-9_]|$)/]`, message: sportLiteralMessage },
+    { selector: `JSXText[value=/(^|[^A-Za-z0-9_])(${codes.join("|")})([^A-Za-z0-9_]|$)/]`, message: sportLiteralMessage },
   ];
 }

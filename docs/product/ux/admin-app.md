@@ -1132,14 +1132,18 @@ Members & roles (invite, assign roles with scopes) · Sports (enable within enti
     random or has no `seeding`; when it seeds or places by hand, a dialog with the order: the approved entrants as
     registered, each line with **Move up** and **Move down** (the buttons name the team; the focus stays on the line
     moved; each move is announced, "Bweyogerere Herons FC moved to 1 of 3."). A knockout's manual order is its bracket
-    lines: the entrants, then the byes ("The bracket has 4 lines: 3 entrants and 1 bye."), each a line that moves.
+    lines: the entrants on the standard seed lines in registration order and the byes beside the top seeds, so no pair
+    starts as two byes ("The bracket has 4 lines: 3 entrants and 1 bye. Lines 1 and 2, 3 and 4, and so on meet in the
+    first round; a pair can't be two byes."); each line moves, and a pair of two byes is refused before sending.
   - **Override the draw** (`stage.draw.override`, when the format seeds or draws at random): the same order and a
     required reason. A refused order goes under it; other refusals above.
   - **Publish** (`stage.publish`) names the draw read; a draft edition's dialog says its rules freeze as version 1. A
-    stale draw can't be published (the button says "Run the draw again first"); another draw since closes the way
+    stale draw can't be published (the disabled button's note says "Run the draw again first"); another draw since, or a
+    stale one, closes the way
     ("Close this and read the structure again.") and reads the structure again. **Reopen** (`stage.reopen`) takes a
     reason. Disabled with the reason on a read-only tenant or an archived competition; a cancelled edition's structure
-    "stays as it is"; with fewer approved entrants than the format takes, the draw says so.
+    "stays as it is"; with fewer approved entrants than the format takes, the draw says so. Each disabled button points
+    to its own reasons. Each draw names its own format and version (a stale or earlier one may have read another).
 - The sport-literal rule (S05 D6) also catches a sport or variant code as a word of JSX text; English sport words stay
   allowed (labels come from definitions).
 - Screenshots `edition-draw-override-dialog`, `edition-structure`.

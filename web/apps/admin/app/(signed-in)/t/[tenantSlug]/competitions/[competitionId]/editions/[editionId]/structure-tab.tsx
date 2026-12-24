@@ -17,7 +17,7 @@ import { isApiProblem } from "@/lib/api";
 import { humanizeCode } from "@/lib/codes";
 import { formatDateTime, useTenantTimeZone } from "@/lib/tenant-settings";
 import { useTenantWorkspace } from "@/lib/tenant-workspace";
-import { useFormat } from "../../../../formats/formats-data";
+import { useFormat, useFormats } from "../../../../formats/formats-data";
 import { editionsClosedNote, type Competition } from "../../../competitions-data";
 import type { Edition } from "../edition-data";
 import { registrationStatusWords, useRegistrations } from "../registration-data";
@@ -83,6 +83,8 @@ export function StructureTab({
   const structure = useStructure(edition);
   const draws = useDraws(edition);
   const format = useFormat(edition.rules.format.code, edition.rules.format.version);
+  // A draw names its own format: a stale or earlier one may have read another.
+  const formats = useFormats();
   const registrations = useRegistrations(edition);
   const [command, setCommand] = useState<Command | null>(null);
   const [announcement, setAnnouncement] = useState("");
@@ -138,7 +140,8 @@ export function StructureTab({
     if (item === "publish") return read.stale ? "Run the draw again first: it no longer matches the edition." : null;
     if (item === "reopen") return null;
     if (needsEntrants(item) && entrants === null) {
-      return registrations.isPending && can("registration.read") ? "Reading the entrants…" : "Giving an order needs the entrants, which you can't read.";
+      if (!can("registration.read")) return "Giving an order needs the entrants, which you can't read.";
+      return registrations.isError ? "The entrants couldn't be read: reload the page to give an order." : "Reading the entrants…";
     }
     return entrantsShort;
   };
@@ -149,10 +152,19 @@ export function StructureTab({
     publish: "Publish",
     reopen: "Reopen",
   };
+  // Each disabled button points to its own reasons: not held (the refusal), closed, or what it waits for.
+  const refusalId = `${actionsNoteId}-unavailable`;
   const notes = [
-    ...(refusal ? [] : closed ? [closed] : []),
+    ...(closed ? [closed] : []),
     ...new Set(shown.map(blockedWhy).filter((note): note is string => note !== null)),
   ];
+  const noteId = (note: string) => `${actionsNoteId}-${notes.indexOf(note)}`;
+  const reasonsOf = (item: Command) =>
+    [
+      ...(can(actionOf[item]) ? [] : [refusalId]),
+      ...(closed ? [noteId(closed)] : []),
+      ...(blockedWhy(item) ? [noteId(blockedWhy(item)!)] : []),
+    ].join(" ");
 
   const saved = (message: string) => {
     done.current = true;
@@ -170,6 +182,8 @@ export function StructureTab({
   const byes = entrants ? byesFor(definition, entrants.length, seeding === "MANUAL" || command === "override") : 0;
   const current = read.draw;
   const earlier = (draws.data?.items ?? []).filter((draw) => !draw.current);
+  const formatNameOf = (code: string) =>
+    code === definition.code ? definition.name : (formats.data?.items.find((item) => item.code === code)?.name ?? humanizeCode(code));
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
@@ -187,19 +201,20 @@ export function StructureTab({
                   key={item}
                   variant={item === "publish" || (item !== "override" && read.status === "NONE") ? "default" : "outline"}
                   onClick={() => setCommand(item)}
-                  {...(held ? {} : { disabled: true, "aria-describedby": actionsNoteId })}
+                  {...(held ? {} : { disabled: true, "aria-describedby": reasonsOf(item) })}
                 >
                   {labels[item]}
                 </Button>
               );
             })}
           </div>
-          {refusal ? (
-            <UnavailableNote id={actionsNoteId} reason={refusal} />
-          ) : notes.length > 0 ? (
-            <div id={actionsNoteId} className="grid gap-1 text-sm text-muted-foreground">
+          {refusal ? <UnavailableNote id={refusalId} reason={refusal} /> : null}
+          {notes.length > 0 ? (
+            <div className="grid gap-1 text-sm text-muted-foreground">
               {notes.map((note) => (
-                <p key={note}>{note}</p>
+                <p key={note} id={noteId(note)}>
+                  {note}
+                </p>
               ))}
             </div>
           ) : null}
@@ -218,7 +233,7 @@ export function StructureTab({
           </div>
         ) : null}
         {current ? (
-          <DrawFacts draw={current} timeZone={timeZone} formatName={definition.name} />
+          <DrawFacts draw={current} timeZone={timeZone} formatName={formatNameOf(current.formatCode)} />
         ) : (
           <p className="text-muted-foreground">
             {seeding === "RANDOM"
@@ -266,12 +281,13 @@ export function StructureTab({
         </ViewerSection>
       ))}
 
+      {draws.isError ? <ProblemAlert error={draws.error} /> : null}
       {earlier.length > 0 ? (
         <ViewerSection title="Earlier draws">
           <ol aria-label="Earlier draws" className="grid gap-3">
             {earlier.map((draw) => (
               <li key={draw.id} className="rounded-md border p-3">
-                <DrawFacts draw={draw} timeZone={timeZone} formatName={definition.name} />
+                <DrawFacts draw={draw} timeZone={timeZone} formatName={formatNameOf(draw.formatCode)} />
               </li>
             ))}
           </ol>

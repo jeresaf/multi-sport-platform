@@ -77,6 +77,7 @@ function capabilities(tenantWide: TenantCapabilities, atCompetition: string[]) {
 function open(
   {
     shown = closedSeason(),
+    competition = series,
     structure = drawnStructure(),
     registrations = [kestrels, nomads, herons, swifts],
     format = circuit,
@@ -86,6 +87,7 @@ function open(
     answers = {},
   }: {
     shown?: Edition;
+    competition?: typeof series;
     structure?: Structure;
     registrations?: Registration[];
     format?: typeof circuit;
@@ -101,7 +103,7 @@ function open(
     ...competitionAnswers(tenantWide.actions),
     ...(me ? { "GET /api/account/v1/me": me } : {}),
     "GET /api/admin/v1/me/capabilities": capabilities(tenantWide, atCompetition),
-    [`GET /api/admin/v1/competitions/${series.id}`]: { status: 200, body: series },
+    [`GET /api/admin/v1/competitions/${series.id}`]: { status: 200, body: competition },
     [`GET /api/admin/v1/competitions/${series.id}/status-changes`]: { status: 200, body: { items: [createdStatus] } },
     [`GET ${editionPath}`]: { status: 200, body: shown },
     [`GET ${editionPath}/structure`]: { status: 200, body: structure },
@@ -137,6 +139,12 @@ function open(
 }
 
 const panel = () => within(screen.getByRole("tabpanel"));
+/** Another approved entrant. */
+const extra = (suffix: string, name: string): Registration => ({
+  ...nomads,
+  id: `0199a3f0-0000-7000-8000-0000000009${suffix}`,
+  team: { ...nomads.team, id: `0199a3f0-0000-7000-8000-0000000000${suffix}`, name },
+});
 const dialog = () => within(screen.getByRole("dialog"));
 const posts = (requests: RecordedRequest[], suffix: string) =>
   requests.filter((request) => request.method === "POST" && request.path === `${editionPath}/structure${suffix}`);
@@ -214,27 +222,101 @@ describe("The edition's Structure tab", () => {
     expect(posts(requests, "/draw")[0]!.body).toEqual({ order: [herons.id, kestrels.id, nomads.id] });
   });
 
-  it("gives a bracket's manual order its byes, and puts a refused order under it", async () => {
+  it("gives a bracket's manual order its byes beside the top seeds, and puts a refused order under it", async () => {
     const requests = open({
       format: gauntlet,
       shown: closedSeason(gauntlet, { seeding: "MANUAL" }),
       answers: {
         [`POST ${editionPath}/structure/draw`]: {
           status: 422,
-          body: problem("FORMAT_ENTRANTS_INVALID", 422, { errors: [{ field: "order", code: "FORMAT_ENTRANTS_INVALID" }] }),
+          body: problem("FORMAT_ENTRANTS_INVALID", 422, {
+            detail: "Kisaasi Kestrels FC can't take a bye in these lines.",
+            errors: [{ field: "order", code: "FORMAT_ENTRANTS_INVALID" }],
+          }),
         },
       },
     });
     fireEvent.click(await screen.findByRole("button", { name: "Run the draw again" }));
-    expect(dialog().getByText(/The bracket has 4 lines: 3 entrants and 1 bye/)).toBeTruthy();
-    expect(lines()).toEqual(["1.Kisaasi Kestrels FC", "2.Nakawa Nomads FC", "3.Bweyogerere Herons FC", "4.Bye"]);
-    fireEvent.click(dialog().getByRole("button", { name: "Move Bye up (line 4)" }));
+    expect(dialog().getByText(/The bracket has 4 lines: 3 entrants and 1 bye\. Lines 1 and 2, 3 and 4/)).toBeTruthy();
+    expect(lines()).toEqual(["1.Kisaasi Kestrels FC", "2.Bye", "3.Nakawa Nomads FC", "4.Bweyogerere Herons FC"]);
+    fireEvent.click(dialog().getByRole("button", { name: "Move Bye down (line 2)" }));
     fireEvent.click(dialog().getByRole("button", { name: "Run the draw" }));
     await waitFor(() => expect(posts(requests, "/draw")).toHaveLength(1));
     expect(posts(requests, "/draw")[0]!.body).toEqual({ order: [kestrels.id, nomads.id, null, herons.id] });
-    const list = dialog().getByRole("group", { name: "Order" });
-    await waitFor(() => expect(list.getAttribute("aria-describedby")).toContain("draw-order-error"));
+    expect(await dialog().findByText("Kisaasi Kestrels FC can't take a bye in these lines.")).toBeTruthy();
+    expect(dialog().getByRole("group", { name: "Order" }).getAttribute("aria-describedby")).toContain("draw-order-error");
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("refuses a bracket pair of two byes before sending", async () => {
+    const requests = open({
+      format: gauntlet,
+      shown: closedSeason(gauntlet, { seeding: "MANUAL" }),
+      registrations: [kestrels, nomads, herons, extra("a7", "Kawempe Kites FC"), extra("a8", "Ntinda Swifts FC")],
+    });
+    fireEvent.click(await screen.findByRole("button", { name: "Run the draw again" }));
+    // Five entrants on eight lines: the byes face seeds 1, 2 and 3.
+    expect(lines()).toEqual([
+      "1.Kisaasi Kestrels FC",
+      "2.Bye",
+      "3.Kawempe Kites FC",
+      "4.Ntinda Swifts FC",
+      "5.Nakawa Nomads FC",
+      "6.Bye",
+      "7.Bweyogerere Herons FC",
+      "8.Bye",
+    ]);
+    fireEvent.click(dialog().getByRole("button", { name: "Move Bye down (line 6)" }));
+    fireEvent.click(dialog().getByRole("button", { name: "Run the draw" }));
+    expect(await dialog().findByText("Lines 7 and 8 are both byes: move an entrant between them.")).toBeTruthy();
+    expect(posts(requests, "/draw")).toHaveLength(0);
+  });
+
+  it("runs a seeded draw in seeding order", async () => {
+    const requests = open({ format: gauntlet, shown: closedSeason(gauntlet) });
+    fireEvent.click(await screen.findByRole("button", { name: "Run the draw again" }));
+    expect(dialog().getByText(/^Put the entrants in seeding order, first seed first\./)).toBeTruthy();
+    expect(dialog().getByRole("group", { name: "Seeding order" })).toBeTruthy();
+    // Seeding takes no byes: the server places them.
+    expect(lines()).toEqual(["1.Kisaasi Kestrels FC", "2.Nakawa Nomads FC", "3.Bweyogerere Herons FC"]);
+    fireEvent.click(dialog().getByRole("button", { name: "Run the draw" }));
+    await waitFor(() => expect(posts(requests, "/draw")).toHaveLength(1));
+    expect(posts(requests, "/draw")[0]!.body).toEqual({ order: [kestrels.id, nomads.id, herons.id] });
+  });
+
+  it("overrides a bracket's seeding with its lines, byes included", async () => {
+    open({ format: gauntlet, shown: closedSeason(gauntlet) });
+    fireEvent.click(await screen.findByRole("button", { name: "Override the draw" }));
+    expect(lines()).toEqual(["1.Kisaasi Kestrels FC", "2.Bye", "3.Nakawa Nomads FC", "4.Bweyogerere Herons FC"]);
+  });
+
+  it("runs a format without a draw setting in registration order", async () => {
+    const plain = { ...circuit, code: "PLAIN_TABLE", parameters: {} };
+    const requests = open({
+      format: plain,
+      structure: notDrawn,
+      shown: closedSeason(plain, {}, { structure: { status: "NONE", stale: false } }),
+    });
+    expect(await screen.findByText(/takes the approved entrants in the order they were registered/)).toBeTruthy();
+    expect(panel().queryByRole("button", { name: "Override the draw" })).toBeNull();
+    fireEvent.click(panel().getByRole("button", { name: "Run the draw" }));
+    expect(dialog().getByText(/drawn in the order they were registered/)).toBeTruthy();
+    fireEvent.click(dialog().getByRole("button", { name: "Run the draw" }));
+    await waitFor(() => expect(posts(requests, "/draw")).toHaveLength(1));
+    expect(posts(requests, "/draw")[0]!.body).toEqual({ order: null });
+  });
+
+  it("names each draw's own format", async () => {
+    open({
+      shown: closedSeason(circuit, {}, { structure: { status: "DRAFT", stale: true } }),
+      structure: drawnStructure({
+        stale: true,
+        staleReasons: ["RULES_CHANGED"],
+        draw: draw({ formatCode: "GAUNTLET_BRACKET", formatVersion: 1 }),
+      }),
+    });
+    expect(await screen.findByText("Gauntlet bracket (version 1)")).toBeTruthy();
+    expect(panel().getByText("Circuit table (version 2)")).toBeTruthy();
   });
 
   it("overrides a random draw with a manual order and a reason", async () => {
@@ -306,6 +388,26 @@ describe("The edition's Structure tab", () => {
     await waitFor(() => expect(reads).toBe(2));
   });
 
+  it("reads the structure again when publish finds the draw stale", async () => {
+    let reads = 0;
+    open({
+      answers: {
+        [`GET ${editionPath}/structure`]: () => {
+          reads += 1;
+          return { status: 200, body: drawnStructure() };
+        },
+        [`POST ${editionPath}/structure/publish`]: {
+          status: 409,
+          body: problem("STAGE_DRAW_STALE", 409, { staleReasons: ["ENTRANTS_CHANGED"] }),
+        },
+      },
+    });
+    fireEvent.click(await screen.findByRole("button", { name: "Publish" }));
+    fireEvent.click(dialog().getByRole("button", { name: "Publish" }));
+    expect(await dialog().findByText("Close this and read the structure again.")).toBeTruthy();
+    await waitFor(() => expect(reads).toBe(2));
+  });
+
   it("reopens a published structure with a reason", async () => {
     const requests = open({
       shown: closedSeason(circuit, {}, { structure: { status: "PUBLISHED", stale: false } }),
@@ -356,6 +458,28 @@ describe("Who reads and changes the structure", () => {
     open({ shown: closedSeason(circuit, {}, { status: "CANCELLED" }) });
     expect(await screen.findByText("The edition is cancelled: its structure stays as it is.")).toBeTruthy();
     expect(panel().getByRole("button", { name: "Publish" }).hasAttribute("disabled")).toBe(true);
+  });
+
+  it("says an archived competition's editions don't change", async () => {
+    open({ competition: { ...series, status: "ARCHIVED" } });
+    expect(await screen.findByText(/is archived: unarchive it before changing its editions/)).toBeTruthy();
+    expect(panel().getByRole("button", { name: "Run the draw again" }).hasAttribute("disabled")).toBe(true);
+  });
+
+  it("points each disabled button to its own reasons", async () => {
+    open({
+      tenantWide: readOnlyCapabilities([...viewer, "stage.draw.run", "stage.draw.override"], ["stage.publish"]),
+      shown: closedSeason(circuit, {}, { structure: { status: "DRAFT", stale: true } }),
+      structure: drawnStructure({ stale: true, staleReasons: ["ENTRANTS_CHANGED"] }),
+    });
+    const publish = await screen.findByRole("button", { name: "Publish" });
+    const reasons = publish
+      .getAttribute("aria-describedby")!
+      .split(" ")
+      .map((id) => document.getElementById(id)!.textContent);
+    expect(reasons.some((text) => /read-only/i.test(text ?? ""))).toBe(true);
+    expect(reasons.some((text) => text?.includes("Run the draw again first"))).toBe(true);
+    expect(panel().getByRole("button", { name: "Run the draw again" }).hasAttribute("disabled")).toBe(false);
   });
 
   it("gives a competition manager the buttons at their competition", async () => {
