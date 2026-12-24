@@ -5,15 +5,18 @@ import { Button } from "@msp/ui/components/button";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useForm, useWatch, type UseFormReturn } from "react-hook-form";
+import { ConflictAlert } from "@/components/conflict-alert";
 import { ProblemAlert } from "@/components/problem-alert";
 import type { FormatDefinition } from "@/components/formats/format-view";
 import { isApiProblem } from "@/lib/api";
+import { isConcurrencyConflict } from "@/lib/concurrency";
 import { failureMessage } from "@/lib/form-errors";
 import type { ParameterValue } from "@/lib/parameters";
 import type { RulesetTemplate } from "@/lib/rulesets";
 import { useTenantWorkspace } from "@/lib/tenant-workspace";
 import { tenantPath } from "@/lib/workspace";
 import { useCreateCompetition, useCreateEdition, useRulesPreview, type Competition } from "../competitions-data";
+import { useUpdateEdition, type Edition } from "../[competitionId]/editions/edition-data";
 import { BasicsStep } from "./basics-step";
 import { EntryStep } from "./entry-step";
 import { FormatStep } from "./format-step";
@@ -23,6 +26,8 @@ import { SportStep } from "./sport-step";
 import {
   checkParameters,
   editionBasicsFields,
+  editionSteps,
+  editionValues,
   emptyWizard,
   formatParameterField,
   formField,
@@ -33,6 +38,7 @@ import {
   toCreateCompetition,
   toCreateEdition,
   toPreview,
+  toUpdateEdition,
   wizardSchema,
   wizardSteps,
   withValue,
@@ -92,6 +98,10 @@ export type StepProps = Readonly<{
   competition: Competition | null;
   /** Whether Create made that competition here (rather than it being chosen). */
   created: boolean;
+  /** The edition being edited (Edit edition), or null when one is being created. */
+  edition: Edition | null;
+  /** The steps this wizard has, in order: Review's parts offer Change only for these. */
+  steps: readonly WizardStep[];
   goTo: (step: WizardStep) => void;
 }>;
 
@@ -102,21 +112,36 @@ export type StepProps = Readonly<{
  * own fields; a refusal on Create opens the first step with a field it names. A failure after the competition exists
  * says so and keeps it (as S08 D19): Create then adds only the edition. Created, it opens the edition's dashboard.
  * Given a competition (New edition on it), the wizard starts with it chosen: its sport is the only choice, and Create
- * adds only the edition.
+ * adds only the edition. Given an edition too (Edit edition), it starts with the edition's answers, has no Sport step
+ * (nor Format and Rules once the rules are frozen) and **Save changes** replaces the edition from the version the page
+ * opened on.
  */
 export function NewCompetitionWizard({
   choices,
   competition: chosen = null,
-}: Readonly<{ choices: WizardChoices; competition?: Competition | null }>) {
+  edition = null,
+  onReload,
+}: Readonly<{
+  choices: WizardChoices;
+  competition?: Competition | null;
+  edition?: Edition | null;
+  /** Edit edition: after a concurrency conflict, read the edition again and start over from it. */
+  onReload?: () => void;
+}>) {
   const { tenant } = useTenantWorkspace();
   const router = useRouter();
   const form = useForm<WizardValues>({
     resolver: zodResolver(wizardSchema),
-    defaultValues: {
-      ...emptyWizard,
-      variant: chosen ? chosen.variant : choices.sports.length === 1 ? choices.sports[0]!.variant : "",
-    },
+    defaultValues:
+      edition && chosen
+        ? editionValues(edition, chosen.variant)
+        : {
+            ...emptyWizard,
+            variant: chosen ? chosen.variant : choices.sports.length === 1 ? choices.sports[0]!.variant : "",
+          },
   });
+  const frozen = edition !== null && edition.rules.currentVersion !== null;
+  const steps: readonly WizardStep[] = edition ? editionSteps(frozen) : wizardSteps.map((item) => item.key);
   const values = useWatch({ control: form.control }) as WizardValues;
   const [step, setStep] = useState<WizardStep>("basics");
   const [checked, setChecked] = useState<ParameterErrors>({});
@@ -129,14 +154,22 @@ export function NewCompetitionWizard({
   const moved = useRef(false);
   const createCompetition = useCreateCompetition();
   const createEdition = useCreateEdition();
+  // The edition as the page opened on it: the change's basis.
+  const [opened] = useState(() => ({
+    id: edition?.id ?? "",
+    competitionId: edition?.competitionId ?? "",
+    version: edition?.version ?? 0,
+  }));
+  const updateEdition = useUpdateEdition(opened);
 
   const format = choices.formats.find((item) => item.code === values.formatCode);
   const template = templatesFor(choices, values.variant, values.formatCode).find(
     (item) => item.code === values.templateCode,
   );
 
-  // The preview asks once the changes pause, with the body as text so an equal body is the same question.
-  const body = format && template ? JSON.stringify(toPreview(values)) : null;
+  // The preview asks once the changes pause, with the body as text so an equal body is the same question. Frozen rules
+  // aren't asked about: they don't change here.
+  const body = format && template && !frozen ? JSON.stringify(toPreview(values)) : null;
   const [asked, setAsked] = useState(body);
   useEffect(() => {
     const timer = setTimeout(() => setAsked(body), previewDelay);
@@ -185,7 +218,8 @@ export function NewCompetitionWizard({
     unset(overrideField(path));
   };
 
-  const index = wizardSteps.findIndex((item) => item.key === step);
+  const index = steps.indexOf(step);
+  const labelOf = (key: WizardStep) => wizardSteps.find((item) => item.key === key)!.label;
   const goTo = (next: WizardStep) => setStep(next);
 
   const next = async () => {
@@ -213,7 +247,7 @@ export function NewCompetitionWizard({
       else if (checking) setNextWhenChecked(true);
       return;
     }
-    setStep(wizardSteps[index + 1]!.key);
+    setStep(steps[index + 1]!);
   };
 
   // A refusal's fields go under their fields; the first step that shows one opens. Problems on a later step are found
@@ -227,13 +261,22 @@ export function NewCompetitionWizard({
       if (field) form.setError(field, { type: "server", message: failureMessage(error.problem, failure.code) });
     }
     setChecked((errors) => ({ ...errors, ...parameterErrorsOf(error) }));
-    const steps = failures.map((failure) => stepOfField(failure.field)).filter((item) => item !== null);
-    const first = wizardSteps.find(({ key }) => steps.includes(key));
-    if (first) setStep(first.key);
+    const refusedSteps = failures.map((failure) => stepOfField(failure.field)).filter((item) => item !== null);
+    const first = steps.find((key) => refusedSteps.includes(key));
+    if (first) setStep(first);
   };
 
-  const create = async () => {
+  const save = async () => {
     setRefusal(null);
+    if (edition) {
+      try {
+        const saved = await updateEdition.mutateAsync(toUpdateEdition(values, current ? preview.data : undefined, edition));
+        router.push(`${tenantPath(tenant.slug)}/competitions/${saved.competitionId}/editions/${saved.id}`);
+      } catch (error) {
+        refused(error);
+      }
+      return;
+    }
     let competition = existing;
     if (!competition) {
       try {
@@ -269,19 +312,21 @@ export function NewCompetitionWizard({
     clearParameterErrors,
     competition: existing,
     created: created !== null,
+    edition,
+    steps,
     goTo,
   };
-  const pending = createCompetition.isPending || createEdition.isPending;
+  const pending = createCompetition.isPending || createEdition.isPending || updateEdition.isPending;
 
   return (
     <div className="grid gap-6">
       <nav aria-label="Steps">
         <ol className="flex flex-wrap gap-2">
-          {wizardSteps.map((item, position) => (
-            <li key={item.key}>
+          {steps.map((key, position) => (
+            <li key={key}>
               {position < index ? (
-                <Button type="button" variant="ghost" onClick={() => goTo(item.key)}>
-                  {position + 1}. {item.label}
+                <Button type="button" variant="ghost" onClick={() => goTo(key)}>
+                  {position + 1}. {labelOf(key)}
                 </Button>
               ) : (
                 <span
@@ -292,7 +337,7 @@ export function NewCompetitionWizard({
                       : "inline-flex min-h-11 items-center px-4 text-muted-foreground"
                   }
                 >
-                  {position + 1}. {item.label}
+                  {position + 1}. {labelOf(key)}
                 </span>
               )}
             </li>
@@ -300,7 +345,9 @@ export function NewCompetitionWizard({
         </ol>
       </nav>
 
-      {refusal ? (
+      {refusal && onReload && isConcurrencyConflict(refusal) ? (
+        <ConflictAlert onReload={onReload} />
+      ) : refusal ? (
         <div className="grid gap-2" role="alert">
           {created ? (
             <p className="font-medium">
@@ -316,7 +363,7 @@ export function NewCompetitionWizard({
         className="grid gap-6"
         onSubmit={(event) => {
           event.preventDefault();
-          if (step === "review") void create();
+          if (step === "review") void save();
           else void next();
         }}
       >
@@ -325,7 +372,7 @@ export function NewCompetitionWizard({
           tabIndex={-1}
           className="text-xl font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          {wizardSteps[index]!.label}
+          {labelOf(step)}
         </h2>
         {step === "basics" ? <BasicsStep {...props} /> : null}
         {step === "sport" ? <SportStep {...props} /> : null}
@@ -336,13 +383,21 @@ export function NewCompetitionWizard({
 
         <div className="flex flex-wrap gap-3">
           {index > 0 ? (
-            <Button type="button" variant="outline" onClick={() => goTo(wizardSteps[index - 1]!.key)}>
+            <Button type="button" variant="outline" onClick={() => goTo(steps[index - 1]!)}>
               Back
             </Button>
           ) : null}
           {step === "review" ? (
             <Button type="submit" disabled={pending}>
-              {pending ? "Creating…" : existing ? "Create the edition" : "Create"}
+              {edition
+                ? pending
+                  ? "Saving…"
+                  : "Save changes"
+                : pending
+                  ? "Creating…"
+                  : existing
+                    ? "Create the edition"
+                    : "Create"}
             </Button>
           ) : (
             <Button type="submit">Next</Button>

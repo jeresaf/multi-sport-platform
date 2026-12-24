@@ -17,6 +17,8 @@ import {
 type Schemas = components["schemas"];
 export type CreateCompetitionRequest = Schemas["CreateCompetitionRequest"];
 export type CreateEditionRequest = Schemas["CreateEditionRequest"];
+export type UpdateEditionRequest = Schemas["UpdateEditionRequest"];
+type EditionRead = Schemas["EditionResponse"];
 export type PreviewRulesRequest = Schemas["PreviewRulesetRequest"];
 export type RulesSnapshot = Schemas["RulesSnapshotResponse"];
 export type EntryMode = CreateEditionRequest["entryMode"];
@@ -31,6 +33,19 @@ export const wizardSteps = [
 ] as const;
 
 export type WizardStep = (typeof wizardSteps)[number]["key"];
+
+/**
+ * Edit edition's steps (S09 D5, D6): the competition and its sport are fixed, so no Sport; once the rules are frozen
+ * neither Format nor Rules (an amendment changes them, on the Rules tab).
+ */
+export function editionSteps(rulesFrozen: boolean): WizardStep[] {
+  return rulesFrozen ? ["basics", "entry", "review"] : ["basics", "format", "rules", "entry", "review"];
+}
+
+/** Whether the edition's entry mode can still change: only in draft before its rules freeze (D3, `Edition.Update`). */
+export function entryModeOpen(edition: Pick<EditionRead, "status" | "rules">): boolean {
+  return edition.status === "DRAFT" && edition.rules.currentVersion === null;
+}
 
 export type WizardValues = CompetitionDetails & {
   label: string;
@@ -249,6 +264,50 @@ export function toCreateEdition(values: WizardValues, preview: RulesSnapshot | u
         parameters: values.formatParameters,
       },
       overrides: values.overrides,
+    },
+  };
+}
+
+/** An edition's answers, for Edit edition: its details and the rules it asked for, as it sent them. */
+export function editionValues(edition: EditionRead, variant: string): WizardValues {
+  return {
+    ...emptyWizard,
+    label: edition.label,
+    startDate: edition.startDate,
+    endDate: edition.endDate,
+    variant,
+    formatCode: edition.rules.format.code,
+    formatParameters: { ...edition.rules.format.parameters },
+    templateCode: edition.rules.template.code,
+    overrides: { ...edition.rules.overrides },
+    entryMode: edition.entryMode,
+    registrationOpensOn: edition.registrationOpensOn ?? "",
+    registrationClosesOn: edition.registrationClosesOn ?? "",
+  };
+}
+
+/**
+ * The edition replaced whole (D5, D6): a draft's rules as previewed (`toCreateEdition`); frozen rules as the edition
+ * has them, versions and all, so they resolve to the same snapshot (anything else is `EDITION_RULES_FROZEN`).
+ */
+export function toUpdateEdition(
+  values: WizardValues,
+  preview: RulesSnapshot | undefined,
+  edition: EditionRead,
+): UpdateEditionRequest {
+  const body = toCreateEdition(values, preview);
+  if (edition.rules.currentVersion === null) return body;
+  const { template, format, overrides } = edition.rules;
+  return {
+    ...body,
+    entryMode: edition.entryMode,
+    ...(edition.entryMode === "REGISTRATION"
+      ? {}
+      : { registrationOpensOn: null, registrationClosesOn: null }),
+    rules: {
+      template: { code: template.code, version: template.version },
+      format: { code: format.code, version: format.version, parameters: format.parameters },
+      overrides,
     },
   };
 }

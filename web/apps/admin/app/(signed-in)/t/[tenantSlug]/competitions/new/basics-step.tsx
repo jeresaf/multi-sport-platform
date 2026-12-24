@@ -24,7 +24,7 @@ export function Section({ title, children }: Readonly<{ title: string; children:
  * — chosen (New edition), or made by Create when only its edition failed — the competition is shown, linked, and only
  * the edition's fields are asked.
  */
-export function BasicsStep({ form, competition, created }: StepProps) {
+export function BasicsStep({ form, competition, created, edition }: StepProps) {
   const { tenant } = useTenantWorkspace();
   const errors = form.formState.errors;
   const { register } = form;
@@ -40,7 +40,8 @@ export function BasicsStep({ form, competition, created }: StepProps) {
             >
               {competition.name}
             </Link>{" "}
-            {created ? "was created." : "gets the new edition."} Its details change on its page.
+            {created ? "was created." : edition ? "holds this edition." : "gets the new edition."} Its details change on
+            its page.
           </p>
         ) : (
           <CompetitionFields form={form} />

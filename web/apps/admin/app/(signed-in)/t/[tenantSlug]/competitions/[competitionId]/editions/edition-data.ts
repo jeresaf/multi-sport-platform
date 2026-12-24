@@ -147,6 +147,37 @@ export function useMoveEdition(opened: OpenedEdition) {
   });
 }
 
+/**
+ * Replaces the edition's details and, while they aren't frozen, its rules (D5, D6), from the version the page opened on
+ * (`If-Match`). The answer is kept; the rules, the competition and the directory are marked stale.
+ */
+export function useUpdateEdition(opened: OpenedEdition) {
+  const { tenant, client } = useTenantWorkspace();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: Schemas["UpdateEditionRequest"]) =>
+      call(
+        client.PUT("/api/admin/v1/competitions/{competitionId}/editions/{editionId}", {
+          params: { path: { competitionId: opened.competitionId, editionId: opened.id }, header: ifMatch(opened.version) },
+          body,
+        }),
+      ),
+    onSuccess: (saved) => {
+      const key = editionQueryKey(tenant.tenantId, saved.competitionId, saved.id);
+      queryClient.setQueryData(key, saved);
+      void queryClient.invalidateQueries({ queryKey: [...key, "rules"] });
+      void queryClient.invalidateQueries({ queryKey: competitionQueryKey(tenant.tenantId, saved.competitionId) });
+      void queryClient.invalidateQueries({ queryKey: ["competitions", tenant.tenantId] });
+    },
+  });
+}
+
+/** Whether an edition can be edited: any status but cancelled (`EDITION_STATUS_INVALID`). */
+export const editEditionAction = "edition.update";
+export function editionEditable(edition: Pick<Edition, "status">): boolean {
+  return edition.status !== "CANCELLED";
+}
+
 const missingWords: Readonly<Record<string, string>> = {
   ENTRANTS: "at least two approved entrants",
   STRUCTURE: "a published structure",
