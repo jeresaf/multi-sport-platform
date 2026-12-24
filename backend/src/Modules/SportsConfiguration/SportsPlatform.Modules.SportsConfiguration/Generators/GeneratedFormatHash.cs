@@ -3,7 +3,7 @@ using System.Text.Json.Nodes;
 using SportsPlatform.Modules.SportsConfiguration.Contracts.Formats;
 using SportsPlatform.Modules.SportsConfiguration.Contracts.Formats.Generation;
 using SportsPlatform.Modules.SportsConfiguration.Contracts.Parameters;
-using SportsPlatform.Modules.SportsConfiguration.Hashing;
+using SportsPlatform.Modules.SportsConfiguration.Contracts.Hashing;
 
 namespace SportsPlatform.Modules.SportsConfiguration.Generators;
 

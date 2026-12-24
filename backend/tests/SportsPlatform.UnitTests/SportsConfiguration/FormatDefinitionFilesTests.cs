@@ -2,7 +2,7 @@ using SportsPlatform.Modules.SportsConfiguration.Contracts.Formats;
 using SportsPlatform.Modules.SportsConfiguration.Contracts.Parameters;
 using SportsPlatform.Modules.SportsConfiguration.Contracts.Sports;
 using SportsPlatform.Modules.SportsConfiguration.Definitions;
-using SportsPlatform.Modules.SportsConfiguration.Hashing;
+using SportsPlatform.Modules.SportsConfiguration.Contracts.Hashing;
 
 namespace SportsPlatform.UnitTests.SportsConfiguration;
 
