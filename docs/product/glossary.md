@@ -64,10 +64,11 @@ from definitions (Match, Game, Bout, Innings…). New terms are added here first
 | Registration | Application to enter an edition | Roster |
 | Entrant | An approved registration — the team or athlete that appears in fixtures and standings | Team, person |
 | Roster | An entrant team's competition-specific player list | Player membership, lineup |
+| Roster entry | A person on a roster, from their membership in the team, with this competition's number and position and an eligibility evaluation; removed with a reason, never deleted | Player membership |
 | Eligibility evaluation | Contextual check against the edition rules | Person status |
 | Stage / group (pool) / round | Edition structure from the format | Sport period |
 | Slot | Placeholder in structure (`Winner QF1`) filled by progression | Contest participant |
-| Draw | Recorded seeding/placement with inputs and random seed | Fixture generation |
+| Draw | Recorded seeding/placement with inputs and random seed; kept with every earlier draw, re-runs to the same hash; an override is a draw in a manual order with a reason | Fixture generation |
 
 ## Match operations
 

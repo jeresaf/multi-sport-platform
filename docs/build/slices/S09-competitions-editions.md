@@ -448,8 +448,8 @@ Deliver:
   screenshots.
 
 Acceptance:
-- [ ] The wizard shows the resolver's problems on their fields and creates the competition and edition; a failure after
-      the competition exists is said (Vitest).
+- [x] The wizard shows the resolver's problems on their fields and creates the competition and edition; a failure after
+      the competition exists is said (Vitest: `competitions/new/wizard.test.tsx`, S09-T6b1 #186).
 - [x] A team manager sees **Competitions & Rosters** with **Register** and the roster editor for their team only; a
       competition manager sees **My competitions** and only that competition's controls (Vitest).
 - [x] Labels come from definitions and the snapshot; no sport word in web code (ESLint rule).
@@ -461,9 +461,9 @@ Deliver:
   Sports Circle, added to pilot-customer.md's test-only names); docs (D26); slice acceptance with its evidence.
 
 Acceptance:
-- [ ] `seed --category DEMO` twice gives KMSA its three competitions and ELSSC its festival, with no change on the
-      second run (test).
-- [ ] The slice demo runs in CI.
+- [x] `seed --category DEMO` twice gives KMSA its three competitions and ELSSC its festival, with no change on the
+      second run (test: `DemoCompetitionSeederTests.Seeding_DEMO_twice_…`, S09-T7a #196).
+- [x] The slice demo runs in CI (T7b e2e `admin-competitions-demo`, green in #197's E2E job on c4b5b03).
 
 ## Carried over from S08 (slice review 2026-12-12)
 
@@ -483,19 +483,29 @@ The rest of S08's tech debt keeps its trigger in PROGRESS.md ("From S08").
 
 ## Slice acceptance
 
-- [ ] "Metro Football League — 2027" is set up end to end: a double round robin on `FOOTBALL_LEAGUE` with an edited
+- [x] "Metro Football League — 2027" is set up end to end: a double round robin on `FOOTBALL_LEAGUE` with an edited
       bench size, six entrants, rosters approved, the structure drawn and published; the snapshot is immutable after
-      freezing and an amendment creates a new version (tests and the e2e).
-- [ ] A competition manager scoped to one competition can't manage another; a team manager works only through their
-      team's door (authorization tests for every scoped endpoint).
-- [ ] Eligibility v1 judges membership, age and minors' consent, with overrides by reason, and reacts to membership
-      changes (tests).
-- [ ] Competitions, editions, rules versions, registrations, rosters, entries, evaluations, draws and structure are
+      freezing and an amendment creates a new version (tests and the e2e). Evidence: e2e `admin-competitions-demo`
+      (T7b); `EditionRulesTests` (freeze, version 2 keeps version 1), `StructureDrawTests`, `StructurePublishTests`; the
+      DEMO seed's league (`DemoCompetitionSeederTests`).
+- [x] A competition manager scoped to one competition can't manage another; a team manager works only through their
+      team's door (authorization tests for every scoped endpoint). Evidence: `AuthorizationMatrixTests` (the team and
+      competition passes over every scoped route), `TeamDoorRegistrationTests`; the e2e (another competition's address).
+- [x] Eligibility v1 judges membership, age and minors' consent, with overrides by reason, and reacts to membership
+      changes (tests). Evidence: `RosterEligibilityTests`, `RosterTeamChangesTests` (the `TeamMembershipChanged.V1`
+      consumer).
+- [x] Competitions, editions, rules versions, registrations, rosters, entries, evaluations, draws and structure are
       covered by the isolation harness; the RLS exception list is unchanged; every new endpoint has allowed and denied
-      authorization tests.
+      authorization tests. Evidence: `IsolationSamples` (Competition, CompetitionStatusChange, Edition,
+      EditionStatusChange, EditionRulesVersion, Registration, RegistrationStatusChange, Roster, RosterEntry,
+      RosterStatusChange, EligibilityEvaluation, EligibilityOverride, Draw, Stage, Round, Pairing, StructureStatusChange),
+      `RlsCoverageTests` unchanged, `AuthorizationMatrixTests.Every_admin_and_platform_endpoint_is_authorized_by_its_action`.
 - [x] `ICompetitionStructure`, `IRosters` and the events are ready for S10 and S11.
-- [ ] No sport code in generic backend or web code; the DEMO seed and the slice demo run.
-- [ ] Docs updated (D26); the S08 carry-overs above are done or moved, and PROGRESS.md says where.
+- [x] No sport code in generic backend or web code; the DEMO seed and the slice demo run (#197's CI on c4b5b03). Evidence: `SportLiteralTests`
+      (every module but the engines and renderers), the web ESLint rule over identifiers and JSX text (T6e3),
+      `DemoCompetitionSeederTests`, e2e `admin-competitions-demo`.
+- [x] Docs updated (D26); the S08 carry-overs above are done or moved, and PROGRESS.md says where. The carry-overs are
+      done (T1b, T2a, T4c, T5a); the lock policy stays with S11 (Q75). D26 as built: see T7b's note below.
 
 ## Implementation notes
 
@@ -890,3 +900,21 @@ The rest of S08's tech debt keeps its trigger in PROGRESS.md ("From S08").
   entries and one after an unpublished draw and unapproved applications; a team withdrawn and a player removed since
   left as they are; an unknown slug; an inactive tenant). A registration of the team in any status, and a roster entry
   in any status, counts as there; `structure` is `DRAFT` (drawn) or `PUBLISHED`. No migration, codes, events or dependencies.
+- **T7b:** the slice demo e2e `admin-competitions-demo` on two tenants of its own (Oxpecker Sports Association,
+  Waxbill Schools Sports Circle). The setup, through the API: six senior men's teams of six clubs, eleven adult
+  players each (numbers 1–9, 11 and 12, so Peter Ochieng's 10 is free), the five other teams' rosters built and
+  submitted once Moses has entered them, and a second competition (Metro Women's League). Through the screens: Grace
+  creates Metro Football League in the wizard (two cycles; the bench two below the template's default and the
+  smallest squad 11, read by their labels; a registration window) and invites Moses as Competition manager — Metro
+  Football League from Members & roles; Moses accepts by the emailed link, opens the league from My competitions, opens
+  registration (version 1, frozen, its hash), enters five teams; Joan (invited through the API as Team manager of
+  Kisaasi Kestrels FC Senior Men) registers from Competitions & Rosters; Moses approves (six entrants); Joan adds her
+  eleven players one by one from the Add players dialog, giving Peter Ochieng 10, and submits; Moses approves the six
+  rosters, closes registration, amends the bench back with "Board decision, 12 January" (version 2, version 1 kept),
+  runs the draw (at random, the seed shown: ten rounds of three pairings) and publishes; Metro Women's League's address
+  is "You can't open this page" to him; Waxbill's owner sees "No competitions yet", and Oxpecker's competition and structure
+  are `404` to her (`COMPETITION_NOT_FOUND`, `EDITION_NOT_FOUND`). The audit trail keeps the amendment's reason and the
+  draw. The test names no sport: the template is the first with a round robin, a bench size and a smallest squad. D26:
+  the earlier tasks wrote modules.md, authorization.md, state-machines.md, rulesets.md, formats.md, events-and-jobs.md
+  and admin-app.md as built; T7b adds glossary.md's roster entry, the test tenants in pilot-customer.md, the slice
+  demo in admin-app.md and the roadmap.

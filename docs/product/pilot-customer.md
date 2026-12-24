@@ -238,7 +238,8 @@ a test case, not demo data, D22); the S06 slice demo uses **Coucal Sports Club**
 **Francolin Schools Sports Circle** (`francolin-schools`), and the S07 slice demo **Shoebill Sports Association**
 (`shoebill-association`) and **Sunbird Schools Sports Circle** (`sunbird-schools`), and the S08 slice demo **Mannikin
 Sports Association** (`mannikin-association`) and **Whydah Schools Sports Circle** (`whydah-schools`); **Sandgrouse Sports
-Association** (`sandgrouse-sports`) takes the competition screenshots (S09-T6a1). They are never
+Association** (`sandgrouse-sports`) takes the competition screenshots (S09-T6a1), and the S09 slice demo **Oxpecker
+Sports Association** (`oxpecker-association`) and **Waxbill Schools Sports Circle** (`waxbill-schools`). They are never
 seeded; e2e runs make each slug and name run-unique.
 
 ## Privacy notes for this persona
