@@ -1195,7 +1195,11 @@ test("screenshots of the New competition wizard", async ({ browser, page, reques
   const headers = { "X-CSRF": "1", "X-Tenant-Id": tenant.id };
   const templates = await request.get("/api/admin/v1/ruleset-templates", { headers });
   expect(templates.status()).toBe(200);
-  type Template = { formats: string[]; sport: { variant: string }; parameters: Record<string, { label: string }> };
+  type Template = {
+    formats: string[];
+    sport: { variant: string };
+    parameters: Record<string, { label: string; type: string; min: number | null; max: number | null; default: unknown }>;
+  };
   const template = ((await templates.json()) as { items: Template[] }).items.find((item) =>
     item.formats.includes("ROUND_ROBIN"),
   )!;
@@ -1247,6 +1251,42 @@ test("screenshots of the New competition wizard", async ({ browser, page, reques
   await page.getByRole("dialog").getByRole("button", { name: "Open registration" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Close registration" })).toBeVisible();
+
+  // T6e2: registration is open, so the rules are frozen as version 1. Edit edition leaves Basics, Entry (how teams
+  // enter fixed) and Review; the closing day moves a day.
+  await page.getByRole("link", { name: "Edit edition" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Edit edition" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "Basics" })).toBeVisible();
+  await page.getByRole("button", { name: "Next" }).click();
+  await expect(page.getByRole("heading", { level: 2, name: "Entry" })).toBeVisible();
+  await expect(page.getByLabel("Direct entry")).toBeDisabled();
+  await page.getByLabel("Registration closes (optional)").fill("2027-01-30");
+  await shoot(page, "edition-edit-entry", [phone, ...widths]);
+  await page.getByRole("button", { name: "Next" }).click();
+  await expect(page.getByRole("heading", { level: 2, name: "Review" })).toBeVisible();
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "2027" })).toBeVisible();
+
+  // Amend rules: a number the template lets a competition change, other than the roster's smallest size (the rosters
+  // below stay under it), moved by one within its range, with the reason; the Rules tab then reads version 2.
+  const [, amendedRule] = Object.entries(template.parameters).find(
+    ([path, parameter]) => parameter.type === "NUMBER" && path !== "roster.min" && parameter.min !== parameter.max,
+  )!;
+  const amendedTo = (amendedRule.default as number) + (amendedRule.max === amendedRule.default ? -1 : 1);
+  await page.getByRole("tab", { name: "Rules" }).click();
+  await expect(page.getByRole("heading", { name: "Version 1 (current)" })).toBeVisible();
+  await page.getByRole("button", { name: "Amend rules" }).click();
+  const amend = page.getByRole("dialog");
+  await amend.getByLabel(amendedRule.label, { exact: true }).fill(String(amendedTo));
+  await expect(amend.getByRole("list", { name: "Changes in version 2" })).toContainText(amendedRule.label);
+  await amend.getByLabel("Reason").fill("Board decision, 12 January");
+  await shoot(page, "edition-amend-rules-dialog", [phone, ...widths]);
+  await amend.getByRole("button", { name: "Save version 2" }).click();
+  await expect(amend).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Version 2 (current)" })).toBeVisible();
+  await expect(page.getByRole("list", { name: "Earlier versions" })).toContainText(amendedRule.label);
+  await expect(loading(page)).toHaveCount(0);
+  await shoot(page, "edition-rules", [phone, ...widths]);
 
   // T6c2: three clubs apply and submit; Kisaasi Kestrels FC is approved on the tab and Nakawa Nomads FC entered directly.
   const editionId = new URL(page.url()).pathname.split("/").pop()!;
