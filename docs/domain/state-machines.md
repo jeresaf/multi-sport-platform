@@ -326,7 +326,7 @@ contest goes `LIVE`.
 
 As built (S09-T2c, D4, D6): `DRAFT → REGISTRATION_OPEN` (`edition.registration.open`, only with `entry_mode`
 `REGISTRATION`), `REGISTRATION_OPEN → REGISTRATION_CLOSED` (`edition.registration.close`), and any status but
-`CANCELLED` `→ CANCELLED` (`edition.cancel`, reason). Start (S09-T5b, `edition.start`): `REGISTRATION_CLOSED →
+`CANCELLED` `→ CANCELLED` (`edition.cancel`, reason; publishes `EditionCancelled.V1`, S10-T1a). Start (S09-T5b, `edition.start`): `REGISTRATION_CLOSED →
 IN_PROGRESS`, and `DRAFT → IN_PROGRESS` for `entry_mode` `DIRECT` only; it needs at least two approved entrants and a
 `PUBLISHED` structure (`422 EDITION_NOT_READY` with `missing`: `ENTRANTS`, `STRUCTURE`). `COMPLETED`, `CLOSED`, `ARCHIVED` and reopening come with S13. Any other move is `409 EDITION_STATUS_INVALID`. Every
 move adds a row to `competition.edition_status_changes`. The first move out of `DRAFT` freezes the rules as version 1,

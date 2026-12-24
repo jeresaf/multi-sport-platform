@@ -353,9 +353,10 @@ Transfer Manager** (Roster Manager's UI lives on the team page; its data is in C
 snapshot, lifecycle), registrations, **entrants** (approved registrations — the team or athlete that appears in
 fixtures and standings), **rosters** and roster members, eligibility evaluations (+ overrides), stages,
 groups/pools, rounds, bracket slots, seeding and draw records.
-**Provides:** `ICompetitionStructure` (edition, effective rules snapshot, stages/groups/rounds/slots,
-approved entrants), `IRosters` (eligible roster members for lineups), scope chain for authorization, events
-(`EditionRulesFrozen`, `EditionRulesAmended`, `RegistrationApproved`, `EntrantRemoved`, `RosterLocked`,
+**Provides:** `ICompetitionDirectory` (editions with their competition's names; archived competitions),
+`ICompetitionStructure` (edition, effective rules snapshot, stages/groups/rounds/slots, approved entrants), `IRosters`
+(eligible roster members for lineups), scope chain for authorization, events (`EditionRulesFrozen`,
+`EditionRulesAmended`, `EditionCancelled`, `RegistrationApproved`, `EntrantRemoved`, `RosterLocked`,
 `StageStructurePublished`).
 **Does not own:** fixtures and results (Match Operations), standings (Progression).
 **First slice:** S09.

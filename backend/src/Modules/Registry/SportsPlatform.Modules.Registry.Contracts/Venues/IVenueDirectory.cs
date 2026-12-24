@@ -29,7 +29,8 @@ public sealed record VenueSearchResult(IReadOnlyList<VenueSummary> Items, bool H
 
 /// <summary>
 /// The venues of the scope's tenant, for modules that point at venues (editions, fixtures; S07 D18). Call it after
-/// the scope's tenant is set. The caller checks its own action; this read checks none and is not audited.
+/// the scope's tenant is set. The caller checks its own action; these reads check none and aren't
+/// audited.
 /// </summary>
 public interface IVenueDirectory
 {

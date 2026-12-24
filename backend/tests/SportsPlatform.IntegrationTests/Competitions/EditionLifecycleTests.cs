@@ -111,7 +111,6 @@ public sealed class EditionLifecycleTests(PostgresFixture fixture) : EditionsTes
                 .ShouldBe("Season moved to 2028");
         }
 
-
         // S10 D3: published once, after the freeze and for the same aggregate, so it is delivered after it; the refused
         // cancels (no reason, already cancelled) published nothing.
         var events = await EditionEventsAsync(kmsa);
@@ -122,6 +121,21 @@ public sealed class EditionLifecycleTests(PostgresFixture fixture) : EditionsTes
         await AccountTestData.DeliverOutboxAsync(App.Services, Ct);
         var entry = (await AuditTestData.EntriesAsync(App.Services, Ct)).Single(e => e.ActionCode == "edition.cancel" && e.Outcome == AuditOutcome.Success);
         (entry.EntityId, entry.Reason).ShouldBe((editionId, "Season moved to 2028"));
+    }
+
+    // S10 D3: from a status whose rules are frozen already, only the cancelling is published.
+    [Fact]
+    public async Task Cancelling_an_open_edition_publishes_it_without_a_second_freeze()
+    {
+        var (kmsa, owner) = await FootballTenantAsync("kmsa", IdentityRoles.TenantOwner);
+        var league = await LeagueAsync(owner);
+        var editionId = IdOf(await CreateEditionAsync(owner, league, RegistrationEdition()));
+        using var opened = await owner.PostAsync(OpenRegistrationPath(league, editionId), null, Ct);
+        opened.StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        await CancelEditionAsync(owner, league, editionId, "Season moved to 2028");
+
+        (await EditionEventsAsync(kmsa)).Select(e => e.EventName).ShouldBe(["EditionRulesFrozen", "EditionCancelled"]);
     }
 
     [Fact]

@@ -1,9 +1,11 @@
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SportsPlatform.BuildingBlocks.Tenancy;
 using SportsPlatform.IntegrationTests.Infrastructure;
 using SportsPlatform.IntegrationTests.Registry;
 using SportsPlatform.Modules.Competitions.Contracts.Competitions;
 using SportsPlatform.Modules.Competitions.Contracts.Stages;
+using SportsPlatform.Modules.Competitions.Domain.Competitions;
 using SportsPlatform.Modules.Competitions.Domain.Editions;
 using SportsPlatform.Modules.Identity.Domain.Roles;
 using static SportsPlatform.IntegrationTests.Competitions.CompetitionRequests;
@@ -28,6 +30,13 @@ public sealed class CompetitionDirectoryContractTests(PostgresFixture fixture) :
         await CancelEditionAsync(owner, league, cancelled, "No season");
         var archived = IdOf(await CreateEditionAsync(owner, cup, Edition2027()));
         await MoveCompetitionAsync(owner, cup, "ARCHIVED", "No longer played");
+        var logo = Guid.CreateVersion7();
+        await using (var scope = ScopeFor(App.Services, kmsa, out var context))
+        {
+            (await context.Set<Competition>().SingleAsync(c => c.Id == league, Ct)).SetLogo(logo).IsSuccess.ShouldBeTrue();
+            await context.SaveChangesAsync(Ct);
+        }
+
         var (elssc, otherOwner) = await FootballTenantAsync("elssc", IdentityRoles.TenantOwner);
         var other = IdOf(await CreateEditionAsync(otherOwner, await LeagueAsync(otherOwner), Edition2027()));
         Guid[] asked = [draft, cancelled, archived, archived, other, Guid.CreateVersion7()];
@@ -37,7 +46,7 @@ public sealed class CompetitionDirectoryContractTests(PostgresFixture fixture) :
         // As created over HTTP: the slugs and short name are the admin read's.
         var stored = await owner.ReadJsonAsync(CompetitionPath(league), Ct);
         var metro = new CompetitionSummary(
-            league, "Metro Football League", stored.GetProperty("shortName").GetString(), stored.GetProperty("slug").GetString()!, Football, null, false);
+            league, "Metro Football League", stored.GetProperty("shortName").GetString(), stored.GetProperty("slug").GetString()!, Football, logo, false);
         found.Count.ShouldBe(3);
         found.Single(e => e.Id == draft).ShouldBe(new EditionSummary(
             draft, "2027", "2027", new DateOnly(2027, 2, 6), new DateOnly(2027, 11, 27), EditionState.Draft, metro));

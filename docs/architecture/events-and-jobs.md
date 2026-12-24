@@ -28,7 +28,8 @@ Decision: ADR-0009.
   `RegistrationApproved.V1` and `EntrantRemoved.V1` (S09-T3a) come from the registration's own two, with the
   registration as the aggregate. `StageStructurePublished.V1` (S09-T5b) has the edition as its aggregate, as the rules
   events: publishing a direct-entry draft freezes its rules in the same save, so `EditionRulesFrozen.V1` is delivered
-  first.
+  first. `EditionCancelled.V1` (S10-T1a, from `EditionBecameCancelled`) has the same aggregate: cancelling a draft
+  delivers its `EditionRulesFrozen.V1` first too.
 - Consumers: Competitions' `competitions.roster_eligibility` (S09-T4c) consumes `TeamMembershipChanged.V1`: for a player
   membership it evaluates the person's active entries again on the team's current rosters, in the delivery's transaction,
   and adds rows only (redelivery is skipped by the inbox; a late or reordered message re-reads the current memberships).

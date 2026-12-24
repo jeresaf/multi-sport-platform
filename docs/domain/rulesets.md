@@ -149,7 +149,8 @@ template has no such editable path. An unknown template or `version` is
 `400 VALIDATION_INVALID_REQUEST` on its field. There is no platform preview (S05 D16).
 
 **Freezing and amending, as built (S09-T2c, D6, D7).** An edition's draft rules are resolved again on every update.
-When the edition first leaves `DRAFT` (opening registration, starting or cancelling) or its structure is published, the draft
+When the edition first leaves `DRAFT` (opening registration or cancelling) or its structure is published, whichever
+comes first (so a direct-entry draft's rules are frozen before it starts), the draft
 snapshot becomes version 1 of `competition.edition_rules`, byte for byte, and `EditionRulesFrozen.V1` is published.
 From then on only an amendment (`edition.rules.amend`, reason required) changes the rules: it takes new `overrides`
 only, resolved against the pinned template and format versions with the frozen parameters, and stores the next version
