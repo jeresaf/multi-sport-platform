@@ -5,16 +5,17 @@ at the start of every review.
 
 ## Now
 
-- **Current slice:** S09 — Competitions and editions (docs/build/slices/S09-competitions-editions.md, written by the S08
-  slice review). S00–S08 are done
-- **Current task:** S09-T7b — the slice demo e2e, the D26 docs and the slice close (branch `s09/t7b-slice-demo`, on top
-  of T7a's #196; owner-approved T7 plan 2026-12-24)
-- **Next:** the S09 slice review (reviewer), which writes S10's spec
-- **Blocked on:** —
+- **Current slice:** S10 — Fixtures and schedule (docs/build/slices/S10-fixtures-schedule.md, written by the S09 slice
+  review). S00–S09 are done
+- **Current task:** — (the S09 slice review is in review; the owner accepted Q81–Q89's defaults and keeps Q80 as built)
+- **Next:** S10-T1a — the contracts S10 needs from Competitions and Registry
+- **Blocked on:** the S09 slice review's merge
 
 ## Next up
 
-1. S09 slice review (reviewer): confirm the slice acceptance with its evidence, write S10's spec
+1. S10-T1a — `ICompetitionDirectory`, `EditionCancelled.V1`, venue search, home venues, team names on many days (S10 D3)
+2. S10-T1b — the Match Operations module, contests, generation and the admin reads (S10 D1, D2, D4–D6, D19)
+3. S10-T2a — draft schedules, the bulk plan and venue candidates (S10 D8, D9)
 
 ## Log
 
@@ -208,6 +209,7 @@ at the start of every review.
 | 2026-12-24 | S09-T6e3 | #195 | Admin: the edition's **Structure** tab (`stage.read`): not drawn / drawn / published, why a draft is stale, the current draw (how, seed, override reason, format, hash), stages with rounds and pairings (byes, winners of, removed entrants), earlier draws; **Run the draw** (a confirmation, or an order with Move up and Move down for a seeded or manual format, a bracket's byes as lines), **Override the draw** (order and reason), **Publish** (the draw read; a draft's rules freeze), **Reopen** (reason); the checklist links to it. The sport-literal ESLint rule also catches a code as a word of JSX text (T6's third box). Tests: `structure.test.tsx`, `structure-data.test.ts`, `sport-rules.test.js`; screenshots `edition-draw-override-dialog`, `edition-structure` | Web only: no migration, codes, events or dependencies. Owner-approved plan (2026-12-23). The checklist's stale wording changed (rules can make a draw stale too) |
 | 2026-12-24 | S09-T7a | #196 | DEMO competitions (D23): `competition.demo.competitions` (order 50) from the embedded `demo-competitions.json`, through Competitions' handlers as the system, each step resumable (owner). KMSA: Metro Football League 2027 (ten Senior Men teams entered, draft rosters from the teams' players, registration closed, drawn `SEEDED` in the file's order and published), Metro Under-17 Cup 2027 (registration open; one application approved, two submitted; `max_age` 16 on 1 January 2027, consent `REQUIRED`), Metro Women's League 2027 (`DRAFT`); ELSSC: Inter-Schools Football Festival 2027 (`DRAFT`). Tests: `DemoCompetitionSeederTests` (9) | Owner (plan 2026-12-24): T7 in two PRs; a stopped run resumes each step; the festival a draft edition only. The league takes registrations so it can reach `REGISTRATION_CLOSED` (direct entry can't); Metro Women's League's slug is `metro-women-s-league`, as the create proposes it. No migration, codes, events or dependencies CI: the Backend job's `timeout-minutes` 40 → 60 (owner, 2026-12-24), after Backend (~36 min on main) was cancelled at the limit on #196 |
 | 2026-12-24 | S09-T7b | #197 | Slice demo e2e `admin-competitions-demo` on two tenants of its own (Oxpecker Sports Association, Waxbill Schools Sports Circle): the owner creates Metro Football League in the wizard (two cycles, the bench and smallest squad changed) and invites Moses as its Competition manager; he opens registration (version 1 frozen), enters five teams, approves Joan's team registered through its door, approves the six rosters (Joan's built in Add players, Peter Ochieng 10), closes registration, amends the bench ("Board decision, 12 January", version 2), runs the draw (ten rounds of three) and publishes; another competition's address is refused to him; Waxbill's owner sees none of it. D26: glossary (roster entry, draw), pilot-customer.md's test tenants, admin-app.md's slice demo, roadmap S09 ☑ and the CI boxes ticked once #197's E2E job was green. Slice acceptance ticked with its evidence | Owner-approved T7 plan (2026-12-24). The setup goes through the API: six teams of eleven players (numbers 1–9, 11, 12), the five other rosters, the other competition; Joan is invited through the API (Moses through the screens). Web e2e and docs only: no migration, codes, events or dependencies. Passed locally (1.2 min) |
+| 2026-12-24 | S09 slice review | — | Docs only: S10 spec written by the slice review (D1–D26, T1–T8); S09 slice review note (acceptance confirmed with evidence); Q81–Q89 added with defaults and accepted by the owner (#198), Q80 answered (as built); tech debt regrouped; roadmap | All S09 acceptance items met on main (308ebc2, #197); CI on #197's head ran 5,077 backend, 1,273 web and 53 e2e tests, all passing, and CI on the merge commit is green; nothing run locally (no .NET SDK in the container); the owner's manual demo is not recorded. Drift recorded, no code changed: three stale descriptions (S10-T1a). Run in the builder's session at the owner's request (the reviewer's role, as the S06, S07 and S08 slice reviews were) |
 
 ## Deviations from spec (agreed)
 
@@ -860,8 +862,6 @@ at the start of every review.
 
 ## Tech debt / follow-ups
 
-- The edition's Entrants section shows how many entrants it has, not the format's limit (S09-T6c2): add the limit
-  when the edition read gives `participants.max` (or read it from the format's definition), as "6 of 8".
 Consolidated by the S00 slice review (2026-10-17); regrouped by owner (slice or trigger) at S01 acceptance
 (2026-10-18). The S00 carry-overs assigned to S01 are done. Regrouped by the S03 slice review (2026-10-20): the S03
 items are with S04's tasks or their own trigger. Regrouped by the S04 slice review (2026-10-30): Q27 is with
@@ -870,15 +870,23 @@ tasks; two stale triggers moved. Regrouped by the S06 slice review (2026-11-21):
 other S06 items keep their triggers under "From S06". Regrouped by the S07 slice review (2026-12-02): the items due in
 S08 are with the S08 spec's "Carried over from S07" and listed below; the D11 item is re-triggered. Regrouped by the
 S08 slice review (2026-12-12): the item due in S09 is with the S09 spec's "Carried over from S08" and listed below.
-Each item names where it gets done.
+Regrouped by the S09 slice review (2026-12-24): the items due in S10 are with the S10 spec's "Carried over from S09";
+the rest of S09's keep their triggers under "From S09". Each item names where it gets done.
 
-**S09 — competitions and editions** (carried over by the S08 slice review, 2026-12-12;
-docs/build/slices/S09-competitions-editions.md, "Carried over from S08")
+**S10 — fixtures and schedule** (carried over by the S09 slice review, 2026-12-24;
+docs/build/slices/S10-fixtures-schedule.md, "Carried over from S09")
+- `stage.reopen` checks no contests yet (S09 D13): refused with published fixtures in S10-T3b (S10 D15); "none has
+  started" with S12.
+- Stale descriptions left by S09: `CompetitionsContractsAssembly`'s comment, rulesets.md's "start and fixtures come
+  later", and modules.md's "no consumer until S10" for `StageStructurePublished.V1` (S10-T1a).
+
+**From S09** (each names its trigger; the S08 carry-overs struck through are done)
+- The edition's Entrants section shows how many entrants it has, not the format's limit (S09-T6c2): add the limit
+  when the edition read gives `participants.max` (or read it from the format's definition), as "6 of 8".
+  (The next change to the edition read)
 - A direct-entry edition whose structure was published in `DRAFT` has frozen rules that take no amendment until it
   starts (D7 allows amendments from `REGISTRATION_OPEN` on; owner, S09-T5b plan). Revisit if a manager needs to change a
   published draft's rules before starting it (reopening doesn't unfreeze them).
-- `stage.reopen` checks no contests yet: "only while no contest in that stage has started" comes with contests (S10/S12;
-  S09 D13).
 - ~~A Contracts-level reader of a stored snapshot (`CanonicalJson` → `RulesSnapshot`) for Competitions and Contest
   Operations~~ — done in S09-T2a (`IRulesSnapshots.Read`, S09 D16; review #85 Q1).
 - ~~`PUT …/editions/{id}` calls `Edition.UpdateDraft`, which throws for an edition that isn't `DRAFT`~~ — done in
