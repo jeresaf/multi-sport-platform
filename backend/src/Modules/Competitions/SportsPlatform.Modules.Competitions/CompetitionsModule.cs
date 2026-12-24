@@ -5,6 +5,7 @@ using SportsPlatform.BuildingBlocks.Actions;
 using SportsPlatform.BuildingBlocks.Modules;
 using SportsPlatform.BuildingBlocks.Persistence;
 using SportsPlatform.BuildingBlocks.Persistence.Messaging;
+using SportsPlatform.BuildingBlocks.Persistence.Seeding;
 using SportsPlatform.Modules.Competitions.Contracts.Rosters;
 using SportsPlatform.Modules.Competitions.Contracts.Stages;
 using SportsPlatform.Modules.Competitions.Domain.Draws;
@@ -41,6 +42,7 @@ using SportsPlatform.Modules.Competitions.Features.Rosters.Eligibility;
 using SportsPlatform.Modules.Competitions.Features.Rosters.Entries;
 using SportsPlatform.Modules.Competitions.Features.Rosters.Lifecycle;
 using SportsPlatform.Modules.Competitions.Infrastructure;
+using SportsPlatform.Modules.Competitions.Seed.Demo;
 using SportsPlatform.Modules.TeamOperations.Contracts.Members;
 using SportsPlatform.Modules.Tenancy.Contracts.Entitlements;
 
@@ -144,6 +146,7 @@ public sealed class CompetitionsModule : IModule
         services.AddSingleton<IValidator<PublishStructureRequest>, PublishStructureRequestValidator>();
         services.AddSingleton<IValidator<ReopenStructureRequest>, ReopenStructureRequestValidator>();
         services.AddDomainEventSubscriber<StructurePublished, PublishStructureEvents>();
+        services.AddSeeder<DemoCompetitionSeeder>();
     }
 
     public void MapEndpoints(ApiEndpointGroups groups)

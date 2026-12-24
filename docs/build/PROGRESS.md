@@ -7,15 +7,15 @@ at the start of every review.
 
 - **Current slice:** S09 — Competitions and editions (docs/build/slices/S09-competitions-editions.md, written by the S08
   slice review). S00–S08 are done
-- **Current task:** S09-T6e3 — the edition's Structure tab, and the ESLint rule over sport codes in JSX text (branch
-  `s09/t6e3-edition-structure`, on top of T6e2's #194; owner-approved plan 2026-12-23: manual order with Move up and
-  Move down)
-- **Next:** S09-T7 — demo data and slice close
+- **Current task:** S09-T7a — the DEMO competitions seeder (branch `s09/t7-demo-data`; owner-approved plan
+  2026-12-24: T7 in two PRs, each step of the seeder resumable, the festival a draft edition only)
+- **Next:** S09-T7b — the slice demo e2e, docs and slice close
 - **Blocked on:** —
 
 ## Next up
 
-1. S09-T7 — demo data and slice close
+1. S09-T7b — the slice demo e2e (`admin-competitions-demo` on Oxpecker Sports Association and Waxbill Schools Sports
+   Circle), the D26 docs and the slice close
 
 ## Log
 
@@ -207,6 +207,7 @@ at the start of every review.
 | 2026-12-23 | S09-T6e1 | #193 (on #192) | Admin: **roles for one competition** in Members & roles: the lists name each competition role ("Competition manager — Metro League", linked for `competition.read`); Change roles and Invite get a **Roles for one competition** section (the roles assignable at a competition, a competition found by name, an archived one not choosable; `scopeType: COMPETITION`); the team roles field became `ScopedRolesField` (TEAM or COMPETITION). **My competitions** in the navigation from `me`'s assignments, named by the competition's read; the Overview and the accept page name competition roles. Tests: `competition-manager.test.tsx`, `members.test.tsx`, `accept-invitation.test.tsx`; screenshots `roles-dialog-competition-role`, `competition-manager-overview` | Web only: no migration, codes, events or dependencies. Owner-approved plan (2026-12-23): T6e in three PRs. `RecordSearchField` takes a `placeholder` (competitions are searched by name only). T6 box 2 ticked |
 | 2026-12-24 | S09-T6e2 | #194 (on #193) | Admin: the edition's **Rules** tab (every reader): a draft's rules as they resolve now, or the current frozen version (template and format versions, since when, reason, changes from the template, hash) with its rules in sections, then **Earlier versions** newest first with what the next one changed; **Amend rules** (`edition.rules.amend`, registration open or closed, in progress): prefilled, changes listed as typed, reason required, `If-Match`, refusals under their rules. **Edit edition** (`edition.update`, not cancelled): the wizard with the edition's answers, no Sport step; a draft changes everything (rules pinned to the versions previewed, a later version said on Review); frozen rules leave Basics, Entry (mode fixed) and Review, the rules sent as frozen; a conflict reads it again. Tests: `rules.test.tsx`, `rules-data.test.ts`, `edit-edition.test.tsx`; screenshots `edition-edit-entry`, `edition-amend-rules-dialog`, `edition-rules` | Web only: no migration, codes, events or dependencies. Owner-approved plan (2026-12-23). The dashboard's tab lists in `entrants.test.tsx` now include Rules |
 | 2026-12-24 | S09-T6e3 | #195 | Admin: the edition's **Structure** tab (`stage.read`): not drawn / drawn / published, why a draft is stale, the current draw (how, seed, override reason, format, hash), stages with rounds and pairings (byes, winners of, removed entrants), earlier draws; **Run the draw** (a confirmation, or an order with Move up and Move down for a seeded or manual format, a bracket's byes as lines), **Override the draw** (order and reason), **Publish** (the draw read; a draft's rules freeze), **Reopen** (reason); the checklist links to it. The sport-literal ESLint rule also catches a code as a word of JSX text (T6's third box). Tests: `structure.test.tsx`, `structure-data.test.ts`, `sport-rules.test.js`; screenshots `edition-draw-override-dialog`, `edition-structure` | Web only: no migration, codes, events or dependencies. Owner-approved plan (2026-12-23). The checklist's stale wording changed (rules can make a draw stale too) |
+| 2026-12-24 | S09-T7a | #196 | DEMO competitions (D23): `competition.demo.competitions` (order 50) from the embedded `demo-competitions.json`, through Competitions' handlers as the system, each step resumable (owner). KMSA: Metro Football League 2027 (ten Senior Men teams entered, draft rosters from the teams' players, registration closed, drawn `SEEDED` in the file's order and published), Metro Under-17 Cup 2027 (registration open; one application approved, two submitted; `max_age` 16 on 1 January 2027, consent `REQUIRED`), Metro Women's League 2027 (`DRAFT`); ELSSC: Inter-Schools Football Festival 2027 (`DRAFT`). Tests: `DemoCompetitionSeederTests` (9) | Owner (plan 2026-12-24): T7 in two PRs; a stopped run resumes each step; the festival a draft edition only. The league takes registrations so it can reach `REGISTRATION_CLOSED` (direct entry can't); Metro Women's League's slug is `metro-women-s-league`, as the create proposes it. No migration, codes, events or dependencies CI: the Backend job's `timeout-minutes` 40 → 60 (owner, 2026-12-24), after Backend (~36 min on main) was cancelled at the limit on #196 |
 
 ## Deviations from spec (agreed)
 

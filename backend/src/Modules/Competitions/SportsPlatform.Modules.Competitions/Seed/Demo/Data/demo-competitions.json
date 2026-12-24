@@ -1,0 +1,105 @@
+{
+  "_comment": "Demo competitions (S09 D23; docs/product/pilot-customer.md). Each competition is found by its slug and its edition by its label; 'status' and 'structure' are where the edition ends up, 'entered' the teams entered directly (by slug, in seeding order for a SEEDED draw), 'applied' the teams that apply through their own door (submitted, and approved when 'approved'), 'rosters' fills each entrant's draft roster with the team's current players. KMSA: Metro Football League 2027, drawn in SEEDED order and published; Metro Under-17 Cup 2027 with registration open; Metro Women's League 2027 in draft. ELSSC: the Inter-Schools Football Festival in draft (its event pass allows one active edition).",
+  "tenants": [
+    {
+      "slug": "kmsa",
+      "competitions": [
+        {
+          "slug": "metro-football-league",
+          "name": "Metro Football League",
+          "variant": "FOOTBALL_ASSOCIATION",
+          "edition": {
+            "label": "2027",
+            "startDate": "2027-02-06",
+            "endDate": "2027-11-27",
+            "entryMode": "REGISTRATION",
+            "rules": {
+              "template": { "code": "FOOTBALL_LEAGUE", "version": 2 },
+              "format": { "code": "ROUND_ROBIN", "parameters": { "cycles": 2, "seeding": "SEEDED" } },
+              "overrides": { "roster.min": 11 }
+            },
+            "status": "REGISTRATION_CLOSED",
+            "entered": [
+              "ntinda-swifts-fc-senior-men",
+              "kisaasi-kestrels-fc-senior-men",
+              "bukoto-comets-fc-senior-men",
+              "kansanga-harriers-fc-senior-men",
+              "nakawa-nomads-fc-senior-men",
+              "kireka-kingfishers-fc-senior-men",
+              "bunga-breakers-fc-senior-men",
+              "seeta-sparrows-fc-senior-men",
+              "kyebando-ravens-fc-senior-men",
+              "mutundwe-meteors-fc-senior-men"
+            ],
+            "rosters": true,
+            "structure": "PUBLISHED"
+          }
+        },
+        {
+          "slug": "metro-under-17-cup",
+          "name": "Metro Under-17 Cup",
+          "variant": "FOOTBALL_ASSOCIATION",
+          "edition": {
+            "label": "2027",
+            "startDate": "2027-03-13",
+            "endDate": "2027-06-26",
+            "entryMode": "REGISTRATION",
+            "rules": {
+              "template": { "code": "FOOTBALL_CUP", "version": 2 },
+              "format": { "code": "KNOCKOUT" },
+              "overrides": {
+                "eligibility.max_age": 16,
+                "eligibility.age_reference_date": "2027-01-01",
+                "eligibility.minor_consent_required": "REQUIRED"
+              }
+            },
+            "status": "REGISTRATION_OPEN",
+            "applied": [
+              { "team": "ntinda-swifts-fc-u17-men", "approved": true },
+              { "team": "kisaasi-kestrels-fc-u17-men" },
+              { "team": "bukoto-comets-fc-u17-men" }
+            ]
+          }
+        },
+        {
+          "slug": "metro-women-s-league",
+          "name": "Metro Women's League",
+          "variant": "FOOTBALL_ASSOCIATION",
+          "edition": {
+            "label": "2027",
+            "startDate": "2027-03-06",
+            "endDate": "2027-07-31",
+            "entryMode": "REGISTRATION",
+            "rules": {
+              "template": { "code": "FOOTBALL_LEAGUE", "version": 2 },
+              "format": { "code": "ROUND_ROBIN", "parameters": { "cycles": 2 } }
+            },
+            "status": "DRAFT"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "elssc",
+      "competitions": [
+        {
+          "slug": "inter-schools-football-festival",
+          "name": "Inter-Schools Football Festival",
+          "variant": "FOOTBALL_ASSOCIATION",
+          "edition": {
+            "label": "2027",
+            "startDate": "2027-04-17",
+            "endDate": "2027-04-18",
+            "entryMode": "DIRECT",
+            "rules": {
+              "template": { "code": "FOOTBALL_CUP", "version": 2 },
+              "format": { "code": "KNOCKOUT" },
+              "overrides": { "eligibility.max_age": 15 }
+            },
+            "status": "DRAFT"
+          }
+        }
+      ]
+    }
+  ]
+}

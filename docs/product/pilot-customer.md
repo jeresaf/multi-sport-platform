@@ -185,6 +185,24 @@ role there, is skipped, so a second run adds nothing; a tenant that isn't `ACTIV
   team's ID, which Identity's seeder can't look up).
 - **ELSSC (10 players):** each pupil in their school's under-16 boys' or girls' team, by gender.
 
+**Demo competitions (S09 D23).** The DEMO seed (`competition.demo.competitions`, from
+`Seed/Demo/Data/demo-competitions.json` in Competitions) creates each competition and its 2027 edition through
+Competitions' commands as the system, after the memberships. A competition is found by its slug and its edition by its
+label; each step (open registration, enter or apply, fill the rosters, close registration, draw, publish) runs only
+when its state is missing, so a run that stopped partway resumes and a second run changes nothing; a tenant that isn't
+`ACTIVE` is skipped. Competition managers aren't seeded: the demo invites Moses Okello.
+
+- **KMSA:** **Metro Football League** (`metro-football-league`, no governing organisation) 2027, 6 February – 27
+  November 2027, `FOOTBALL_LEAGUE@2`, a double round robin drawn `SEEDED`, `roster.min` 11: the ten Senior Men teams
+  entered directly, each with a draft roster of its seeded players (not submitted: the squads are smaller than 11),
+  registration closed, the structure drawn in the file's order and published, so S10's demo starts from it. **Metro
+  Under-17 Cup** (`metro-under-17-cup`) 2027, 13 March – 26 June 2027, `FOOTBALL_CUP@2` knockout, `max_age` 16 on 1
+  January 2027, guardian consent `REQUIRED`: registration open, with Ntinda Swifts FC Under-17 approved and Kisaasi
+  Kestrels FC and Bukoto Comets FC Under-17 submitted. **Metro Women's League** (`metro-women-s-league`) 2027, 6 March –
+  31 July 2027, in `DRAFT`.
+- **ELSSC:** **Inter-Schools Football Festival** (`inter-schools-football-festival`) 2027, 17–18 April 2027, knockout,
+  `max_age` 15, direct entry, in `DRAFT` (its event pass allows one active edition).
+
 ## Second tenant (isolation and multi-tenant demos)
 
 **Eastern Lakes Schools Sports Council (ELSSC)** — slug `elssc`, fictional. Twelve secondary schools (for
