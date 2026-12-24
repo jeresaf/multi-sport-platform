@@ -2,7 +2,10 @@
 // (sport-definitions.ts), and the answers the competition screens need. Each test file mocks `next/navigation` itself.
 import type { components } from "@msp/api-client";
 import type { Answer } from "./render";
+import { ringLeague } from "./ruleset-templates";
 import { listPage, me, tenantId, venueAnswers } from "./venues";
+
+const ringLeagueValues = ringLeague.values;
 
 type Schemas = components["schemas"];
 type Competition = Schemas["CompetitionResponse"];
@@ -245,3 +248,58 @@ export function entrantCandidate(overrides: Partial<EntrantCandidate> = {}): Ent
     ...overrides,
   };
 }
+
+type RulesSnapshot = Schemas["RulesSnapshotResponse"];
+type RulesVersion = Schemas["EditionRulesVersionResponse"];
+
+/**
+ * The Ring league (test/ruleset-templates.ts) resolved with these changes: points for a win and the first spell's length
+ * are the only ones its values reflect here, enough for a test to see which version it reads.
+ */
+export function rulesSnapshot(overrides: Readonly<Record<string, unknown>> = {}, hash = "sha256:aa11"): RulesSnapshot {
+  const win = (overrides["standings.points.win"] as number | undefined) ?? 3;
+  const firstSpell = (overrides["contest.period_seconds.FIRST_SPELL"] as number | undefined) ?? 600;
+  return {
+    sport: { variant: "RINGBALL_SEVENS", version: 2, hash: "sha256:5e5e" },
+    format: { code: "LADDER_CLIMB", version: 3, parameters: { challenges: 3, open_ladder: false, starting_order: "BY_ENTRY_TIME" } },
+    template: { code: "RING_LEAGUE", version: 2 },
+    values: {
+      ...ringLeagueValues,
+      contest: { ...ringLeagueValues.contest, periodSeconds: { ...ringLeagueValues.contest.periodSeconds, FIRST_SPELL: firstSpell } },
+      standings: { ...ringLeagueValues.standings, points: { ...ringLeagueValues.standings.points, win } },
+    },
+    hash,
+  };
+}
+
+/** A frozen rules version of the 2027 season (the edition's template and format, these changes). */
+export function rulesVersion(
+  version: number,
+  overrides: Record<string, number | boolean | string | string[] | null>,
+  reason: string | null,
+  effectiveFrom: string,
+): RulesVersion {
+  const hash = `sha256:${String(version).repeat(8)}`;
+  return {
+    version,
+    template: { code: "RING_LEAGUE", version: 2 },
+    format: { code: "LADDER_CLIMB", version: 3, parameters: { challenges: 3 } },
+    overrides,
+    hash,
+    reason,
+    effectiveFrom,
+    actorKind: "USER",
+    actorId: "0199a3f0-0000-7000-8000-000000000009",
+    snapshot: rulesSnapshot(overrides, hash),
+  };
+}
+
+/** Version 1, frozen when registration opened, with 4 points for a win (as `editionDetail`'s rules). */
+export const rulesV1 = rulesVersion(1, { "standings.points.win": 4 }, null, "2027-01-04T06:00:00Z");
+/** Version 2: back to the template's points, and a longer first spell. */
+export const rulesV2 = rulesVersion(
+  2,
+  { "contest.period_seconds.FIRST_SPELL": 720 },
+  "Board decision, 12 January",
+  "2027-01-12T09:30:00Z",
+);
