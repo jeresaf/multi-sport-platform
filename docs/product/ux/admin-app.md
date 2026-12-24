@@ -929,7 +929,7 @@ Members & roles (invite, assign roles with scopes) · Sports (enable within enti
   cancelled edition has none.
 - **Edition**: label, dates, how teams enter, registration days, the rules template and format with their versions
   (named from their definitions), how many rules were changed from the template, and the rules version ("A draft: the
-  rules can still change until the edition leaves draft", or "Version 1 (frozen)"). Editing the edition is T6e's,
+  rules can still change until the edition leaves draft", or "Version 1 (frozen)"). Editing the edition is T6e2's,
   beside its Rules tab.
 
 #### As built (S09-T6c2, the edition's Entrants & registrations tab)
@@ -1078,6 +1078,39 @@ Members & roles (invite, assign roles with scopes) · Sports (enable within enti
   says "You can't open this page". The **Overview** names the competition of each such role with a link.
 - Screenshots `roles-dialog-competition-role` and `competition-manager-overview` (the e2e invites Moses Okello as
   Competition manager of Metro League, then signs in as him and opens his competition from My competitions).
+
+#### As built (S09-T6e2, the edition's Rules tab and Edit edition)
+
+- **Rules** tab (`?tab=rules`, for everyone who reads the edition), after Rosters:
+  - A draft's rules are the snapshot they resolve to now ("Draft rules"), with "the rules change with Edit edition
+    until the edition leaves draft, when they freeze as version 1".
+  - Frozen rules: **Version 2 (current)** with the template and format and their versions, when it took effect, the
+    reason ("The draft's rules, frozen as version 1" for the first), what it changed from the template ("Smallest
+    squad: 18 → 11") and the content hash; then the rules in sections (the template view's `RulesetRules`, labels
+    from the pinned template and sport definition), a changed rule marked "(changed)". **Earlier versions**, newest
+    first: each with when and why, what the next version changed ("Largest squad: 30 → 31"), and its rules behind
+    **Rules of version 1**.
+  - **Amend rules** (`edition.rules.amend`, while registration is open or closed or the edition is in progress): a
+    dialog with every rule the template lets a competition change, prefilled with the current version's values; the
+    changes are listed as they are typed ("Version 3 changes: …"), and **Save version 3** stays disabled until one rule
+    changes; the reason is required. It sends every rule that differs from the template (an amendment replaces the
+    current version's changes whole) with `If-Match`; a refused rule's reason goes under it, a conflict offers Reload.
+    Disabled with the reason on a read-only tenant or an archived competition. Where no amendment is taken it says
+    why (a draft: Edit edition; a draft frozen by its published structure: "once the edition starts"; cancelled).
+- **Edit edition** (header, `edition.update`, any status but cancelled; `/editions/{editionId}/edit`): the New
+  competition wizard with the edition's answers and no Sport step.
+  - A draft whose rules aren't frozen changes everything: Basics (label and days), Format, Rules (with the preview),
+    Entry (how teams enter, registration days) and Review. The rules are pinned to the versions previewed; when that
+    moves the edition to a later template or format version, Review says so ("Rules: saving moves the edition from
+    Football league version 1 to version 2, the latest published.").
+  - Frozen rules leave Basics, Entry and Review: how teams enter is fixed ("Fixed: how teams enter changes only while
+    the edition is a draft whose rules aren't frozen."), the rules are sent as the edition has them, and Review names
+    the frozen version with a link to the Rules tab. No preview is asked.
+  - **Save changes** replaces the edition (`PUT`) from the version the page opened on (`If-Match`) and opens the
+    dashboard; a refusal goes under its field on the step that shows it; a conflict offers Reload, which reads the
+    edition again and starts over.
+- Screenshots `edition-edit-entry`, `edition-amend-rules-dialog`, `edition-rules` (the e2e edits Metro League 2027
+  once registration is open, then amends one rule with "Board decision, 12 January").
 
 ### Match day
 - **Match board** — today/this week by status; filters by competition, venue, assigned to me.
