@@ -918,3 +918,20 @@ The rest of S08's tech debt keeps its trigger in PROGRESS.md ("From S08").
   the earlier tasks wrote modules.md, authorization.md, state-machines.md, rulesets.md, formats.md, events-and-jobs.md
   and admin-app.md as built; T7b adds glossary.md's roster entry, the test tenants in pilot-customer.md, the slice
   demo in admin-app.md and the roadmap.
+
+**Slice review (2026-12-24).** All acceptance items are met on main (308ebc2, #197): every test class, test method and web
+test file named above exists. CI on #197's head (96c3876) ran 5,077 backend, 1,273 web and 53 e2e tests
+(`admin-competitions-demo` among them), none failing or skipped. CI on the merge commit: E2E, Web, Contracts and Local
+infrastructure green, Backend still running when this was written. (The review's container
+has no .NET SDK, so nothing was run locally.) The 17 new tables each have their RLS policy in their migration and an
+isolation sample; `RlsCoverageTests` and its exception list are unchanged; no migration was changed after it merged.
+Competitions references only the Contracts of Platform, Registry, Sports Configuration, Team Operations and Tenancy. No
+`IgnoreQueryFilters`, no clock call outside `TimeProvider`, no row deleted, no skipped test, no sport word in Competitions'
+code but an example name in a comment. No new dependency (a YamlDotNet patch update); no ADR changed. D1–D26 are built,
+with the agreed deviations in PROGRESS.md. The owner's manual demo is not recorded.
+Drift, no code changed: `CompetitionsContractsAssembly`'s comment and a line of rulesets.md describe finished work as still
+to come (S10-T1a); Q80 was due before S09 closed and has no answer. Gaps S10 has to close, each with a decision in its
+spec: `stage.reopen` can't see fixtures (D15); cancelling an edition publishes no event, and Competitions' Contracts carry no
+names or archived state (D3).
+S10's spec is written (docs/build/slices/S10-fixtures-schedule.md, Q81–Q89). Run in the builder's session at the owner's
+request (the reviewer's role, as the S06, S07 and S08 slice reviews were).

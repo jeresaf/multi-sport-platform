@@ -1,29 +1,397 @@
-# S10 — Fixtures and schedule (outline)
+# S10 — Fixtures and schedule
 
-> **Status: outline.** The reviewer writes the detailed spec before this slice starts.
+> Written by the S09 slice review (2026-12-24) against what S01–S09 actually built. It replaces the outline. The
+> decisions below (D1–D26) are reviewer defaults; the owner confirms or changes them in each task's plan. Changes from
+> the outline: the first public fixtures are read from Match Operations, as Registry serves its own public reads;
+> Insights starts with S12, as modules.md says (Q81). Conflict rules are a tenant policy, not part of the rules
+> snapshot (Q83). Postponing and cancelling are built here; the rest of the contest's machine is S11's. A quick match is
+> one command in Competitions, then the ordinary fixture commands (Q84). Q81–Q89 wait for the owner's answers. Task
+> sizes are estimated and the likely PR splits named.
 
-**Goal:** fixtures are generated (or created manually), given dates/venues, checked for conflicts, published, and
-then only changed through reschedules with reasons — and fans can see them.
-**Modules:** Match Operations (new), Competitions, Registry (venues), Insights (first public read models).
-**Reference:** pack spec 23; ADR-0007; docs/domain/formats.md; docs/product/ux/public-app.md.
+**Goal:** a competition manager turns a published structure into fixtures, gives them dates, times and venues, sees the
+conflicts, and publishes them. After that a fixture changes only by a reschedule, a postponement or a cancellation, each
+with a reason. Fans see the fixtures on the tenant's site.
+**Modules touched:** Match Operations (new: contests, schedule versions, generation runs, the fixture policy, public
+fixtures), Competitions (Contracts: `ICompetitionDirectory`, `IStructureUsage`, `EditionCancelled`; the `stage.reopen`
+guard; the single-contest edition; public competition reads), Registry (Contracts: venue search, a team's home venue,
+team names on many days), Host, admin web, public web.
+**Depends on:** S09.
+**Demo:** Moses Okello opens Metro Football League 2027 (six entrants, a double round robin, published) → **Fixtures** →
+**Generate fixtures**: ten rounds, 30 fixtures, all drafts. **Set dates and venues**: rounds 1–10, first day Saturday 6
+February 2027, every 7 days, kick-offs 14:00 and 16:30, each at the home team's ground. The list flags one conflict: a
+ground has two fixtures at overlapping times. He moves one to another ground, publishes round 1, then the rest. He
+reschedules a round 2 fixture to the Sunday ("Ground waterlogged"): it shows version 2, and version 1 stays in its
+history. He postpones another. Joan Nansubuga, team manager of Kisaasi Kestrels FC Senior Men, sees her team's fixtures
+on the team page. On the association's public site a fan opens 6 February, sees round 1 with times and grounds, opens
+Metro Football League's **Fixtures**, and sees the rescheduled fixture marked with its new time. A round still in draft
+appears nowhere public. The other tenant's site shows none of it. Policies, slots of a knockout, a removed entrant, a
+cancelled edition and the quick match's failures are shown by their tests. The slice demo e2e (T8) plays the story on a
+test tenant of its own.
 
-## Scope
+Read first: ADR-0001, ADR-0002, ADR-0003 (contest shapes), ADR-0006, ADR-0007 (schedule and status), ADR-0009, ADR-0010,
+ADR-0015; docs/architecture/modules.md (Match Operations; Competitions as built; Insights), rules.md (AR-02–AR-07, AR-11,
+AR-14–AR-18, AR-20, AR-21, AR-27–AR-31), authorization.md, data-conventions.md (Time; Serializing changes; Aggregate
+versions; Deleting, archiving, history), events-and-jobs.md, docs/domain/state-machines.md (Match Operations; Stage
+structure), formats.md (Instantiation), rulesets.md (the snapshot), docs/product/ux/public-app.md, admin-app.md
+(Competitions), docs/product/pilot-customer.md. Background only: pack specification 23.
 
-- Contests created from the published structure via generators; contest participants reference entrants or
-  slots; generation run records (inputs, seed, output hash).
-- Bulk date/time/venue assignment by round (date pattern, kick-off time, default venue = home team's venue);
-  manual creation and editing while `DRAFT`.
-- Conflict detection: an entrant twice in an overlap window; venue double-booked (with buffer); warnings vs.
-  errors configurable.
-- Publish (per round or all) → `FixturesPublished`. After publication: `fixture.reschedule` (reason, new schedule
-  version, followers notified later), postpone/cancel through contest status.
-- "Quick match" (SINGLE_CONTEST) creation flow.
-- Public read model + pages: fixtures/results by date (simple home list), competition "Fixtures" tab, team
-  fixtures; times in venue time zone.
+## What S01–S09 give you (use it, don't rebuild it)
 
-## Key acceptance
+- **Competitions (S09):** `ICompetitionStructure.GetAsync(editionId)`: competition ID, variant, dates, `EditionState`,
+  frozen rules versions with their `RulesSnapshot`, approved entrants (registration and team), and the structure only
+  while `PUBLISHED` (draw ID, output hash, stages, rounds and pairings with row IDs; a side is an entrant, `WINNER_OF` or
+  `LOSER_OF` a pairing code, or a bye). It has no names and doesn't say whether the competition is archived (D3).
+  `StageStructurePublished.V1`, `EntrantRemoved.V1`, `EditionRulesAmended.V1` have no consumer. Cancelling an edition
+  publishes nothing (D3). `stage.reopen` checks no contests (D15).
+- **Registry (S07):** `ITeamDirectory.GetSummariesAsync(ids, onDate)` (one day per call, no home venue),
+  `IVenueDirectory.GetSummariesAsync(ids)` (time zone, supported variants, status; no search), public reads of teams and
+  venues by ID or slug.
+- **Tenancy:** `ITenantAccess` (time zone), the public site's access check behind `.RequirePublicTenant()`.
+- **Sports Configuration:** `ISportDefinitions` (names and terminology), `IRulesSnapshots`; the snapshot's
+  `contest.period_seconds`.
+- **Patterns:** `.RequireAction(…).ScopedBy(…)`, the two doors (S09 D15), advisory locks (one key per command),
+  append-only histories, status moves with `If-Match`, `CacheableJson` with `ETag` for public reads, tenant policies
+  (`teamops.team_policies`), entrant candidates (`registration.candidates`), `EnableTenantRls`, `IsolationSamples`,
+  `AuthorizationMatrixTests`, DEMO seeders through commands, the edition dashboard with its checklist.
+- **Public web (S02):** the tenant shell and a "Coming soon" home page; nothing else.
 
-- 6 entrants double round robin → 30 contests, deterministic for a seed; conflicts flagged.
-- Published fixtures cannot be edited directly; a reschedule creates version 2 with reason and shows on the
-  public site.
-- Isolation/authorization tests.
+## Decisions (reviewer defaults; confirm or change in each task's plan)
+
+### The module and its contracts
+
+- **D1 — The module.** `SportsPlatform.Modules.MatchOperations` and `.Contracts`, schema `operations` (ADR-0001),
+  `MatchOperationsDbContext`, `MatchOperationsActions`, `MatchOperationsErrors`. It references the Contracts of Platform,
+  Competitions, Registry, Sports Configuration and **Tenancy** (the tenant's date and time zone, its own `TenantToday`;
+  modules.md's arrow gains Tenancy, as Q64 did for Team Operations, Q88). Team Operations' stays unused until S11. Every
+  table is tenant-owned (RLS in its migration, an isolation sample, a table policy); keys inside `operations` are
+  composite; competition, edition, stage, round, pairing, registration, team and venue IDs point outside, have no
+  foreign key and are checked through Contracts. Error areas `FIXTURE_`, `FIXTURE_POLICY_` and `CONTEST_`.
+- **D2 — The contest.** `operations.contests`, one aggregate root for a fixture and, from S11, its live state:
+  - where it belongs: `competition_id`, `edition_id`, `variant`, `shape` (`HEAD_TO_HEAD`), `source` (`GENERATED`,
+    `MANUAL`), `draw_id`, `stage_id`, `stage_code`, `round_id`, `round_number`, `round_code`, `pairing_id` and
+    `pairing_code` (null for an extra contest, D7), `sequence` (its order in the round);
+  - publication: `publication` (`DRAFT`, `PUBLISHED`), `published_at`;
+  - status: `status` (`NOT_STARTED`, `POSTPONED`, `CANCELLED` in S10; S11 and S12 add the others);
+  - the current schedule: `starts_at` (instant), `time_zone` (IANA), `local_date` (the day in that zone, for "by date"
+    reads), `planned_end_at` (D9), `venue_id`, `schedule_version` (null while `DRAFT`).
+
+  `operations.contest_participants`: `side` (`HOME`, `AWAY`), `kind` (`ENTRANT`, `WINNER_OF`, `LOSER_OF`),
+  `registration_id` and `team_id` for an entrant, `source_pairing_code` for a slot. S13's `SlotResolved` fills slots.
+  Codes and IDs of the structure are copied because a draw's rows never change (S09-T5a). No sport word (AR-11).
+- **D3 — Contracts added upstream.**
+  - Competitions: `ICompetitionDirectory.GetEditionsAsync(editionIds)` → competition ID, name, short name, slug, logo
+    asset, variant and whether it is archived; edition label, slug, dates, `EditionState`. `EditionCancelled.V1`
+    (tenant, competition, edition, `cancelledAt`), published by `edition.cancel`. `IStructureUsage` (D15).
+  - Registry: `IVenueDirectory.SearchAsync(text, variant, limit)` (venues neither `CLOSED` nor `ARCHIVED`, matched as the
+    directory's `q`; those listing the variant first); `TeamSummary.HomeVenueId` (added at the end);
+    `ITeamDirectory.GetSummariesOnDatesAsync(teams and days)`, so a season's list names every team as it was on each
+    day with one call.
+  - No action is checked by these; the caller checks its own.
+
+### From structure to draft fixtures
+
+- **D4 — Generate (`fixture.generate`, audit `REQUIRED`).** `POST …/fixtures/generate` reads the edition's published
+  structure and creates one `DRAFT` contest for each pairing that isn't a bye and has no contest yet, whatever that
+  contest's status (a cancelled one isn't made again). Drafts of an earlier draw are deleted first: they were never
+  published or referenced (AR-18). Running it again on the same draw creates nothing. Refused: no published structure
+  (`409 FIXTURE_STRUCTURE_NOT_PUBLISHED`), a cancelled edition (`409 FIXTURE_EDITION_STATUS_INVALID`), an archived
+  competition (`409 FIXTURE_COMPETITION_ARCHIVED`; every change below refuses these last two too).
+- **D5 — Generation runs.** `operations.fixture_generation_runs` (append-only): edition, draw ID and its output hash,
+  current rules version, contests created and drafts removed, `output_hash` (`sha256:` over the canonical JSON of the
+  contests the structure gives, in order: stage, round, pairing code and sides), actor, instant. The mapping is a pure
+  function, so a structure always gives the same hash. A test re-runs every stored run.
+- **D6 — Byes.** A bye makes no contest. The admin list shows it in its round, read from the structure.
+- **D7 — A fixture by hand (`fixture.create`).** `POST …/fixtures` creates a `DRAFT` with `source: MANUAL`, in two forms:
+  `{ pairingId }`, a replacement for a pairing whose contests are all `CANCELLED` (else `409 FIXTURE_PAIRING_IN_USE`); or
+  `{ roundId, homeRegistrationId, awayRegistrationId }`, an extra contest between two different approved entrants in a
+  round of a `LEAGUE` stage (`422 FIXTURE_STAGE_INVALID` for another stage, whose contests are the bracket's). An extra
+  contest is labelled as one, since it counts in the table like any other (Q85). A manual draft can be deleted
+  (`fixture.discard`; `409 FIXTURE_PUBLICATION_INVALID` once published). A generated draft can't: generating would only
+  bring it back.
+
+### Dates, venues and conflicts
+
+- **D8 — Draft schedules (`fixture.schedule`, audit `REQUIRED`).** While `DRAFT`, a schedule is edited in place and keeps
+  no versions (ADR-0007: versions start at publication).
+  - **One fixture:** `PUT …/fixtures/{contestId}/schedule` with `{ date, time, venueId }`, `If-Match`; all may be null.
+    `date` and `time` go together and are local to the venue's time zone, or the tenant's without a venue. The server
+    works out the instant and stores the zone. A local time that doesn't exist that day (a clock change) is `422
+    FIXTURE_TIME_INVALID`; one that happens twice takes the earlier instant. An unknown venue is `422
+    FIXTURE_VENUE_NOT_FOUND`; a `CLOSED` or `ARCHIVED` one `409 FIXTURE_VENUE_UNAVAILABLE`.
+  - **Many by round:** `POST …/fixtures/schedule` with `{ stageId, fromRound, toRound, firstDate, intervalDays (1–60),
+    kickOffs (1–12 times, ascending), venue: HOME | KEEP | { venueId }, overwrite }`. Round `fromRound + n` is played on
+    `firstDate + n × intervalDays`. `HOME` is the home team's home venue; a slot, or a team without one, gets none, and
+    the answer lists those fixtures. Within a round, fixtures at the same venue take the kick-offs in turn, in `sequence`
+    order; past the last kick-off they share it, which shows as a conflict. Fixtures without a venue all take the first.
+    Only drafts change, and with `overwrite: false` only those without a date. All or nothing. The planning is a pure
+    function with its own unit tests.
+- **D9 — How long a contest takes.** `planned_end_at` = the start plus every period in the edition's current snapshot
+  (`contest.period_seconds`, breaks included), stored whenever the schedule is. A later amendment doesn't move it until
+  the fixture is scheduled again. It is for planning only and never public.
+- **D10 — Conflicts.** Found on read for drafts, and again under the lock at publish and reschedule. Each has a code, a
+  severity and the other contest where there is one:
+
+  | Code | When | Severity |
+  |---|---|---|
+  | `ENTRANT_OVERLAP` | a team has another contest less than the policy's gap away | the policy's |
+  | `VENUE_OVERLAP` | the venue has another contest less than the policy's buffer away | the policy's |
+  | `VENUE_UNAVAILABLE` | the venue is `TEMPORARILY_UNAVAILABLE`, or closed or archived since | `WARN` |
+  | `VENUE_VARIANT_UNLISTED` | the venue doesn't list the sport | `WARN` |
+  | `OUTSIDE_EDITION` | the day is outside the edition's dates | `WARN` |
+  | `BEFORE_FEEDER` | a slot's contest starts before the one that fills it ends | `WARN` |
+
+  A fixture is compared with the drafts of its own edition and with every **published** contest of the tenant, across
+  editions, by team. `POSTPONED` and `CANCELLED` contests never conflict. Another edition's drafts aren't compared, so a
+  competition manager never learns of them. A person in two teams isn't checked.
+- **D11 — The policy (Q83).** `operations.fixture_policies`, one row per tenant, as `teamops.team_policies` (version 0 is
+  the defaults until the first change): `entrant_conflict` (`REFUSE`), `entrant_gap_minutes` (0–10,080; 0),
+  `venue_conflict` (`WARN`: many grounds have more than one pitch, and a venue is one place here), `venue_buffer_minutes`
+  (0–240; 15). `GET`/`PUT /api/admin/v1/fixture-policies` (`fixture_policy.read`, `fixture_policy.update`). `REFUSE` is
+  `409 FIXTURE_CONFLICT`. `WARN` is `422 FIXTURE_CONFLICT_REVIEW_REQUIRED` until the request says `conflictsReviewed:
+  true`, as the duplicate reviews do. Both list the conflicts.
+
+### Publishing and after
+
+- **D12 — Publish (`fixture.publish`, audit `REQUIRED`).** `POST …/fixtures/publish` with `{ stageId?, roundIds?,
+  contestIds?, conflictsReviewed? }`; nothing named is every draft. It needs the edition in `REGISTRATION_OPEN`,
+  `REGISTRATION_CLOSED` or `IN_PROGRESS` (`409 FIXTURE_EDITION_STATUS_INVALID`; a direct-entry draft is started first), a
+  structure still published with the same draw (`409 FIXTURE_STRUCTURE_CHANGED`), and a date and time on each fixture
+  (`422 FIXTURE_NOT_SCHEDULED`, listing them). No venue is allowed and reads "Venue to be confirmed". Slots are allowed.
+  A draft naming a removed entrant is left out, and the answer says which. All or nothing for the rest. Each published
+  contest gets schedule version 1; `FixturesPublished.V1` carries the edition and the contest IDs. There is no unpublish.
+- **D13 — Schedule versions and reschedule (`fixture.reschedule`, `REQUIRED_WITH_REASON`).**
+  `operations.contest_schedule_versions` (append-only): `version`, `starts_at`, `time_zone`, `local_date`,
+  `planned_end_at`, `venue_id`, `reason` (null for version 1), `public_note`, actor, instant. The contest mirrors the
+  current one. `POST …/fixtures/{contestId}/reschedule` with `{ date, time, venueId, reason, publicNote?,
+  conflictsReviewed? }` and `If-Match`, for a published contest `NOT_STARTED` or `POSTPONED`, which goes back to
+  `NOT_STARTED`. A `NOT_STARTED` one with the same time and venue is `422 FIXTURE_SCHEDULE_UNCHANGED`. "Rescheduled" is
+  `version > 1`, never stored. The new time may be in the past (a correction). `ContestRescheduled.V1`: contest, edition,
+  version, the old and new start and venue. The reason stays inside the organisation; `publicNote` (≤ 200) is what fans
+  read (Q86).
+- **D14 — Postpone and cancel.** `contest.postpone` and `contest.cancel` (`REQUIRED_WITH_REASON`, `If-Match`, optional
+  `publicNote`) on a published contest: `NOT_STARTED → POSTPONED`, `NOT_STARTED | POSTPONED → CANCELLED`; anything else is
+  `409 CONTEST_STATUS_INVALID`, a draft `409 FIXTURE_PUBLICATION_INVALID`. A postponed contest keeps its last schedule in
+  its history; reads show no date for it. Every move is a row of `operations.contest_status_changes` (append-only) and
+  publishes `ContestStatusChanged.V1`. Nothing is uncancelled: a replacement is D7's.
+- **D15 — Reopening the structure (Q82).** state-machines.md allows `stage.reopen` while no contest has started. S10 is
+  stricter: it is refused while the edition has a published contest that isn't `CANCELLED` (`409
+  STAGE_STRUCTURE_IN_USE`), since a new draw would leave published fixtures that match nothing. Draft fixtures don't stop
+  it. Competitions can't call Match Operations (modules.md), so it asks through `IStructureUsage`, declared in its
+  Contracts and implemented downstream, as Tenancy's `IQuotaUsage`. **The race** with a publish: reopen takes
+  `operations.fixtures:<tenantId>` (the key comes from `IStructureUsage`) on its own transaction **instead of**
+  `competition.structure:<tenantId>`, then the edition row `FOR UPDATE`, which already queues it behind draws and
+  publishes (S09-T5b1 relies on the same row for `edition.start`). So no command holds two keys.
+- **D16 — When Competitions changes.**
+  - *An entrant is removed* (Q87): nothing happens by itself. Reads flag the contests that name it, from the edition's
+    current entrants; the manager cancels them, and S13 brings walkovers.
+  - *An edition is cancelled* (Q89): the consumer `operations.edition_cancelled` cancels its published contests as the
+    system, with a fixed reason, and deletes its drafts. Repeated delivery changes nothing.
+  - *Rules are amended:* nothing in S10; S11 reads the version when a contest starts.
+- **D17 — Locks.** `operations.fixtures:<tenantId>` for every command that creates, publishes, reschedules, postpones,
+  cancels or deletes contests, and for the policy's update. It is taken before the structure is read, because conflicts
+  span editions. Reads take none.
+
+### Actions, routes and reads
+
+- **D18 — Actions and roles.** `fixture.read` (audit `NONE`, available while read-only; `scopableBy` `TENANT`,
+  `COMPETITION`, `TEAM`) for every role that holds `edition.read`, and `TEAM_MANAGER`. `fixture.generate`, `.create`,
+  `.discard`, `.schedule`, `.publish`, `.reschedule`, `contest.postpone`, `contest.cancel` and `fixture.venue_candidates`
+  (audit `NONE`) for `TENANT_OWNER`, `TENANT_ADMIN` and `COMPETITION_MANAGER` (`TENANT`, `COMPETITION`).
+  `fixture_policy.read` for the roles holding `team_policy.read`; `.update` for `TENANT_OWNER` and `TENANT_ADMIN`; both
+  tenant-wide only. No new entitlement.
+- **D19 — Routes and admin reads.** Under `/api/admin/v1/competitions/{competitionId}/editions/{editionId}/fixtures`,
+  scoped by `COMPETITION`; the handler checks that the IDs belong together (`404` otherwise). No `CONTEST` scope until
+  S11, which needs it for scorers.
+  - `GET …/fixtures`: filters `stageId`, `roundId`, `publication`, `status`, `teamId`, `from`, `to`, `conflicts=true`;
+    cursor and `limit` (1–100, 50) in round order, then time, then sequence. Each has its teams (named as on its day, or
+    today without one), venue, schedule, version, conflicts and the removed-entrant and changed-structure flags.
+  - `GET …/fixtures/rounds`: per round, its byes and how many are drafts, undated, published, postponed, cancelled and
+    in conflict, with its first and last day; the round navigation and the checklist read it.
+  - `GET …/fixtures/{contestId}` (`ETag`): with schedule versions and status changes.
+  - `GET …/fixtures/venue-candidates?q=`: a manager of one competition holds no tenant-wide `venue.read`.
+  - The team's door: `GET /api/admin/v1/teams/{teamId}/fixtures` (scoped by `TEAM`): published contests only, `from`,
+    `to`, cursor.
+
+### The quick match
+
+- **D20 — A single-contest edition (Q84).** `POST /api/admin/v1/competitions/{competitionId}/editions/single-contest`
+  (`edition.quick_create`, audit `REQUIRED`, `MAX_ACTIVE_EDITIONS`, scoped by `COMPETITION`; the roles of
+  `edition.create`): `{ date, homeTeamId, awayTeamId, template: { code }, label? }`. In one transaction, under
+  `competition.editions:<tenantId>` only (no other command can see the new edition's rows): a `DIRECT` edition with the
+  template's `SINGLE_CONTEST` format and defaults, starting and ending on `date`; both teams entered; the contest drawn in
+  the order given and published; the edition started. It reuses S09's domain methods, so the same events, histories and
+  refusals apply. Without a label it is the two short names and the day, cut to 50 characters.
+  - **Quick match** on the Competitions list picks a competition, or creates one first through `competition.create` (for
+    example "Friendlies"); then the edition; then generates, schedules and publishes its fixture. A failure part-way says
+    what exists and opens the edition's Fixtures tab to finish there, as S09 D21's wizard. The edition counts as active
+    until S13 can complete it.
+
+### Public site
+
+- **D21 — Public reads (Q81).** `.RequirePublicTenant()`, `PUBLIC` fields only, `CacheableJson` for a minute, as S07 D17.
+  - Match Operations: `GET /api/public/v1/fixtures` with either `date` (default the tenant's today), or `editionId` or
+    `teamId` with `from`, `to`, cursor and `limit`; and `variant`. Published contests only, by local day. Each has its
+    competition, edition, stage and round codes, sides (team ID, name on that day, short name, slug, badge path; or a
+    slot), start, time zone, venue (ID, name, slug, city), status, `rescheduled` with the previous start, and
+    `publicNote`. With `date`, also `previousDate` and `nextDate`, the nearest days that have fixtures.
+  - Competitions: `GET /api/public/v1/competitions` (not archived, with a public edition) and `…/{idOrSlug}` with its
+    public editions. An edition is public once it has left `DRAFT`; one cancelled from `DRAFT` never was.
+  - Never public: drafts, reasons, actors, conflicts, planned ends, generation runs, and whether an entrant was removed.
+- **D22 — Classification.** `PUBLIC`: a published contest's fields listed in D21. `INTERNAL`: everything else, reasons
+  included. No personal data is stored, and the forms say that notes and reasons must not name people (ADR-0015).
+
+### Screens, seeds, tests and docs
+
+- **D23 — Admin screens.** The edition dashboard gets a **Fixtures** tab (`fixture.read`): rounds with their counts, each
+  round's fixtures by day, **Generate fixtures**, **Set dates and venues** (the bulk form, then what it changed and
+  couldn't), edit a draft, add or delete a manual one, a conflicts filter, **Publish** (a round or everything, with the
+  conflicts to review), and for a published one **Reschedule**, **Postpone**, **Cancel** and its history. The checklist
+  gains generate, date, and publish. **Reopen** on the Structure tab says why it is refused. The team page gets
+  **Fixtures**. Settings gets **Fixture rules** (D11). **Quick match** (D20). Slot words ("Winner of Quarter-final 1") are
+  the Structure tab's, moved to a shared web package that the public app uses too.
+- **D24 — Public screens.** The home page by day: previous and next day, a date picker, fixtures by competition and round,
+  and an empty day that points to the nearest one with fixtures. `/competitions` and `/competitions/{slug}` with an
+  edition switcher and one section, **Fixtures**; results, table and teams aren't shown until they exist (AR-30).
+  `/teams/{slug}` with the team's header and fixtures. Server-rendered. Times are in the fixture's zone, which is named
+  when it isn't the tenant's. Postponed, cancelled and rescheduled are said in words, not by colour alone. Sport names
+  come from definitions (AR-29). Live, favourites, contest and venue pages, and search are S12's and S14's.
+- **D25 — Seeds.** `operations.demo.fixtures` (order 60), through the commands as the system, from `demo-fixtures.json`.
+  Metro Football League 2027 (ten teams): generated (90 fixtures in 18 rounds), every Saturday from 6 February to 5 June
+  2027, kick-offs 09:00, 11:30, 14:00 and 16:30 at the home grounds (at most four of the seeded teams share one), Bunga
+  Breakers FC's home fixtures at Seeta Hill Sports Field; no `REFUSE` conflict. Rounds 1–9 published, 10–18 left as dated
+  drafts; one round 2 fixture rescheduled with a public note and one postponed. Each step runs only when its state is
+  missing (S09-T7a). A tenant that isn't `ACTIVE` is skipped.
+- **D26 — Tests and docs.** An isolation sample for each of the six tables (`contests`, `contest_participants`,
+  `contest_schedule_versions`, `contest_status_changes`, `fixture_generation_runs`, `fixture_policies`); the RLS exception
+  list unchanged; `AuthorizationMatrixTests`' team and competition passes over the new routes; public reads tested to
+  leave out drafts and internal fields; `SportLiteralTests` and `ModuleDependencyTests` cover the module. Docs:
+  modules.md (the arrow; Match Operations, Competitions and Registry as built; Insights' first slice), state-machines.md
+  (publication, contest status and the reopen rule as built), authorization.md, formats.md (Instantiation, step 4),
+  events-and-jobs.md, data-conventions.md (the lock keys), glossary.md, admin-app.md, public-app.md, pilot-customer.md
+  (seeded fixtures, S10's test tenants), roadmap.
+
+## Out of scope
+
+Officials, lineups, readiness, delay, start and every live status, `CONTEST` roles (S11); scoring and realtime (S12);
+results, walkovers, standings, filled slots, completing an edition (S13); contest, venue and live pages, favourites
+(S14); groups and festival-day scheduling (S15); series (S16); notifications to followers (S21); pitches or courts within
+a venue; blackout days, travel and optimised schedules; fixture imports and calendar exports; a date without a time.
+
+## Tasks
+
+### T1 — Module, contests and generation (~2 PRs, about 1,300 lines)
+Deliver:
+- D1–D6, D17: D3's upstream contracts with their tests; the module, first migration with RLS and table policies,
+  actions, errors, catalogue entries; contests and participants; generation and its runs; D19's list, rounds and detail.
+- Likely T1a (the upstream contracts, `EditionCancelled.V1`) and T1b (the module, generation, reads).
+
+Acceptance:
+- [ ] Six entrants in a double round robin give 30 draft contests in ten rounds; every stored run re-runs to its hash;
+      generating twice creates nothing the second time (tests).
+- [ ] A five-entrant knockout gives a contest per pairing that isn't a bye, with slots where a winner isn't known (test).
+- [ ] After a reopen and a new draw, generating replaces the drafts (test).
+- [ ] Every new table has RLS and an isolation sample; the exception list is unchanged.
+
+### T2 — Dates, venues and conflicts (~2 PRs, about 1,300 lines)
+Deliver:
+- D7–D11: one fixture's schedule, the bulk plan, venue candidates, manual fixtures, conflicts, the policy.
+- Likely T2a (schedules, the bulk plan, candidates) and T2b (conflicts, the policy, manual fixtures).
+
+Acceptance:
+- [ ] Ten rounds from 6 February 2027 every 7 days are dated on ten Saturdays at the home grounds; fixtures sharing a
+      ground take the kick-offs in turn; teams without a ground are listed (tests).
+- [ ] A local time becomes the right instant in the venue's zone, on the days its clocks change too (unit tests with a
+      zone that has clock changes).
+- [ ] A team twice in overlapping times and a ground booked twice are flagged, across editions once published; another
+      edition's drafts are never shown (tests).
+
+### T3 — Publish, reschedule, postpone, cancel (~2 PRs, about 1,400 lines)
+Deliver:
+- D12–D16: publishing, versions, the status moves, the events, the reopen guard, the `EditionCancelled` consumer.
+- Likely T3a (publish, reschedule, events) and T3b (postpone, cancel, the consumer, the reopen guard).
+
+Acceptance:
+- [ ] A published fixture refuses a direct edit; a reschedule stores version 2 with its reason and keeps version 1
+      unchanged (tests, including the row's bytes).
+- [ ] `REFUSE` conflicts stop a publish and a reschedule; `WARN` ones pass only once reviewed; two publishes at once
+      can't book one team twice (tests).
+- [ ] An invalid status move is refused; every move has its reason, history row, audit entry and event (tests).
+- [ ] Reopening is `STAGE_STRUCTURE_IN_USE` with a published fixture and allowed once all are cancelled; a publish and a
+      reopen at once can't both succeed (test).
+- [ ] Cancelling an edition cancels its published fixtures through the outbox, once (test).
+
+### T4 — The quick match's edition (1 PR, about 500 lines)
+Deliver:
+- D20's `edition.quick_create` in Competitions.
+
+Acceptance:
+- [ ] One request gives a started edition with two entrants and a published single contest, ready to generate; a refusal
+      (another sport's team, the quota, a taken label, an inactive competition) leaves nothing behind (tests).
+
+### T5 — Public reads and the team's fixtures (~2 PRs, about 900 lines)
+Deliver:
+- D21, D22, D19's team door.
+- Likely T5a (Competitions' public reads) and T5b (public fixtures, the team's door).
+
+Acceptance:
+- [ ] A draft fixture, a draft edition, an archived competition and another tenant's fixtures are never in a public
+      answer, and no internal field is (tests).
+- [ ] A fixture appears on its day in its venue's zone; the nearest days are right; a rescheduled one says so (tests).
+- [ ] A team manager reads their team's published fixtures and gets `403` for another team's (authorization test).
+
+### T6 — Admin screens (~3 PRs, about 2,200 lines)
+Deliver:
+- D23: the Fixtures tab with generate, dates and conflicts (T6a), publish and what follows (T6b), the team tab, fixture
+  rules and quick match (T6c); Vitest; screenshots.
+
+Acceptance:
+- [ ] Conflicts are read in words and reviewed before publishing; a refusal names them (Vitest).
+- [ ] A quick match that fails part-way says what exists and leads to where it can be finished (Vitest).
+- [ ] No sport word in web code; phone, tablet and desktop, light and dark (ESLint rule, screenshots).
+
+### T7 — Public screens (~2 PRs, about 1,100 lines)
+Deliver:
+- D24: the home page by day (T7a), competition and team pages (T7b); Vitest, Playwright, screenshots.
+
+Acceptance:
+- [ ] A fan finds a day's fixtures, a competition's and a team's; empty, postponed, cancelled and rescheduled states read
+      right (Vitest, Playwright).
+- [ ] The pages work without client JavaScript, but for the date picker's convenience (Playwright with it off).
+
+### T8 — Demo data and slice close (~2 PRs, about 900 lines)
+Deliver:
+- D25's seeder; the slice demo e2e (`admin-fixtures-demo`, admin and public) on two test tenants of its own (Cisticola
+  Sports Association, `cisticola-association`, and Tinkerbird Schools Sports Circle, `tinkerbird-schools`, added to
+  pilot-customer.md); docs (D26); the slice acceptance with its evidence.
+
+Acceptance:
+- [ ] `seed --category DEMO` twice gives KMSA's league its fixtures, with no change on the second run (test).
+- [ ] The slice demo runs in CI.
+
+## Carried over from S09 (slice review 2026-12-24)
+
+- `stage.reopen` checks no contests (S09 D13): T3b (D15). S12 adds "none has started".
+- "S10/S13 decide forfeits" for an entrant removed after publication (S09 D8): D16 decides S10's part; walkovers are S13's.
+- `StageStructurePublished.V1` has no consumer and gets none in S10: generating is a person's decision, and reads the
+  structure when it runs.
+- The Entrants section shows no limit ("6 of 8", S09-T6c2): keeps its trigger, the next change to the edition read.
+- Comments and one line that S09 left behind: `CompetitionsContractsAssembly` says the contracts "arrive with the tasks
+  that build them" (they have), and rulesets.md says start and fixtures "come later" in its S09-T2c paragraph. T1a.
+
+The rest of S09's tech debt keeps its trigger in PROGRESS.md.
+
+## Slice acceptance
+
+- [ ] Six entrants in a double round robin → 30 fixtures, the same for the same draw; conflicts flagged (tests, e2e).
+- [ ] A published fixture can't be edited; a reschedule makes version 2 with its reason and shows on the public site
+      (tests, e2e).
+- [ ] Only published fixtures are public, with `PUBLIC` fields only, on the tenant's own host (tests, e2e).
+- [ ] A published structure with live fixtures can't be redrawn (test).
+- [ ] Every new table is in the isolation harness, the RLS exception list is unchanged, and every new endpoint has
+      allowed and denied authorization tests.
+- [ ] No sport code in generic backend or web code; the DEMO seed and the slice demo run in CI.
+- [ ] Docs updated (D26); the S09 carry-overs above are done or moved, and PROGRESS.md says where.
+
+## Implementation notes
+
+(The builder adds notes here as tasks merge.)
