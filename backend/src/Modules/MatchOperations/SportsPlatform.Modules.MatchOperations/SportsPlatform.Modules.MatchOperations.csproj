@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\SportsPlatform.BuildingBlocks\SportsPlatform.BuildingBlocks.csproj" />
+    <ProjectReference Include="..\..\..\SportsPlatform.BuildingBlocks.Persistence\SportsPlatform.BuildingBlocks.Persistence.csproj" />
+    <ProjectReference Include="..\SportsPlatform.Modules.MatchOperations.Contracts\SportsPlatform.Modules.MatchOperations.Contracts.csproj" />
+    <ProjectReference Include="..\..\Competitions\SportsPlatform.Modules.Competitions.Contracts\SportsPlatform.Modules.Competitions.Contracts.csproj" />
+    <ProjectReference Include="..\..\SportsConfiguration\SportsPlatform.Modules.SportsConfiguration.Contracts\SportsPlatform.Modules.SportsConfiguration.Contracts.csproj" />
+  </ItemGroup>
+
+</Project>

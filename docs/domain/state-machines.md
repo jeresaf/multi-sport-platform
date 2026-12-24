@@ -435,6 +435,10 @@ stays current until the next one; the rules stay frozen), both in every edition 
 `DRAFT → PUBLISHED`. After publication, time/venue changes only via `fixture.reschedule` (reason), which adds a
 schedule version and notifies followers. "Rescheduled" = schedule version > 1 (derived).
 
+As built (S10-T1b1): `fixture.generate` creates contests as `DRAFT` and `NOT_STARTED`, and deletes the drafts of an
+earlier draw. The database refuses a draft with another status or a schedule version, and a published contest without a
+schedule. Publishing comes with S10-T3a.
+
 ### Contest status (stored) — sport phase is separate
 
 ```text

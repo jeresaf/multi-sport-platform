@@ -164,6 +164,11 @@ public static class TableAccessPolicies
         // S09-T5b: the structure's history (draws, publishes, reopens with their reasons).
         ["competition.structure_status_changes"] = TableAccess.AppendOnly,
 
+        // Contests and their sides (S10-T1b1, RLS): a draft may be deleted, a published one never; the generation runs are kept for ever.
+        ["operations.contests"] = TableAccess.ReadWrite,
+        ["operations.contest_participants"] = TableAccess.ReadWrite,
+        ["operations.fixture_generation_runs"] = TableAccess.AppendOnly,
+
         ["identity.outbox_messages"] = TableAccess.ReadWrite,
         ["registry.outbox_messages"] = TableAccess.ReadWrite,
         ["registry.inbox_messages"] = TableAccess.ReadWrite,
@@ -171,6 +176,8 @@ public static class TableAccessPolicies
         ["teamops.inbox_messages"] = TableAccess.ReadWrite,
         ["competition.outbox_messages"] = TableAccess.ReadWrite,
         ["competition.inbox_messages"] = TableAccess.ReadWrite,
+        ["operations.outbox_messages"] = TableAccess.ReadWrite,
+        ["operations.inbox_messages"] = TableAccess.ReadWrite,
         ["identity.inbox_messages"] = TableAccess.ReadWrite,
         ["platform.outbox_messages"] = TableAccess.ReadWrite,
         ["platform.inbox_messages"] = TableAccess.ReadWrite,

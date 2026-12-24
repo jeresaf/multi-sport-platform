@@ -141,6 +141,9 @@ public static class IdentityRoles
         .. _rosterDecisions, "stage.draw.run", "stage.draw.override", "stage.publish", "stage.reopen",
     ];
 
+    // What those who run a competition do with its fixtures (S10 D18), scopable by COMPETITION.
+    private static readonly string[] _fixtureChanges = ["fixture.generate"];
+
     // What a team manager does at their team (S08 D13, Q65): read it, set and remove its logo and badge, and every
     // player-membership and staff-assignment action on it; not the team's other edits, nor people and profiles.
     private static readonly string[] _teamManagement =
@@ -153,7 +156,7 @@ public static class IdentityRoles
     private static readonly string[] _tenantAdministration =
     [
         _personRead, _personReadPrivate, .. _personChanges, _organisationRead, .. _organisationChanges, _teamRead, .. _teamChanges, _playerMembershipRead, .. _playerMembershipChanges, _staffAssignmentRead, .. _staffAssignmentChanges, _teamPolicyRead, _venueRead, .. _venueChanges,
-        .. _competitionReads, "competition.create", .. _competitionChanges,
+        .. _competitionReads, "competition.create", .. _competitionChanges, .. _fixtureChanges,
         _tenantSettingsRead, _tenantSettingsUpdate, _capabilitiesRead, _sportRead, _formatRead, _rulesetRead, _tenantSportRead,
         "tenant.sport.enable", "tenant.sport.disable", _membershipRead, "membership.suspend", "membership.restore", "membership.remove", "role.assign", "role.revoke",
         "membership.invite", "invitation.revoke", _subscriptionRead, "team_policy.update",
@@ -209,7 +212,7 @@ public static class IdentityRoles
             [.. _tenantContext, _personRead, _personReadPrivate, .. _personChanges, _organisationRead, .. _organisationChanges, _teamRead, .. _teamChanges, _playerMembershipRead, .. _playerMembershipChanges, _staffAssignmentRead, .. _staffAssignmentChanges, _teamPolicyRead, _venueRead, .. _venueChanges, .. _competitionReads], [AssignmentScope.Tenant]),
         new(CompetitionManager, RoleScope.Tenant,
             "Competitions, editions, registrations, roster approval, stages, fixtures, officials, contest admin, standings recalculation.",
-            [.. _tenantContext, _personRead, _organisationRead, _teamRead, _playerMembershipRead, _staffAssignmentRead, _teamPolicyRead, _venueRead, .. _competitionReads, "competition.create", .. _competitionChanges], [AssignmentScope.Tenant, AssignmentScope.Competition]),
+            [.. _tenantContext, _personRead, _organisationRead, _teamRead, _playerMembershipRead, _staffAssignmentRead, _teamPolicyRead, _venueRead, .. _competitionReads, "competition.create", .. _competitionChanges, .. _fixtureChanges], [AssignmentScope.Tenant, AssignmentScope.Competition]),
         new(ResultsOfficer, RoleScope.Tenant,
             "Result approve, reject, reopen and correct; progression overrides with a reason.",
             [.. _tenantContext, _personRead, _organisationRead, _teamRead, _playerMembershipRead, _staffAssignmentRead, _teamPolicyRead, _venueRead, .. _competitionReads], [AssignmentScope.Tenant, AssignmentScope.Competition]),

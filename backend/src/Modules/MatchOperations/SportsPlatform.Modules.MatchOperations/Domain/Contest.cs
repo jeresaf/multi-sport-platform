@@ -1,0 +1,157 @@
+using SportsPlatform.BuildingBlocks.Domain;
+using SportsPlatform.Modules.SportsConfiguration.Contracts.Sports;
+
+namespace SportsPlatform.Modules.MatchOperations.Domain;
+
+/// <summary>
+/// A contest (<c>operations.contests</c>, tenant-owned, S10 D2): a fixture and, from S11, its live state. The structure's IDs
+/// and codes are copied from the published draw, whose rows never change; they point outside the module, so they have no
+/// foreign key. It starts as a <c>DRAFT</c> without a schedule.
+/// </summary>
+public sealed class Contest : AggregateRoot, ITenantOwned
+{
+    public const int CodeMaxLength = 50;
+    public const int TimeZoneMaxLength = 64;
+
+    private readonly List<ContestParticipant> _participants = [];
+
+    private Contest()
+    {
+    }
+
+    private Contest(Guid competitionId, Guid editionId, string variant, Guid drawId, PlannedContest planned)
+        : base(NewId())
+    {
+        CompetitionId = competitionId;
+        EditionId = editionId;
+        Variant = variant;
+        Shape = ContestShape.HeadToHead;
+        Source = ContestSource.Generated;
+        DrawId = drawId;
+        StageId = planned.StageId;
+        StagePosition = planned.StagePosition;
+        StageCode = planned.StageCode;
+        RoundId = planned.RoundId;
+        RoundNumber = planned.RoundNumber;
+        RoundCode = planned.RoundCode;
+        PairingId = planned.PairingId;
+        PairingCode = planned.PairingCode;
+        Sequence = planned.Sequence;
+        _participants.Add(new ContestParticipant(Id, ContestSide.Home, planned.Home));
+        _participants.Add(new ContestParticipant(Id, ContestSide.Away, planned.Away));
+    }
+
+    /// <summary>Stamped from the tenant context when saved.</summary>
+    public Guid TenantId { get; private set; }
+
+    public Guid CompetitionId { get; private set; }
+
+    public Guid EditionId { get; private set; }
+
+    public string Variant { get; private set; } = string.Empty;
+
+    public ContestShape Shape { get; private set; }
+
+    public ContestSource Source { get; private set; }
+
+    /// <summary>The draw whose structure the contest belongs to.</summary>
+    public Guid DrawId { get; private set; }
+
+    public Guid StageId { get; private set; }
+
+    /// <summary>The stage's place in the structure, from 1: orders an edition's contests across its stages.</summary>
+    public int StagePosition { get; private set; }
+
+    public string StageCode { get; private set; } = string.Empty;
+
+    public Guid RoundId { get; private set; }
+
+    public int RoundNumber { get; private set; }
+
+    public string RoundCode { get; private set; } = string.Empty;
+
+    /// <summary>The pairing it plays; null for an extra contest added by hand (D7).</summary>
+    public Guid? PairingId { get; private set; }
+
+    public string? PairingCode { get; private set; }
+
+    /// <summary>Its order in the round, from 1: the pairing's place, byes counted.</summary>
+    public int Sequence { get; private set; }
+
+    public FixturePublication Publication { get; private set; }
+
+    public DateTimeOffset? PublishedAt { get; private set; }
+
+    public ContestStatus Status { get; private set; }
+
+    /// <summary>The planned start; null until scheduled (D8).</summary>
+    public DateTimeOffset? StartsAt { get; private set; }
+
+    /// <summary>The IANA time zone the schedule is local to.</summary>
+    public string? TimeZone { get; private set; }
+
+    /// <summary>The start's day in <see cref="TimeZone"/>.</summary>
+    public DateOnly? LocalDate { get; private set; }
+
+    /// <summary>When it should be over (D9), for planning only.</summary>
+    public DateTimeOffset? PlannedEndAt { get; private set; }
+
+    public Guid? VenueId { get; private set; }
+
+    /// <summary>The current schedule version; null while <c>DRAFT</c> (ADR-0007).</summary>
+    public int? ScheduleVersion { get; private set; }
+
+    /// <summary>The home side, then the away side.</summary>
+    public IReadOnlyList<ContestParticipant> Participants => _participants;
+
+    /// <summary>A draft for a pairing of the edition's published structure (<c>fixture.generate</c>, D4).</summary>
+    public static Contest Generate(Guid competitionId, Guid editionId, string variant, Guid drawId, PlannedContest planned)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(variant);
+        ArgumentNullException.ThrowIfNull(planned);
+        if (competitionId == Guid.Empty || editionId == Guid.Empty || drawId == Guid.Empty)
+        {
+            throw new ArgumentException("A generated contest belongs to a competition, an edition and a draw.", nameof(editionId));
+        }
+
+        return new Contest(competitionId, editionId, variant, drawId, planned);
+    }
+}
+
+/// <summary>
+/// A side of a contest (<c>operations.contest_participants</c>, tenant-owned, S10 D2): an entrant (its registration and
+/// team), or a slot naming the pairing whose winner or loser fills it (S13).
+/// </summary>
+public sealed class ContestParticipant : Entity, ITenantOwned
+{
+    private ContestParticipant()
+    {
+    }
+
+    internal ContestParticipant(Guid contestId, ContestSide side, PlannedSide planned)
+        : base(NewId())
+    {
+        ContestId = contestId;
+        Side = side;
+        Kind = planned.Kind;
+        RegistrationId = planned.RegistrationId;
+        TeamId = planned.TeamId;
+        SourcePairingCode = planned.SourcePairingCode;
+    }
+
+    /// <summary>Stamped from the tenant context when saved.</summary>
+    public Guid TenantId { get; private set; }
+
+    public Guid ContestId { get; private set; }
+
+    public ContestSide Side { get; private set; }
+
+    public ParticipantKind Kind { get; private set; }
+
+    public Guid? RegistrationId { get; private set; }
+
+    public Guid? TeamId { get; private set; }
+
+    /// <summary>The earlier pairing's code when <see cref="Kind"/> is a winner or loser of one.</summary>
+    public string? SourcePairingCode { get; private set; }
+}

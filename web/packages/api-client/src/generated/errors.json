@@ -229,6 +229,12 @@
       "owner": "Competitions"
     },
     {
+      "code": "CONTEST_CONCURRENCY_CONFLICT",
+      "status": 409,
+      "message": "The fixture was changed by someone else. Reload and try again.",
+      "owner": "Match Operations"
+    },
+    {
       "code": "EDITION_CONCURRENCY_CONFLICT",
       "status": 409,
       "message": "The edition was changed by someone else. Reload and try again.",
@@ -317,6 +323,30 @@
       "status": 403,
       "message": "The tenant's plan doesn't include this feature.",
       "owner": "Tenancy"
+    },
+    {
+      "code": "FIXTURE_COMPETITION_ARCHIVED",
+      "status": 409,
+      "message": "The competition is archived: unarchive it before changing its fixtures.",
+      "owner": "Match Operations"
+    },
+    {
+      "code": "FIXTURE_EDITION_NOT_FOUND",
+      "status": 404,
+      "message": "The edition was not found in this competition.",
+      "owner": "Match Operations"
+    },
+    {
+      "code": "FIXTURE_EDITION_STATUS_INVALID",
+      "status": 409,
+      "message": "The edition's status doesn't allow this change to its fixtures.",
+      "owner": "Match Operations"
+    },
+    {
+      "code": "FIXTURE_STRUCTURE_NOT_PUBLISHED",
+      "status": 409,
+      "message": "The edition has no published structure: publish it before generating fixtures.",
+      "owner": "Match Operations"
     },
     {
       "code": "FORMAT_DEFINITION_NOT_FOUND",

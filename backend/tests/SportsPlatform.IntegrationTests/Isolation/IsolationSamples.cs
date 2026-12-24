@@ -16,6 +16,7 @@ using SportsPlatform.Modules.Identity.Domain.Invitations;
 using SportsPlatform.Modules.Identity.Domain.Memberships;
 using SportsPlatform.Modules.Identity.Domain.Roles;
 using SportsPlatform.Modules.Identity.Infrastructure.Users;
+using SportsPlatform.Modules.MatchOperations.Domain;
 using SportsPlatform.Modules.Platform.Contracts.Media;
 using SportsPlatform.Modules.Platform.Domain.Media;
 using SportsPlatform.Modules.Registry.Domain;
@@ -127,6 +128,9 @@ public static class IsolationSamples
         new RoundSample(),
         new PairingSample(),
         new StructureStatusChangeSample(),
+        new ContestSample(),
+        new ContestParticipantSample(),
+        new FixtureGenerationRunSample(),
     ];
 
     public static IIsolationSample For(Type entityType) =>
@@ -1265,6 +1269,76 @@ public static class IsolationSamples
             typeof(Pairing).GetProperty(side)!.SetValue(pairing, principalId);
             return pairing;
         }
+    }
+
+    /// <summary>Match Operations: a draft contest; what it belongs to is in other modules (no foreign keys, S10-T1b1).</summary>
+    private sealed class ContestSample : IIsolationSample
+    {
+        public Type EntityType => typeof(Contest);
+
+        public Entity Add(DbContext context)
+        {
+            var contest = New();
+            context.Add(contest);
+            return contest;
+        }
+
+        public Entity? Referencing(IForeignKey foreignKey, Guid principalId) => null;
+
+        public static Contest New()
+        {
+            static PlannedSide Entrant() => new(ParticipantKind.Entrant, Guid.CreateVersion7(), Guid.CreateVersion7(), null);
+            return Contest.Generate(
+                Guid.CreateVersion7(),
+                Guid.CreateVersion7(),
+                "FOOTBALL_11",
+                Guid.CreateVersion7(),
+                new PlannedContest(
+                    Guid.CreateVersion7(), 1, "MAIN", Guid.CreateVersion7(), 1, "ROUND_1", Guid.CreateVersion7(), "ROUND_1_1", 1, Entrant(), Entrant()));
+        }
+    }
+
+    /// <summary>Match Operations: a contest's side; it points at its contest (S10-T1b1).</summary>
+    private sealed class ContestParticipantSample : IIsolationSample
+    {
+        public Type EntityType => typeof(ContestParticipant);
+
+        public Entity Add(DbContext context)
+        {
+            var contest = ContestSample.New();
+            context.Add(contest);
+            return contest.Participants[0];
+        }
+
+        public Entity? Referencing(IForeignKey foreignKey, Guid principalId)
+        {
+            if (foreignKey.PrincipalEntityType.ClrType != typeof(Contest))
+            {
+                return null;
+            }
+
+            // A side is made with its contest; point one at the other tenant's contest by its ID.
+            var participant = ContestSample.New().Participants[0];
+            typeof(ContestParticipant).GetProperty(nameof(ContestParticipant.ContestId))!.SetValue(participant, principalId);
+            return participant;
+        }
+    }
+
+    /// <summary>Match Operations: a run of the fixture generation; its edition and draw are Competitions' (S10-T1b1).</summary>
+    private sealed class FixtureGenerationRunSample : IIsolationSample
+    {
+        public Type EntityType => typeof(FixtureGenerationRun);
+
+        public Entity Add(DbContext context)
+        {
+            var hash = "sha256:" + new string('d', 64);
+            var run = new FixtureGenerationRun(
+                Guid.CreateVersion7(), Guid.CreateVersion7(), hash, 1, 30, 0, hash, SystemActor.Instance, RegistrySamples.Now);
+            context.Add(run);
+            return run;
+        }
+
+        public Entity? Referencing(IForeignKey foreignKey, Guid principalId) => null;
     }
 
     private static class CompetitionsSamples
