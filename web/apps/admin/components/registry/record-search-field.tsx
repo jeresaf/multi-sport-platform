@@ -60,6 +60,8 @@ export type RecordSearchFieldProps<T extends Found> = Readonly<{
   note?: ReactNode;
   /** Shown under a search's answer, with the text searched for (Add player offers to add someone not found). */
   footer?: (q: string) => ReactNode;
+  /** What the search matches: "Name, alias or identifier" for the registry, "Name" for competitions. */
+  placeholder?: string;
 }>;
 
 export function RecordSearchField<T extends Found>({
@@ -82,6 +84,7 @@ export function RecordSearchField<T extends Found>({
   chosenMessage,
   note,
   footer,
+  placeholder = "Name, alias or identifier",
 }: RecordSearchFieldProps<T>) {
   const [typed, setTyped] = useState(initialSearch ?? "");
   const [q, setQ] = useState("");
@@ -155,7 +158,7 @@ export function RecordSearchField<T extends Found>({
               setTyped(event.target.value);
               setSaid("");
             }}
-            placeholder="Name, alias or identifier"
+            placeholder={placeholder}
             autoComplete="off"
           />
           {searching ? <Loading /> : null}

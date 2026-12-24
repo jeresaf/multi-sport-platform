@@ -28,7 +28,8 @@ user's capabilities (docs/architecture/authorization.md); the server still enfor
   /api/platform/v1/me/capabilities`) don't allow are hidden, and their addresses answer "You can't open this page".
   Entries whose screens don't exist yet open "This screen isn't available yet" (never a made-up screen). A tenant
   workspace's entries are grouped (S06-T7a): Overview, then **My teams** (S08-T5d1: the teams the user holds a role
-  at), **Competitions** (S09-T6a1: Competitions, `competition.read`), **Registry** (People), **Sports configuration** (Sports,
+  at), **My competitions** (S09-T6e1: the competitions the user holds a role at), **Competitions** (S09-T6a1:
+  Competitions, `competition.read`), **Registry** (People), **Sports configuration** (Sports,
   Formats, Rules templates) and **Settings** (Organisation, Members & roles, Enabled sports, Team rules, Subscription); a group with
   no entry the user may open isn't shown. On the tablet rail a group starts after a rule and its heading is for screen
   readers only. The console's entries aren't grouped.
@@ -1054,6 +1055,29 @@ Members & roles (invite, assign roles with scopes) · Sports (enable within enti
   isn't one of the team's entries is "Page not found". It needs `registration.read` with `roster.read` (the edition is
   named from the team's entries; every role holds both). An archived competition isn't known on this side: its refusal
   shows in the dialog.
+
+#### As built (S09-T6e1, roles for one competition and My competitions)
+
+- **Members & roles** offers roles at one competition beside the roles at one team (S08-T5d2), in the same way:
+  - **The lists**: each role held at a competition is a line, "Competition manager — Metro League", the competition
+    named by its own read and linked to its page for holders of `competition.read` (without it: "Competition (name
+    not available)", and nothing is read).
+  - **Change roles** and **Invite** have a **Roles for one competition** section under the team one: a **Role** among
+    those assignable at a competition (the catalogue's: Competition manager, Results officer, Scorer, Data entry; the
+    chosen one's description under it), a competition found by name in the directory (`GET /competitions?q=`, with its
+    current edition or "No edition yet"), then **Add {role} — {competition}**.
+    An archived competition is listed but can't be chosen ("Archived: unarchive it to give a role there."): a role
+    there would be refused. A grant sends `scopeType: COMPETITION` and `scopeId`; an invitation's competition role may
+    come alone, and its refusal shows under its line.
+  - **Accept page**: "You're invited as Competition manager for Metro League." (the lookup's `scopeName`); a name the
+    lookup can't give reads "a competition whose name isn't available".
+- **My competitions** (navigation, after My teams): one entry per competition the user holds a role at (`me`'s
+  `assignments` with `scopeType: COMPETITION`), named by the competition's read, linking to its page. A competition
+  manager whose only role is at one competition sees it there and no **Competitions** directory (which they can't
+  read); the competition's page decides with the capabilities at that competition, so another competition's page
+  says "You can't open this page". The **Overview** names the competition of each such role with a link.
+- Screenshots `roles-dialog-competition-role` and `competition-manager-overview` (the e2e invites Moses Okello as
+  Competition manager of Metro League, then signs in as him and opens his competition from My competitions).
 
 ### Match day
 - **Match board** — today/this week by status; filters by competition, venue, assigned to me.

@@ -123,12 +123,14 @@ export function AcceptInvitation() {
   );
 }
 
-// A tenant-wide role by its name; a team role with its team, named by the lookup with its category so two teams of one
-// club read apart (S08-T5d3): "Team manager for Kisaasi Kestrels FC Senior Men".
+// A tenant-wide role by its name; a role at a team or a competition with the record named by the lookup, a team with
+// its category so two teams of one club read apart (S08-T5d3): "Team manager for Kisaasi Kestrels FC Senior Men",
+// "Competition manager for Metro League" (S09-T6e1).
 function invitedRole(role: InvitedRole): string {
   const name = humanizeCode(role.code);
   if (role.scopeName) return `${name} for ${role.scopeName}`;
-  return role.scopeType === "TEAM" ? `${name} for a team whose name isn't available` : name;
+  if (role.scopeType === "TENANT") return name;
+  return `${name} for a ${humanizeCode(role.scopeType).toLowerCase()} whose name isn't available`;
 }
 
 function InvitationSummary({ invitation }: Readonly<{ invitation: Invitation }>) {

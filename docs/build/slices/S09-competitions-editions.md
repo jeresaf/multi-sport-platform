@@ -450,7 +450,7 @@ Deliver:
 Acceptance:
 - [ ] The wizard shows the resolver's problems on their fields and creates the competition and edition; a failure after
       the competition exists is said (Vitest).
-- [ ] A team manager sees **Competitions & Rosters** with **Register** and the roster editor for their team only; a
+- [x] A team manager sees **Competitions & Rosters** with **Register** and the roster editor for their team only; a
       competition manager sees **My competitions** and only that competition's controls (Vitest).
 - [ ] Labels come from definitions and the snapshot; no sport word in web code (ESLint rule).
 
@@ -834,3 +834,18 @@ The rest of S08's tech debt keeps its trigger in PROGRESS.md ("From S08").
   `registration.read`), `team-roster.test.tsx` (the team's routes for add, submit and recheck, no decisions or
   override, not found, forbidden) and `competitions-data.test.ts`; screenshots `team-competitions`,
   `team-register-dialog`, `team-roster`. Box 2 stays open for T6e's My competitions.
+- **T6e1:** roles for one competition in Members & roles, and My competitions, web only (the API is T1b's competition
+  scope). Owner-approved plan 2026-12-23: T6e in three PRs (T6e1 roles and My competitions; T6e2 the edition's Rules
+  tab with Amend, and Edit edition; T6e3 the Structure tab and the ESLint rule over sport codes in JSX text). Builder:
+  the team roles field became one field per kind of record (`ScopedRolesField`, TEAM or COMPETITION), so the roles
+  dialog and the invitation carry role, scope type and record; a competition is found by name only (the
+  competitions' search reads the name), an archived one is listed but can't be chosen (`CompetitionScopeChain` knows
+  no archived competition). My competitions reads `me`'s assignments, since a competition-only manager can't read
+  the competitions' list (403). The Overview and the accept page name competition roles too. No migration, codes,
+  events or dependencies. Evidence for T6 box 2's competition manager half: `competition-manager.test.tsx` (My
+  competitions named by the read and no Competitions directory, the Overview's link, the competition's controls,
+  another competition refused); `members.test.tsx` (competition roles listed with links, granted, removed beside a
+  team role, an archived competition kept out, Scorer chosen with its description, no read without
+  `competition.read`, invited alone with its refusal; `roleChanges` tells a competition role
+  from a team role at the same ID); `accept-invitation.test.tsx`; screenshots `roles-dialog-competition-role`,
+  `competition-manager-overview`.

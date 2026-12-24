@@ -1183,7 +1183,7 @@ test("screenshots of the competition screens", async ({ page, request }) => {
   await shoot(page, "competition-history", [phone, ...widths]);
 });
 
-test("screenshots of the New competition wizard", async ({ page, request }) => {
+test("screenshots of the New competition wizard", async ({ browser, page, request }) => {
   // The S09 demo's wizard on a tenant of this run's own: a league of two cycles, its smallest squad changed, the rules
   // previewed, then created. The sport is the first template's that offers a round robin, and the changed rule is read
   // by its label from that template, so no sport is named here.
@@ -1376,7 +1376,46 @@ test("screenshots of the New competition wizard", async ({ page, request }) => {
   await page.goto(`/t/${tenant.slug}/competitions/${competitionId}/editions/${editionId}?tab=rosters`);
   await expect(page.getByRole("heading", { level: 3, name: "Rosters (2)" })).toBeVisible();
 
-  await page.getByRole("link", { name: "Metro League" }).click();
+  // T6e1: Moses Okello, invited as Competition manager of Metro League only. Members & roles names his role with the
+  // competition; signed in, he finds it under My competitions and opens its page, without the Competitions directory.
+  const moses = { email: personEmail("moses.okello", tenant.slug), password: newPassword() };
+  await acceptByApi(
+    request,
+    await inviteMember(request, { ...owner, tenantId: tenant.id }, moses.email, [
+      { code: "COMPETITION_MANAGER", scopeType: "COMPETITION", scopeId: competitionId },
+    ]),
+    moses.password,
+  );
+  await signInByApi(request, owner.email, owner.password);
+  await page.goto(`/t/${tenant.slug}/settings/members`);
+  const mosesRow = page.getByRole("row").filter({ hasText: moses.email });
+  await expect(mosesRow.getByRole("link", { name: "Metro League", exact: true })).toHaveAttribute(
+    "href",
+    `/t/${tenant.slug}/competitions/${competitionId}`,
+  );
+  await page.getByRole("button", { name: `Change ${moses.email}` }).click();
+  await page.getByRole("menuitem", { name: "Change roles" }).click();
+  const mosesRole = page.getByRole("dialog").getByText("Competition manager — Metro League", { exact: true });
+  await expect(mosesRole).toBeVisible();
+  await expect(loading(page)).toHaveCount(0);
+  await page.getByRole("dialog").getByRole("group", { name: "Roles for one competition" }).scrollIntoViewIfNeeded();
+  await shoot(page, "roles-dialog-competition-role", [phone, ...widths]);
+  await page.keyboard.press("Escape");
+  const mosesContext = await browser.newContext();
+  const mosesPage = await mosesContext.newPage();
+  await signIn(mosesPage, moses.email, moses.password);
+  await expect(mosesPage.getByRole("heading", { level: 1, name: tenant.name })).toBeVisible();
+  const mine = mosesPage.getByRole("navigation", { name: "Workspace" }).getByRole("list", { name: "My competitions" });
+  await expect(mine.getByRole("link", { name: "Metro League" })).toBeVisible();
+  await expect(mosesPage.getByRole("navigation", { name: "Workspace" }).getByRole("link", { name: "Competitions" })).toHaveCount(0);
+  await expect(mosesPage.getByRole("link", { name: "Metro League" }).last()).toBeVisible();
+  await shoot(mosesPage, "competition-manager-overview", widths);
+  await mine.getByRole("link", { name: "Metro League" }).click();
+  await expect(mosesPage.getByRole("heading", { level: 1, name: "Metro League" })).toBeVisible();
+  await expect(mosesPage.getByRole("link", { name: "Edit details" })).toBeVisible();
+  await mosesContext.close();
+
+  await page.goto(`/t/${tenant.slug}/competitions/${competitionId}?tab=editions`);
   await expect(page.getByRole("heading", { level: 1, name: "Metro League" })).toBeVisible();
   await expect(page.getByRole("tabpanel").getByRole("link", { name: "2027" }).first()).toBeVisible();
 

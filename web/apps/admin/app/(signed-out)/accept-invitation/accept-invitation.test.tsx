@@ -198,4 +198,27 @@ describe("AcceptInvitation", () => {
     ).toBeTruthy();
     expect(screen.queryByText(/0199a3f0/)).toBeNull();
   });
+
+  it("names a competition role with its competition, and says when its name isn't available (S09-T6e1)", async () => {
+    fakeApi({
+      "POST /api/account/v1/invitations/lookup": invitation(false, [
+        {
+          code: "COMPETITION_MANAGER",
+          scopeType: "COMPETITION",
+          scopeId: "0199a3f0-0000-7000-8000-0000000009c1",
+          scopeName: "Metro League",
+        },
+        { code: "SCORER", scopeType: "COMPETITION", scopeId: "0199a3f0-0000-7000-8000-0000000009c2", scopeName: null },
+      ]),
+      "GET /api/account/v1/me": signedOut,
+    });
+    openLink();
+
+    expect(
+      await screen.findByText(
+        "You're invited as Competition manager for Metro League, Scorer for a competition whose name isn't available. " +
+          "The invitation is for brian.ssemakula@kmsa.example and works until 27 October 2026.",
+      ),
+    ).toBeTruthy();
+  });
 });

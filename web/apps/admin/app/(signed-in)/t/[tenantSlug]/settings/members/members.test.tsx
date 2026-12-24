@@ -2,9 +2,12 @@
 // are asked for, role changes are chained with If-Match, owner-only choices are offered to owners only.
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { errorMessage } from "@msp/api-client/errors";
+import { rolesAssignableAt } from "@msp/api-client/roles";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { readOnlyCapabilities, tenantCapabilities } from "@/test/capabilities";
+import { humanizeCode } from "@/lib/codes";
 import { fakeApi, problem, renderWithQuery, type Answer } from "@/test/render";
+import { competition, listItem as competitionListItem, series, underSeventeen } from "@/test/competitions";
 import { kingfishers, listItem, meteors, sparrows } from "@/test/teams";
 import TenantWorkspaceLayout from "../../layout";
 import MembersPage from "./page";
@@ -547,14 +550,14 @@ describe("revoking an invitation", () => {
 });
 
 describe("roleChanges", () => {
-  it("grants the new roles and takes away only tenant-wide ones no longer chosen", () => {
+  it("grants the new roles and takes away only tenant-wide ones no longer chosen, the others left as they are", () => {
     const member = {
       ...brian,
       roles: [role("REGISTRAR", 1), { ...role("SCORER", 3), scopeType: "COMPETITION", scopeId: "x" }],
     } as Parameters<typeof roleChanges>[0];
 
     expect(roleChanges(member, new Set(["VIEWER"]))).toEqual({
-      assign: [{ roleCode: "VIEWER", teamId: null, label: "Viewer" }],
+      assign: [{ roleCode: "VIEWER", scope: null, label: "Viewer" }],
       revoke: [{ roleCode: "REGISTRAR", assignmentId: role("REGISTRAR", 1).assignmentId, label: "Registrar" }],
     });
   });
@@ -565,19 +568,52 @@ describe("roleChanges", () => {
       roles: [role("REGISTRAR", 1), teamRole(meteors.id, 6), teamRole(kingfishers.id, 7)],
     } as Parameters<typeof roleChanges>[0];
     const chosen = [
-      { roleCode: "TEAM_MANAGER", teamId: meteors.id, name: "Mutundwe Meteors FC Senior Men" },
-      { roleCode: "TEAM_MANAGER", teamId: sparrows.id, name: "Seeta Sparrows FC Under-17" },
+      { roleCode: "TEAM_MANAGER", scopeType: "TEAM" as const, scopeId: meteors.id, name: "Mutundwe Meteors FC Senior Men" },
+      { roleCode: "TEAM_MANAGER", scopeType: "TEAM" as const, scopeId: sparrows.id, name: "Seeta Sparrows FC Under-17" },
     ];
 
     expect(roleChanges(member, new Set(["REGISTRAR"]), chosen, () => "Kireka Kingfishers FC Senior Men")).toEqual({
       assign: [
-        { roleCode: "TEAM_MANAGER", teamId: sparrows.id, label: "Team manager — Seeta Sparrows FC Under-17" },
+        {
+          roleCode: "TEAM_MANAGER",
+          scope: { type: "TEAM", id: sparrows.id },
+          label: "Team manager — Seeta Sparrows FC Under-17",
+        },
       ],
       revoke: [
         {
           roleCode: "TEAM_MANAGER",
           assignmentId: teamRole(kingfishers.id, 7).assignmentId,
           label: "Team manager — Kireka Kingfishers FC Senior Men",
+        },
+      ],
+    });
+  });
+
+  it("tells a competition role from a team role held at the same ID, and grants one at a competition", () => {
+    const shared = "0199a3f0-0000-7000-8000-0000000009c1";
+    const member = {
+      ...brian,
+      roles: [teamRole(shared, 6), { ...role("COMPETITION_MANAGER", 8), scopeType: "COMPETITION", scopeId: shared }],
+    } as Parameters<typeof roleChanges>[0];
+    const chosen = [
+      { roleCode: "TEAM_MANAGER", scopeType: "TEAM" as const, scopeId: shared, name: "Mutundwe Meteors FC Senior Men" },
+      { roleCode: "COMPETITION_MANAGER", scopeType: "COMPETITION" as const, scopeId: "c2", name: "Metro Under-17 Cup" },
+    ];
+
+    expect(roleChanges(member, new Set(), chosen, () => "Metro Sevens Series")).toEqual({
+      assign: [
+        {
+          roleCode: "COMPETITION_MANAGER",
+          scope: { type: "COMPETITION", id: "c2" },
+          label: "Competition manager — Metro Under-17 Cup",
+        },
+      ],
+      revoke: [
+        {
+          roleCode: "COMPETITION_MANAGER",
+          assignmentId: role("COMPETITION_MANAGER", 8).assignmentId,
+          label: "Competition manager — Metro Sevens Series",
         },
       ],
     });
@@ -819,5 +855,157 @@ describe("members & roles: team roles (S08 D20)", () => {
     const said = await dialog.findByText(errorMessage("AUTH_ROLE_NOT_ASSIGNABLE")!, { exact: false });
     expect(said.textContent).toContain(errorMessage("AUTH_OWNER_REQUIRED"));
     expect(dialog.queryByText("That didn't work")).toBeNull();
+  });
+});
+
+describe("members & roles: competition roles (S09 D24)", () => {
+  const memberPath = "/api/admin/v1/members/0199a3f0-0000-7000-8000-000000000101";
+  const withCompetitionRead = [...ownerActions, "competition.read"];
+  const competitionRole = (competitionId: string, n: number) => ({
+    ...role("COMPETITION_MANAGER", n),
+    scopeType: "COMPETITION",
+    scopeId: competitionId,
+  });
+  const competitionReads = {
+    [`GET /api/admin/v1/competitions/${series.id}`]: { status: 200, body: series },
+    [`GET /api/admin/v1/competitions/${underSeventeen.id}`]: { status: 200, body: underSeventeen },
+  };
+  const search = (items: unknown[]): Answer => ({ status: 200, body: { items, page: { nextCursor: null, hasMore: false } } });
+
+  const openRoles = async () => {
+    await screen.findByText(brian.email);
+    openMenu(`Change ${brian.email}`);
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Change roles" }));
+    return within(await screen.findByRole("dialog"));
+  };
+
+  it("names each competition role with its competition, with a link to it", async () => {
+    const manager = { ...brian, roles: [competitionRole(series.id, 8)] };
+    const invited = {
+      ...viewerInvitation,
+      roleCodes: ["COMPETITION_MANAGER"],
+      roles: [{ code: "COMPETITION_MANAGER", scopeType: "COMPETITION", scopeId: underSeventeen.id }],
+    };
+    open(["TENANT_OWNER"], withCompetitionRead, {
+      ...competitionReads,
+      "GET /api/admin/v1/members": members([manager]),
+      "GET /api/admin/v1/invitations": members([invited]),
+    });
+
+    const links = await screen.findAllByRole("link", { name: series.name });
+    expect(links[0]!.getAttribute("href")).toBe(`/t/kmsa/competitions/${series.id}`);
+    expect(screen.getAllByText("Competition manager —", { exact: false }).length).toBeGreaterThan(0);
+    expect((await screen.findAllByRole("link", { name: underSeventeen.name })).length).toBeGreaterThan(0);
+  });
+
+  it("gives a member Competition manager for the competition chosen, and keeps an archived one out", async () => {
+    const archived = competition({ id: "0199a3f0-0000-7000-8000-0000000009c9", name: "Metro Night League", status: "ARCHIVED" });
+    const requests = open(["TENANT_OWNER"], withCompetitionRead, {
+      ...competitionReads,
+      "GET /api/admin/v1/competitions": search([competitionListItem(series), competitionListItem(archived)]),
+      [`POST ${memberPath}/roles`]: { status: 201, body: { ...brian, version: 6 } },
+    });
+
+    const dialog = await openRoles();
+    const competitions = within(dialog.getByRole("group", { name: "Roles for one competition" }));
+    expect(competitions.getByText("No competition roles.")).toBeTruthy();
+    fireEvent.change(competitions.getByLabelText("Find a competition"), { target: { value: "Metro" } });
+    expect((await competitions.findByRole("button", { name: "Choose Metro Night League" })).hasAttribute("disabled")).toBe(true);
+    expect(competitions.getByText("Archived: unarchive it to give a role there.")).toBeTruthy();
+    fireEvent.click(competitions.getByRole("button", { name: `Choose ${series.name}` }));
+    fireEvent.click(competitions.getByRole("button", { name: `Add Competition manager — ${series.name}` }));
+    expect(competitions.getByText(`Competition manager — ${series.name}`)).toBeTruthy();
+    fireEvent.click(dialog.getByRole("button", { name: "Save roles" }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    const post = requests.find((request) => request.method === "POST")!;
+    expect(post.body).toEqual({ roleCode: "COMPETITION_MANAGER", scopeType: "COMPETITION", scopeId: series.id });
+  });
+
+  it("offers each role assignable at a competition, describing the one chosen, and grants it", async () => {
+    const requests = open(["TENANT_OWNER"], withCompetitionRead, {
+      ...competitionReads,
+      "GET /api/admin/v1/competitions": search([competitionListItem(series)]),
+      [`POST ${memberPath}/roles`]: { status: 201, body: { ...brian, version: 6 } },
+    });
+
+    const dialog = await openRoles();
+    const competitions = within(dialog.getByRole("group", { name: "Roles for one competition" }));
+    const roleSelect = competitions.getByLabelText("Role") as HTMLSelectElement;
+    expect([...roleSelect.options].map((option) => option.textContent)).toEqual(
+      rolesAssignableAt("COMPETITION").map((role) => humanizeCode(role.code)),
+    );
+    fireEvent.change(roleSelect, { target: { value: "SCORER" } });
+    const scorer = rolesAssignableAt("COMPETITION").find((role) => role.code === "SCORER")!;
+    expect(document.getElementById(roleSelect.getAttribute("aria-describedby")!)?.textContent).toBe(scorer.description);
+    fireEvent.change(competitions.getByLabelText("Find a competition"), { target: { value: "Sevens" } });
+    fireEvent.click(await competitions.findByRole("button", { name: `Choose ${series.name}` }));
+    fireEvent.click(competitions.getByRole("button", { name: `Add Scorer — ${series.name}` }));
+    fireEvent.click(dialog.getByRole("button", { name: "Save roles" }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(requests.find((request) => request.method === "POST")!.body).toEqual({
+      roleCode: "SCORER",
+      scopeType: "COMPETITION",
+      scopeId: series.id,
+    });
+  });
+
+  it("reads no competition without the competitions' read, and says the names aren't available", async () => {
+    const manager = { ...brian, roles: [competitionRole(series.id, 8)] };
+    const requests = open(["TENANT_OWNER"], ownerActions, {
+      ...competitionReads,
+      "GET /api/admin/v1/members": members([manager]),
+    });
+
+    expect((await screen.findAllByText("Competition (name not available)")).length).toBeGreaterThan(0);
+    expect(screen.queryByRole("link", { name: series.name })).toBeNull();
+    expect(requests.some((request) => request.path.startsWith("/api/admin/v1/competitions"))).toBe(false);
+  });
+
+  it("takes a competition role away with its assignment, leaving the team roles", async () => {
+    const manager = { ...brian, roles: [competitionRole(series.id, 8), teamRole(meteors.id, 6)] };
+    const revoke = `POST ${memberPath}/roles/${competitionRole(series.id, 8).assignmentId}/revoke`;
+    const requests = open(["TENANT_OWNER"], [...withCompetitionRead, "team.read"], {
+      ...competitionReads,
+      [`GET /api/admin/v1/teams/${meteors.id}`]: { status: 200, body: meteors },
+      "GET /api/admin/v1/members": members([manager]),
+      [revoke]: { status: 200, body: { ...brian, version: 6 } },
+    });
+
+    const dialog = await openRoles();
+    fireEvent.click(await dialog.findByRole("button", { name: `Remove Competition manager — ${series.name}` }));
+    expect(dialog.getByText("No competition roles.")).toBeTruthy();
+    expect(dialog.getByText(`Team manager — ${teamWithCategory(meteors)}`)).toBeTruthy();
+    fireEvent.click(dialog.getByRole("button", { name: "Save roles" }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(requests.filter((request) => request.method === "POST").map((request) => request.path)).toEqual([
+      revoke.replace("POST ", ""),
+    ]);
+  });
+
+  it("invites with a competition role alone, and puts its refusal under it", async () => {
+    const requests = open(["TENANT_OWNER"], withCompetitionRead, {
+      "GET /api/admin/v1/competitions": search([competitionListItem(series)]),
+      "POST /api/admin/v1/invitations": {
+        status: 422,
+        body: problem("AUTH_SCOPE_NOT_FOUND", 422, { errors: [{ field: "roles[0].scopeId", code: "AUTH_SCOPE_NOT_FOUND" }] }),
+      },
+    });
+
+    fireEvent.click(await screen.findByRole("button", { name: "Invite someone" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    fireEvent.change(dialog.getByLabelText("Email"), { target: { value: "moses.okello@kmsa.example" } });
+    fireEvent.change(dialog.getByLabelText("Find a competition"), { target: { value: "Sevens" } });
+    fireEvent.click(await dialog.findByRole("button", { name: `Choose ${series.name}` }));
+    fireEvent.click(dialog.getByRole("button", { name: `Add Competition manager — ${series.name}` }));
+    fireEvent.click(dialog.getByRole("button", { name: "Send invitation" }));
+
+    expect((await dialog.findByRole("alert")).textContent).toBe(errorMessage("AUTH_SCOPE_NOT_FOUND"));
+    expect(requests.find((request) => request.method === "POST")!.body).toEqual({
+      email: "moses.okello@kmsa.example",
+      roles: [{ code: "COMPETITION_MANAGER", scopeType: "COMPETITION", scopeId: series.id }],
+    });
   });
 });
