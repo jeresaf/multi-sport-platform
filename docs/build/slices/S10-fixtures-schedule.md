@@ -80,10 +80,14 @@ structure), formats.md (Instantiation), rulesets.md (the snapshot), docs/product
   Codes and IDs of the structure are copied because a draw's rows never change (S09-T5a). No sport word (AR-11).
 - **D3 — Contracts added upstream.**
   - Competitions: `ICompetitionDirectory.GetEditionsAsync(editionIds)` → competition ID, name, short name, slug, logo
-    asset, variant and whether it is archived; edition label, slug, dates, `EditionState`. `EditionCancelled.V1`
-    (tenant, competition, edition, `cancelledAt`), published by `edition.cancel`. `IStructureUsage` (D15).
+    asset, variant and whether it is archived; edition label, slug, dates, `EditionState`; `ListArchivedIdsAsync` (the
+    tenant's archived competitions, D21); `FindEditionAsync(competitionSlug, editionSlug)` (the seeder, D25).
+    `PairingSideView.TeamId` for an entrant side, whatever its registration's status now: `Entrants` lists only approved
+    ones. `EditionCancelled.V1` (tenant, competition, edition, `cancelledAt`), published by `edition.cancel`.
+    `IStructureUsage` (D15).
   - Registry: `IVenueDirectory.SearchAsync(text, variant, limit)` (venues neither `CLOSED` nor `ARCHIVED`, matched as the
-    directory's `q`; those listing the variant first); `TeamSummary.HomeVenueId` (added at the end);
+    directory's `q`; those listing the variant first); `VenueSummary.Slug` and
+    `TeamSummary.HomeVenueId` (added at the end);
     `ITeamDirectory.GetSummariesOnDatesAsync(teams and days)`, so a season's list names every team as it was on each
     day with one call.
   - No action is checked by these; the caller checks its own.
@@ -92,22 +96,25 @@ structure), formats.md (Instantiation), rulesets.md (the snapshot), docs/product
 
 - **D4 — Generate (`fixture.generate`, audit `REQUIRED`).** `POST …/fixtures/generate` reads the edition's published
   structure and creates one `DRAFT` contest for each pairing that isn't a bye and has no contest yet, whatever that
-  contest's status (a cancelled one isn't made again). Drafts of an earlier draw are deleted first: they were never
-  published or referenced (AR-18). Running it again on the same draw creates nothing. Refused: no published structure
+  contest's status (a cancelled one isn't made again). A pairing that names a removed entrant
+  gets its contest too, flagged (D16). Drafts of an earlier draw are deleted first, manual ones included: they were never
+  published or referenced (AR-18). The answer counts them, the manual ones apart, and the screen asks before it runs.
+  Running it again on the same draw creates nothing. Refused: no published structure
   (`409 FIXTURE_STRUCTURE_NOT_PUBLISHED`), a cancelled edition (`409 FIXTURE_EDITION_STATUS_INVALID`), an archived
   competition (`409 FIXTURE_COMPETITION_ARCHIVED`; every change below refuses these last two too).
 - **D5 — Generation runs.** `operations.fixture_generation_runs` (append-only): edition, draw ID and its output hash,
   current rules version, contests created and drafts removed, `output_hash` (`sha256:` over the canonical JSON of the
   contests the structure gives, in order: stage, round, pairing code and sides), actor, instant. The mapping is a pure
-  function, so a structure always gives the same hash. A test re-runs every stored run.
+  function, so a structure always gives the same hash; tests map the same structure again and compare. A request
+  that creates and removes nothing stores no run.
 - **D6 — Byes.** A bye makes no contest. The admin list shows it in its round, read from the structure.
-- **D7 — A fixture by hand (`fixture.create`).** `POST …/fixtures` creates a `DRAFT` with `source: MANUAL`, in two forms:
-  `{ pairingId }`, a replacement for a pairing whose contests are all `CANCELLED` (else `409 FIXTURE_PAIRING_IN_USE`); or
-  `{ roundId, homeRegistrationId, awayRegistrationId }`, an extra contest between two different approved entrants in a
-  round of a `LEAGUE` stage (`422 FIXTURE_STAGE_INVALID` for another stage, whose contests are the bracket's). An extra
-  contest is labelled as one, since it counts in the table like any other (Q85). A manual draft can be deleted
-  (`fixture.discard`; `409 FIXTURE_PUBLICATION_INVALID` once published). A generated draft can't: generating would only
-  bring it back.
+- **D7 — A fixture by hand (`fixture.create`, audit `REQUIRED`).** `POST …/fixtures` creates a `DRAFT` with `source:
+  MANUAL`, in two forms: `{ pairingId }`, a replacement for a pairing whose contests are all `CANCELLED` (else `409
+  FIXTURE_PAIRING_IN_USE`); or `{ roundId, homeRegistrationId, awayRegistrationId }`, an extra contest between two
+  different approved entrants in a round of a `LEAGUE` stage (`422 FIXTURE_STAGE_INVALID` for another stage, whose
+  contests are the bracket's). An extra contest is labelled as one, since it counts in the table like any other (Q85).
+  A manual draft can be deleted (`fixture.discard`, `DELETE …/fixtures/{contestId}`, audit `REQUIRED`; `409
+  FIXTURE_PUBLICATION_INVALID` once published). A generated draft can't: generating would only bring it back.
 
 ### Dates, venues and conflicts
 
@@ -119,12 +126,13 @@ structure), formats.md (Instantiation), rulesets.md (the snapshot), docs/product
     FIXTURE_TIME_INVALID`; one that happens twice takes the earlier instant. An unknown venue is `422
     FIXTURE_VENUE_NOT_FOUND`; a `CLOSED` or `ARCHIVED` one `409 FIXTURE_VENUE_UNAVAILABLE`.
   - **Many by round:** `POST …/fixtures/schedule` with `{ stageId, fromRound, toRound, firstDate, intervalDays (1–60),
-    kickOffs (1–12 times, ascending), venue: HOME | KEEP | { venueId }, overwrite }`. Round `fromRound + n` is played on
-    `firstDate + n × intervalDays`. `HOME` is the home team's home venue; a slot, or a team without one, gets none, and
-    the answer lists those fixtures. Within a round, fixtures at the same venue take the kick-offs in turn, in `sequence`
-    order; past the last kick-off they share it, which shows as a conflict. Fixtures without a venue all take the first.
-    Only drafts change, and with `overwrite: false` only those without a date. All or nothing. The planning is a pure
-    function with its own unit tests.
+    kickOffs (1–12 times, ascending), venue: HOME | KEEP | { venueId }, overwrite }`. Round `fromRound + n` is played
+    on `firstDate + n × intervalDays`. `HOME` is the home team's home venue; a slot, or a team whose home venue is
+    missing, `CLOSED` or `ARCHIVED`, gets none, and the answer lists those fixtures. Within a round, fixtures at the
+    same venue take the kick-offs in turn, in `sequence` order; past the last kick-off they share it, which shows as a
+    conflict. Fixtures without a venue all take the first. Only drafts change, and with `overwrite: false` only those
+    without a date; fixtures already dated at a venue that day keep their kick-offs, which the others then skip. All
+    or nothing. The planning is a pure function with its own unit tests.
 - **D9 — How long a contest takes.** `planned_end_at` = the start plus every period in the edition's current snapshot
   (`contest.period_seconds`, breaks included), stored whenever the schedule is. A later amendment doesn't move it until
   the fixture is scheduled again. It is for planning only and never public.
@@ -141,8 +149,9 @@ structure), formats.md (Instantiation), rulesets.md (the snapshot), docs/product
   | `BEFORE_FEEDER` | a slot's contest starts before the one that fills it ends | `WARN` |
 
   A fixture is compared with the drafts of its own edition and with every **published** contest of the tenant, across
-  editions, by team. `POSTPONED` and `CANCELLED` contests never conflict. Another edition's drafts aren't compared, so a
-  competition manager never learns of them. A person in two teams isn't checked.
+  editions, by team. `POSTPONED` and `CANCELLED` contests never conflict. Another edition's drafts aren't compared, so
+  a competition manager never learns of them. Publishing compares the chosen fixtures with each other and with
+  published contests only: a draft left behind never stops it. A person in two teams isn't checked.
 - **D11 — The policy (Q83).** `operations.fixture_policies`, one row per tenant, as `teamops.team_policies` (version 0 is
   the defaults until the first change): `entrant_conflict` (`REFUSE`), `entrant_gap_minutes` (0–10,080; 0),
   `venue_conflict` (`WARN`: many grounds have more than one pitch, and a venue is one place here), `venue_buffer_minutes`
@@ -168,11 +177,12 @@ structure), formats.md (Instantiation), rulesets.md (the snapshot), docs/product
   `version > 1`, never stored. The new time may be in the past (a correction). `ContestRescheduled.V1`: contest, edition,
   version, the old and new start and venue. The reason stays inside the organisation; `publicNote` (≤ 200) is what fans
   read (Q86).
-- **D14 — Postpone and cancel.** `contest.postpone` and `contest.cancel` (`REQUIRED_WITH_REASON`, `If-Match`, optional
-  `publicNote`) on a published contest: `NOT_STARTED → POSTPONED`, `NOT_STARTED | POSTPONED → CANCELLED`; anything else is
-  `409 CONTEST_STATUS_INVALID`, a draft `409 FIXTURE_PUBLICATION_INVALID`. A postponed contest keeps its last schedule in
-  its history; reads show no date for it. Every move is a row of `operations.contest_status_changes` (append-only) and
-  publishes `ContestStatusChanged.V1`. Nothing is uncancelled: a replacement is D7's.
+- **D14 — Postpone and cancel.** `contest.postpone` and `contest.cancel` (`POST …/fixtures/{contestId}/postpone` and
+  `…/cancel`, `REQUIRED_WITH_REASON`, `If-Match`, optional `publicNote`) on a published contest: `NOT_STARTED →
+  POSTPONED`, `NOT_STARTED | POSTPONED → CANCELLED`; anything else is `409 CONTEST_STATUS_INVALID`, a draft `409
+  FIXTURE_PUBLICATION_INVALID`. A postponed contest keeps its last schedule in its history; reads show no date for it.
+  Every move is a row of `operations.contest_status_changes` (append-only) and publishes `ContestStatusChanged.V1`.
+  Nothing is uncancelled: a replacement is D7's.
 - **D15 — Reopening the structure (Q82).** state-machines.md allows `stage.reopen` while no contest has started. S10 is
   stricter: it is refused while the edition has a published contest that isn't `CANCELLED` (`409
   STAGE_STRUCTURE_IN_USE`), since a new draw would leave published fixtures that match nothing. Draft fixtures don't stop
@@ -184,12 +194,13 @@ structure), formats.md (Instantiation), rulesets.md (the snapshot), docs/product
 - **D16 — When Competitions changes.**
   - *An entrant is removed* (Q87): nothing happens by itself. Reads flag the contests that name it, from the edition's
     current entrants; the manager cancels them, and S13 brings walkovers.
-  - *An edition is cancelled* (Q89): the consumer `operations.edition_cancelled` cancels its published contests as the
-    system, with a fixed reason, and deletes its drafts. Repeated delivery changes nothing.
+  - *An edition is cancelled* (Q89): the consumer `operations.edition_cancelled` takes D17's lock, then cancels its
+    published contests as the system, with a fixed reason and an audit entry of `contest.cancel` for each, and deletes
+    its drafts. Repeated delivery changes nothing.
   - *Rules are amended:* nothing in S10; S11 reads the version when a contest starts.
 - **D17 — Locks.** `operations.fixtures:<tenantId>` for every command that creates, publishes, reschedules, postpones,
-  cancels or deletes contests, and for the policy's update. It is taken before the structure is read, because conflicts
-  span editions. Reads take none.
+  cancels or deletes contests, for the policy's update, and for the `operations.edition_cancelled` consumer. It is
+  taken before the structure is read, because conflicts span editions. Reads take none.
 
 ### Actions, routes and reads
 
@@ -217,10 +228,15 @@ structure), formats.md (Instantiation), rulesets.md (the snapshot), docs/product
 - **D20 — A single-contest edition (Q84).** `POST /api/admin/v1/competitions/{competitionId}/editions/single-contest`
   (`edition.quick_create`, audit `REQUIRED`, `MAX_ACTIVE_EDITIONS`, scoped by `COMPETITION`; the roles of
   `edition.create`): `{ date, homeTeamId, awayTeamId, template: { code }, label? }`. In one transaction, under
-  `competition.editions:<tenantId>` only (no other command can see the new edition's rows): a `DIRECT` edition with the
-  template's `SINGLE_CONTEST` format and defaults, starting and ending on `date`; both teams entered; the contest drawn in
-  the order given and published; the edition started. It reuses S09's domain methods, so the same events, histories and
-  refusals apply. Without a label it is the two short names and the day, cut to 50 characters.
+  `competition.editions:<tenantId>` only (no other command can see the new edition's rows): a `DIRECT` edition with
+  the template's `SINGLE_CONTEST` format and defaults, starting and ending on `date`; both teams entered; the contest
+  drawn in the order given and published; the edition started. It reuses S09's domain methods, so the same events,
+  histories and refusals apply. The edition and its draw point at each other, so it takes more than one save: every
+  refusal is checked before the first, so that a refusal keeps its audit entry (events-and-jobs.md). Without a label
+  it is the two short names (or names) and the day, cut to 50 characters.
+  - `GET /api/admin/v1/competitions/{competitionId}/team-candidates?q=` (`edition.team_candidates`, audit `NONE`, the
+    same roles, scoped by `COMPETITION`): the active teams of the competition's sport, with `registration.candidates`'
+    fields. That one needs an edition, and a manager of one competition holds no `team.read`.
   - **Quick match** on the Competitions list picks a competition, or creates one first through `competition.create` (for
     example "Friendlies"); then the edition; then generates, schedules and publishes its fixture. A failure part-way says
     what exists and opens the edition's Fixtures tab to finish there, as S09 D21's wizard. The edition counts as active
@@ -230,10 +246,12 @@ structure), formats.md (Instantiation), rulesets.md (the snapshot), docs/product
 
 - **D21 — Public reads (Q81).** `.RequirePublicTenant()`, `PUBLIC` fields only, `CacheableJson` for a minute, as S07 D17.
   - Match Operations: `GET /api/public/v1/fixtures` with either `date` (default the tenant's today), or `editionId` or
-    `teamId` with `from`, `to`, cursor and `limit`; and `variant`. Published contests only, by local day. Each has its
-    competition, edition, stage and round codes, sides (team ID, name on that day, short name, slug, badge path; or a
-    slot), start, time zone, venue (ID, name, slug, city), status, `rescheduled` with the previous start, and
-    `publicNote`. With `date`, also `previousDate` and `nextDate`, the nearest days that have fixtures.
+    `teamId` with `from`, `to`, cursor and `limit`; and `variant`. Published contests only, by local day, without
+    those of archived competitions (left out in the query through `ListArchivedIdsAsync`, so pages and nearest days
+    stay right). Each has its competition, edition, stage and round codes, sides (team ID, name on that day, short
+    name, slug, badge path; or a slot), start, time zone, venue (ID, name, slug, city), status, `rescheduled` with the
+    previous start, and `publicNote`. With `date`, also `previousDate` and `nextDate`, the nearest days that have
+    fixtures.
   - Competitions: `GET /api/public/v1/competitions` (not archived, with a public edition) and `…/{idOrSlug}` with its
     public editions. An edition is public once it has left `DRAFT`; one cancelled from `DRAFT` never was.
   - Never public: drafts, reasons, actors, conflicts, planned ends, generation runs, and whether an entrant was removed.
@@ -255,7 +273,8 @@ structure), formats.md (Instantiation), rulesets.md (the snapshot), docs/product
   `/teams/{slug}` with the team's header and fixtures. Server-rendered. Times are in the fixture's zone, which is named
   when it isn't the tenant's. Postponed, cancelled and rescheduled are said in words, not by colour alone. Sport names
   come from definitions (AR-29). Live, favourites, contest and venue pages, and search are S12's and S14's.
-- **D25 — Seeds.** `operations.demo.fixtures` (order 60), through the commands as the system, from `demo-fixtures.json`.
+- **D25 — Seeds.** `operations.demo.fixtures` (order 60), through the commands as the system, from
+  `demo-fixtures.json`, which names the edition and venues (exactly one match each, else the run stops).
   Metro Football League 2027 (ten teams): generated (90 fixtures in 18 rounds), every Saturday from 6 February to 5 June
   2027, kick-offs 09:00, 11:30, 14:00 and 16:30 at the home grounds (at most four of the seeded teams share one), Bunga
   Breakers FC's home fixtures at Seeta Hill Sports Field; no `REFUSE` conflict. Rounds 1–9 published, 10–18 left as dated
@@ -286,15 +305,16 @@ Deliver:
 - Likely T1a (the upstream contracts, `EditionCancelled.V1`) and T1b (the module, generation, reads).
 
 Acceptance:
-- [ ] Six entrants in a double round robin give 30 draft contests in ten rounds; every stored run re-runs to its hash;
-      generating twice creates nothing the second time (tests).
+- [ ] Six entrants in a double round robin give 30 draft contests in ten rounds; mapping the structure again gives the
+      run's hash; generating twice creates nothing the second time (tests).
 - [ ] A five-entrant knockout gives a contest per pairing that isn't a bye, with slots where a winner isn't known (test).
 - [ ] After a reopen and a new draw, generating replaces the drafts (test).
 - [ ] Every new table has RLS and an isolation sample; the exception list is unchanged.
 
 ### T2 — Dates, venues and conflicts (~2 PRs, about 1,300 lines)
 Deliver:
-- D7–D11: one fixture's schedule, the bulk plan, venue candidates, manual fixtures, conflicts, the policy.
+- D7 (the extra contest, discard) and D8–D11: one fixture's schedule, the bulk plan, venue candidates, conflicts, the
+  policy.
 - Likely T2a (schedules, the bulk plan, candidates) and T2b (conflicts, the policy, manual fixtures).
 
 Acceptance:
@@ -302,31 +322,36 @@ Acceptance:
       ground take the kick-offs in turn; teams without a ground are listed (tests).
 - [ ] A local time becomes the right instant in the venue's zone, on the days its clocks change too (unit tests with a
       zone that has clock changes).
-- [ ] A team twice in overlapping times and a ground booked twice are flagged, across editions once published; another
-      edition's drafts are never shown (tests).
+- [ ] A team twice in overlapping times and a ground booked twice are flagged; another edition's drafts are never
+      shown (tests).
 
 ### T3 — Publish, reschedule, postpone, cancel (~2 PRs, about 1,400 lines)
 Deliver:
-- D12–D16: publishing, versions, the status moves, the events, the reopen guard, the `EditionCancelled` consumer.
-- Likely T3a (publish, reschedule, events) and T3b (postpone, cancel, the consumer, the reopen guard).
+- D12–D16: publishing, versions, the status moves, the events, the reopen guard, the `EditionCancelled` consumer; D7's
+  replacement for a cancelled fixture.
+- Likely T3a (publish, reschedule, events) and T3b (postpone, cancel, replacements, the consumer, the
+  reopen guard).
 
 Acceptance:
 - [ ] A published fixture refuses a direct edit; a reschedule stores version 2 with its reason and keeps version 1
       unchanged (tests, including the row's bytes).
-- [ ] `REFUSE` conflicts stop a publish and a reschedule; `WARN` ones pass only once reviewed; two publishes at once
-      can't book one team twice (tests).
+- [ ] `REFUSE` conflicts stop a publish and a reschedule; `WARN` ones pass only once reviewed; conflicts are
+      found across editions; two publishes at once can't book one team twice (tests).
 - [ ] An invalid status move is refused; every move has its reason, history row, audit entry and event (tests).
 - [ ] Reopening is `STAGE_STRUCTURE_IN_USE` with a published fixture and allowed once all are cancelled; a publish and a
       reopen at once can't both succeed (test).
-- [ ] Cancelling an edition cancels its published fixtures through the outbox, once (test).
+- [ ] Cancelling an edition cancels its published fixtures through the outbox, once, also when a publish runs at the
+      same time (tests).
 
 ### T4 — The quick match's edition (1 PR, about 500 lines)
 Deliver:
-- D20's `edition.quick_create` in Competitions.
+- D20's `edition.quick_create` and `edition.team_candidates` in Competitions.
 
 Acceptance:
 - [ ] One request gives a started edition with two entrants and a published single contest, ready to generate; a refusal
-      (another sport's team, the quota, a taken label, an inactive competition) leaves nothing behind (tests).
+      (another sport's team, the quota, a taken label, an inactive competition) leaves nothing behind but its audit entry
+      (tests).
+- [ ] A manager of one competition finds its sport's teams, and gets `403` for another competition (authorization test).
 
 ### T5 — Public reads and the team's fixtures (~2 PRs, about 900 lines)
 Deliver:
@@ -362,7 +387,8 @@ Acceptance:
 Deliver:
 - D25's seeder; the slice demo e2e (`admin-fixtures-demo`, admin and public) on two test tenants of its own (Cisticola
   Sports Association, `cisticola-association`, and Tinkerbird Schools Sports Circle, `tinkerbird-schools`, added to
-  pilot-customer.md); docs (D26); the slice acceptance with its evidence.
+  pilot-customer.md), its teams, grounds and draw order chosen so that the bulk plan gives exactly one conflict; docs
+  (D26); the slice acceptance with its evidence.
 
 Acceptance:
 - [ ] `seed --category DEMO` twice gives KMSA's league its fixtures, with no change on the second run (test).
@@ -371,12 +397,14 @@ Acceptance:
 ## Carried over from S09 (slice review 2026-12-24)
 
 - `stage.reopen` checks no contests (S09 D13): T3b (D15). S12 adds "none has started".
-- "S10/S13 decide forfeits" for an entrant removed after publication (S09 D8): D16 decides S10's part; walkovers are S13's.
+- "S10/S13 decide forfeits" for an entrant removed after publication (S09 D8): D16 decides S10's part; walkovers are
+  S13's.
 - `StageStructurePublished.V1` has no consumer and gets none in S10: generating is a person's decision, and reads the
   structure when it runs.
 - The Entrants section shows no limit ("6 of 8", S09-T6c2): keeps its trigger, the next change to the edition read.
 - Comments and one line that S09 left behind: `CompetitionsContractsAssembly` says the contracts "arrive with the tasks
-  that build them" (they have), and rulesets.md says start and fixtures "come later" in its S09-T2c paragraph. T1a.
+  that build them" (they have); rulesets.md says start and fixtures "come later" in its S09-T2c paragraph;
+  modules.md says `StageStructurePublished.V1` has "no consumer until S10". T1a.
 
 The rest of S09's tech debt keeps its trigger in PROGRESS.md.
 
