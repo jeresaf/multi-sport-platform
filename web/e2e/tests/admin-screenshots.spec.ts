@@ -1416,6 +1416,32 @@ test("screenshots of the New competition wizard", async ({ browser, page, reques
   await page.goto(`/t/${tenant.slug}/competitions/${competitionId}/editions/${editionId}?tab=rosters`);
   await expect(page.getByRole("heading", { level: 3, name: "Rosters (2)" })).toBeVisible();
 
+  // T6e3: the Structure tab. The format draws at random: the draw runs over the two entrants with its seed shown; an
+  // override puts Nakawa Nomads FC first with a reason (Move up); then the structure is published.
+  await page.getByRole("tab", { name: "Structure" }).click();
+  await expect(page.getByRole("heading", { name: "Not drawn" })).toBeVisible();
+  await page.getByRole("tabpanel").getByRole("button", { name: "Run the draw" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Run the draw" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Drawn, not published" })).toBeVisible();
+  await expect(page.getByText("At random, with a seed that is kept")).toBeVisible();
+  await page.getByRole("tabpanel").getByRole("button", { name: "Override the draw" }).click();
+  const override = page.getByRole("dialog");
+  await override.getByRole("button", { name: "Move Nakawa Nomads FC up" }).click();
+  await override.getByLabel("Reason").fill("Board decision, 30 January");
+  await shoot(page, "edition-draw-override-dialog", [phone, ...widths]);
+  await override.getByRole("button", { name: "Draw in this order" }).click();
+  await expect(override).toHaveCount(0);
+  await expect(page.getByText("A manual order, overriding the format's draw")).toBeVisible();
+  await expect(page.getByRole("list", { name: "Earlier draws" })).toBeVisible();
+  await expect(loading(page)).toHaveCount(0);
+  await shoot(page, "edition-structure", [phone, ...widths]);
+  await page.getByRole("tabpanel").getByRole("button", { name: "Publish" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Publish" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Published", exact: true })).toBeVisible();
+  await expect(page.getByRole("tabpanel").getByRole("button", { name: "Reopen" })).toBeVisible();
+
   // T6e1: Moses Okello, invited as Competition manager of Metro League only. Members & roles names his role with the
   // competition; signed in, he finds it under My competitions and opens its page, without the Competitions directory.
   const moses = { email: personEmail("moses.okello", tenant.slug), password: newPassword() };
