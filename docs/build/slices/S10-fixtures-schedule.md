@@ -5,8 +5,8 @@
 > the outline: the first public fixtures are read from Match Operations, as Registry serves its own public reads;
 > Insights starts with S12, as modules.md says (Q81). Conflict rules are a tenant policy, not part of the rules
 > snapshot (Q83). Postponing and cancelling are built here; the rest of the contest's machine is S11's. A quick match is
-> one command in Competitions, then the ordinary fixture commands (Q84). Q81–Q89 wait for the owner's answers. Task
-> sizes are estimated and the likely PR splits named.
+> one command in Competitions, then the ordinary fixture commands (Q84). The owner accepted Q81–Q89's defaults
+> (2026-12-24, #198). Task sizes are estimated and the likely PR splits named.
 
 **Goal:** a competition manager turns a published structure into fixtures, gives them dates, times and venues, sees the
 conflicts, and publishes them. After that a fixture changes only by a reschedule, a postponement or a cancellation, each
