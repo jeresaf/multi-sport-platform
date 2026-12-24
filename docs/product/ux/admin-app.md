@@ -1148,6 +1148,14 @@ Members & roles (invite, assign roles with scopes) · Sports (enable within enti
   allowed (labels come from definitions).
 - Screenshots `edition-draw-override-dialog`, `edition-structure`.
 
+#### As built (S09-T7b, slice demo)
+- **e2e** `admin-competitions-demo`: the slice demo on two tenants of its own (Oxpecker Sports Association, Waxbill
+  Schools Sports Circle). The owner creates a league in the wizard with two rules changed and invites a competition
+  manager from Members & roles; he opens registration, enters five teams, approves the sixth that a team manager
+  registered from her team's Competitions & Rosters, approves the six rosters (hers built in Add players, one number
+  changed for the competition), closes registration, amends a rule with a reason, runs the draw and publishes. Another
+  competition's page is "You can't open this page" to him; the other tenant's owner sees none of it.
+
 ### Match day
 - **Match board** — today/this week by status; filters by competition, venue, assigned to me.
 - **Contest operations page** — score/status hero, readiness checklist (with override + reason), lineups (both
