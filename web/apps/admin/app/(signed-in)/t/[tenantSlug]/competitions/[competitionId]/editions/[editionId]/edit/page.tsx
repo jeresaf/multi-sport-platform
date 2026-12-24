@@ -18,6 +18,7 @@ import { useSportVariants } from "../../../../../sports/sports-data";
 import { editionsClosedNote, useCompetition } from "../../../../competitions-data";
 import { NewCompetitionWizard } from "../../../../new/wizard";
 import { editEditionAction, editionEditable, editionQueryKey, useEdition } from "../../edition-data";
+import { takesAmendment } from "../../rules-data";
 
 /**
  * A competition → an edition → Edit edition (S09 D5, D6, D21): the New competition wizard with the edition's answers.
@@ -92,7 +93,7 @@ export default function EditEditionPage() {
         <h1 className="text-2xl font-semibold">Edit edition</h1>
         <p className="text-muted-foreground">
           {data && data.rules.currentVersion !== null
-            ? `Its label, days and registration days. The rules are frozen as version ${data.rules.currentVersion}: amend them on the Rules tab.`
+            ? `Its label, ${data.entryMode === "REGISTRATION" ? "days and registration days" : "and days"}. The rules are frozen as version ${data.rules.currentVersion}: ${takesAmendment(data) ? "amend them on the Rules tab" : "they can be amended once the edition starts"}.`
             : "Its days, format and rules, and how teams enter: everything can change while the edition is a draft."}
         </p>
       </header>

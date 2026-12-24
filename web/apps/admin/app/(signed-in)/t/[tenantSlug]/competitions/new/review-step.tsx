@@ -9,6 +9,7 @@ import { numberRange, parameterValueLabel } from "@/lib/parameters";
 import { rulesetUnsetLabel, rulesetValueLabel } from "@/lib/rulesets";
 import { useTenantWorkspace } from "@/lib/tenant-workspace";
 import { tenantPath } from "@/lib/workspace";
+import { takesAmendment } from "../[competitionId]/editions/rules-data";
 import { entryModes } from "./entry-step";
 import type { StepProps } from "./wizard";
 import type { WizardStep } from "./wizard-form";
@@ -87,7 +88,8 @@ export function ReviewStep({ form, choices, format, template, preview, competiti
       {frozen && edition ? (
         <Part title="Rules" step={null} goTo={goTo}>
           <p>
-            Version {edition.rules.currentVersion}, frozen: they change only by an amendment, on the{" "}
+            Version {edition.rules.currentVersion}, frozen: they change only by an amendment
+            {takesAmendment(edition) ? "" : ", once the edition starts"}, on the{" "}
             <Link
               href={`${tenantPath(tenant.slug)}/competitions/${edition.competitionId}/editions/${edition.id}?tab=rules`}
               className="text-primary underline-offset-4 hover:underline"

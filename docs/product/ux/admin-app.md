@@ -1095,6 +1095,8 @@ Members & roles (invite, assign roles with scopes) · Sports (enable within enti
     changes are listed as they are typed ("Version 3 changes: …"), and **Save version 3** stays disabled until one rule
     changes; the reason is required. It sends every rule that differs from the template (an amendment replaces the
     current version's changes whole) with `If-Match`; a refused rule's reason goes under it, a conflict offers Reload.
+    Amend waits ("Reading the rules…") until the rules read has the version the edition is at, so an amendment never
+    replaces one it hasn't seen.
     Disabled with the reason on a read-only tenant or an archived competition. Where no amendment is taken it says
     why (a draft: Edit edition; a draft frozen by its published structure: "once the edition starts"; cancelled).
 - **Edit edition** (header, `edition.update`, any status but cancelled; `/editions/{editionId}/edit`): the New

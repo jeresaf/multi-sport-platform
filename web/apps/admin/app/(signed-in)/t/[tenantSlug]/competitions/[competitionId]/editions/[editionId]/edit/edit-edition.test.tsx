@@ -271,6 +271,61 @@ describe("Edit edition with frozen rules", () => {
     expect(requests.some((request) => request.path.endsWith("/preview"))).toBe(false);
   });
 
+  it("treats a direct-entry draft frozen by its published structure as frozen: no Format or Rules, mode fixed", async () => {
+    const frozenDraft = editionDetail({
+      status: "DRAFT",
+      entryMode: "DIRECT",
+      registrationOpensOn: null,
+      registrationClosesOn: null,
+    });
+    const requests = open({ shown: frozenDraft });
+    await stepHeading("Basics");
+    expect(screen.getByText(/they can be amended once the edition starts/)).toBeTruthy();
+    expect(screen.getByText(/^Its label, and days\./)).toBeTruthy();
+    expect(steps()).toEqual(["1. Basics", "2. Entry", "3. Review"]);
+    next();
+    await stepHeading("Entry");
+    expect(screen.getByLabelText("Registration").hasAttribute("disabled")).toBe(true);
+    next();
+    await stepHeading("Review");
+    expect(screen.getByText(/they change only by an amendment, once the edition starts/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(navigation.push).toHaveBeenCalled());
+    expect(put(requests)!.body).toMatchObject({
+      entryMode: "DIRECT",
+      registrationOpensOn: null,
+      registrationClosesOn: null,
+      rules: {
+        template: { code: "RING_LEAGUE", version: 2 },
+        format: { code: "LADDER_CLIMB", version: 3, parameters: { challenges: 3 } },
+        overrides: { "standings.points.win": 4 },
+      },
+    });
+  });
+
+  it("sends the current version's rules after an amendment, not version 1's", async () => {
+    const amended = editionDetail({
+      rules: {
+        ...open2027.rules,
+        currentVersion: 2,
+        overrides: { "contest.period_seconds.FIRST_SPELL": 720 },
+      },
+    });
+    const requests = open({ shown: amended });
+    await stepHeading("Basics");
+    next();
+    await stepHeading("Entry");
+    next();
+    await stepHeading("Review");
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(navigation.push).toHaveBeenCalled());
+    expect((put(requests)!.body as { rules: unknown }).rules).toEqual({
+      template: { code: "RING_LEAGUE", version: 2 },
+      format: { code: "LADDER_CLIMB", version: 3, parameters: { challenges: 3 } },
+      overrides: { "contest.period_seconds.FIRST_SPELL": 720 },
+    });
+  });
+
   it("reads the edition again after a conflict and starts over from it", async () => {
     let reads = 0;
     const requests = open({

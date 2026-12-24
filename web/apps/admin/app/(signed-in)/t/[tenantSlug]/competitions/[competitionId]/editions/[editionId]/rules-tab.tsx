@@ -73,7 +73,11 @@ export function RulesTab({
   const refusal = can(amendAction) ? null : unavailable(amendAction);
   const offered = amendable && (can(amendAction) || refusal !== null);
   const closed = competition ? editionsClosedNote(competition) : null;
-  const held = can(amendAction) && closed === null;
+  // The dialog's prefill is the rules read and its If-Match the edition read: Amend waits until they agree (after an
+  // amendment the edition is the new version before the rules read is), so an amendment never replaces one it hasn't
+  // seen.
+  const settled = !rules.isFetching && (current?.version ?? null) === edition.rules.currentVersion;
+  const held = can(amendAction) && closed === null && settled;
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
@@ -100,6 +104,10 @@ export function RulesTab({
             ) : closed ? (
               <p id={amendNoteId} className="text-sm text-muted-foreground">
                 {closed}
+              </p>
+            ) : !settled ? (
+              <p id={amendNoteId} className="text-sm text-muted-foreground">
+                Reading the rules…
               </p>
             ) : null}
           </>

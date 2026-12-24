@@ -13,6 +13,7 @@ import {
   editionDetail,
   moses,
   rulesSnapshot,
+  rulesVersion,
   rulesV1,
   rulesV2,
   series,
@@ -241,6 +242,84 @@ describe("The edition's Rules tab", () => {
     });
     expect(screen.getByText("Rules amended: version 3 is in effect.")).toBeTruthy();
     await waitFor(() => expect(reads).toBe(2));
+  });
+
+  it("waits to amend again until the rules read has the version the edition is at", async () => {
+    let reads = 0;
+    // Every rules read lags behind the edition: still version 2 after the amendment made version 3.
+    const requests = open({
+      rules: () => {
+        reads += 1;
+        return { status: 200, body: frozen };
+      },
+      answers: {
+        [`POST ${editionPath}/rules/amendments`]: {
+          status: 200,
+          body: { ...amended, rules: { ...amended.rules, currentVersion: 3 }, version: 6 },
+        },
+      },
+    });
+    await current();
+    fireEvent.click(amendButton());
+    fireEvent.change(dialog().getByLabelText("Points for a bout won"), { target: { value: "4" } });
+    fireEvent.change(dialog().getByLabelText("Reason"), { target: { value: "Board decision, 2 February" } });
+    fireEvent.click(dialog().getByRole("button", { name: "Save version 3" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+    // The edition is at version 3 but the rules read still shows version 2: Amend waits, saying why.
+    expect(requests.filter((request) => request.method === "POST")).toHaveLength(1);
+    await waitFor(() => expect(reads).toBe(2));
+    await waitFor(() => expect(amendButton().hasAttribute("disabled")).toBe(true));
+    expect(amendButton().getAttribute("aria-describedby")).toBeTruthy();
+    expect(panel().getByText("Reading the rules…")).toBeTruthy();
+  });
+
+  it("prefills a second amendment with the version the first one made", async () => {
+    let reads = 0;
+    const v3 = rulesVersion(
+      3,
+      { "contest.period_seconds.FIRST_SPELL": 720, "standings.points.win": 4 },
+      "Board decision, 2 February",
+      "2027-02-02T08:00:00Z",
+    );
+    const requests = open({
+      rules: () => {
+        reads += 1;
+        const after = { ...frozen, currentVersion: 3, versions: [v3, rulesV2, rulesV1] };
+        return { status: 200, body: reads === 1 ? frozen : after };
+      },
+      answers: {
+        [`POST ${editionPath}/rules/amendments`]: () => {
+          const posts = requests.filter((item) => item.method === "POST").length;
+          return {
+            status: 200,
+            body: { ...amended, rules: { ...amended.rules, currentVersion: 2 + posts }, version: 5 + posts },
+          };
+        },
+      },
+    });
+    await current();
+    fireEvent.click(amendButton());
+    fireEvent.change(dialog().getByLabelText("Points for a bout won"), { target: { value: "4" } });
+    fireEvent.change(dialog().getByLabelText("Reason"), { target: { value: "Board decision, 2 February" } });
+    fireEvent.click(dialog().getByRole("button", { name: "Save version 3" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+    await screen.findByRole("heading", { name: "Version 3 (current)" });
+    await waitFor(() => expect(amendButton().hasAttribute("disabled")).toBe(false));
+    fireEvent.click(amendButton());
+    // Version 3's 4 points are the starting point: the second amendment keeps them.
+    expect((dialog().getByLabelText("Points for a bout won") as HTMLInputElement).value).toBe("4");
+    fireEvent.change(dialog().getByLabelText("First spell (seconds)"), { target: { value: "660" } });
+    fireEvent.change(dialog().getByLabelText("Reason"), { target: { value: "Board decision, 9 February" } });
+    fireEvent.click(dialog().getByRole("button", { name: "Save version 4" }));
+    await waitFor(() => expect(requests.filter((request) => request.method === "POST")).toHaveLength(2));
+    const second = requests.filter((request) => request.method === "POST")[1]!;
+    expect(second.headers.get("If-Match")).toBe('"6"');
+    expect(second.body).toEqual({
+      overrides: { "contest.period_seconds.FIRST_SPELL": 660, "standings.points.win": 4 },
+      reason: "Board decision, 9 February",
+    });
   });
 
   it("puts a refused rule's reason under it, and offers Reload after a conflict", async () => {

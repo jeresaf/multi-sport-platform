@@ -102,6 +102,7 @@ export function AmendRulesDialog({
       error={amend.error}
       showAlert={showAlert}
       confirmDisabled={changes.length === 0}
+      confirmDescribedBy={unchangedId}
       onSubmit={submit}
       onOpenChange={onOpenChange}
       onReload={() => {
