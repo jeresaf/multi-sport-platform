@@ -47,6 +47,9 @@ describe("ESLint sport-literal rule (S05 D6)", () => {
     ["export class B { FOOTBALL() {} }"],
     ["export type T = { FOOTBALL: number };"],
     ["export interface I { RUGBY_UNION_7: string }"],
+    ["export const P = () => <p>FOOTBALL</p>;"],
+    ["export const P = () => <p>Plays FOOTBALL_ASSOCIATION today</p>;"],
+    ["export const P = () => (\n  <p>\n    Variant: RUGBY_UNION_7.\n  </p>\n);"],
   ])(
     "rejects %s",
     async (code) => {
@@ -60,6 +63,9 @@ describe("ESLint sport-literal rule (S05 D6)", () => {
     ['export const a = "Football";'],
     ["export const a = { football: 1 }; a.FOOTBALL_PITCH = 2;"],
     ["export const r = renderers.ADDITIVE;"],
+    ["export const P = () => <p>Football on the FOOTBALL_PITCH</p>;"],
+    ["export const P = () => <p>Plays football, rugby and basketball</p>;"],
+    ["export const P = () => <p>XFOOTBALL</p>;"],
   ])(
     "accepts %s",
     async (code) => {

@@ -33,7 +33,9 @@ export const sportLiteralMessage =
 /**
  * `no-restricted-syntax` selectors for a whole string (or template) literal equal to one of the codes, and for a name
  * that is one: an object key, class field or method, type member (`{ FOOTBALL: … }`, a map by sport), an enum member,
- * or a property read (`renderers.FOOTBALL`). Not caught: a code inside JSX text or built from parts.
+ * or a property read (`renderers.FOOTBALL`), and a code as a word of JSX text (`<p>Plays FOOTBALL</p>`, S09-T6e3; a
+ * longer code such as `FOOTBALL_PITCH` is not one). English sport words stay allowed: labels come from definitions.
+ * Not caught: a code built from parts, or inside a longer string.
  */
 export function sportLiteralSelectors(codes = sportCodes()) {
   if (codes.length === 0) return [];
@@ -47,5 +49,6 @@ export function sportLiteralSelectors(codes = sportCodes()) {
     { selector: `TSPropertySignature > Identifier.key[name=${pattern}]`, message: sportLiteralMessage },
     { selector: `TSEnumMember > Identifier.id[name=${pattern}]`, message: sportLiteralMessage },
     { selector: `MemberExpression[computed=false] > Identifier.property[name=${pattern}]`, message: sportLiteralMessage },
+    { selector: `JSXText[value=/(^|[^A-Z0-9_])(${codes.join("|")})([^A-Z0-9_]|$)/]`, message: sportLiteralMessage },
   ];
 }
