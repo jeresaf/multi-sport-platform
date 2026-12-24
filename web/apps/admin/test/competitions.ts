@@ -303,3 +303,87 @@ export const rulesV2 = rulesVersion(
   "Board decision, 12 January",
   "2027-01-12T09:30:00Z",
 );
+
+/** Nakawa Nomads FC, approved after applying. */
+export const nomads = registration({
+  id: "0199a3f0-0000-7000-8000-0000000009a5",
+  team: { id: "0199a3f0-0000-7000-8000-0000000000a5", name: "Nakawa Nomads FC", shortName: null, code: "NAK", status: "ACTIVE" },
+  status: "APPROVED",
+  decidedAt: "2027-01-09T10:00:00Z",
+  version: 3,
+});
+/** Bweyogerere Herons FC, approved after applying. */
+export const herons = registration({
+  id: "0199a3f0-0000-7000-8000-0000000009a6",
+  team: { id: "0199a3f0-0000-7000-8000-0000000000a6", name: "Bweyogerere Herons FC", shortName: null, code: "BWE", status: "ACTIVE" },
+  status: "APPROVED",
+  decidedAt: "2027-01-10T10:00:00Z",
+  version: 3,
+});
+
+type Structure = components["schemas"]["StructureResponse"];
+type DrawSide = components["schemas"]["PairingSideResponse"];
+
+const side = (entrant: Registration): DrawSide => ({
+  kind: "ENTRANT",
+  entrant: { registrationId: entrant.id, status: entrant.status, team: entrant.team },
+  pairing: null,
+});
+
+/** A draw of Kisaasi Kestrels FC, Nakawa Nomads FC and Bweyogerere Herons FC at random, with its seed. */
+export function draw(overrides: Partial<components["schemas"]["DrawResponse"]> = {}): components["schemas"]["DrawResponse"] {
+  return {
+    id: "0199a3f0-0000-7000-8000-000000000d01",
+    kind: "RUN",
+    seeding: "RANDOM",
+    seed: "18446744073709551557",
+    entrants: [kestrels.id, nomads.id, herons.id],
+    parameters: { seeding: "RANDOM" },
+    formatCode: "CIRCUIT_TABLE",
+    formatVersion: 2,
+    outputHash: "sha256:d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4",
+    reason: null,
+    drawnBy: "0199a3f0-0000-7000-8000-0000000000f1",
+    drawnAt: "2027-01-30T07:00:00Z",
+    current: true,
+    ...overrides,
+  };
+}
+
+/** The structure the draw made: a table of three rounds, one entrant resting (a bye) in each. */
+export function drawnStructure(overrides: Partial<Structure> = {}): Structure {
+  const bye: DrawSide = { kind: "BYE", entrant: null, pairing: null };
+  const round = (number: number, home: Registration, away: Registration, resting: Registration) => ({
+    number,
+    code: `ROUND_${number}`,
+    bracketPlaces: null,
+    pairings: [
+      { code: `ROUND_${number}_1`, home: side(home), away: side(away), bye: false },
+      { code: `ROUND_${number}_2`, home: side(resting), away: bye, bye: true },
+    ],
+  });
+  return {
+    editionId: "0199a3f0-0000-7000-8000-0000000009e1",
+    status: "DRAFT",
+    stale: false,
+    staleReasons: [],
+    draw: draw(),
+    stages: [
+      {
+        code: "TABLE",
+        type: "LEAGUE",
+        rounds: [round(1, kestrels, nomads, herons), round(2, herons, kestrels, nomads), round(3, nomads, herons, kestrels)],
+      },
+    ],
+    ...overrides,
+  };
+}
+
+export const notDrawn: Structure = {
+  editionId: "0199a3f0-0000-7000-8000-0000000009e1",
+  status: "NONE",
+  stale: false,
+  staleReasons: [],
+  draw: null,
+  stages: [],
+};

@@ -104,10 +104,8 @@ export function StructureTab({
     : null;
   const { min, max } = definition.participants;
   const entrantsShort =
-    entrants !== null && (entrants.length < min || (max !== null && entrants.length > max))
-      ? max === null
-        ? `The format needs at least ${min} approved entrants; there are ${entrants.length}.`
-        : `The format takes ${min} to ${max} approved entrants; there are ${entrants.length}.`
+    entrants !== null && (entrants.length < min || entrants.length > max)
+      ? `The format takes ${min} to ${max} approved entrants; there are ${entrants.length}.`
       : null;
 
   // What can be done here, by whom; closed (an archived competition, a cancelled edition) says why.
