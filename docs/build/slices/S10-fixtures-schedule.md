@@ -423,3 +423,10 @@ The rest of S09's tech debt keeps its trigger in PROGRESS.md.
 ## Implementation notes
 
 (The builder adds notes here as tasks merge.)
+
+- **S10-T1a:** D3's upstream contracts, with no endpoint, table or migration. `ICompetitionDirectory` answers an edition
+  with its competition (`EditionSummary`, `CompetitionSummary`); `GetSummariesOnDatesAsync` takes `TeamOnDate` pairs and
+  answers by pair; `IVenueDirectory.SearchAsync` answers `hasMore` as the teams' search does. The Venues directory's match
+  moved to `VenueSearch`, shared by both. `EditionCancelled.V1` is also published for an edition cancelled from `DRAFT`.
+  `IStructureUsage` moves to T3b with the reopen guard, its only caller, and its implementation (owner, plan
+  2026-12-24). The three stale descriptions carried over from S09 are corrected.

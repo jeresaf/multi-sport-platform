@@ -6,6 +6,7 @@ using SportsPlatform.BuildingBlocks.Modules;
 using SportsPlatform.BuildingBlocks.Persistence;
 using SportsPlatform.BuildingBlocks.Persistence.Messaging;
 using SportsPlatform.BuildingBlocks.Persistence.Seeding;
+using SportsPlatform.Modules.Competitions.Contracts.Competitions;
 using SportsPlatform.Modules.Competitions.Contracts.Rosters;
 using SportsPlatform.Modules.Competitions.Contracts.Stages;
 using SportsPlatform.Modules.Competitions.Domain.Draws;
@@ -98,6 +99,7 @@ public sealed class CompetitionsModule : IModule
         services.AddSingleton<IValidator<StartEditionRequest>, StartEditionRequestValidator>();
         services.AddSingleton<IValidator<AmendEditionRulesBody>, AmendEditionRulesBodyValidator>();
         services.AddDomainEventSubscriber<EditionRulesVersionAdded, PublishEditionRulesEvents>();
+        services.AddDomainEventSubscriber<EditionBecameCancelled, PublishEditionCancelled>();
 
         services.AddScoped<RegistrationReader>();
         services.AddScoped<GetRegistrationHandler>();
@@ -125,6 +127,7 @@ public sealed class CompetitionsModule : IModule
         services.AddScoped<OverrideEligibilityHandler>();
         services.AddScoped<LockAllRostersHandler>();
         services.AddScoped<IRosters, RostersService>();
+        services.AddScoped<ICompetitionDirectory, CompetitionDirectory>();
         services.AddScoped<ICompetitionStructure, CompetitionStructureService>();
         services.AddIntegrationEventConsumer<TeamMembershipChanged.V1, MembershipChangedConsumer, CompetitionsDbContext>(
             MembershipChangedConsumer.Name);

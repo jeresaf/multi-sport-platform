@@ -51,24 +51,44 @@ public sealed class TeamDirectory(RegistryDbContext context) : ITeamDirectory
                     t.Slug,
                     t.LogoAssetId,
                     t.BadgeAssetId,
+                    t.HomeVenueId,
                 })
                 .ToListAsync(cancellationToken);
             return [.. rows.Select(t => new TeamSummary(
                 t.Id, t.Name, t.ShortName, t.Code, t.Variant, Map(t.GenderCategory), Map(t.AgeGroup), Map(t.Level),
-                t.OrganisationId, Map(t.Status), t.Slug, t.LogoAssetId, t.BadgeAssetId))];
+                t.OrganisationId, Map(t.Status), t.Slug, t.LogoAssetId, t.BadgeAssetId, t.HomeVenueId))];
         }
 
-        var teams = await context.Set<Team>().AsNoTracking()
+        return [.. (await WithFormerNamesAsync(ids, cancellationToken)).Select(team => SummaryOn(team, date))];
+    }
+
+    public async Task<IReadOnlyDictionary<TeamOnDate, TeamSummary>> GetSummariesOnDatesAsync(
+        IReadOnlyCollection<TeamOnDate> teams, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(teams);
+        if (teams.Count == 0)
+        {
+            return new Dictionary<TeamOnDate, TeamSummary>();
+        }
+
+        var loaded = (await WithFormerNamesAsync([.. teams.Select(t => t.TeamId).Distinct()], cancellationToken)).ToDictionary(t => t.Id);
+        return teams.Distinct()
+            .Where(asked => loaded.ContainsKey(asked.TeamId))
+            .ToDictionary(asked => asked, asked => SummaryOn(loaded[asked.TeamId], asked.Date));
+    }
+
+    private Task<List<Team>> WithFormerNamesAsync(Guid[] ids, CancellationToken cancellationToken) =>
+        context.Set<Team>().AsNoTracking()
             .Include(t => t.Aliases.Where(a => a.Kind == AliasKind.FormerName))
             .Where(t => ids.Contains(t.Id))
             .ToListAsync(cancellationToken);
-        return [.. teams.Select(team =>
-        {
-            var name = team.NameOn(date);
-            return new TeamSummary(
-                team.Id, name.Name, name.ShortName, name.Code, team.Variant, Map(team.GenderCategory), Map(team.AgeGroup),
-                Map(team.Level), team.OrganisationId, Map(team.Status), team.Slug, team.LogoAssetId, team.BadgeAssetId);
-        })];
+
+    private static TeamSummary SummaryOn(Team team, DateOnly date)
+    {
+        var name = team.NameOn(date);
+        return new TeamSummary(
+            team.Id, name.Name, name.ShortName, name.Code, team.Variant, Map(team.GenderCategory), Map(team.AgeGroup),
+            Map(team.Level), team.OrganisationId, Map(team.Status), team.Slug, team.LogoAssetId, team.BadgeAssetId, team.HomeVenueId);
     }
 
     public async Task<IReadOnlyList<TeamSummary>> FindBySlugsAsync(IReadOnlyCollection<string> slugs, CancellationToken cancellationToken)

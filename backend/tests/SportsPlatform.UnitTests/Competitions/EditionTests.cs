@@ -137,6 +137,8 @@ public sealed class EditionTests
         edition.StatusHistory[^1].Reason.ShouldBe("Season moved to 2028");
         edition.CurrentRulesVersion.ShouldBe(1);
         edition.Cancel("Again", SystemActor.Instance, _now).Error.ShouldBe(CompetitionsErrors.EditionStatusInvalid);
+        edition.DomainEvents.OfType<EditionBecameCancelled>().ShouldHaveSingleItem()
+            .ShouldBe(new EditionBecameCancelled(edition.Id, edition.CompetitionId, _now));
     }
 
     [Fact]

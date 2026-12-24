@@ -81,6 +81,34 @@
       ]
     },
     {
+      "name": "EditionCancelled",
+      "version": 1,
+      "module": "Competitions",
+      "payload": [
+        {
+          "name": "tenantId",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "competitionId",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "editionId",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "cancelledAt",
+          "type": "instant",
+          "nullable": false
+        }
+      ],
+      "consumers": []
+    },
+    {
       "name": "EditionRulesAmended",
       "version": 1,
       "module": "Competitions",

@@ -7,15 +7,15 @@ at the start of every review.
 
 - **Current slice:** S10 — Fixtures and schedule (docs/build/slices/S10-fixtures-schedule.md, written by the S09 slice
   review). S00–S09 are done
-- **Current task:** — (the S09 slice review is in review; the owner accepted Q81–Q89's defaults and keeps Q80 as built)
-- **Next:** S10-T1a — the contracts S10 needs from Competitions and Registry
-- **Blocked on:** the S09 slice review's merge
+- **Current task:** S10-T1a — the contracts S10 needs from Competitions and Registry (in review)
+- **Next:** S10-T1b — the Match Operations module, contests, generation and the admin reads
+- **Blocked on:** S10-T1a's merge
 
 ## Next up
 
-1. S10-T1a — `ICompetitionDirectory`, `EditionCancelled.V1`, venue search, home venues, team names on many days (S10 D3)
-2. S10-T1b — the Match Operations module, contests, generation and the admin reads (S10 D1, D2, D4–D6, D19)
-3. S10-T2a — draft schedules, the bulk plan and venue candidates (S10 D8, D9)
+1. S10-T1b — the Match Operations module, contests, generation and the admin reads (S10 D1, D2, D4–D6, D19)
+2. S10-T2a — draft schedules, the bulk plan and venue candidates (S10 D8, D9)
+3. S10-T2b — conflicts, the fixture policy and manual fixtures (S10 D7, D10, D11)
 
 ## Log
 
@@ -210,8 +210,13 @@ at the start of every review.
 | 2026-12-24 | S09-T7a | #196 | DEMO competitions (D23): `competition.demo.competitions` (order 50) from the embedded `demo-competitions.json`, through Competitions' handlers as the system, each step resumable (owner). KMSA: Metro Football League 2027 (ten Senior Men teams entered, draft rosters from the teams' players, registration closed, drawn `SEEDED` in the file's order and published), Metro Under-17 Cup 2027 (registration open; one application approved, two submitted; `max_age` 16 on 1 January 2027, consent `REQUIRED`), Metro Women's League 2027 (`DRAFT`); ELSSC: Inter-Schools Football Festival 2027 (`DRAFT`). Tests: `DemoCompetitionSeederTests` (9) | Owner (plan 2026-12-24): T7 in two PRs; a stopped run resumes each step; the festival a draft edition only. The league takes registrations so it can reach `REGISTRATION_CLOSED` (direct entry can't); Metro Women's League's slug is `metro-women-s-league`, as the create proposes it. No migration, codes, events or dependencies CI: the Backend job's `timeout-minutes` 40 → 60 (owner, 2026-12-24), after Backend (~36 min on main) was cancelled at the limit on #196 |
 | 2026-12-24 | S09-T7b | #197 | Slice demo e2e `admin-competitions-demo` on two tenants of its own (Oxpecker Sports Association, Waxbill Schools Sports Circle): the owner creates Metro Football League in the wizard (two cycles, the bench and smallest squad changed) and invites Moses as its Competition manager; he opens registration (version 1 frozen), enters five teams, approves Joan's team registered through its door, approves the six rosters (Joan's built in Add players, Peter Ochieng 10), closes registration, amends the bench ("Board decision, 12 January", version 2), runs the draw (ten rounds of three) and publishes; another competition's address is refused to him; Waxbill's owner sees none of it. D26: glossary (roster entry, draw), pilot-customer.md's test tenants, admin-app.md's slice demo, roadmap S09 ☑ and the CI boxes ticked once #197's E2E job was green. Slice acceptance ticked with its evidence | Owner-approved T7 plan (2026-12-24). The setup goes through the API: six teams of eleven players (numbers 1–9, 11, 12), the five other rosters, the other competition; Joan is invited through the API (Moses through the screens). Web e2e and docs only: no migration, codes, events or dependencies. Passed locally (1.2 min) |
 | 2026-12-24 | S09 slice review | — | Docs only: S10 spec written by the slice review (D1–D26, T1–T8); S09 slice review note (acceptance confirmed with evidence); Q81–Q89 added with defaults and accepted by the owner (#198), Q80 answered (as built); tech debt regrouped; roadmap | All S09 acceptance items met on main (308ebc2, #197); CI on #197's head ran 5,077 backend, 1,273 web and 53 e2e tests, all passing, and CI on the merge commit is green; nothing run locally (no .NET SDK in the container); the owner's manual demo is not recorded. Drift recorded, no code changed: three stale descriptions (S10-T1a). Run in the builder's session at the owner's request (the reviewer's role, as the S06, S07 and S08 slice reviews were) |
+| 2026-12-24 | S10-T1a | #199 | D3's upstream contracts for fixtures: Competitions' `ICompetitionDirectory` (editions with their competition by ID or by slugs, archived competition IDs), `PairingSideView.TeamId` (a removed entrant's too) and `EditionCancelled.V1`; Registry's `IVenueDirectory.SearchAsync` (shared `VenueSearch`), `VenueSummary.Slug`, `TeamSummary.HomeVenueId` and `ITeamDirectory.GetSummariesOnDatesAsync`. Tests: `CompetitionDirectoryContractTests`, `CompetitionStructureContractTests`, `EditionLifecycleTests`, `EditionTests`, `VenueDirectoryContractTests`, `TeamDirectoryContractTests` | No endpoint, action, error code, table or migration. `IStructureUsage` moves to T3b (Deviations). The three stale descriptions from S09 are corrected |
 
 ## Deviations from spec (agreed)
+
+- **S10-T1a (owner, plan 2026-12-24):** `IStructureUsage`, which D3 lists with the upstream contracts, comes with T3b:
+  nothing calls or implements it before the reopen guard. T1a's own acceptance criteria (the spec's are T1b's) are the
+  plan's five, in the pull request.
 
 - **S09-T6d (owner, plan 2026-12-23):** T6d in two PRs: T6d1 the edition's Rosters tab and a roster's page (the
   competition's decisions, recheck, overrides, lock all), T6d2 the roster editor on both doors and the team's
@@ -877,8 +882,6 @@ the rest of S09's keep their triggers under "From S09". Each item names where it
 docs/build/slices/S10-fixtures-schedule.md, "Carried over from S09")
 - `stage.reopen` checks no contests yet (S09 D13): refused with published fixtures in S10-T3b (S10 D15); "none has
   started" with S12.
-- Stale descriptions left by S09: `CompetitionsContractsAssembly`'s comment, rulesets.md's "start and fixtures come
-  later", and modules.md's "no consumer until S10" for `StageStructurePublished.V1` (S10-T1a).
 
 **From S09** (each names its trigger; the S08 carry-overs struck through are done)
 - The edition's Entrants section shows how many entrants it has, not the format's limit (S09-T6c2): add the limit

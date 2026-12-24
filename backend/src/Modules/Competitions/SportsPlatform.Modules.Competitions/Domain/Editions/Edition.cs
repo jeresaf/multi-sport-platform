@@ -207,11 +207,17 @@ public sealed class Edition : AggregateRoot, ITenantOwned
             : MoveTo(EditionStatus.InProgress, null, actor, now);
     }
 
-    /// <summary>Any status but <c>CANCELLED</c> → <c>CANCELLED</c>, with a reason (D4); the edition keeps everything it had.</summary>
+    /// <summary>Any status but <c>CANCELLED</c> → <c>CANCELLED</c>, with a reason (D4); the edition keeps everything it had and raises <see cref="EditionBecameCancelled"/>.</summary>
     public Result Cancel(string reason, ICurrentActor actor, DateTimeOffset now)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(reason);
-        return MoveTo(EditionStatus.Cancelled, reason.Trim(), actor, now);
+        var moved = MoveTo(EditionStatus.Cancelled, reason.Trim(), actor, now);
+        if (moved.IsSuccess)
+        {
+            Raise(new EditionBecameCancelled(Id, CompetitionId, now));
+        }
+
+        return moved;
     }
 
     /// <summary>
