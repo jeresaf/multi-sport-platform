@@ -15,4 +15,7 @@
     <ProjectReference Include="..\..\TeamOperations\SportsPlatform.Modules.TeamOperations.Contracts\SportsPlatform.Modules.TeamOperations.Contracts.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="Seed/Demo/Data/*.json" LogicalName="SportsPlatform.Modules.Competitions.Seed.Demo.Data.%(Filename)%(Extension)" />
+  </ItemGroup>
 </Project>
