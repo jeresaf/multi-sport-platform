@@ -44,14 +44,20 @@ import {
   reasonWords,
   rosterMoves,
   rosterMovesFrom,
-  useRecheckRoster,
   type EligibilityStatus,
   type EntryEligibility,
   type Roster,
   type RosterEntry,
   type RosterMove,
 } from "../../../roster-data";
-import { editorActions, isFull, shortfallNote, takesEntries, type RosterDoor } from "../../../roster-editor-data";
+import {
+  editorActions,
+  isFull,
+  shortfallNote,
+  takesEntries,
+  useDoorRecheck,
+  type RosterDoor,
+} from "../../../roster-editor-data";
 import { OverrideDialog, RosterHistoryDialog, RosterMoveDialog } from "./roster-dialogs";
 import { AddPlayersDialog, EditEntryDialog, RemoveEntryDialog, SubmitRosterDialog } from "./roster-editor-dialogs";
 
@@ -94,7 +100,10 @@ export type RosterViewProps = Readonly<{
 
 export function RosterView({ door, roster: data, editionStatus, variant, context, back, closed, loaded, alerts }: RosterViewProps) {
   const { can, unavailable } = useTenantWorkspace();
-  const recheck = useRecheckRoster(door.edition, data.id);
+  const recheck = useDoorRecheck(door, data.id);
+  // The competition's decisions (approve, return, lock, reopen, override) are taken on its door only: the team's door
+  // builds and submits.
+  const decides = door.kind === "competition";
   const labels = useSportLabels(variant ? [variant] : []);
   const timeZone = useTenantTimeZone();
   const [open, setOpen] = useState<Open | null>(null);
@@ -107,9 +116,11 @@ export function RosterView({ door, roster: data, editionStatus, variant, context
   const offered = (action: string) => can(action) || unavailable(action) !== null;
   const disabled = (action: string) =>
     held(action) ? {} : { disabled: true, ...(note ? { "aria-describedby": noteId } : {}) };
-  const moves = rosterMovesFrom(data, { status: editionStatus }).filter((move) => offered(rosterMoves[move].action));
+  const moves = decides
+    ? rosterMovesFrom(data, { status: editionStatus }).filter((move) => offered(rosterMoves[move].action))
+    : [];
   const position = (code: string | null) => (code === null ? "—" : variant ? labels.position(variant, code) : code);
-  const canOverride = held("roster.eligibility.override");
+  const canOverride = decides && held("roster.eligibility.override");
 
   const editing = takesEntries(data);
   const full = isFull(data);
@@ -382,18 +393,29 @@ function RosterDialogs({
   /** Adding keeps the dialog open: the page only announces it. */
   onAdded: (message: string) => void;
 }>) {
-  const edition = door.edition;
   switch (open.kind) {
     case "history":
       return <RosterHistoryDialog roster={roster} onOpenChange={onOpenChange} />;
     case "move":
-      return (
-        <RosterMoveDialog edition={edition} roster={roster} move={open.move} onOpenChange={onOpenChange} onSaved={onSaved} />
-      );
+      return door.kind === "competition" ? (
+        <RosterMoveDialog
+          edition={door.edition}
+          roster={roster}
+          move={open.move}
+          onOpenChange={onOpenChange}
+          onSaved={onSaved}
+        />
+      ) : null;
     case "override":
-      return (
-        <OverrideDialog edition={edition} roster={roster} entry={open.entry} onOpenChange={onOpenChange} onSaved={onSaved} />
-      );
+      return door.kind === "competition" ? (
+        <OverrideDialog
+          edition={door.edition}
+          roster={roster}
+          entry={open.entry}
+          onOpenChange={onOpenChange}
+          onSaved={onSaved}
+        />
+      ) : null;
     case "add":
       return variant ? (
         <AddPlayersDialog door={door} roster={roster} variant={variant} onOpenChange={onOpenChange} onSaved={onAdded} />

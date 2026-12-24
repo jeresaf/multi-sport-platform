@@ -2,7 +2,7 @@
 // KMSA's people (memberships.ts), playing the test-only sport (sport-definitions.ts: Hoop guard, Wing ringer and Centre
 // ringer).
 import type { components } from "@msp/api-client";
-import { kestrels, ravens, swifts } from "./competitions";
+import { editionDetail, kestrels, ravens, series, swifts } from "./competitions";
 import { akello, mukasa, ochieng, ssekandi } from "./memberships";
 
 type Schemas = components["schemas"];
@@ -10,6 +10,9 @@ type Roster = Schemas["RosterResponse"];
 type RosterSummary = Schemas["RosterSummaryResponse"];
 type RosterEntry = Schemas["RosterEntryResponse"];
 type Eligibility = Schemas["RosterEntryEligibilityResponse"];
+type TeamDoorEdition = Schemas["TeamDoorEditionResponse"];
+type CompetitionEntry = Schemas["CompetitionEntryResponse"];
+type OpenEdition = Schemas["OpenEditionResponse"];
 
 /** A user of KMSA who decided (the roster's history doesn't name them). */
 const actor = { actorKind: "USER" as const, actorId: "0199a3f0-0000-7000-8000-000000000001" };
@@ -191,4 +194,72 @@ export const draftCandidates: RosterCandidate[] = [
     position: "CENTRE_RINGER",
     isLoan: true,
   }),
+];
+
+/** An edition as the team's door shows it: the Metro Sevens Series 2027, open for registration, unless overridden. */
+export function teamDoorEdition(overrides: Partial<TeamDoorEdition> = {}): TeamDoorEdition {
+  const edition = editionDetail();
+  return {
+    id: edition.id,
+    label: edition.label,
+    status: edition.status,
+    startDate: edition.startDate,
+    endDate: edition.endDate,
+    registrationOpensOn: edition.registrationOpensOn,
+    registrationClosesOn: edition.registrationClosesOn,
+    competition: { id: series.id, name: series.name, shortName: series.shortName },
+    ...overrides,
+  };
+}
+
+/** The Metro Under-17 Cup's 2027 edition, also open (the team has no registration there). */
+export const underSeventeenEdition = teamDoorEdition({
+  id: "0199a3f0-0000-7000-8000-0000000009e7",
+  registrationClosesOn: null,
+  competition: { id: "0199a3f0-0000-7000-8000-0000000009c2", name: "Metro Under-17 Cup", shortName: null },
+});
+
+/** Kisaasi Kestrels FC's entry in the Series 2027, approved, with its draft roster. */
+export function competitionEntry(overrides: Partial<CompetitionEntry> = {}): CompetitionEntry {
+  return {
+    id: kestrels.id,
+    status: "APPROVED",
+    source: "DIRECT",
+    submittedAt: null,
+    decidedAt: "2027-01-04T09:00:00Z",
+    decisionReason: null,
+    note: null,
+    version: 1,
+    edition: teamDoorEdition(),
+    roster: { id: draftRoster.id, status: "DRAFT", activeEntries: 2 },
+    ...overrides,
+  };
+}
+
+export const kestrelsEntry = competitionEntry();
+
+/** Kestrels' earlier entry in the Under-17 Cup's 2026 edition: rejected with a reason, no roster. */
+export const rejectedEntry = competitionEntry({
+  id: "0199a3f0-0000-7000-8000-0000000009a9",
+  status: "REJECTED",
+  source: "APPLIED",
+  submittedAt: "2026-01-10T08:00:00Z",
+  decidedAt: "2026-01-14T08:00:00Z",
+  decisionReason: "The squad's players are over the age limit.",
+  version: 3,
+  edition: teamDoorEdition({
+    id: "0199a3f0-0000-7000-8000-0000000009e6",
+    label: "2026",
+    status: "IN_PROGRESS",
+    startDate: "2026-02-07",
+    endDate: "2026-11-28",
+    competition: { id: "0199a3f0-0000-7000-8000-0000000009c2", name: "Metro Under-17 Cup", shortName: null },
+  }),
+  roster: null,
+});
+
+/** The editions open to Kestrels: the Series, where it is an entrant, and the Under-17 Cup, where it isn't yet. */
+export const openEditions: OpenEdition[] = [
+  { edition: teamDoorEdition(), registration: { id: kestrels.id, status: "APPROVED" } },
+  { edition: underSeventeenEdition, registration: null },
 ];

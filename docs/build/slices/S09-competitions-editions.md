@@ -818,3 +818,19 @@ The rest of S08's tech debt keeps its trigger in PROGRESS.md ("From S08").
   and approved at once, a refused submit's list, a conflict, read-only once submitted, a read-only tenant, viewer,
   competition manager); screenshots `roster-page` (now with the editor) and `roster-add-players-dialog`. No screenshot
   of a refused submit: the demo's roster stays below its minimum of 11, so Submit is disabled there.
+- **T6d2b:** the team's Competitions & Rosters tab and the team's roster page, web only (the API is T4's team door,
+  D21). Owner-approved defaults (2026-12-23): Register creates the draft and submits it, with an optional note; a
+  refused submit keeps the draft, submittable from its row; a row offers Withdraw with a confirm step. Builder: the
+  editor's hooks take the door (`RosterDoor` is the competition's or the team's) and call that door's routes; a team
+  door's change refreshes the team's entries. The team's door builds and submits only: approve, return, lock, reopen
+  and override stay on the competition's side even for someone who holds them there. The edition on the team's roster
+  page comes from the team's entries (the roster's registration), the sport from the team. The menu's moves follow
+  the domain (`Registration.Withdraw`: draft, submitted, waitlisted or approved, the edition not cancelled; submit
+  only a draft while registration is open, and only for an active or inactive team, as the API checks again). Pre-review:
+  Submit follows Register's team check; the roster page asks `registration.read` too; a refused Register's draft is
+  tested on its row. No migration, codes, events or dependencies. Evidence for T6 box 2's team
+  manager half: `competitions.test.tsx` (lists, Register with a note and `If-Match`, a refused submit keeping the
+  draft, Submit and Withdraw, a conflict, a disbanded team, a read-only tenant, a reader, the tab hidden without
+  `registration.read`), `team-roster.test.tsx` (the team's routes for add, submit and recheck, no decisions or
+  override, not found, forbidden) and `competitions-data.test.ts`; screenshots `team-competitions`,
+  `team-register-dialog`, `team-roster`. Box 2 stays open for T6e's My competitions.
