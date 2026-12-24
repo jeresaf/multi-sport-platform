@@ -23,8 +23,9 @@ import { editionChecklist, useEdition, type ChecklistStep, type Edition } from "
 import { EditionActions, editionStatusId } from "./edition-actions";
 import { EntrantsTab } from "./entrants-tab";
 import { RostersTab } from "./rosters-tab";
+import { RulesTab } from "./rules-tab";
 
-type EditionTab = "overview" | "entrants" | "rosters";
+type EditionTab = "overview" | "entrants" | "rosters" | "rules";
 
 /** A tab's heading, focused when a checklist link opens the tab. */
 const tabHeadingId = (tab: EditionTab) => `edition-tab-${tab}`;
@@ -41,7 +42,8 @@ const stepTabs: Partial<Record<ChecklistStep["key"], EditionTab>> = {
  * status, dates and how teams enter) with its status moves, the next-actions checklist and the edition's overview:
  * registration days and the rules it uses. Under the competition's layout, so a competition manager has it. Under the
  * checklist, the tabs Overview, Entrants & registrations (T6c2; for `registration.read`) and Rosters (T6d1; for
- * `roster.read`), the tab in the address (`?tab=`); Structure and Rules come with T6e.
+ * `roster.read`) and Rules (T6e2; for everyone who reads the edition), the tab in the address (`?tab=`); Structure comes
+ * with T6e3.
  */
 export default function EditionPage() {
   const { competitionId, editionId } = useParams<{ competitionId: string; editionId: string }>();
@@ -78,6 +80,7 @@ export default function EditionPage() {
     { value: "overview", label: "Overview" },
     ...(can("registration.read") ? [{ value: "entrants" as const, label: "Entrants & registrations" }] : []),
     ...(can("roster.read") ? [{ value: "rosters" as const, label: "Rosters" }] : []),
+    { value: "rules", label: "Rules" },
   ];
   const tab: EditionTab = tabs.find((item) => item.value === searchParams.get("tab"))?.value ?? "overview";
   const tabHref = (value: EditionTab) => {
@@ -156,6 +159,10 @@ export default function EditionPage() {
             <RostersTab edition={data} competition={competition.data} />
           </TabsContent>
         ) : null}
+        <TabsContent value="rules" className="grid grid-cols-[minmax(0,1fr)] gap-6">
+          <TabHeading tab="rules" label="Rules" followedRef={followedRef} />
+          <RulesTab edition={data} competition={competition.data} />
+        </TabsContent>
       </Tabs>
     </section>
   );
