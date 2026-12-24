@@ -5,7 +5,7 @@ import { Facts } from "@/components/viewer/facts";
 import { numberRange } from "@/lib/parameters";
 import { Section } from "./basics-step";
 import type { StepProps } from "./wizard";
-import type { EntryMode } from "./wizard-form";
+import { entryModeOpen, type EntryMode } from "./wizard-form";
 
 export const entryModes: ReadonlyArray<{ value: EntryMode; label: string; description: string }> = [
   {
@@ -23,12 +23,16 @@ export const entryModes: ReadonlyArray<{ value: EntryMode; label: string; descri
 /**
  * Entry (S09 D3, D21): registration, with its opening and closing days (optional and informative: nothing opens or
  * closes by itself, Q75), or direct entry; then the roster rules from the preview, read-only here (Rules changes them).
+ * Editing an edition, how teams enter is fixed once it has left draft or its rules are frozen (D3), and frozen rules
+ * are read on the Rules tab.
  */
-export function EntryStep({ form, preview }: StepProps) {
+export function EntryStep({ form, preview, edition }: StepProps) {
   const { register } = form;
   const errors = form.formState.errors;
   const entryMode = form.watch("entryMode");
   const roster = preview.data?.values.roster;
+  const modeFixed = edition !== null && !entryModeOpen(edition);
+  const frozen = edition !== null && edition.rules.currentVersion !== null;
 
   return (
     <div className="grid gap-5">
@@ -42,7 +46,8 @@ export function EntryStep({ form, preview }: StepProps) {
                 id={id}
                 type="radio"
                 value={mode.value}
-                aria-describedby={`${id}-detail`}
+                aria-describedby={modeFixed ? `${id}-detail entry-mode-fixed` : `${id}-detail`}
+                disabled={modeFixed}
                 className="mt-1 size-5 accent-primary"
                 {...register("entryMode")}
               />
@@ -57,6 +62,11 @@ export function EntryStep({ form, preview }: StepProps) {
             </div>
           );
         })}
+        {modeFixed ? (
+          <p id="entry-mode-fixed" className="text-sm text-muted-foreground">
+            Fixed: how teams enter changes only while the edition is a draft whose rules aren&apos;t frozen.
+          </p>
+        ) : null}
         {entryMode === "REGISTRATION" ? (
           <div className="grid gap-4 tablet:grid-cols-2">
             <FormField
@@ -80,7 +90,9 @@ export function EntryStep({ form, preview }: StepProps) {
       </fieldset>
 
       <Section title="Rosters">
-        {roster ? (
+        {frozen ? (
+          <p className="text-muted-foreground">From the frozen rules: read them on the edition&apos;s Rules tab.</p>
+        ) : roster ? (
           <>
             <Facts
               items={[

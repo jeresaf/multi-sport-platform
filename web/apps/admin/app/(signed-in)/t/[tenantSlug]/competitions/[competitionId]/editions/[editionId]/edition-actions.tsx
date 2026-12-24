@@ -3,14 +3,20 @@
 // The edition header's status moves (S09 D4; state-machines.md, Edition, as built): only the moves the status and the
 // entry mode allow, each from the version its dialog opened on. Leaving a draft says the rules freeze; cancelling asks
 // for a reason; a start refused for what is missing (`EDITION_NOT_READY`) names it. A read-only tenant, or an archived
-// competition (`COMPETITION_ARCHIVED`), disables them with the reason; a viewer gets none.
+// competition (`COMPETITION_ARCHIVED`), disables them with the reason; a viewer gets none. Before them, Edit edition
+// (T6e2) opens its own page in any status but cancelled.
 import { Button } from "@msp/ui/components/button";
+import { Pencil } from "lucide-react";
+import Link from "next/link";
 import { useRef, useState } from "react";
 import { ActionDialog } from "@/components/action-dialog";
 import { UnavailableNote } from "@/components/unavailable-note";
 import { useTenantWorkspace } from "@/lib/tenant-workspace";
+import { tenantPath } from "@/lib/workspace";
 import { editionsClosedNote, type Competition } from "../../../competitions-data";
 import {
+  editEditionAction,
+  editionEditable,
   editionMoves,
   editionMovesFrom,
   moveDescription,
@@ -30,7 +36,7 @@ export function EditionActions({
   edition,
   competition,
 }: Readonly<{ edition: Edition; competition: Pick<Competition, "name" | "status"> | undefined }>) {
-  const { can, unavailable } = useTenantWorkspace();
+  const { tenant, can, unavailable } = useTenantWorkspace();
   const [open, setOpen] = useState<EditionMove | null>(null);
   const [announcement, setAnnouncement] = useState("");
   const moved = useRef(false);
@@ -46,17 +52,32 @@ export function EditionActions({
       {announcement}
     </p>
   );
-  if (offered.length === 0) {
+  const offersEdit = editionEditable(edition) && (can(editEditionAction) || unavailable(editEditionAction) !== null);
+  if (offered.length === 0 && !offersEdit) {
     return status;
   }
-  const refusal =
-    offered.map((move) => editionMoves[move].action).flatMap((action) => (can(action) ? [] : [unavailable(action)]))[0] ??
-    null;
+  const actions = [...(offersEdit ? [editEditionAction] : []), ...offered.map((move) => editionMoves[move].action)];
+  const refusal = actions.flatMap((action) => (can(action) ? [] : [unavailable(action)]))[0] ?? null;
   const closed = competition ? editionsClosedNote(competition) : null;
 
   return (
     <div className="grid gap-2">
       <div className="flex flex-wrap gap-2">
+        {offersEdit ? (
+          can(editEditionAction) && closed === null ? (
+            <Button asChild variant="outline">
+              <Link href={`${tenantPath(tenant.slug)}/competitions/${edition.competitionId}/editions/${edition.id}/edit`}>
+                <Pencil aria-hidden="true" />
+                Edit edition
+              </Link>
+            </Button>
+          ) : (
+            <Button variant="outline" disabled aria-describedby={noteId}>
+              <Pencil aria-hidden="true" />
+              Edit edition
+            </Button>
+          )
+        ) : null}
         {offered.map((move) => {
           const held = can(editionMoves[move].action) && closed === null;
           return (

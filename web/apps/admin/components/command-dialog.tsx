@@ -27,6 +27,7 @@ export function CommandDialog({
   error,
   showAlert,
   confirmDisabled = false,
+  confirmDescribedBy,
   onSubmit,
   onOpenChange,
   onReload,
@@ -42,6 +43,8 @@ export function CommandDialog({
   showAlert: boolean;
   /** The command no longer applies (the record was read again after a refusal): its refusal stays, sending doesn't. */
   confirmDisabled?: boolean;
+  /** The id of what says why the command is disabled, for assistive tech. */
+  confirmDescribedBy?: string;
   onSubmit: () => void;
   onOpenChange: (open: boolean) => void;
   /** After a concurrency conflict: read the record again and close the dialog. */
@@ -76,7 +79,11 @@ export function CommandDialog({
             <Button variant="outline" disabled={pending} onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
-            <Button type="submit" disabled={pending || confirmDisabled || conflict}>
+            <Button
+              type="submit"
+              disabled={pending || confirmDisabled || conflict}
+              aria-describedby={confirmDisabled ? confirmDescribedBy : undefined}
+            >
               {pending ? "Saving…" : submitLabel}
             </Button>
           </DialogFooter>

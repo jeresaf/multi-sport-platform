@@ -849,3 +849,16 @@ The rest of S08's tech debt keeps its trigger in PROGRESS.md ("From S08").
   `competition.read`, invited alone with its refusal; `roleChanges` tells a competition role
   from a team role at the same ID); `accept-invitation.test.tsx`; screenshots `roles-dialog-competition-role`,
   `competition-manager-overview`.
+- **T6e2:** the edition's Rules tab with Amend, and Edit edition, web only (the API is T2c's and T3's). Owner-approved
+  plan 2026-12-23: the Rules tab reads with the template view's pieces, earlier versions newest first; Amend is
+  prefilled with the current values and needs a reason; Edit edition reuses the wizard, everything open in draft,
+  the rules pointing to Amend and the entry mode fixed once frozen; the tab shows the facts to every reader, its
+  button only to holders. Builder: each earlier version says what the next one changed (`rulesChanged`, the template's
+  parameters only); an amendment sends every rule that differs from the template, since it replaces the current
+  version's changes; Save version N is disabled until a rule changes (the API would answer `EDITION_RULES_UNCHANGED`).
+  Edit edition is the wizard given an edition (`editionSteps`, `editionValues`, `toUpdateEdition`): frozen rules are
+  sent as the edition has them so they resolve to its hash; a draft's rules are pinned to the versions previewed, and
+  Review says when that is a later template or format version. A draft can be frozen by its published structure
+  (direct entry), so "frozen" is the rules' version, not the status. No migration, codes, events or dependencies.
+  Tests: `rules.test.tsx`, `rules-data.test.ts`, `edit-edition.test.tsx`; screenshots `edition-edit-entry`,
+  `edition-amend-rules-dialog`, `edition-rules`.
