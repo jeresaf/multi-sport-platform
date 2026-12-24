@@ -452,7 +452,7 @@ Acceptance:
       the competition exists is said (Vitest).
 - [x] A team manager sees **Competitions & Rosters** with **Register** and the roster editor for their team only; a
       competition manager sees **My competitions** and only that competition's controls (Vitest).
-- [ ] Labels come from definitions and the snapshot; no sport word in web code (ESLint rule).
+- [x] Labels come from definitions and the snapshot; no sport word in web code (ESLint rule).
 
 ### T7 — Demo data and slice close (~2 PRs, about 1,000 lines)
 Deliver:
@@ -862,3 +862,14 @@ The rest of S08's tech debt keeps its trigger in PROGRESS.md ("From S08").
   (direct entry), so "frozen" is the rules' version, not the status. No migration, codes, events or dependencies.
   Tests: `rules.test.tsx`, `rules-data.test.ts`, `edit-edition.test.tsx`; screenshots `edition-edit-entry`,
   `edition-amend-rules-dialog`, `edition-rules`.
+- **T6e3:** the edition's Structure tab, and the sport-literal rule over JSX text, web only (the API is T5's).
+  Owner-approved plan 2026-12-23: a manual order with Move up and Move down; codes caught in JSX text, not English sport
+  words. Builder: how the format draws is its `seeding` parameter (the rules' value, else the format's default; none:
+  registration order), so the tab offers the confirmation for RANDOM, the order dialog for SEEDED and MANUAL, and
+  Override for SEEDED and RANDOM (`STAGE_DRAW_OVERRIDE_NOT_ALLOWED` otherwise); a manual order on a format whose stage
+  uses the KNOCKOUT generator holds the bracket's byes (the next power of two of lines, as `KnockoutGenerator`), each a
+  line that moves; publish sends the `drawId` read; a draw is held while the approved entrants are outside the format's
+  participants. Words come from the format, the stage and round codes and the entrants. The checklist's stale text no
+  longer says the entrants changed (the rules can too). Evidence for T6's third box: `sport-rules.test.js` (JSX text
+  cases), `pnpm lint` clean. No migration, codes, events or dependencies. Tests: `structure.test.tsx`,
+  `structure-data.test.ts`; screenshots `edition-draw-override-dialog`, `edition-structure`.
