@@ -87,7 +87,7 @@ describe("edition checklist", () => {
   it.each([
     [{ status: "NONE", stale: false }, false, "Not drawn"],
     [{ status: "DRAFT", stale: false }, false, "Drawn, not published"],
-    [{ status: "DRAFT", stale: true }, false, "Drawn, but the entrants changed since: run it again"],
+    [{ status: "DRAFT", stale: true }, false, "Drawn, but it no longer matches the edition: run it again"],
     [{ status: "PUBLISHED", stale: false }, true, "Published"],
   ] as const)("says where the structure is: %j", (structure, done, facts) => {
     expect(step(editionChecklist(editionDetail({ structure })), "structure")).toMatchObject({ done, facts });

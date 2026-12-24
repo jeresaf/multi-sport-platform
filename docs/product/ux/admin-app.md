@@ -1114,6 +1114,40 @@ Members & roles (invite, assign roles with scopes) · Sports (enable within enti
 - Screenshots `edition-edit-entry`, `edition-amend-rules-dialog`, `edition-rules` (the e2e edits Metro League 2027
   once registration is open, then amends one rule with "Board decision, 12 January").
 
+#### As built (S09-T6e3, the edition's Structure tab)
+
+- **Structure** tab (`?tab=structure`, for `stage.read`), between Rosters and Rules; the checklist's "Run the draw and
+  publish" step links to it ("Go to structure"), and a stale draw reads "Drawn, but it no longer matches the edition:
+  run it again".
+  - The heading says where it is: **Not drawn** (what running the draw will do, by the format's `seeding`: at random
+    with a kept seed, in the order given, or in registration order), **Drawn, not published** or **Published**. A
+    stale draft says why ("The approved entrants changed since the draw.", "The rules' format or its settings changed
+    since the draw.").
+  - The current draw: when, how (the format's seeding in words, or "A manual order, overriding the format's draw" with
+    its reason), the seed for a random draw, the format and version, the content hash. Then each stage (named from its
+    code) with its rounds ("Round 1", a knockout round's places left) and pairings ("Kisaasi Kestrels FC v Nakawa
+    Nomads FC", "…: a bye", "Winner of Semi finals, pairing 1"; an entrant removed after the draw "(withdrawn)").
+    **Earlier draws** list the replaced ones with the same facts.
+  - **Run the draw** (`stage.draw.run`; "Run the draw again" over a draft): a confirmation when the format draws at
+    random or has no `seeding`; when it seeds or places by hand, a dialog with the order: the approved entrants as
+    registered, each line with **Move up** and **Move down** (the buttons name the team; the focus stays on the line
+    moved; each move is announced, "Bweyogerere Herons FC moved to 1 of 3."). A knockout's manual order is its bracket
+    lines: the entrants on the standard seed lines in registration order and the byes beside the top seeds, so no pair
+    starts as two byes ("The bracket has 4 lines: 3 entrants and 1 bye. Lines 1 and 2, 3 and 4, and so on meet in the
+    first round; a pair can't be two byes."); each line moves, and a pair of two byes is refused before sending.
+  - **Override the draw** (`stage.draw.override`, when the format seeds or draws at random): the same order and a
+    required reason. A refused order goes under it; other refusals above.
+  - **Publish** (`stage.publish`) names the draw read; a draft edition's dialog says its rules freeze as version 1. A
+    stale draw can't be published (the disabled button's note says "Run the draw again first"); another draw since, or a
+    stale one, closes the way
+    ("Close this and read the structure again.") and reads the structure again. **Reopen** (`stage.reopen`) takes a
+    reason. Disabled with the reason on a read-only tenant or an archived competition; a cancelled edition's structure
+    "stays as it is"; with fewer approved entrants than the format takes, the draw says so. Each disabled button points
+    to its own reasons. Each draw names its own format and version (a stale or earlier one may have read another).
+- The sport-literal rule (S05 D6) also catches a sport or variant code as a word of JSX text; English sport words stay
+  allowed (labels come from definitions).
+- Screenshots `edition-draw-override-dialog`, `edition-structure`.
+
 ### Match day
 - **Match board** — today/this week by status; filters by competition, venue, assigned to me.
 - **Contest operations page** — score/status hero, readiness checklist (with override + reason), lineups (both

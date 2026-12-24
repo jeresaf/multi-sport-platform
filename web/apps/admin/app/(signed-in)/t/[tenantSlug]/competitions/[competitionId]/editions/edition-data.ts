@@ -261,7 +261,7 @@ export function editionChecklist(edition: Edition): ChecklistStep[] {
           ? "Published"
           : edition.structure.status === "DRAFT"
             ? edition.structure.stale
-              ? "Drawn, but the entrants changed since: run it again"
+              ? "Drawn, but it no longer matches the edition: run it again"
               : "Drawn, not published"
             : "Not drawn",
     },
