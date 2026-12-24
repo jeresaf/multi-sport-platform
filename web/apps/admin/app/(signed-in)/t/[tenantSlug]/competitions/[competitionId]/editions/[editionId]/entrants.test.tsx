@@ -449,7 +449,7 @@ describe("Who gets the changes", () => {
     navigation.tab = "";
     open({ tenantWide: tenantCapabilities([...everyMember, "competition.read", "edition.read"]) });
     await screen.findByRole("heading", { level: 1, name: "2027" });
-    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Overview"]);
+    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Overview", "Rules"]);
     expect(screen.queryByRole("link", { name: /Go to entrants/ })).toBeNull();
   });
 });
@@ -464,7 +464,7 @@ describe("The checklist", () => {
       `/t/kmsa/competitions/${series.id}/editions/${editionDetail().id}?tab=entrants`,
     );
     expect(within(steps[0]!).queryByRole("link")).toBeNull();
-    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Overview", "Entrants & registrations"]);
+    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Overview", "Entrants & registrations", "Rules"]);
   });
 
   it("focuses the tab's heading once its link opens it", async () => {
