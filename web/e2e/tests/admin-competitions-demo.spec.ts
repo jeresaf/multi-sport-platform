@@ -97,15 +97,13 @@ test("slice demo: a league set up end to end by its owner, a competition manager
   const benchDefault = bench.default as number;
 
   // Already registered (as KMSA's are seeded): six senior men's teams of six clubs, eleven players each.
-  const squads = new Map(
-    await Promise.all(
-      teams.map(async (name, index) => {
-        const club = await registry(request, member, "organisations", { type: "CLUB", displayName: name.replace(/ FC$/, " SC"), city: "Kampala" });
-        const team = await registry(request, member, "teams", { variant, name, organisationId: club.id, genderCategory: "MEN", ageGroup: "SENIOR" });
-        return [name as string, { teamId: team.id, players: await squad(request, member, variant, position, team.id, index) }] as const;
-      }),
-    ),
-  );
+  // One request at a time: the other workers share the API and the app's proxy.
+  const squads = new Map<string, { teamId: string; players: { id: string; name: string }[] }>();
+  for (const [index, name] of teams.entries()) {
+    const club = await registry(request, member, "organisations", { type: "CLUB", displayName: name.replace(/ FC$/, " SC"), city: "Kampala" });
+    const team = await registry(request, member, "teams", { variant, name, organisationId: club.id, genderCategory: "MEN", ageGroup: "SENIOR" });
+    squads.set(name, { teamId: team.id, players: await squad(request, member, variant, position, team.id, index) });
+  }
   // Moses's other competition: one he holds no role at (the setup's, D23's Metro Women's League).
   const women = await request.post("/api/admin/v1/competitions", { headers, data: { variant, name: "Metro Women's League" } });
   expect(women.status(), `women's league: ${await women.text()}`).toBe(201);
@@ -203,16 +201,14 @@ test("slice demo: a league set up end to end by its owner, a competition manager
   type RosterItem = { id: string; team: { id: string; name: string } };
   const listed = (await (await request.get(rostersPath, { headers })).json()) as { items: RosterItem[] };
   expect(listed.items).toHaveLength(5);
-  await Promise.all(
-    listed.items.map(async (roster) => {
-      for (const player of squads.get(roster.team.name)!.players) {
-        const added = await request.post(`${rostersPath}/${roster.id}/entries`, { headers, data: { personId: player.id } });
-        expect(added.status(), `entry: ${await added.text()}`).toBe(200);
-      }
-      const submitted = await request.post(`${rostersPath}/${roster.id}/submit`, { headers, data: {} });
-      expect(submitted.status(), `submit: ${await submitted.text()}`).toBe(200);
-    }),
-  );
+  for (const roster of listed.items) {
+    for (const player of squads.get(roster.team.name)!.players) {
+      const added = await request.post(`${rostersPath}/${roster.id}/entries`, { headers, data: { personId: player.id } });
+      expect(added.status(), `entry: ${await added.text()}`).toBe(200);
+    }
+    const submitted = await request.post(`${rostersPath}/${roster.id}/submit`, { headers, data: {} });
+    expect(submitted.status(), `submit: ${await submitted.text()}`).toBe(200);
+  }
 
   // Joan Nansubuga, team manager of Kisaasi Kestrels FC Senior Men, registers her team through its door.
   const kestrels = squads.get("Kisaasi Kestrels FC")!;
