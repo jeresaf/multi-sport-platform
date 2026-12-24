@@ -34,8 +34,9 @@ public sealed class TeamDirectoryContractTests(PostgresFixture fixture) : Databa
     {
         var kmsa = await TenantTestData.SaveTenantAsync(App.Services, "kmsa", TenantStatus.Active, Ct);
         var elssc = await TenantTestData.SaveTenantAsync(App.Services, "elssc", TenantStatus.Active, Ct);
+        var bukoto = await VenueRequests.SaveVenueAsync(App.Services, kmsa, "Bukoto Community Stadium");
         var seeta = await SaveOrganisationAsync(App.Services, kmsa, "Seeta Sparrows SC");
-        var swifts = await SaveTeamAsync(App.Services, kmsa, "Ntinda Swifts FC", shortName: "Swifts");
+        var swifts = await SaveTeamAsync(App.Services, kmsa, "Ntinda Swifts FC", shortName: "Swifts", homeVenueId: bukoto.Id);
         var sparrows = await SaveTeamAsync(
             App.Services, kmsa, "Seeta Sparrows FC", variant: Testhoop,
             category: new TeamCategory(DomainGender.Women, DomainAgeGroup.U17, DomainLevel.Reserve), organisationId: seeta.Id,
@@ -48,10 +49,10 @@ public sealed class TeamDirectoryContractTests(PostgresFixture fixture) : Databa
         [
             new TeamSummary(
                 swifts.Id, "Ntinda Swifts FC", "Swifts", null, TestballFull, GenderCategory.Men, AgeGroup.Senior, TeamLevel.First,
-                null, TeamStatus.Active, swifts.Slug, null, null),
+                null, TeamStatus.Active, swifts.Slug, null, null, bukoto.Id),
             new TeamSummary(
                 sparrows.Id, "Seeta Sparrows FC", null, null, Testhoop, GenderCategory.Women, AgeGroup.U17, TeamLevel.Reserve,
-                seeta.Id, TeamStatus.Disbanded, sparrows.Slug, null, null),
+                seeta.Id, TeamStatus.Disbanded, sparrows.Slug, null, null, null),
         ], ignoreOrder: true);
         (await DirectoryAsync(kmsa, null)).ShouldBeEmpty();
         (await DirectoryAsync(elssc, new DateOnly(2026, 1, 1), swifts.Id, lakeshore.Id)).Select(s => s.Id).ShouldBe([lakeshore.Id]);
@@ -62,7 +63,8 @@ public sealed class TeamDirectoryContractTests(PostgresFixture fixture) : Databa
     public async Task The_name_short_name_and_code_are_the_ones_the_team_had_on_the_date()
     {
         var kmsa = await TenantTestData.SaveTenantAsync(App.Services, "kmsa", TenantStatus.Active, Ct);
-        var bunga = await SaveTeamAsync(App.Services, kmsa, "Bunga Breakers FC", shortName: "Breakers");
+        var kiwatule = await VenueRequests.SaveVenueAsync(App.Services, kmsa, "Kiwatule Meadow Ground");
+        var bunga = await SaveTeamAsync(App.Services, kmsa, "Bunga Breakers FC", shortName: "Breakers", homeVenueId: kiwatule.Id);
         var kisaasi = await SaveTeamAsync(App.Services, kmsa, "Kisaasi Kestrels FC", shortName: "Kestrels");
         await using (var scope = ScopeFor(App.Services, kmsa, out var context))
         {
@@ -91,9 +93,54 @@ public sealed class TeamDirectoryContractTests(PostgresFixture fixture) : Databa
             var renamed = summaries.Single(s => s.Id == bunga.Id);
             (renamed.Name, renamed.ShortName, renamed.Code).ShouldBe(expected, $"on {onDate}");
             renamed.Slug.ShouldBe(bunga.Slug);
+            renamed.HomeVenueId.ShouldBe(kiwatule.Id, "the home venue is today's, whatever the date");
             var never = summaries.Single(s => s.Id == kisaasi.Id);
             (never.Name, never.ShortName, never.Code).ShouldBe(("Kisaasi Kestrels FC", "Kestrels", (string?)null), $"on {onDate}");
         }
+    }
+
+    // S10 D3: a season's fixtures name each team as it was on each day, with one call.
+    [Fact]
+    public async Task One_call_answers_each_team_on_each_day_as_the_single_day_read_does()
+    {
+        var kmsa = await TenantTestData.SaveTenantAsync(App.Services, "kmsa", TenantStatus.Active, Ct);
+        var elssc = await TenantTestData.SaveTenantAsync(App.Services, "elssc", TenantStatus.Active, Ct);
+        var bunga = await SaveTeamAsync(App.Services, kmsa, "Bunga Breakers FC", shortName: "Breakers");
+        var kisaasi = await SaveTeamAsync(App.Services, kmsa, "Kisaasi Kestrels FC");
+        var lakeshore = await SaveTeamAsync(App.Services, elssc, "Lakeshore High School FC");
+        await using (var scope = ScopeFor(App.Services, kmsa, out var context))
+        {
+            var team = await context.Set<Team>().Include(t => t.Aliases).SingleAsync(t => t.Id == bunga.Id, Ct);
+            team.Rename("Bunga Lakers FC", "Lakers", "BLK", new DateOnly(2024, 3, 1), new DateOnly(2026, 6, 1)).IsSuccess.ShouldBeTrue();
+            await context.SaveChangesAsync(Ct);
+        }
+
+        var (before, after) = (new DateOnly(2024, 2, 29), new DateOnly(2024, 3, 1));
+        await using var read = App.Services.CreateAsyncScope();
+        read.ServiceProvider.GetRequiredService<TenantContext>().Set(kmsa);
+        var directory = read.ServiceProvider.GetRequiredService<ITeamDirectory>();
+
+        var answer = await directory.GetSummariesOnDatesAsync(
+            [
+                new(bunga.Id, before), new(bunga.Id, after), new(bunga.Id, after), new(kisaasi.Id, before),
+                new(lakeshore.Id, before), new(Guid.CreateVersion7(), after),
+            ],
+            Ct);
+
+        answer.ToDictionary(pair => pair.Key, pair => pair.Value.Name).ShouldBe(
+            new Dictionary<TeamOnDate, string>
+            {
+                [new(bunga.Id, before)] = "Bunga Breakers FC",
+                [new(bunga.Id, after)] = "Bunga Lakers FC",
+                [new(kisaasi.Id, before)] = "Kisaasi Kestrels FC",
+            },
+            ignoreOrder: true);
+        foreach (var (asked, summary) in answer)
+        {
+            summary.ShouldBe((await directory.GetSummariesAsync([asked.TeamId], asked.Date, Ct)).ShouldHaveSingleItem());
+        }
+
+        (await directory.GetSummariesOnDatesAsync([], Ct)).ShouldBeEmpty();
     }
 
     // Every domain status and category code has a contract value of the same name (the mappings are written by hand).
@@ -169,7 +216,7 @@ public sealed class TeamDirectoryContractTests(PostgresFixture fixture) : Databa
         ntinda.HasMore.ShouldBeFalse();
         ntinda.Items[1].ShouldBe(new TeamSummary(
             swifts.Id, "Ntinda Swifts FC", null, null, TestballFull, GenderCategory.Men, AgeGroup.Senior, TeamLevel.First, null,
-            TeamStatus.Active, swifts.Slug, null, null));
+            TeamStatus.Active, swifts.Slug, null, null, null));
 
         var page = await directory.SearchAsync("fc", TestballFull, 2, Ct);
         page.Items.Select(t => t.Id).ShouldBe([kestrels.Id, nomads.Id]);

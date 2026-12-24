@@ -41,12 +41,16 @@ public abstract class EditionsTest(PostgresFixture fixture) : CompetitionsTest(f
     }
 
     /// <summary>The tenant's edition rules events in the Competitions outbox, in order.</summary>
-    protected async Task<List<OutboxMessage>> RulesEventsAsync(Guid tenantId)
+    protected async Task<List<OutboxMessage>> RulesEventsAsync(Guid tenantId) =>
+        [.. (await EditionEventsAsync(tenantId)).Where(m => m.EventName != "EditionCancelled")];
+
+    /// <summary>The tenant's edition events (rules and cancelling) in the Competitions outbox, in order.</summary>
+    protected async Task<List<OutboxMessage>> EditionEventsAsync(Guid tenantId)
     {
         await using var scope = App.Services.CreateAsyncScope();
         scope.ServiceProvider.GetRequiredService<TenantContext>().Set(tenantId);
         return await scope.ServiceProvider.GetRequiredService<CompetitionsDbContext>().Set<OutboxMessage>().AsNoTracking()
-            .Where(m => m.EventName == "EditionRulesFrozen" || m.EventName == "EditionRulesAmended")
+            .Where(m => m.EventName == "EditionRulesFrozen" || m.EventName == "EditionRulesAmended" || m.EventName == "EditionCancelled")
             .OrderBy(m => m.Sequence)
             .ToListAsync(Ct);
     }

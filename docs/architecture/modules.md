@@ -288,6 +288,11 @@ slugs (current names), any status, no action checked; for Team Operations' DEMO 
 **As built (S09-T3b):** `ITeamDirectory.SearchAsync(text, variant, limit)` in Contracts: at most `limit` of the scope's
 tenant's teams of the variant that aren't archived, matched as the Teams directory's `q` (one shared `TeamSearch`), in
 the directory's order, with `hasMore`; no action checked; Competitions' entrant candidates (S09 D16).
+**As built (S10-T1a):** for Match Operations, no action checked: `IVenueDirectory.SearchAsync(text, variant, limit)`,
+at most `limit` venues neither closed nor archived, matched as the Venues directory's `q` (one shared `VenueSearch`),
+those listing the variant first, then in the directory's order, with `hasMore`; `VenueSummary.Slug` and
+`TeamSummary.HomeVenueId` (the home venue now, whatever its status);
+`ITeamDirectory.GetSummariesOnDatesAsync(teams and days)`, each team as it was on each day, with one read.
 **Absorbs:** pack specs 08–14. Owner's systems: **Player Management System**, the identity half of
 **Team Management System**. Owner's rule "duplicate players within the same tenant should be avoided at all
 costs" is implemented here (docs/build/slices/S06-people-registry.md).
@@ -436,11 +441,17 @@ Sports Configuration's `IFormatGenerators` from the edition's rules snapshot and
 `…/draws`, `POST …/structure/draw` and `…/draw/override`.
 **S09-T5b1:** `POST …/structure/publish` (a stale draw refused, a draft's rules frozen first) and `…/structure/reopen`
 (reason), `POST …/editions/{editionId}/start`; append-only `structure_status_changes` (every draw, publish and
-reopen); Contracts event `StageStructurePublished.V1` (no consumer until S10).
+reopen); Contracts event `StageStructurePublished.V1` (no consumer: S10 generates fixtures on request, and reads the structure
+then).
 **S09-T5b2:** Contracts `ICompetitionStructure.GetAsync(editionId)`: the edition, its frozen rules versions with their
 `RulesSnapshot`, its approved entrants and, once published, the structure (draw ID and hash; stages, rounds and
 pairings with their IDs). `Competitions.Contracts` references `SportsConfiguration.Contracts` for the snapshot and the
 stage and pairing kinds.
+**S10-T1a:** Contracts `ICompetitionDirectory`, no action checked: `GetEditionsAsync(ids)` and
+`FindEditionAsync(competitionSlug, editionSlug)` (label, slug, dates and status, with the competition's names, slug,
+variant, logo and whether it is archived; any status) and `ListArchivedIdsAsync()` (the archived competitions, for
+public reads to leave out). A pairing's entrant side gives its team, a removed entrant's too. Contracts event
+`EditionCancelled.V1`, published by `edition.cancel` after a draft's `EditionRulesFrozen.V1` (no consumer until S10-T3b).
 **Absorbs:** pack specs 16, 18–22. Owner's system: **Competition Management System** (+ roster data).
 
 ## 8. Match Operations

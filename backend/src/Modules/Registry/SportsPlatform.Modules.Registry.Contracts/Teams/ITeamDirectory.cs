@@ -55,7 +55,8 @@ public enum TeamStatus
 /// <summary>
 /// What another module may show of a team (S07 D18): its name, short name and code as they were on the date asked for
 /// (the current ones without a date), its sport variant (a code), its category, its organisation (null when
-/// independent), its status, its slug, and its logo and badge (Platform media assets, null until it has them).
+/// independent), its status, its slug, its logo and badge (Platform media assets, null until it has them), and its home
+/// venue now (null without one; it can be closed or archived).
 /// </summary>
 public sealed record TeamSummary(
     Guid Id,
@@ -70,7 +71,11 @@ public sealed record TeamSummary(
     TeamStatus Status,
     string Slug,
     Guid? LogoAssetId,
-    Guid? BadgeAssetId);
+    Guid? BadgeAssetId,
+    Guid? HomeVenueId);
+
+/// <summary>A team on a day of the tenant's calendar: what <see cref="ITeamDirectory.GetSummariesOnDatesAsync"/> is asked for.</summary>
+public readonly record struct TeamOnDate(Guid TeamId, DateOnly Date);
 
 /// <summary>At most the asked number of teams matching a search (S09 D16), and whether more matched.</summary>
 public sealed record TeamSearchResult(IReadOnlyList<TeamSummary> Items, bool HasMore);
@@ -91,6 +96,14 @@ public interface ITeamDirectory
     /// </summary>
     Task<IReadOnlyList<TeamSummary>> GetSummariesAsync(
         IReadOnlyCollection<Guid> teamIds, DateOnly? onDate, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The summary of each team on each day asked for, as <see cref="GetSummariesAsync"/> gives it with that date, read at
+    /// once: a season's fixtures name every team as it was on its day (S10 D3). Unknown teams and other tenants' are left
+    /// out of the answer.
+    /// </summary>
+    Task<IReadOnlyDictionary<TeamOnDate, TeamSummary>> GetSummariesOnDatesAsync(
+        IReadOnlyCollection<TeamOnDate> teams, CancellationToken cancellationToken);
 
     /// <summary>
     /// The summaries (current names) of the scope's tenant's teams whose slug is among <paramref name="slugs"/>, whatever

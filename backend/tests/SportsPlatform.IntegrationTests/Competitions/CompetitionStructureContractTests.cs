@@ -69,6 +69,7 @@ public sealed class CompetitionStructureContractTests(PostgresFixture fixture) :
         stage.Rounds.Select(r => r.Number).ShouldBe(Enumerable.Range(1, 10));
         stage.Rounds.ShouldAllBe(r => r.Pairings.Count == 3 && r.Pairings.All(p => !p.IsBye));
         var rows = draw.Stages[0].Rounds.SelectMany(r => r.Pairings.Select(p => (Round: r, Pairing: p))).ToDictionary(x => x.Pairing.Id);
+        var teamOf = setup.Registrations.Zip(setup.Teams).ToDictionary(pair => pair.First, pair => pair.Second);
         foreach (var round in stage.Rounds)
         {
             foreach (var pairing in round.Pairings)
@@ -76,8 +77,8 @@ public sealed class CompetitionStructureContractTests(PostgresFixture fixture) :
                 var (rowRound, row) = rows[pairing.PairingId];
                 (round.RoundId, round.Code).ShouldBe((rowRound.Id, rowRound.Code));
                 pairing.Code.ShouldBe(row.Code);
-                pairing.Home.ShouldBe(new PairingSideView(PairingSideKind.Entrant, row.HomeRegistrationId, null));
-                pairing.Away.ShouldBe(new PairingSideView(PairingSideKind.Entrant, row.AwayRegistrationId, null));
+                pairing.Home.ShouldBe(new PairingSideView(PairingSideKind.Entrant, row.HomeRegistrationId, null, teamOf[row.HomeRegistrationId!.Value]));
+                pairing.Away.ShouldBe(new PairingSideView(PairingSideKind.Entrant, row.AwayRegistrationId, null, teamOf[row.AwayRegistrationId!.Value]));
             }
         }
 
@@ -143,21 +144,26 @@ public sealed class CompetitionStructureContractTests(PostgresFixture fixture) :
         (await ReadAsync(setup.Tenant, setup.Edition)).ShouldNotBeNull().Structure.ShouldNotBeNull().DrawId.ShouldBe(drawId);
     }
 
-    [Fact]
-    public async Task An_entrant_withdrawn_after_publishing_leaves_the_entrants_and_stays_in_its_pairings()
+    // S10 D3: the side gives the team too, though Entrants no longer does, so fixtures can still name it.
+    [Theory]
+    [InlineData("withdraw")]
+    [InlineData("disqualify")]
+    public async Task An_entrant_removed_after_publishing_leaves_the_entrants_and_stays_in_its_pairings_with_its_team(string removal)
     {
         var setup = await SetUpAsync(entrants: 4);
         await PostOkAsync(setup.Owner, DrawPath(setup), new { });
         await PostOkAsync(setup.Owner, PublishPath(setup), new { });
-        var withdrawn = setup.Registrations[1];
+        var removed = setup.Registrations[1];
 
-        await DecideAsync(setup.Owner, setup.League, setup.Edition, withdrawn, "withdraw");
+        await DecideAsync(setup.Owner, setup.League, setup.Edition, removed, removal, removal == "disqualify" ? "Fielded an unregistered player" : null);
 
         var view = (await ReadAsync(setup.Tenant, setup.Edition)).ShouldNotBeNull();
-        view.Entrants.Select(e => e.RegistrationId).ShouldBe(setup.Registrations.Where(r => r != withdrawn));
+        view.Entrants.Select(e => e.RegistrationId).ShouldBe(setup.Registrations.Where(r => r != removed));
         var sides = view.Structure.ShouldNotBeNull().Stages
             .SelectMany(s => s.Rounds).SelectMany(r => r.Pairings).SelectMany(p => new[] { p.Home, p.Away }).ToList();
-        sides.Count(side => side.RegistrationId == withdrawn).ShouldBe(6, "four entrants twice round: six meetings each");
+        var its = sides.Where(side => side.RegistrationId == removed).ToList();
+        its.Count.ShouldBe(6, "four entrants twice round: six meetings each");
+        its.ShouldAllBe(side => side.TeamId == setup.Teams[1]);
     }
 
     [Fact]
@@ -175,17 +181,18 @@ public sealed class CompetitionStructureContractTests(PostgresFixture fixture) :
         stage.Rounds.Select(r => (r.RoundId, r.Code, r.BracketPlaces)).ShouldBe(stored.Select(r => (r.Id, r.Code, r.BracketPlaces)));
         var (semiFinals, final) = (stage.Rounds[0].Pairings, stage.Rounds[1].Pairings.ShouldHaveSingleItem());
         semiFinals.Select(p => (p.Code, p.Home, p.Away, p.IsBye)).ShouldBe([
-            ("SEMI_FINALS_1", Entrant(a), new PairingSideView(PairingSideKind.Bye, null, null), true),
+            ("SEMI_FINALS_1", Entrant(a), new PairingSideView(PairingSideKind.Bye, null, null, null), true),
             ("SEMI_FINALS_2", Entrant(b), Entrant(c), false),
         ]);
         // The bye's entrant goes straight through: the final names it, and the other semi-final's winner.
         (final.Code, final.Home, final.Away, final.IsBye).ShouldBe((
             "FINAL_1",
             Entrant(a),
-            new PairingSideView(PairingSideKind.WinnerOf, null, "SEMI_FINALS_2"),
+            new PairingSideView(PairingSideKind.WinnerOf, null, "SEMI_FINALS_2", null),
             false));
 
-        static PairingSideView Entrant(Guid registrationId) => new(PairingSideKind.Entrant, registrationId, null);
+        PairingSideView Entrant(Guid registrationId) =>
+            new(PairingSideKind.Entrant, registrationId, null, setup.Teams[setup.Registrations.IndexOf(registrationId)]);
     }
 
     [Fact]

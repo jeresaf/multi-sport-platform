@@ -111,7 +111,14 @@ public sealed class EditionLifecycleTests(PostgresFixture fixture) : EditionsTes
                 .ShouldBe("Season moved to 2028");
         }
 
-        (await RulesEventsAsync(kmsa)).ShouldHaveSingleItem().EventName.ShouldBe("EditionRulesFrozen");
+
+        // S10 D3: published once, after the freeze and for the same aggregate, so it is delivered after it; the refused
+        // cancels (no reason, already cancelled) published nothing.
+        var events = await EditionEventsAsync(kmsa);
+        events.Select(e => e.EventName).ShouldBe(["EditionRulesFrozen", "EditionCancelled"]);
+        events.ShouldAllBe(e => e.AggregateId == editionId);
+        JsonSerializer.Deserialize<EditionCancelled.V1>(events[1].Payload, MessageSerialization.Options)
+            .ShouldBe(new EditionCancelled.V1(kmsa, league, editionId, TestClock.Start));
         await AccountTestData.DeliverOutboxAsync(App.Services, Ct);
         var entry = (await AuditTestData.EntriesAsync(App.Services, Ct)).Single(e => e.ActionCode == "edition.cancel" && e.Outcome == AuditOutcome.Success);
         (entry.EntityId, entry.Reason).ShouldBe((editionId, "Season moved to 2028"));
@@ -120,7 +127,7 @@ public sealed class EditionLifecycleTests(PostgresFixture fixture) : EditionsTes
     [Fact]
     public async Task A_stale_version_is_a_conflict_and_an_archived_competition_s_edition_does_not_move()
     {
-        var (_, owner) = await FootballTenantAsync("kmsa", IdentityRoles.TenantOwner);
+        var (kmsa, owner) = await FootballTenantAsync("kmsa", IdentityRoles.TenantOwner);
         var league = await LeagueAsync(owner);
         var edition = await CreateEditionAsync(owner, league, RegistrationEdition());
         using var request = new HttpRequestMessage(HttpMethod.Post, OpenRegistrationPath(league, IdOf(edition)));
@@ -136,6 +143,7 @@ public sealed class EditionLifecycleTests(PostgresFixture fixture) : EditionsTes
         using var archived = await owner.PostAsync(OpenRegistrationPath(league, IdOf(edition)), null, Ct);
         await archived.ShouldBeProblemAsync(HttpStatusCode.Conflict, "COMPETITION_ARCHIVED");
         (await owner.ReadJsonAsync(EditionPath(league, IdOf(edition)), Ct)).GetProperty("status").GetString().ShouldBe("DRAFT");
+        (await EditionEventsAsync(kmsa)).ShouldBeEmpty();
     }
 
     // D15: another competition's edition is not found on every move.

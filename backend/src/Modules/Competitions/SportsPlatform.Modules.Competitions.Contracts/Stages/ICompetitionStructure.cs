@@ -20,7 +20,7 @@ public interface ICompetitionStructure
 /// <see cref="RulesVersions"/> lists every frozen version, oldest first, the current one last. <see cref="Entrants"/> are
 /// the approved registrations in registration order. <see cref="Structure"/> is null unless the structure is published:
 /// a draft or reopened structure isn't one fixtures may come from. A published pairing can name a registration that is no
-/// longer in <see cref="Entrants"/> (withdrawn or disqualified after publishing, S09 D8).
+/// longer in <see cref="Entrants"/> (withdrawn or disqualified after publishing, S09 D8); its side still gives the team.
 /// </summary>
 public sealed record EditionStructureView(
     Guid EditionId,
@@ -57,10 +57,11 @@ public sealed record RoundView(Guid RoundId, int Number, string Code, int? Brack
 public sealed record PairingView(Guid PairingId, string Code, PairingSideView Home, PairingSideView Away, bool IsBye);
 
 /// <summary>
-/// A pairing's side: an entrant (<see cref="RegistrationId"/>), the winner or loser of an earlier pairing
+/// A pairing's side: an entrant (<see cref="RegistrationId"/> and its <see cref="TeamId"/>, whatever the registration's
+/// status now), the winner or loser of an earlier pairing
 /// (<see cref="PairingCode"/>), or a bye (neither).
 /// </summary>
-public sealed record PairingSideView(PairingSideKind Kind, Guid? RegistrationId, string? PairingCode);
+public sealed record PairingSideView(PairingSideKind Kind, Guid? RegistrationId, string? PairingCode, Guid? TeamId);
 
 /// <summary>
 /// An edition's status (docs/domain/state-machines.md, Edition) as S09 builds it. S13 adds <c>COMPLETED</c>,

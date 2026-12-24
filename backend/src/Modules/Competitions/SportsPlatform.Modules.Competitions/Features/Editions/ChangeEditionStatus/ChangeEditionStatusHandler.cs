@@ -14,7 +14,8 @@ namespace SportsPlatform.Modules.Competitions.Features.Editions.ChangeEditionSta
 /// <summary>
 /// Moves an edition along its lifecycle (S09 D4): open registration, close it, start, cancel. A move the edition's status (or,
 /// for opening, its entry mode) doesn't allow is <c>EDITION_STATUS_INVALID</c>. The first move out of <c>DRAFT</c> freezes
-/// the rules as version 1 and publishes <c>EditionRulesFrozen.V1</c> in the same transaction (D6). An archived
+/// the rules as version 1 and publishes <c>EditionRulesFrozen.V1</c> in the same transaction (D6); cancelling publishes
+/// <c>EditionCancelled.V1</c> in its own (S10 D3). An archived
 /// competition's editions don't move (<c>COMPETITION_ARCHIVED</c>), checked under a share lock on its row. Cancelling
 /// frees a place of <c>MAX_ACTIVE_EDITIONS</c> and takes no lock: a create counting at the same time sees it or not. The
 /// version guards the move.

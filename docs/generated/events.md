@@ -8,6 +8,7 @@ additive, and a breaking change is a new version. An event without consumers is 
 | Event | Version | Producer | Payload | Consumers |
 |---|---|---|---|---|
 | `AuditRecorded` | 1 | Platform | `entryId: uuid`, `actionCode: string`, `outcome: string (enum AuditOutcome: SUCCESS \| FAILURE \| DENIED)`, `errorCode: string?`, `actorKind: string (enum ActorKind: USER \| SYSTEM \| ANONYMOUS)`, `actorId: uuid`, `tenantId: uuid?`, `entityType: string?`, `entityId: uuid?`, `occurredAt: instant`, `source: string (enum AuditSource: API \| SYSTEM)`, `correlationId: string?`, `reason: string?`, `metadata: string?` | `platform.audit` |
+| `EditionCancelled` | 1 | Competitions | `tenantId: uuid`, `competitionId: uuid`, `editionId: uuid`, `cancelledAt: instant` | — |
 | `EditionRulesAmended` | 1 | Competitions | `tenantId: uuid`, `competitionId: uuid`, `editionId: uuid`, `version: integer`, `previousVersion: integer`, `hash: string`, `effectiveFrom: instant` | — |
 | `EditionRulesFrozen` | 1 | Competitions | `tenantId: uuid`, `competitionId: uuid`, `editionId: uuid`, `version: integer`, `hash: string`, `effectiveFrom: instant` | — |
 | `EntrantRemoved` | 1 | Competitions | `tenantId: uuid`, `competitionId: uuid`, `editionId: uuid`, `registrationId: uuid`, `teamId: uuid`, `removal: string (enum EntrantRemoval: WITHDRAWN \| DISQUALIFIED)`, `removedAt: instant` | — |
