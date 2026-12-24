@@ -463,7 +463,7 @@ Deliver:
 Acceptance:
 - [x] `seed --category DEMO` twice gives KMSA its three competitions and ELSSC its festival, with no change on the
       second run (test: `DemoCompetitionSeederTests.Seeding_DEMO_twice_…`, S09-T7a #196).
-- [x] The slice demo runs in CI (T7b e2e `admin-competitions-demo`, in the PR's E2E job).
+- [ ] The slice demo runs in CI (T7b e2e `admin-competitions-demo`; ticked once the PR's E2E job is green).
 
 ## Carried over from S08 (slice review 2026-12-12)
 
@@ -498,10 +498,10 @@ The rest of S08's tech debt keeps its trigger in PROGRESS.md ("From S08").
       covered by the isolation harness; the RLS exception list is unchanged; every new endpoint has allowed and denied
       authorization tests. Evidence: `IsolationSamples` (Competition, CompetitionStatusChange, Edition,
       EditionStatusChange, EditionRulesVersion, Registration, RegistrationStatusChange, Roster, RosterEntry,
-      RosterStatusChange, EligibilityEvaluation, EligibilityOverride, Draw, Stage, StructureStatusChange),
+      RosterStatusChange, EligibilityEvaluation, EligibilityOverride, Draw, Stage, Round, Pairing, StructureStatusChange),
       `RlsCoverageTests` unchanged, `AuthorizationMatrixTests.Every_admin_and_platform_endpoint_is_authorized_by_its_action`.
 - [x] `ICompetitionStructure`, `IRosters` and the events are ready for S10 and S11.
-- [x] No sport code in generic backend or web code; the DEMO seed and the slice demo run. Evidence: `SportLiteralTests`
+- [ ] No sport code in generic backend or web code; the DEMO seed and the slice demo run (ticked with the CI box above). Evidence: `SportLiteralTests`
       (every module but the engines and renderers), the web ESLint rule over identifiers and JSX text (T6e3),
       `DemoCompetitionSeederTests`, e2e `admin-competitions-demo`.
 - [x] Docs updated (D26); the S08 carry-overs above are done or moved, and PROGRESS.md says where. The carry-overs are
@@ -912,7 +912,7 @@ The rest of S08's tech debt keeps its trigger in PROGRESS.md ("From S08").
   eleven players one by one from the Add players dialog, giving Peter Ochieng 10, and submits; Moses approves the six
   rosters, closes registration, amends the bench back with "Board decision, 12 January" (version 2, version 1 kept),
   runs the draw (at random, the seed shown: ten rounds of three pairings) and publishes; Metro Women's League's address
-  is "You can't open this page" to him; Waxbill's owner sees no competitions, and Oxpecker's competition and structure
+  is "You can't open this page" to him; Waxbill's owner sees "No competitions yet", and Oxpecker's competition and structure
   are `404` to her (`COMPETITION_NOT_FOUND`, `EDITION_NOT_FOUND`). The audit trail keeps the amendment's reason and the
   draw. The test names no sport: the template is the first with a round robin, a bench size and a smallest squad. D26:
   the earlier tasks wrote modules.md, authorization.md, state-machines.md, rulesets.md, formats.md, events-and-jobs.md
