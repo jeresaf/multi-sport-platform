@@ -930,7 +930,7 @@ deleted, no skipped test, no sport word in Competitions' code but an example nam
 YamlDotNet patch update); no ADR changed. D1–D26 are built, with the agreed deviations in PROGRESS.md. The owner's
 manual demo is not recorded. Drift, no code changed: `CompetitionsContractsAssembly`'s comment and a line of
 rulesets.md describe finished work as still to come, and modules.md expects a consumer of `StageStructurePublished.V1`
-in S10, which has none (S10-T1a); Q80 was due before S09 closed and has no answer. Gaps S10 has to close, each with a
+in S10, which has none (S10-T1a); Q80 was answered with this review (as built). Gaps S10 has to close, each with a
 decision in its spec: `stage.reopen` can't see fixtures (D15); cancelling an edition publishes no event, and
 Competitions' Contracts carry no names or archived state (D3). S10's spec is written
 (docs/build/slices/S10-fixtures-schedule.md, Q81–Q89). Run in the builder's session at the owner's request (the
