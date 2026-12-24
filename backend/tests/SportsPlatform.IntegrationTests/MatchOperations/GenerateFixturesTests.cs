@@ -126,6 +126,20 @@ public sealed class GenerateFixturesTests(PostgresFixture fixture) : EditionsTes
         (await RunsAsync(setup.Tenant)).Select(run => (run.ContestsCreated, run.DraftsRemoved)).ShouldBe([(12, 0), (12, 12)]);
     }
 
+    // D4: an entrant removed after publication still has its contests (D16 decides them).
+    [Fact]
+    public async Task A_removed_entrant_s_pairings_still_get_their_contests()
+    {
+        var setup = await SetUpAsync(entrants: 4);
+        await PublishAsync(setup);
+        await DecideAsync(setup.Owner, setup.League, setup.Edition, setup.Registrations[0], "disqualify", "Fielded an unregistered player");
+
+        ShouldAnswer(await GenerateAsync(setup), (await StructureAsync(setup)).DrawId, created: 12, removedGenerated: 0, removedManual: 0);
+
+        var sides = (await ContestsAsync(setup.Tenant)).SelectMany(c => c.Participants).ToList();
+        sides.Count(p => p.RegistrationId == setup.Registrations[0] && p.TeamId == setup.Teams[0]).ShouldBe(6);
+    }
+
     // D4: whatever the contest's status, its pairing isn't generated again; a missing one is.
     [Fact]
     public async Task A_cancelled_contest_isn_t_made_again_and_published_contests_of_an_earlier_draw_stay()
@@ -181,7 +195,7 @@ public sealed class GenerateFixturesTests(PostgresFixture fixture) : EditionsTes
         await AccountTestData.DeliverOutboxAsync(App.Services, Ct);
         (await AuditTestData.EntriesAsync(App.Services, Ct))
             .Count(e => e.ActionCode == "fixture.generate" && e.Outcome != AuditOutcome.Success && e.EntityId == setup.Edition)
-            .ShouldBeGreaterThanOrEqualTo(4);
+            .ShouldBe(5, "every refusal but the unknown edition's");
     }
 
     // D17: the second waits for the first, then finds nothing left to create.

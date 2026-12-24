@@ -888,6 +888,9 @@ the rest of S09's keep their triggers under "From S09". Each item names where it
 docs/build/slices/S10-fixtures-schedule.md, "Carried over from S09")
 - `stage.reopen` checks no contests yet (S09 D13): refused with published fixtures in S10-T3b (S10 D15); "none has
   started" with S12.
+- An edition cancelled before S10-T3b keeps its draft fixtures: nothing consumes `EditionCancelled.V1` yet, and
+  generating refuses a cancelled edition. They are private. T3b, which adds the consumer (D16), decides whether to clear
+  them (S10-T1b1 pre-review).
 
 **From S09** (each names its trigger; the S08 carry-overs struck through are done)
 - The edition's Entrants section shows how many entrants it has, not the format's limit (S09-T6c2): add the limit

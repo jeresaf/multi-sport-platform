@@ -1,9 +1,9 @@
 using System.Text.Json;
+using SportsPlatform.Modules.SportsConfiguration.Contracts.Hashing;
 using SportsPlatform.Modules.SportsConfiguration.Contracts.Parameters;
 using SportsPlatform.Modules.SportsConfiguration.Contracts.Rulesets;
 using SportsPlatform.Modules.SportsConfiguration.Definitions;
 using SportsPlatform.Modules.SportsConfiguration.Features.Rulesets;
-using SportsPlatform.Modules.SportsConfiguration.Contracts.Hashing;
 using static SportsPlatform.UnitTests.SportsConfiguration.Rulesets.RulesetTestData;
 
 namespace SportsPlatform.UnitTests.SportsConfiguration.Rulesets;

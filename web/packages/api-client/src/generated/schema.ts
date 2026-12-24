@@ -3493,7 +3493,7 @@ export interface paths {
         put?: never;
         /**
          * Generate draft fixtures
-         * @description Creates a draft fixture for each pairing of the edition's published structure that has none yet, a cancelled one included; a bye makes none. A side whose entrant isn't known yet names the pairing whose winner or loser takes it. Drafts of an earlier draw, manual ones too, are deleted first: `removedGenerated` and `removedManual` count them, and `created` the new ones. Running it again on the same draw changes nothing. Refused: an edition of another competition (FIXTURE_EDITION_NOT_FOUND), an archived competition (409 FIXTURE_COMPETITION_ARCHIVED), a cancelled edition (409 FIXTURE_EDITION_STATUS_INVALID) and a structure that isn't published (409 FIXTURE_STRUCTURE_NOT_PUBLISHED). No body and no If-Match.
+         * @description Creates a draft fixture for each pairing of the edition's published structure that has none yet (a cancelled fixture counts as one); a bye makes none. A side whose entrant isn't known yet names the pairing whose winner or loser takes it. Drafts of an earlier draw, manual ones too, are deleted first: `removedGenerated` and `removedManual` count them, and `created` the new ones. Running it again on the same draw changes nothing. Refused: an edition of another competition (FIXTURE_EDITION_NOT_FOUND), an archived competition (409 FIXTURE_COMPETITION_ARCHIVED), a cancelled edition (409 FIXTURE_EDITION_STATUS_INVALID) and a structure that isn't published (409 FIXTURE_STRUCTURE_NOT_PUBLISHED). No body and no If-Match.
          */
         post: operations["GenerateFixtures"];
         delete?: never;

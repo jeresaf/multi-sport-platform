@@ -20,8 +20,8 @@ internal static class GenerateFixturesEndpoint
             .WithName("GenerateFixtures")
             .WithSummary("Generate draft fixtures")
             .WithDescription(
-                "Creates a draft fixture for each pairing of the edition's published structure that has none yet, a cancelled one " +
-                "included; a bye makes none. A side whose entrant isn't known yet names the pairing whose winner or loser takes " +
+                "Creates a draft fixture for each pairing of the edition's published structure that has none yet (a cancelled " +
+                "fixture counts as one); a bye makes none. A side whose entrant isn't known yet names the pairing whose winner or loser takes " +
                 "it. Drafts of an earlier draw, manual ones too, are deleted first: `removedGenerated` and `removedManual` count " +
                 "them, and `created` the new ones. Running it again on the same draw changes nothing. Refused: an edition of " +
                 "another competition (FIXTURE_EDITION_NOT_FOUND), an archived competition (409 FIXTURE_COMPETITION_ARCHIVED), a " +
