@@ -7,17 +7,15 @@ at the start of every review.
 
 - **Current slice:** S09 — Competitions and editions (docs/build/slices/S09-competitions-editions.md, written by the S08
   slice review). S00–S08 are done
-- **Current task:** S09-T6e1 — Roles for one competition in Members & roles, and My competitions (branch
-  `s09/t6e1-competition-roles`, on top of T6d2b's #192; #186–#191 merged; owner-approved plan 2026-12-23: T6e in
-  three PRs, the ESLint rule extended to sport codes in JSX text)
-- **Next:** S09-T6e2 — the edition's Rules tab with Amend, and Edit edition
+- **Current task:** S09-T6e2 — the edition's Rules tab with Amend, and Edit edition (branch `s09/t6e2-edition-rules`,
+  on top of T6e1's #193; owner-approved plan 2026-12-23: T6e in three PRs)
+- **Next:** S09-T6e3 — the edition's Structure tab, and the ESLint rule over JSX text
 - **Blocked on:** —
 
 ## Next up
 
-1. S09-T6e2 — the edition's Rules tab with Amend, and Edit edition
-2. S09-T6e3 — the edition's Structure tab, and the ESLint rule over JSX text
-3. S09-T7 — demo data and slice close
+1. S09-T6e3 — the edition's Structure tab, and the ESLint rule over JSX text
+2. S09-T7 — demo data and slice close
 
 ## Log
 
