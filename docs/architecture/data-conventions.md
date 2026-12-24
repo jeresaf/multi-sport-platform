@@ -394,6 +394,15 @@ creates (never TRUNCATE). Each table gets one policy, set in the migration that 
   deterministic IDs (the handlers make their own): a record is found again by team and person, open or ended (staff: team,
   person and role), and skipped. It never deactivates; a tenant that isn't `ACTIVE` is skipped, as for people. Seeded
   records carry `source` `MANUAL` as Registry's do (tech debt, review #165 R2).
+  Seeded competitions (S09 D23): `competition.demo.competitions` (50, after `teamops.demo.memberships`) from
+  Competitions' embedded `demo-competitions.json` runs the module's own commands (create, open registration, enter or
+  apply and submit and approve, add roster entries, close registration, draw, publish). No deterministic IDs: a
+  competition is found again by its slug (the one the create proposes from the name; another stops the run), its
+  edition by its label, a team's registration by edition and team in any status, a roster entry by person in any
+  status. Each step reads the state it starts from and runs only what is missing, so a run that stopped partway resumes
+  and a complete one changes nothing (owner, S09-T7 plan); what a user changed since (a team withdrawn, a player
+  removed) is left as it is. A draft draw gone stale since is refused at publish, which stops the run. It never
+  deactivates; a tenant that isn't `ACTIVE` is skipped.
 
 ## CI checks (automate as they become relevant)
 

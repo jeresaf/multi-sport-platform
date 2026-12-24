@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SportsPlatform.BuildingBlocks.Actions;
 using SportsPlatform.BuildingBlocks.Api;
+using SportsPlatform.BuildingBlocks.Persistence;
 using SportsPlatform.BuildingBlocks.Persistence.Seeding;
 using SportsPlatform.Modules.Competitions.Domain.Competitions;
 using SportsPlatform.Modules.Competitions.Domain.Draws;
@@ -69,6 +70,13 @@ public sealed class DemoCompetitionSeeder : ISeeder
     {
         _tenants = JsonSerializer.Deserialize<DemoCompetitionsFile>(data, _options)?.Tenants
             ?? throw new InvalidOperationException($"Demo data file {_file} is empty.");
+        var unknown = _tenants.SelectMany(t => t.Competitions)
+            .FirstOrDefault(c => c.Edition.Structure is not (null or StructureStatus.Draft or StructureStatus.Published));
+        if (unknown is not null)
+        {
+            throw new InvalidOperationException(
+                $"Demo competition '{unknown.Name}' of {_file}: 'structure' is DRAFT (drawn) or PUBLISHED, or left out.");
+        }
         Checksum = $"v{_version}:{Convert.ToHexStringLower(SHA256.HashData(data))}";
     }
 
@@ -180,7 +188,7 @@ public sealed class DemoCompetitionSeeder : ISeeder
                     cancellationToken);
             }
 
-            var entrants = new List<Guid>();
+            var entrants = new List<Registration>();
             foreach (var slug in Demo.Entered)
             {
                 entrants.Add(await EnteredAsync(competitionId, editionId, slug, cancellationToken));
@@ -193,9 +201,9 @@ public sealed class DemoCompetitionSeeder : ISeeder
 
             if (Demo.Rosters)
             {
-                foreach (var registrationId in entrants)
+                foreach (var registration in entrants.Where(r => r.Status == RegistrationStatus.Approved))
                 {
-                    await RosterAsync(competitionId, editionId, registrationId, cancellationToken);
+                    await RosterAsync(competitionId, editionId, registration.Id, cancellationToken);
                 }
             }
 
@@ -210,16 +218,18 @@ public sealed class DemoCompetitionSeeder : ISeeder
                     cancellationToken);
             }
 
-            if (Demo.Structure == StructureStatus.Published)
+            if (Demo.Structure is { } structure)
             {
-                await StructureAsync(competitionId, editionId, entrants, cancellationToken);
+                // The file's approved entrants in its order: one withdrawn since is left out of the draw, as it would be.
+                Guid?[] order = [.. entrants.Where(r => r.Status == RegistrationStatus.Approved).Select(r => (Guid?)r.Id)];
+                await StructureAsync(competitionId, editionId, order, structure, cancellationToken);
             }
         }
 
         private async Task<Guid> CompetitionAsync(CancellationToken cancellationToken)
         {
-            if (await QueryAsync(c => c.Set<Competition>().Where(x => x.Slug == competition.Slug).Select(x => (Guid?)x.Id)
-                    .SingleOrDefaultAsync(cancellationToken)) is { } existing)
+            if (await QueryAsync((c, ct) => c.Set<Competition>().Where(x => x.Slug == competition.Slug).Select(x => (Guid?)x.Id)
+                    .SingleOrDefaultAsync(ct), cancellationToken) is { } existing)
             {
                 return existing;
             }
@@ -238,7 +248,7 @@ public sealed class DemoCompetitionSeeder : ISeeder
                 cancellationToken);
             counts.Inserted++;
 
-            var slug = await QueryAsync(c => c.Set<Competition>().Where(x => x.Id == id).Select(x => x.Slug).SingleAsync(cancellationToken));
+            var slug = await QueryAsync((c, ct) => c.Set<Competition>().Where(x => x.Id == id).Select(x => x.Slug).SingleAsync(ct), cancellationToken);
             return slug == competition.Slug
                 ? id
                 : throw new InvalidOperationException(
@@ -247,8 +257,8 @@ public sealed class DemoCompetitionSeeder : ISeeder
 
         private async Task<Guid> EditionAsync(Guid competitionId, CancellationToken cancellationToken)
         {
-            if (await QueryAsync(c => c.Set<Edition>().Where(e => e.CompetitionId == competitionId && e.Label == Demo.Label)
-                    .Select(e => (Guid?)e.Id).SingleOrDefaultAsync(cancellationToken)) is { } existing)
+            if (await QueryAsync((c, ct) => c.Set<Edition>().Where(e => e.CompetitionId == competitionId && e.Label == Demo.Label)
+                    .Select(e => (Guid?)e.Id).SingleOrDefaultAsync(ct), cancellationToken) is { } existing)
             {
                 return existing;
             }
@@ -269,13 +279,16 @@ public sealed class DemoCompetitionSeeder : ISeeder
             return id;
         }
 
-        /// <summary>The team's registration holding its place (entered directly when there is none).</summary>
-        private async Task<Guid> EnteredAsync(Guid competitionId, Guid editionId, string slug, CancellationToken cancellationToken)
+        /// <summary>
+        /// The team's registration, entered directly when it has none. One in any status counts: a team withdrawn or
+        /// rejected since is left as it is, not entered again.
+        /// </summary>
+        private async Task<Registration> EnteredAsync(Guid competitionId, Guid editionId, string slug, CancellationToken cancellationToken)
         {
             var teamId = teams[slug];
             if (await RegistrationAsync(editionId, teamId, cancellationToken) is { } existing)
             {
-                return existing.Id;
+                return existing;
             }
 
             var request = new EnterTeamRequest(teamId);
@@ -292,10 +305,14 @@ public sealed class DemoCompetitionSeeder : ISeeder
                 },
                 cancellationToken);
             counts.Inserted++;
-            return id;
+            return await RegistrationAsync(editionId, teamId, cancellationToken)
+                ?? throw new InvalidOperationException($"The entry of {slug} was saved, so it is found ({id}).");
         }
 
-        /// <summary>The team's application: made, submitted, and approved when the file says so, each step once.</summary>
+        /// <summary>
+        /// The team's application: made, submitted, and approved when the file says so, each step once. One in another
+        /// status (withdrawn, rejected, waitlisted) is left as it is.
+        /// </summary>
         private async Task AppliedAsync(Guid competitionId, Guid editionId, DemoApplication application, CancellationToken cancellationToken)
         {
             var teamId = teams[application.Team];
@@ -364,7 +381,8 @@ public sealed class DemoCompetitionSeeder : ISeeder
                     var today = await services.GetRequiredService<TenantToday>().GetAsync(ct);
                     var players = await services.GetRequiredService<ITeamMembers>()
                         .GetPlayersAsync(roster.TeamId, RosterChanges.DayOf(edition, today), ct);
-                    var listed = roster.Entries.Where(e => e.IsActive).Select(e => e.PersonId).ToHashSet();
+                    // Every entry it ever had: a player removed since stays removed.
+                    var listed = roster.Entries.Select(e => e.PersonId).ToHashSet();
                     return (roster.Id, People: (IReadOnlyList<Guid>)[.. players.Select(p => p.PersonId).Distinct().Where(p => !listed.Contains(p))]);
                 },
                 cancellationToken);
@@ -388,13 +406,17 @@ public sealed class DemoCompetitionSeeder : ISeeder
             }
         }
 
-        /// <summary>The structure: drawn in the entrants' order when not drawn, then published.</summary>
-        private async Task StructureAsync(Guid competitionId, Guid editionId, IReadOnlyList<Guid> entrants, CancellationToken cancellationToken)
+        /// <summary>
+        /// The structure: drawn in <paramref name="order"/> when not drawn, then published when the file says so. A draft
+        /// draw is published as it is: one gone stale since (the entrants or rules changed) is refused, which stops the
+        /// run until it is drawn again or the database is reset.
+        /// </summary>
+        private async Task StructureAsync(
+            Guid competitionId, Guid editionId, IReadOnlyList<Guid?> order, StructureStatus target, CancellationToken cancellationToken)
         {
             var edition = await ReadEditionAsync(editionId, cancellationToken);
             if (edition.StructureStatus == StructureStatus.None)
             {
-                Guid?[] order = [.. entrants.Select(id => (Guid?)id)];
                 await ChangeAsync(
                     CompetitionsActions.StageDrawRun,
                     "running the draw",
@@ -408,7 +430,7 @@ public sealed class DemoCompetitionSeeder : ISeeder
                 edition = await ReadEditionAsync(editionId, cancellationToken);
             }
 
-            if (edition.StructureStatus == StructureStatus.Draft)
+            if (edition.StructureStatus == StructureStatus.Draft && target == StructureStatus.Published)
             {
                 var request = new PublishStructureRequest(edition.CurrentDrawId);
                 await ChangeAsync(
@@ -421,16 +443,16 @@ public sealed class DemoCompetitionSeeder : ISeeder
         }
 
         private Task<Registration?> RegistrationAsync(Guid editionId, Guid teamId, CancellationToken cancellationToken) =>
-            QueryAsync(c => c.Set<Registration>().AsNoTracking()
-                .Where(r => r.EditionId == editionId && r.TeamId == teamId
-                    && r.Status != RegistrationStatus.Withdrawn && r.Status != RegistrationStatus.Rejected)
-                .SingleOrDefaultAsync(cancellationToken));
+            QueryAsync((c, ct) => c.Set<Registration>().AsNoTracking()
+                .Where(r => r.EditionId == editionId && r.TeamId == teamId)
+                .OrderByDescending(r => EF.Property<DateTimeOffset>(r, AuditColumns.CreatedAt)).ThenByDescending(r => r.Id)
+                .FirstOrDefaultAsync(ct), cancellationToken);
 
         private Task<Edition> ReadEditionAsync(Guid editionId, CancellationToken cancellationToken) =>
-            QueryAsync(c => c.Set<Edition>().AsNoTracking().SingleAsync(e => e.Id == editionId, cancellationToken));
+            QueryAsync((c, ct) => c.Set<Edition>().AsNoTracking().SingleAsync(e => e.Id == editionId, ct), cancellationToken);
 
-        private Task<T> QueryAsync<T>(Func<CompetitionsDbContext, Task<T>> query) =>
-            seed.QueryAsTenantAsync(tenantId, (services, _) => query(services.GetRequiredService<CompetitionsDbContext>()), CancellationToken.None);
+        private Task<T> QueryAsync<T>(Func<CompetitionsDbContext, CancellationToken, Task<T>> query, CancellationToken cancellationToken) =>
+            seed.QueryAsTenantAsync(tenantId, (services, ct) => query(services.GetRequiredService<CompetitionsDbContext>(), ct), cancellationToken);
 
         /// <summary>Runs one change as the system; a refusal stops the run.</summary>
         private async Task ChangeAsync(
@@ -486,7 +508,7 @@ internal sealed record DemoCompetition(string Slug, string Name, string Variant,
 
 /// <summary>
 /// An edition: its label, days, entry mode and rules as the create takes them; where it ends up (<c>status</c>, and the
-/// structure <c>PUBLISHED</c> or none); the teams entered directly, in seeding order, and those that apply.
+/// structure <c>DRAFT</c> when drawn, <c>PUBLISHED</c> when also published, or none); the teams entered directly, in seeding order, and those that apply.
 /// </summary>
 internal sealed record DemoEdition(
     string Label,

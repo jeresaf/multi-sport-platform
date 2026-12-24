@@ -143,10 +143,10 @@ public sealed class CompetitionsModule : IModule
         services.AddSingleton<IValidator<RunDrawRequest>, RunDrawRequestValidator>();
         services.AddSingleton<IValidator<OverrideDrawRequest>, OverrideDrawRequestValidator>();
         services.AddScoped<PublishStructureHandler>();
-        services.AddSeeder<DemoCompetitionSeeder>();
         services.AddSingleton<IValidator<PublishStructureRequest>, PublishStructureRequestValidator>();
         services.AddSingleton<IValidator<ReopenStructureRequest>, ReopenStructureRequestValidator>();
         services.AddDomainEventSubscriber<StructurePublished, PublishStructureEvents>();
+        services.AddSeeder<DemoCompetitionSeeder>();
     }
 
     public void MapEndpoints(ApiEndpointGroups groups)

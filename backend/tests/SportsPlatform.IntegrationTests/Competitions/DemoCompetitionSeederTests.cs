@@ -198,6 +198,84 @@ public sealed class DemoCompetitionSeederTests(PostgresFixture fixture) : Databa
     }
 
     [Fact]
+    public async Task A_run_that_drew_but_didnt_publish_or_approve_is_finished_without_drawing_again()
+    {
+        // An earlier run drew the league (all ten entered, registration closed) and submitted the cup's applications.
+        var league = LeagueData(status: "REGISTRATION_CLOSED", entered: _leagueTeams, structure: "DRAFT");
+        const string cup = """
+            {
+              "slug": "metro-under-17-cup",
+              "name": "Metro Under-17 Cup",
+              "variant": "FOOTBALL_ASSOCIATION",
+              "edition": {
+                "label": "2027", "startDate": "2027-03-13", "endDate": "2027-06-26", "entryMode": "REGISTRATION",
+                "rules": {
+                  "template": { "code": "FOOTBALL_CUP", "version": 2 },
+                  "format": { "code": "KNOCKOUT" },
+                  "overrides": {
+                    "eligibility.max_age": 16,
+                    "eligibility.age_reference_date": "2027-01-01",
+                    "eligibility.minor_consent_required": "REQUIRED"
+                  }
+                },
+                "status": "REGISTRATION_OPEN",
+                "applied": [{ "team": "ntinda-swifts-fc-u17-men" }, { "team": "kisaasi-kestrels-fc-u17-men" }, { "team": "bukoto-comets-fc-u17-men" }]
+              }
+            }
+            """;
+        await using var app = WithSeeder(App, new DataSeeder(TenantData(league, cup), order: 45));
+        await SeedDemoAsync(app);
+
+        var kmsa = await CompetitionsAsync(_kmsaId);
+        var drawn = kmsa.Single(c => c.Competition.Slug == "metro-football-league");
+        drawn.Edition.StructureStatus.ShouldBe(StructureStatus.Published);
+        drawn.Draws.ShouldHaveSingleItem().Id.ShouldBe(drawn.Edition.CurrentDrawId!.Value);
+        kmsa.Single(c => c.Competition.Slug == "metro-under-17-cup").Registrations
+            .Count(r => r.Status == RegistrationStatus.Approved).ShouldBe(1);
+        var entries = await CompetitionAuditEntriesAsync();
+        (entries.Count(e => e.ActionCode == "stage.draw.run"), entries.Count(e => e.ActionCode == "stage.publish"))
+            .ShouldBe((1, 1));
+        entries.Count(e => e.ActionCode == "registration.submit").ShouldBe(3);
+        entries.Count(e => e.ActionCode == "registration.approve").ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task A_team_withdrawn_or_a_player_removed_since_is_left_as_it_is()
+    {
+        // The demo seeded, then a user withdraws one team and removes a player from another's roster.
+        await SeedDemoAsync(App);
+        var before = (await CompetitionsAsync(_kmsaId)).Single(c => c.Competition.Slug == "metro-football-league");
+        var teams = await TeamSlugsAsync(_kmsaId);
+        var withdrawn = before.Registrations.Single(r => teams[r.TeamId] == "bunga-breakers-fc-senior-men");
+        var roster = before.Rosters.First(r => r.TeamId != withdrawn.TeamId && r.Entries.Count(e => e.IsActive) > 1);
+        var removed = roster.Entries.First(e => e.IsActive);
+
+        App.Authorization.AllowAll();
+        using (var client = App.CreateClient().AsUser(TenantTestData.StaffId, memberOf: [_kmsaId]))
+        {
+            client.DefaultRequestHeaders.Add("X-Tenant-Id", _kmsaId.ToString());
+            await RegistrationRequests.DecideAsync(
+                client, before.Competition.Id, before.Edition.Id, withdrawn.Id, "withdraw");
+            using var remove = await client.PostAsJsonAsync(
+                new Uri($"{RosterRequests.RosterPath(before.Competition.Id, before.Edition.Id, roster.Id)}/entries/{removed.Id}/remove", UriKind.Relative),
+                new { reason = "Left the club" }, Ct);
+            remove.StatusCode.ShouldBe(HttpStatusCode.OK, await remove.Content.ReadAsStringAsync(Ct));
+        }
+
+        // The seeder again: the team isn't entered again, nor the player added back.
+        await using var rerun = WithSeeder(App, new RerunSeeder());
+        var report = await SeedDemoAsync(rerun);
+
+        report.Seeders.Single(s => s.Key == RerunSeeder.Key).Outcome.ShouldBe(SeedOutcome.None);
+        var after = (await CompetitionsAsync(_kmsaId)).Single(c => c.Competition.Slug == "metro-football-league");
+        after.Edition.StructureStatus.ShouldBe(StructureStatus.Published);
+        after.Registrations.Single(r => r.Id == withdrawn.Id).Status.ShouldBe(RegistrationStatus.Withdrawn);
+        after.Registrations.Count.ShouldBe(10);
+        after.Rosters.Single(r => r.Id == roster.Id).Entries.Where(e => e.PersonId == removed.PersonId)
+            .ShouldHaveSingleItem().IsActive.ShouldBeFalse();
+    }
+
+    [Fact]
     public async Task A_slug_the_tenant_doesnt_hold_stops_the_run_naming_it()
     {
         const string data = """
@@ -269,6 +347,30 @@ public sealed class DemoCompetitionSeederTests(PostgresFixture fixture) : Databa
         report.Seeders.Single(s => s.Key == DataSeeder.Key).Outcome.ShouldBe(SeedOutcome.None);
         (await CompetitionsAsync(_kmsaId)).ShouldNotContain(c => c.Competition.Slug == "metro-futsal-cup");
     }
+
+    /// <summary>Metro Football League as the file has it, at another point.</summary>
+    private static string LeagueData(string status, IEnumerable<string> entered, bool rosters = false, string? structure = null) => $$"""
+        {
+          "slug": "metro-football-league",
+          "name": "Metro Football League",
+          "variant": "FOOTBALL_ASSOCIATION",
+          "edition": {
+            "label": "2027", "startDate": "2027-02-06", "endDate": "2027-11-27", "entryMode": "REGISTRATION",
+            "rules": {
+              "template": { "code": "FOOTBALL_LEAGUE", "version": 2 },
+              "format": { "code": "ROUND_ROBIN", "parameters": { "cycles": 2, "seeding": "SEEDED" } },
+              "overrides": { "roster.min": 11 }
+            },
+            "status": "{{status}}",
+            "entered": [{{string.Join(", ", entered.Select(slug => $"\"{slug}\""))}}],
+            "rosters": {{(rosters ? "true" : "false")}}{{(structure is null ? string.Empty : $", \"structure\": \"{structure}\"")}}
+          }
+        }
+        """;
+
+    /// <summary>A data file of KMSA's <paramref name="competitions"/>.</summary>
+    private static string TenantData(params string[] competitions) =>
+        $$"""{ "_comment": "Test data.", "tenants": [{ "slug": "kmsa", "competitions": [{{string.Join(", ", competitions)}}] }] }""";
 
     private static Task<SeedReport> SeedDemoAsync(WebApplicationFactory<Program> app) =>
         app.Services.GetRequiredService<SeedRunner>().RunAsync(new SeedRequest(SeedCategory.Demo), Ct);

@@ -886,5 +886,7 @@ The rest of S08's tech debt keeps its trigger in PROGRESS.md ("From S08").
   published. The under-17 cup's three applications go through the team's door (Ntinda Swifts approved), dates 13 March
   – 26 June 2027. The Women's League (6 March – 31 July 2027) and ELSSC's festival (17–18 April 2027, `FOOTBALL_CUP@2`,
   `max_age` 15, direct entry; owner: a draft edition only) stay `DRAFT`. Evidence for T7's first box:
-  `DemoCompetitionSeederTests` (seed twice; the league, the cup; commands as the system; a resumed run; an unknown
-  slug; an inactive tenant). No migration, codes, events or dependencies.
+  `DemoCompetitionSeederTests` (seed twice; the league, the cup; commands as the system; a run resumed after four
+  entries and one after an unpublished draw and unapproved applications; a team withdrawn and a player removed since
+  left as they are; an unknown slug; an inactive tenant). A registration of the team in any status, and a roster entry
+  in any status, counts as there; `structure` is `DRAFT` (drawn) or `PUBLISHED`. No migration, codes, events or dependencies.
