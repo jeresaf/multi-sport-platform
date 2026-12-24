@@ -874,3 +874,17 @@ The rest of S08's tech debt keeps its trigger in PROGRESS.md ("From S08").
   longer says the entrants changed (the rules can too). Evidence for T6's third box: `sport-rules.test.js` (JSX text
   cases), `pnpm lint` clean. No migration, codes, events or dependencies. Tests: `structure.test.tsx`,
   `structure-data.test.ts`; screenshots `edition-draw-override-dialog`, `edition-structure`.
+- **T7a:** `competition.demo.competitions` (order 50) from `Seed/Demo/Data/demo-competitions.json` in Competitions,
+  through the module's own handlers as the system (`competition.create`, `edition.create`, `edition.registration.open`,
+  `registration.enter`, `registration.create`, `registration.submit`, `registration.approve`, `roster.entry.add`,
+  `edition.registration.close`, `stage.draw.run`, `stage.publish`). A competition is found by its slug (the slug the
+  create proposes from the name: Metro Women's League is `metro-women-s-league`; another slug stops the run), its
+  edition by its label; each step reads the state it starts from and runs only what is missing, so a run that stopped
+  partway resumes and a complete one changes nothing (owner, T7 plan). Metro Football League's edition takes
+  registrations (`REGISTRATION`: only that mode reaches `REGISTRATION_CLOSED`), its ten teams entered directly, each
+  draft roster holding the team's players on the roster's day, the structure drawn `SEEDED` in the file's order and
+  published. The under-17 cup's three applications go through the team's door (Ntinda Swifts approved), dates 13 March
+  – 26 June 2027. The Women's League (6 March – 31 July 2027) and ELSSC's festival (17–18 April 2027, `FOOTBALL_CUP@2`,
+  `max_age` 15, direct entry; owner: a draft edition only) stay `DRAFT`. Evidence for T7's first box:
+  `DemoCompetitionSeederTests` (seed twice; the league, the cup; commands as the system; a resumed run; an unknown
+  slug; an inactive tenant). No migration, codes, events or dependencies.
