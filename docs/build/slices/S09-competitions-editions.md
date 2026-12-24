@@ -463,7 +463,7 @@ Deliver:
 Acceptance:
 - [x] `seed --category DEMO` twice gives KMSA its three competitions and ELSSC its festival, with no change on the
       second run (test: `DemoCompetitionSeederTests.Seeding_DEMO_twice_…`, S09-T7a #196).
-- [ ] The slice demo runs in CI (T7b e2e `admin-competitions-demo`; ticked once the PR's E2E job is green).
+- [x] The slice demo runs in CI (T7b e2e `admin-competitions-demo`, green in #197's E2E job on c4b5b03).
 
 ## Carried over from S08 (slice review 2026-12-12)
 
@@ -501,7 +501,7 @@ The rest of S08's tech debt keeps its trigger in PROGRESS.md ("From S08").
       RosterStatusChange, EligibilityEvaluation, EligibilityOverride, Draw, Stage, Round, Pairing, StructureStatusChange),
       `RlsCoverageTests` unchanged, `AuthorizationMatrixTests.Every_admin_and_platform_endpoint_is_authorized_by_its_action`.
 - [x] `ICompetitionStructure`, `IRosters` and the events are ready for S10 and S11.
-- [ ] No sport code in generic backend or web code; the DEMO seed and the slice demo run (ticked with the CI box above). Evidence: `SportLiteralTests`
+- [x] No sport code in generic backend or web code; the DEMO seed and the slice demo run (#197's CI on c4b5b03). Evidence: `SportLiteralTests`
       (every module but the engines and renderers), the web ESLint rule over identifiers and JSX text (T6e3),
       `DemoCompetitionSeederTests`, e2e `admin-competitions-demo`.
 - [x] Docs updated (D26); the S08 carry-overs above are done or moved, and PROGRESS.md says where. The carry-overs are

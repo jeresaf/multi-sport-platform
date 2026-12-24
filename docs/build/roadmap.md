@@ -35,7 +35,7 @@ Status legend: ☐ not started · ◐ in progress · ☑ done. Claude Code updat
 
 | Slice | Goal | Spec | Status |
 |---|---|---|---|
-| S09 | Competitions & editions: wizard, rules snapshot, registrations/entrants, rosters, eligibility v1, league structure | [S09](slices/S09-competitions-editions.md) (written by the S08 slice review) | ◐ |
+| S09 | Competitions & editions: wizard, rules snapshot, registrations/entrants, rosters, eligibility v1, league structure | [S09](slices/S09-competitions-editions.md) (written by the S08 slice review) | ☑ |
 | S10 | Fixtures: generation, dates/venues, conflicts, publish, reschedule history, public fixtures list | [S10](slices/S10-fixtures-schedule.md) (outline) | ☐ |
 
 ## Phase 4 — Match day: the football vertical slice
