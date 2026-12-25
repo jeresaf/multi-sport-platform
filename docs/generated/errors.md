@@ -65,7 +65,8 @@ the message is the default title and may change.
 | `FIXTURE_EDITION_NOT_FOUND` | 404 | The edition was not found in this competition. | Match Operations |
 | `FIXTURE_EDITION_STATUS_INVALID` | 409 | The edition's status doesn't allow this change to its fixtures. | Match Operations |
 | `FIXTURE_PUBLICATION_INVALID` | 409 | The fixture is published: only a draft can be changed this way. | Match Operations |
-| `FIXTURE_STRUCTURE_NOT_PUBLISHED` | 409 | The edition has no published structure: publish it before generating fixtures. | Match Operations |
+| `FIXTURE_ROUND_NOT_FOUND` | 422 | The edition's published structure has no such stage or round. | Match Operations |
+| `FIXTURE_STRUCTURE_NOT_PUBLISHED` | 409 | The edition has no published structure: publish it first. | Match Operations |
 | `FIXTURE_TIME_INVALID` | 422 | That time doesn't exist on that day in the fixture's time zone. | Match Operations |
 | `FIXTURE_VENUE_NOT_FOUND` | 422 | The venue was not found. | Match Operations |
 | `FIXTURE_VENUE_UNAVAILABLE` | 409 | The venue is closed or archived: choose another. | Match Operations |

@@ -64,14 +64,9 @@ public sealed class ScheduleFixtureHandler(
         if (request.VenueId is { } venueId)
         {
             venue = (await venues.GetSummariesAsync([venueId], cancellationToken)).SingleOrDefault();
-            if (venue is null)
+            if (FixtureChanges.CheckVenue(venue) is { } refusal)
             {
-                return new(MatchOperationsErrors.FixtureVenueNotFound, "venueId");
-            }
-
-            if (venue.Status is VenueStatus.Closed or VenueStatus.Archived)
-            {
-                return new(MatchOperationsErrors.FixtureVenueUnavailable, "venueId");
+                return refusal;
             }
         }
 
@@ -83,8 +78,7 @@ public sealed class ScheduleFixtureHandler(
                 throw new InvalidOperationException("Validate the request first.");
             }
 
-            var timeZone = venue?.TimeZone ?? (await tenantAccess.GetAccessAsync(tenantId, cancellationToken))?.TimeZone
-                ?? throw new InvalidOperationException($"Tenant {tenantId} is unknown.");
+            var timeZone = venue?.TimeZone ?? await tenantAccess.GetTimeZoneAsync(tenantId, cancellationToken);
             schedule = ContestSchedule.At(date, time, timeZone, FixtureEditions.DurationOf(edition.Value));
             if (schedule is null)
             {

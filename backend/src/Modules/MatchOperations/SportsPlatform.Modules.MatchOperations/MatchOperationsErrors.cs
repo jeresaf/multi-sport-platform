@@ -21,10 +21,13 @@ public static class MatchOperationsErrors
         "FIXTURE_COMPETITION_ARCHIVED", "The competition is archived: unarchive it before changing its fixtures.", ErrorKind.Conflict);
 
     public static readonly Error FixtureStructureNotPublished = new(
-        "FIXTURE_STRUCTURE_NOT_PUBLISHED", "The edition has no published structure: publish it before generating fixtures.", ErrorKind.Conflict);
+        "FIXTURE_STRUCTURE_NOT_PUBLISHED", "The edition has no published structure: publish it first.", ErrorKind.Conflict);
 
     public static readonly Error FixturePublicationInvalid = new(
         "FIXTURE_PUBLICATION_INVALID", "The fixture is published: only a draft can be changed this way.", ErrorKind.Conflict);
+
+    public static readonly Error FixtureRoundNotFound = new(
+        "FIXTURE_ROUND_NOT_FOUND", "The edition's published structure has no such stage or round.", ErrorKind.Unprocessable);
 
     public static readonly Error FixtureTimeInvalid = new(
         "FIXTURE_TIME_INVALID", "That time doesn't exist on that day in the fixture's time zone.", ErrorKind.Unprocessable);

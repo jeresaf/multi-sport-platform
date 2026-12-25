@@ -318,7 +318,7 @@ Deliver:
 - Likely T2a (schedules, the bulk plan, candidates) and T2b (conflicts, the policy, manual fixtures).
 
 Acceptance:
-- [ ] Ten rounds from 6 February 2027 every 7 days are dated on ten Saturdays at the home grounds; fixtures sharing a
+- [x] Ten rounds from 6 February 2027 every 7 days are dated on ten Saturdays at the home grounds; fixtures sharing a
       ground take the kick-offs in turn; teams without a ground are listed (tests).
 - [x] A local time becomes the right instant in the venue's zone, on the days its clocks change too (unit tests with a
       zone that has clock changes).
@@ -445,3 +445,8 @@ The rest of S09's tech debt keeps its trigger in PROGRESS.md.
   set without a date. A draft of a reopened structure can still be scheduled, but the next generate after a redraw deletes it.
   The planned end counts every period in the rules, so a cup fixture's includes extra time (owner, plan 2026-12-25). A
   round's first and last day leave out postponed and cancelled fixtures. The bulk plan is T2a2.
+- **S10-T2a2:** the bulk plan (D8). One venue for all is sent as `venue: "VENUE"` with `venueId` beside it, not as an object
+  inside `venue`, so the generated clients get one plain type. It skips the kick-offs of this edition's fixtures only;
+  another edition's show as conflicts (T2b). It needs a published structure (`409 FIXTURE_STRUCTURE_NOT_PUBLISHED`) and
+  changes that draw's drafts only. A stage or round the structure doesn't have is `422 FIXTURE_ROUND_NOT_FOUND`. A
+  postponed or cancelled fixture holds no kick-off. The answer is `{ scheduled, alreadyDated, withoutHomeVenue }`.
