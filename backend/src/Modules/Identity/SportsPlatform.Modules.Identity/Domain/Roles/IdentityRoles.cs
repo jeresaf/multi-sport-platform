@@ -111,10 +111,13 @@ public static class IdentityRoles
         "venue.external_id.add", "venue.external_id.end",
     ];
 
+    // An edition's fixtures (S10 D18): every role that reads editions, and the team manager.
+    private const string _fixtureRead = "fixture.read";
+
     // A competition's, its editions' and their registrations' reads and changes (S09 D14): every role that reads
     // competitions gets the reads; the tenant's administrators and the competition manager hold the changes, all
     // scopable by COMPETITION but the create.
-    private static readonly string[] _competitionReads = ["competition.read", "edition.read", "registration.read", "roster.read", "stage.read"];
+    private static readonly string[] _competitionReads = ["competition.read", "edition.read", "registration.read", "roster.read", "stage.read", _fixtureRead];
 
     // The team's side of a registration (S09 D14, D15): a team manager applies, submits and withdraws through the team's
     // routes; those who run competitions may do the same for any team.
@@ -150,7 +153,7 @@ public static class IdentityRoles
     [
         _teamRead, "team.logo.set", "team.logo.remove", "team.badge.set", "team.badge.remove", _playerMembershipRead,
         .. _playerMembershipChanges, _staffAssignmentRead, .. _staffAssignmentChanges, "registration.read",
-        .. _teamRegistrationChanges, "registration.withdraw", "roster.read", .. _rosterEntryChanges,
+        .. _teamRegistrationChanges, "registration.withdraw", "roster.read", .. _rosterEntryChanges, _fixtureRead,
     ];
 
     private static readonly string[] _tenantAdministration =

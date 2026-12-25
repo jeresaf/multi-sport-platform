@@ -1,0 +1,134 @@
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.EntityFrameworkCore;
+using SportsPlatform.BuildingBlocks.Actions;
+using SportsPlatform.BuildingBlocks.Api;
+using SportsPlatform.BuildingBlocks.Privacy;
+using SportsPlatform.BuildingBlocks.Results;
+using SportsPlatform.Modules.Competitions.Contracts.Stages;
+using SportsPlatform.Modules.MatchOperations.Domain;
+using SportsPlatform.Modules.MatchOperations.Infrastructure;
+using SportsPlatform.Modules.SportsConfiguration.Contracts.Formats.Generation;
+
+namespace SportsPlatform.Modules.MatchOperations.Features.Fixtures.ListFixtureRounds;
+
+/// <summary>
+/// An edition's rounds. <c>structurePublished</c> is false while the edition has no published structure: the rounds are then
+/// only those its fixtures came from.
+/// </summary>
+public sealed record ListFixtureRoundsResponse(
+    [property: PersonalData(PersonalDataClass.Internal)] bool StructurePublished,
+    [property: PersonalData(PersonalDataClass.Internal)] IReadOnlyList<FixtureRoundSummaryResponse> Items);
+
+/// <summary>
+/// A round with its byes and its fixtures counted once each: a draft, published (neither postponed nor cancelled),
+/// postponed or cancelled. <c>structureChanged</c> marks a round that isn't of the published structure.
+/// </summary>
+public sealed record FixtureRoundSummaryResponse(
+    [property: PersonalData(PersonalDataClass.Internal)] FixtureStageResponse Stage,
+    [property: PersonalData(PersonalDataClass.Internal)] FixtureRoundResponse Round,
+    [property: PersonalData(PersonalDataClass.Internal)] bool StructureChanged,
+    [property: PersonalData(PersonalDataClass.Internal)] IReadOnlyList<FixtureByeResponse> Byes,
+    [property: PersonalData(PersonalDataClass.Internal)] int Drafts,
+    [property: PersonalData(PersonalDataClass.Internal)] int Published,
+    [property: PersonalData(PersonalDataClass.Internal)] int Postponed,
+    [property: PersonalData(PersonalDataClass.Internal)] int Cancelled);
+
+/// <summary>A bye: the entrant that has no opponent in the round (S10 D6). <c>removed</c> when it is no longer an entrant.</summary>
+public sealed record FixtureByeResponse(
+    [property: PersonalData(PersonalDataClass.Internal)] string PairingCode,
+    [property: PersonalData(PersonalDataClass.Internal)] Guid? RegistrationId,
+    [property: PersonalData(PersonalDataClass.Internal)] FixtureTeamResponse? Team,
+    [property: PersonalData(PersonalDataClass.Internal)] bool Removed);
+
+/// <summary>
+/// An edition's rounds with their counts (<c>fixture.read</c>, S10 D19): every round of the published structure, with its
+/// byes, and any other round that still has fixtures. T2a adds the undated count and the days, T2b the conflicts.
+/// </summary>
+public sealed class ListFixtureRoundsHandler(MatchOperationsDbContext context, FixtureReader reader)
+{
+    public async Task<Result<ListFixtureRoundsResponse>> HandleAsync(Guid competitionId, Guid editionId, CancellationToken cancellationToken)
+    {
+        if (await reader.FindEditionAsync(competitionId, editionId, cancellationToken) is not { } edition)
+        {
+            return MatchOperationsErrors.FixtureEditionNotFound;
+        }
+
+        var counts = await context.Set<Contest>().AsNoTracking()
+            .Where(c => c.EditionId == editionId)
+            .GroupBy(c => new { c.StageId, c.StagePosition, c.StageCode, c.RoundId, c.RoundNumber, c.RoundCode })
+            .Select(g => new RoundCounts(
+                new FixtureStageResponse(g.Key.StageId, g.Key.StagePosition, g.Key.StageCode),
+                new FixtureRoundResponse(g.Key.RoundId, g.Key.RoundNumber, g.Key.RoundCode),
+                g.Count(c => c.Publication == FixturePublication.Draft),
+                g.Count(c => c.Publication == FixturePublication.Published && c.Status != ContestStatus.Postponed && c.Status != ContestStatus.Cancelled),
+                g.Count(c => c.Status == ContestStatus.Postponed),
+                g.Count(c => c.Status == ContestStatus.Cancelled)))
+            .ToDictionaryAsync(row => row.Round.Id, cancellationToken);
+        var published = (edition.Structure?.Stages ?? [])
+            .SelectMany((stage, index) => stage.Rounds.Select(round => (
+                Stage: new FixtureStageResponse(stage.StageId, index + 1, stage.Code),
+                Round: round,
+                Byes: round.Pairings.Where(pairing => pairing.IsBye).ToList())))
+            .ToList();
+        var teams = await reader.TeamsAsync(published.SelectMany(p => p.Byes).Select(bye => EntrantOf(bye)?.TeamId), cancellationToken);
+        var entrants = FixtureReader.EntrantsOf(edition);
+
+        var current = published.Select(p => ToResponse(
+            counts.GetValueOrDefault(p.Round.RoundId)
+                ?? new RoundCounts(p.Stage, new FixtureRoundResponse(p.Round.RoundId, p.Round.Number, p.Round.Code), 0, 0, 0, 0),
+            structureChanged: false,
+            [.. p.Byes.Select(ByeOf)]));
+        var currentIds = published.Select(p => p.Round.RoundId).ToHashSet();
+        var others = counts.Values.Where(row => !currentIds.Contains(row.Round.Id)).Select(row => ToResponse(row, structureChanged: true, []));
+        return Result.Success(new ListFixtureRoundsResponse(
+            edition.Structure is not null,
+            [.. current.Concat(others).OrderBy(r => r.Stage.Position).ThenBy(r => r.Round.Number).ThenBy(r => r.StructureChanged).ThenBy(r => r.Round.Id)]));
+
+        FixtureByeResponse ByeOf(PairingView bye)
+        {
+            var side = EntrantOf(bye);
+            return new FixtureByeResponse(
+                bye.Code,
+                side?.RegistrationId,
+                side?.TeamId is { } team ? teams.GetValueOrDefault(team) : null,
+                side?.RegistrationId is { } registration && !entrants.Contains(registration));
+        }
+    }
+
+    private static PairingSideView? EntrantOf(PairingView bye) =>
+        bye.Home.Kind == PairingSideKind.Entrant ? bye.Home : bye.Away.Kind == PairingSideKind.Entrant ? bye.Away : null;
+
+    private static FixtureRoundSummaryResponse ToResponse(RoundCounts row, bool structureChanged, IReadOnlyList<FixtureByeResponse> byes) =>
+        new(row.Stage, row.Round, structureChanged, byes, row.Drafts, row.Published, row.Postponed, row.Cancelled);
+
+    private sealed record RoundCounts(
+        FixtureStageResponse Stage, FixtureRoundResponse Round, int Drafts, int Published, int Postponed, int Cancelled);
+}
+
+/// <summary><c>GET …/fixtures/rounds</c>.</summary>
+internal static class ListFixtureRoundsEndpoint
+{
+    public static void Map(IEndpointRouteBuilder fixtures) => fixtures
+        .MapGet("/rounds", HandleAsync)
+        .WithName("ListFixtureRounds")
+        .WithSummary("List an edition's rounds with their fixtures counted")
+        .WithDescription(
+            "Every round of the edition's published structure in playing order, with its `byes` and its fixtures counted once " +
+            "each: `drafts`, `published` (neither postponed nor cancelled), `postponed` and `cancelled`. A round of an earlier " +
+            "draw that still has fixtures is listed too, with `structureChanged`. While no structure is published " +
+            "(`structurePublished` false) only those are listed. An edition of another competition is " +
+            "FIXTURE_EDITION_NOT_FOUND. Available while the tenant is read-only.")
+        .RequireAction(MatchOperationsActions.FixtureRead)
+        .ScopedBy(AssignmentScope.Competition, FixturesEndpoints.CompetitionIdRouteValue)
+        .ProducesErrors(MatchOperationsErrors.FixtureEditionNotFound);
+
+    private static async Task<Results<Ok<ListFixtureRoundsResponse>, ProblemHttpResult>> HandleAsync(
+        Guid competitionId, Guid editionId, ListFixtureRoundsHandler handler, CancellationToken cancellationToken)
+    {
+        var result = await handler.HandleAsync(competitionId, editionId, cancellationToken);
+        return result.IsSuccess ? TypedResults.Ok(result.Value) : result.Error.ToProblem();
+    }
+}

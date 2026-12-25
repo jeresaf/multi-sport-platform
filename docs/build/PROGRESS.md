@@ -7,15 +7,15 @@ at the start of every review.
 
 - **Current slice:** S10 — Fixtures and schedule (docs/build/slices/S10-fixtures-schedule.md, written by the S09 slice
   review). S00–S09 are done
-- **Current task:** S10-T1b1 — the Match Operations module, contests and generation (in review)
-- **Next:** S10-T1b2 — the fixtures' admin reads
-- **Blocked on:** S10-T1b1's merge
+- **Current task:** S10-T1b2 — the fixtures' admin reads (in review)
+- **Next:** S10-T2a — draft schedules, the bulk plan and venue candidates
+- **Blocked on:** S10-T1b2's merge
 
 ## Next up
 
-1. S10-T1b2 — the fixtures' admin reads: list, rounds, one fixture; `fixture.read` (S10 D18, D19; plan approved)
-2. S10-T2a — draft schedules, the bulk plan and venue candidates (S10 D8, D9)
-3. S10-T2b — conflicts, the fixture policy and manual fixtures (S10 D7, D10, D11)
+1. S10-T2a — draft schedules, the bulk plan and venue candidates (S10 D8, D9)
+2. S10-T2b — conflicts, the fixture policy and manual fixtures (S10 D7, D10, D11)
+3. S10-T3a — publishing, schedule versions and the team's door (S10 D12, D13, D19)
 
 ## Log
 
@@ -212,6 +212,7 @@ at the start of every review.
 | 2026-12-24 | S09 slice review | — | Docs only: S10 spec written by the slice review (D1–D26, T1–T8); S09 slice review note (acceptance confirmed with evidence); Q81–Q89 added with defaults and accepted by the owner (#198), Q80 answered (as built); tech debt regrouped; roadmap | All S09 acceptance items met on main (308ebc2, #197); CI on #197's head ran 5,077 backend, 1,273 web and 53 e2e tests, all passing, and CI on the merge commit is green; nothing run locally (no .NET SDK in the container); the owner's manual demo is not recorded. Drift recorded, no code changed: three stale descriptions (S10-T1a). Run in the builder's session at the owner's request (the reviewer's role, as the S06, S07 and S08 slice reviews were) |
 | 2026-12-24 | S10-T1a | #199 | D3's upstream contracts for fixtures: Competitions' `ICompetitionDirectory` (editions with their competition by ID or by slugs, archived competition IDs), `PairingSideView.TeamId` (a removed entrant's too) and `EditionCancelled.V1`; Registry's `IVenueDirectory.SearchAsync` (shared `VenueSearch`), `VenueSummary.Slug`, `TeamSummary.HomeVenueId` and `ITeamDirectory.GetSummariesOnDatesAsync`. Tests: `CompetitionDirectoryContractTests`, `CompetitionStructureContractTests`, `EditionLifecycleTests`, `EditionTests`, `VenueDirectoryContractTests`, `TeamDirectoryContractTests` | No endpoint, action, error code, table or migration. `IStructureUsage` moves to T3b (Deviations). The three stale descriptions from S09 are corrected |
 | 2026-12-24 | S10-T1b1 | #200 | The **Match Operations** module (schema `operations`): `contests`, `contest_participants`, `fixture_generation_runs` (append-only), all RLS; `POST …/editions/{editionId}/fixtures/generate` (`fixture.generate`) makes a draft for each pairing of the published structure that isn't a bye and has no contest, deletes an earlier draw's drafts first and stores a run with its output hash. Tests: `FixturePlanTests`, `GenerateFixturesTests`, isolation samples | First migration of the module. Errors `FIXTURE_STRUCTURE_NOT_PUBLISHED`, `FIXTURE_EDITION_STATUS_INVALID`, `FIXTURE_COMPETITION_ARCHIVED`, `FIXTURE_EDITION_NOT_FOUND`, `CONTEST_CONCURRENCY_CONFLICT`. No events, seeds or dependencies. T1b in two PRs (Deviations) |
+| 2026-12-25 | S10-T1b2 | PRNUM | The fixtures' admin reads (`fixture.read`): `GET …/editions/{editionId}/fixtures` (cursor, filters by stage, round, publication, status and team; removed-entrant and changed-structure flags), `/fixtures/rounds` (counts, byes from the structure, an earlier draw's rounds flagged) and `/fixtures/{contestId}` (`ETag`). Tests: `FixtureReadsTests`, `FixtureCursorTests` | Error `CONTEST_NOT_FOUND`; `fixture.generate` is granted with `fixture.read`. No migration, events, seeds or dependencies. S10-T1 is done |
 
 ## Deviations from spec (agreed)
 

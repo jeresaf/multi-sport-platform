@@ -1,0 +1,269 @@
+using System.Net;
+using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using SportsPlatform.BuildingBlocks.Actions;
+using SportsPlatform.IntegrationTests.Api;
+using SportsPlatform.IntegrationTests.Identity;
+using SportsPlatform.IntegrationTests.Infrastructure;
+using SportsPlatform.IntegrationTests.Registry;
+using SportsPlatform.Modules.Identity.Domain.Roles;
+using SportsPlatform.Modules.MatchOperations.Domain;
+using static SportsPlatform.IntegrationTests.Competitions.EditionRequests;
+using static SportsPlatform.IntegrationTests.Competitions.RegistrationRequests;
+using static SportsPlatform.IntegrationTests.Identity.MembershipTestData;
+
+namespace SportsPlatform.IntegrationTests.MatchOperations;
+
+/// <summary>
+/// <c>fixture.read</c> (S10 D6, D16, D18, D19): the list with its pages, filters and flags, the rounds with their counts and
+/// byes, one fixture with its <c>ETag</c>, IDs that don't belong together and who may read.
+/// </summary>
+public sealed class FixtureReadsTests(PostgresFixture fixture) : FixturesTest(fixture)
+{
+    [Fact]
+    public async Task The_list_pages_through_the_rounds_in_order_without_a_gap_or_a_repeat()
+    {
+        var setup = await GeneratedAsync(entrants: 4);
+        var contests = await ContestsAsync(setup.Tenant);
+
+        var read = new List<JsonElement>();
+        string? cursor = null;
+        do
+        {
+            var page = await ReadAsync(setup, $"?limit=5{(cursor is null ? null : $"&cursor={cursor}")}");
+            read.AddRange(Items(page));
+            cursor = page.GetProperty("page").GetProperty("nextCursor").GetString();
+            page.GetProperty("page").GetProperty("hasMore").GetBoolean().ShouldBe(cursor is not null);
+            read.Count.ShouldBeLessThanOrEqualTo(12);
+        }
+        while (cursor is not null);
+
+        read.Select(Id).ShouldBe(contests.Select(c => c.Id));
+        var first = read[0];
+        first.GetProperty("stage").GetProperty("position").GetInt32().ShouldBe(1);
+        (first.GetProperty("round").GetProperty("number").GetInt32(), first.GetProperty("sequence").GetInt32()).ShouldBe((1, 1));
+        (Text(first, "publication"), Text(first, "status"), Text(first, "source")).ShouldBe(("DRAFT", "NOT_STARTED", "GENERATED"));
+        var home = contests[0].Participants[0].Side == ContestSide.Home
+            ? contests[0].Participants[0]
+            : contests[0].Participants[1];
+        first.GetProperty("home").GetProperty("registrationId").GetGuid().ShouldBe(home.RegistrationId!.Value);
+        var team = first.GetProperty("home").GetProperty("team");
+        team.GetProperty("id").GetGuid().ShouldBe(home.TeamId!.Value);
+        Text(team, "name").ShouldBe(TeamNames[setup.Teams.IndexOf(home.TeamId.Value)]);
+        read.ShouldAllBe(f => !f.GetProperty("structureChanged").GetBoolean() && !f.GetProperty("entrantRemoved").GetBoolean());
+
+        // Without a limit, a page of 50 holds them all.
+        Items(await ReadAsync(setup)).Count.ShouldBe(12);
+    }
+
+    [Fact]
+    public async Task The_list_filters_by_stage_round_publication_status_and_team()
+    {
+        var setup = await GeneratedAsync(entrants: 4);
+        var contests = await ContestsAsync(setup.Tenant);
+        await PublishContestAsync(setup, contests[0].Id, "CANCELLED");
+        await PublishContestAsync(setup, contests[1].Id, "NOT_STARTED");
+
+        (await IdsAsync($"?stageId={contests[0].StageId}")).Count.ShouldBe(12);
+        (await IdsAsync($"?stageId={Guid.CreateVersion7()}")).ShouldBeEmpty();
+        (await IdsAsync($"?roundId={contests[2].RoundId}")).ShouldBe(contests.Where(c => c.RoundId == contests[2].RoundId).Select(c => c.Id));
+        (await IdsAsync("?publication=PUBLISHED")).ShouldBe([contests[0].Id, contests[1].Id]);
+        (await IdsAsync("?publication=PUBLISHED&status=CANCELLED")).ShouldBe([contests[0].Id]);
+        (await IdsAsync("?status=NOT_STARTED")).Count.ShouldBe(11);
+
+        // Three home and three away.
+        (await IdsAsync($"?teamId={setup.Teams[0]}")).ShouldBe(
+            contests.Where(c => c.Participants.Any(p => p.TeamId == setup.Teams[0])).Select(c => c.Id));
+        (await IdsAsync($"?teamId={setup.Teams[0]}")).Count.ShouldBe(6);
+
+        async Task<List<Guid>> IdsAsync(string query) => [.. Items(await ReadAsync(setup, query)).Select(Id)];
+    }
+
+    [Theory]
+    [InlineData("stageId=first")]
+    [InlineData("roundId=1")]
+    [InlineData("teamId=swifts")]
+    [InlineData("publication=draft")]
+    [InlineData("status=LIVE")]
+    [InlineData("limit=0")]
+    [InlineData("limit=101")]
+    [InlineData("cursor=next")]
+    public async Task A_bad_query_value_is_refused(string query)
+    {
+        var setup = await SetUpAsync(entrants: 0);
+
+        await RefusedAsync(setup, $"?{query}", HttpStatusCode.BadRequest, "VALIDATION_INVALID_QUERY");
+    }
+
+    // D16 (Q87): a removed entrant's fixtures stay, flagged on the side and the fixture.
+    [Fact]
+    public async Task A_removed_entrant_s_fixtures_are_flagged()
+    {
+        var setup = await GeneratedAsync(entrants: 4);
+        await DecideAsync(setup.Owner, setup.League, setup.Edition, setup.Registrations[0], "disqualify", "Fielded an unregistered player");
+
+        var items = Items(await ReadAsync(setup));
+
+        var flagged = items.Where(f => f.GetProperty("entrantRemoved").GetBoolean()).ToList();
+        flagged.Count.ShouldBe(6);
+        foreach (var item in items)
+        {
+            foreach (var side in new[] { item.GetProperty("home"), item.GetProperty("away") })
+            {
+                side.GetProperty("removed").GetBoolean().ShouldBe(side.GetProperty("registrationId").GetGuid() == setup.Registrations[0]);
+                Text(side.GetProperty("team"), "name").ShouldNotBeNullOrEmpty();
+            }
+        }
+    }
+
+    [Fact]
+    public async Task Fixtures_and_rounds_of_an_earlier_draw_are_flagged_as_the_structure_changed()
+    {
+        var setup = await GeneratedAsync(entrants: 4);
+        await PostOkAsync(setup.Owner, $"{StructurePath(setup)}/reopen", new { reason = "Board decision" });
+
+        // No structure is published now, so every fixture's is gone.
+        Items(await ReadAsync(setup)).ShouldAllBe(f => f.GetProperty("structureChanged").GetBoolean());
+        var reopened = await ReadAsync(setup, "/rounds");
+        reopened.GetProperty("structurePublished").GetBoolean().ShouldBeFalse();
+        Items(reopened).Count.ShouldBe(6);
+        Items(reopened).ShouldAllBe(r => r.GetProperty("structureChanged").GetBoolean() && r.GetProperty("drafts").GetInt32() == 2);
+
+        await PublishAsync(setup);
+        var redrawn = await ReadAsync(setup, "/rounds");
+        redrawn.GetProperty("structurePublished").GetBoolean().ShouldBeTrue();
+        Items(redrawn).Select(r => (r.GetProperty("round").GetProperty("number").GetInt32(), r.GetProperty("structureChanged").GetBoolean(), r.GetProperty("drafts").GetInt32()))
+            .ShouldBe(Enumerable.Range(1, 6).SelectMany(round => new[] { (round, false, 0), (round, true, 2) }));
+
+        await GenerateAsync(setup);
+        Items(await ReadAsync(setup)).ShouldAllBe(f => !f.GetProperty("structureChanged").GetBoolean());
+        Items(await ReadAsync(setup, "/rounds")).Count.ShouldBe(6);
+    }
+
+    // D6: a bye makes no contest, so the round shows it from the structure.
+    [Fact]
+    public async Task The_rounds_count_their_fixtures_and_name_their_byes()
+    {
+        var setup = await SetUpAsync(entrants: 5, knockout: true);
+        var r = setup.Registrations;
+        await PublishAsync(setup, new { order = new Guid?[] { r[0], null, r[1], null, r[2], null, r[3], r[4] } });
+        await GenerateAsync(setup);
+        var contests = await ContestsAsync(setup.Tenant);
+        await PublishContestAsync(setup, contests[1].Id, "POSTPONED");
+        await PublishContestAsync(setup, contests[2].Id, "CANCELLED");
+        await PublishContestAsync(setup, contests[3].Id, "NOT_STARTED");
+        await DecideAsync(setup.Owner, setup.League, setup.Edition, r[1], "withdraw", null);
+
+        var rounds = Items(await ReadAsync(setup, "/rounds"));
+
+        rounds.Select(round => (Text(round.GetProperty("round"), "code"), Count(round, "drafts"), Count(round, "published"), Count(round, "postponed"), Count(round, "cancelled")))
+            .ShouldBe([("QUARTER_FINALS", 1, 0, 0, 0), ("SEMI_FINALS", 0, 0, 1, 1), ("FINAL", 0, 1, 0, 0)]);
+        var byes = Items(rounds[0], "byes");
+        byes.Select(bye => (Text(bye, "pairingCode"), bye.GetProperty("registrationId").GetGuid(), Text(bye.GetProperty("team"), "name"), bye.GetProperty("removed").GetBoolean()))
+            .ShouldBe(
+            [
+                ("QUARTER_FINALS_1", r[0], TeamNames[0], false),
+                ("QUARTER_FINALS_2", r[1], TeamNames[1], true),
+                ("QUARTER_FINALS_3", r[2], TeamNames[2], false),
+            ]);
+        rounds.Skip(1).ShouldAllBe(round => Items(round, "byes").Count == 0);
+
+        // The list names a slot by its pairing.
+        var final = Items(await ReadAsync(setup))[^1].GetProperty("home");
+        (Text(final, "kind"), Text(final, "sourcePairingCode"), final.GetProperty("team").ValueKind)
+            .ShouldBe(("WINNER_OF", "SEMI_FINALS_1", JsonValueKind.Null));
+
+        static int Count(JsonElement round, string name) => round.GetProperty(name).GetInt32();
+    }
+
+    [Fact]
+    public async Task One_fixture_reads_as_in_the_list_with_its_version_as_the_ETag()
+    {
+        var setup = await GeneratedAsync(entrants: 2);
+        var listed = Items(await ReadAsync(setup))[0];
+
+        using var response = await setup.Owner.GetAsync($"{FixturesPath(setup)}/{Id(listed)}", Ct);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var read = JsonDocument.Parse(await response.Content.ReadAsStringAsync(Ct)).RootElement;
+        read.GetRawText().ShouldBe(listed.GetRawText());
+        response.Headers.ETag.ShouldNotBeNull().Tag.ShouldBe($"\"{read.GetProperty("version").GetUInt32()}\"");
+    }
+
+    [Fact]
+    public async Task IDs_that_don_t_belong_together_and_another_tenant_s_are_not_found()
+    {
+        var setup = await GeneratedAsync(entrants: 2);
+        var contest = (await ContestsAsync(setup.Tenant))[0].Id;
+        var otherLeague = await LeagueAsync(setup.Owner, "Metro Women's League");
+        var otherEdition = IdOf(await CreateEditionAsync(setup.Owner, otherLeague, Edition2027()));
+        var (_, stranger) = await FootballTenantAsync("elssc", IdentityRoles.TenantOwner);
+
+        foreach (var path in new[] { "", "/rounds", $"/{contest}" })
+        {
+            await RefusedAsync(setup with { League = otherLeague }, path, HttpStatusCode.NotFound, "FIXTURE_EDITION_NOT_FOUND");
+            await RefusedAsync(setup with { Edition = Guid.CreateVersion7() }, path, HttpStatusCode.NotFound, "FIXTURE_EDITION_NOT_FOUND");
+            await RefusedAsync(setup with { Owner = stranger }, path, HttpStatusCode.NotFound, "FIXTURE_EDITION_NOT_FOUND");
+        }
+
+        await RefusedAsync(setup, $"/{Guid.CreateVersion7()}", HttpStatusCode.NotFound, "CONTEST_NOT_FOUND");
+        await RefusedAsync(setup with { League = otherLeague, Edition = otherEdition }, $"/{contest}", HttpStatusCode.NotFound, "CONTEST_NOT_FOUND");
+    }
+
+    // D18: every role that reads editions reads fixtures, at its scope; a team manager reads through the team's door (T3a).
+    [Fact]
+    public async Task A_viewer_and_the_competition_s_scorer_read_and_a_team_manager_and_another_competition_s_scorer_don_t()
+    {
+        var setup = await GeneratedAsync(entrants: 2);
+        var otherLeague = await LeagueAsync(setup.Owner, "Metro Women's League");
+        var viewer = await MemberAsync(setup.Tenant, "kmsa", IdentityRoles.Viewer);
+        using var scorer = await ScopedAsync("moses.okello@kmsa.example", IdentityRoles.Scorer, AssignmentScope.Competition, setup.League);
+        using var elsewhere = await ScopedAsync("grace.atim@kmsa.example", IdentityRoles.Scorer, AssignmentScope.Competition, otherLeague);
+        using var teamManager = await ScopedAsync("joan.nakato@kmsa.example", IdentityRoles.TeamManager, AssignmentScope.Team, setup.Teams[0]);
+
+        foreach (var path in new[] { "", "/rounds", $"/{(await ContestsAsync(setup.Tenant))[0].Id}" })
+        {
+            await ReadAsync(setup with { Owner = viewer }, path);
+            await ReadAsync(setup with { Owner = scorer }, path);
+            await RefusedAsync(setup with { Owner = elsewhere }, path, HttpStatusCode.Forbidden, "AUTH_FORBIDDEN");
+            await RefusedAsync(setup with { Owner = teamManager }, path, HttpStatusCode.Forbidden, "AUTH_FORBIDDEN");
+        }
+
+        async Task<HttpClient> ScopedAsync(string email, string role, AssignmentScope scope, Guid id) =>
+            App.ClientFor((await CreateMemberAsync(App.Services, setup.Tenant, email, Ct, (role, scope, id))).UserId, setup.Tenant);
+    }
+
+    private static string FixturesPath(Setup setup) => $"{EditionPath(setup.League, setup.Edition)}/fixtures";
+
+    private static Task<JsonElement> ReadAsync(Setup setup, string path = "") => setup.Owner.ReadJsonAsync(FixturesPath(setup) + path, Ct);
+
+    private static async Task RefusedAsync(Setup setup, string path, HttpStatusCode status, string code)
+    {
+        using var response = await setup.Owner.GetAsync(FixturesPath(setup) + path, Ct);
+        await response.ShouldBeProblemAsync(status, code);
+    }
+
+    private static List<JsonElement> Items(JsonElement element, string name = "items") => [.. element.GetProperty(name).EnumerateArray()];
+
+    private static Guid Id(JsonElement fixture) => fixture.GetProperty("id").GetGuid();
+
+    private static string? Text(JsonElement element, string name) => element.GetProperty(name).GetString();
+
+    private async Task<Setup> GeneratedAsync(int entrants)
+    {
+        var setup = await SetUpAsync(entrants);
+        await PublishAsync(setup);
+        await GenerateAsync(setup);
+        return setup;
+    }
+
+    /// <summary>Publishes a contest with <paramref name="status"/>, as T3 will do it.</summary>
+    private Task PublishContestAsync(Setup setup, Guid contestId, string status) =>
+        ExecuteAsync(setup.Tenant, context => context.Database.ExecuteSqlAsync(
+            $"""
+             UPDATE operations.contests SET publication = 'PUBLISHED', status = {status}, published_at = now(), starts_at = now(),
+               planned_end_at = now(), time_zone = 'Africa/Kampala', local_date = '2027-02-06', schedule_version = 1
+             WHERE id = {contestId}
+             """,
+            Ct));
+}

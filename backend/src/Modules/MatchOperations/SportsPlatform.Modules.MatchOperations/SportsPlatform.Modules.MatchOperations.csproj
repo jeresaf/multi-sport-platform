@@ -9,6 +9,7 @@
     <ProjectReference Include="..\..\..\SportsPlatform.BuildingBlocks.Persistence\SportsPlatform.BuildingBlocks.Persistence.csproj" />
     <ProjectReference Include="..\SportsPlatform.Modules.MatchOperations.Contracts\SportsPlatform.Modules.MatchOperations.Contracts.csproj" />
     <ProjectReference Include="..\..\Competitions\SportsPlatform.Modules.Competitions.Contracts\SportsPlatform.Modules.Competitions.Contracts.csproj" />
+    <ProjectReference Include="..\..\Registry\SportsPlatform.Modules.Registry.Contracts\SportsPlatform.Modules.Registry.Contracts.csproj" />
     <ProjectReference Include="..\..\SportsConfiguration\SportsPlatform.Modules.SportsConfiguration.Contracts\SportsPlatform.Modules.SportsConfiguration.Contracts.csproj" />
   </ItemGroup>
 

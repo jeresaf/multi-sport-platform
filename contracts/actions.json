@@ -459,6 +459,25 @@
       "since": "S10"
     },
     {
+      "code": "fixture.read",
+      "module": "Match Operations",
+      "description": "View an edition's fixtures: each contest's place in the structure, sides, publication and status, and the rounds with their counts and byes.",
+      "scope": "TENANT",
+      "scopableBy": [
+        "TENANT",
+        "COMPETITION",
+        "TEAM"
+      ],
+      "audit": "NONE",
+      "entitlement": null,
+      "idempotent": false,
+      "allowsAnonymous": false,
+      "availableWhenBlocked": false,
+      "availableWhenReadOnly": true,
+      "grantedToEveryMember": false,
+      "since": "S10"
+    },
+    {
       "code": "format.read",
       "module": "SportsConfiguration",
       "description": "View the published competition formats: stages, generators and their parameters.",
