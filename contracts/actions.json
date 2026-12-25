@@ -478,6 +478,42 @@
       "since": "S10"
     },
     {
+      "code": "fixture.schedule",
+      "module": "Match Operations",
+      "description": "Set or clear a draft fixture's date, time and venue.",
+      "scope": "TENANT",
+      "scopableBy": [
+        "TENANT",
+        "COMPETITION"
+      ],
+      "audit": "REQUIRED",
+      "entitlement": null,
+      "idempotent": false,
+      "allowsAnonymous": false,
+      "availableWhenBlocked": false,
+      "availableWhenReadOnly": false,
+      "grantedToEveryMember": false,
+      "since": "S10"
+    },
+    {
+      "code": "fixture.venue_candidates",
+      "module": "Match Operations",
+      "description": "Search the organisation's venues a fixture could be played at.",
+      "scope": "TENANT",
+      "scopableBy": [
+        "TENANT",
+        "COMPETITION"
+      ],
+      "audit": "NONE",
+      "entitlement": null,
+      "idempotent": false,
+      "allowsAnonymous": false,
+      "availableWhenBlocked": false,
+      "availableWhenReadOnly": false,
+      "grantedToEveryMember": false,
+      "since": "S10"
+    },
+    {
       "code": "format.read",
       "module": "SportsConfiguration",
       "description": "View the published competition formats: stages, generators and their parameters.",

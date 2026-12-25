@@ -145,7 +145,7 @@ public static class IdentityRoles
     ];
 
     // What those who run a competition do with its fixtures (S10 D18), scopable by COMPETITION.
-    private static readonly string[] _fixtureChanges = ["fixture.generate"];
+    private static readonly string[] _fixtureChanges = ["fixture.generate", "fixture.schedule", "fixture.venue_candidates"];
 
     // What a team manager does at their team (S08 D13, Q65): read it, set and remove its logo and badge, and every
     // player-membership and staff-assignment action on it; not the team's other edits, nor people and profiles.

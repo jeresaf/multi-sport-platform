@@ -441,3 +441,7 @@ The rest of S09's tech debt keeps its trigger in PROGRESS.md.
   changes (T3b) and the team's door (T5b). `structureChanged` is also true while the structure is reopened: nothing is published to
   match. The rounds list an earlier draw's rounds, flagged, while they still have fixtures. A round's fixtures count once
   each: draft, published, postponed or cancelled.
+- **S10-T2a1:** one draft's schedule, venue candidates and the reads' dates (D8, D9, D19). `time` is `HH:mm`. A venue may be
+  set without a date. A draft of a reopened structure can still be scheduled, but the next generate after a redraw deletes it.
+  The planned end counts every period in the rules, so a cup fixture's includes extra time (owner, plan 2026-12-25). A
+  round's first and last day leave out postponed and cancelled fixtures. The bulk plan is T2a2.

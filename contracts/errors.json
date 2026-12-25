@@ -349,9 +349,33 @@
       "owner": "Match Operations"
     },
     {
+      "code": "FIXTURE_PUBLICATION_INVALID",
+      "status": 409,
+      "message": "The fixture is published: only a draft can be changed this way.",
+      "owner": "Match Operations"
+    },
+    {
       "code": "FIXTURE_STRUCTURE_NOT_PUBLISHED",
       "status": 409,
       "message": "The edition has no published structure: publish it before generating fixtures.",
+      "owner": "Match Operations"
+    },
+    {
+      "code": "FIXTURE_TIME_INVALID",
+      "status": 422,
+      "message": "That time doesn't exist on that day in the fixture's time zone.",
+      "owner": "Match Operations"
+    },
+    {
+      "code": "FIXTURE_VENUE_NOT_FOUND",
+      "status": 422,
+      "message": "The venue was not found.",
+      "owner": "Match Operations"
+    },
+    {
+      "code": "FIXTURE_VENUE_UNAVAILABLE",
+      "status": 409,
+      "message": "The venue is closed or archived: choose another.",
       "owner": "Match Operations"
     },
     {

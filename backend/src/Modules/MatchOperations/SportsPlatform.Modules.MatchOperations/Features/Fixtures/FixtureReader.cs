@@ -1,13 +1,15 @@
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using SportsPlatform.BuildingBlocks.Persistence;
 using SportsPlatform.Modules.Competitions.Contracts.Stages;
 using SportsPlatform.Modules.MatchOperations.Domain;
 using SportsPlatform.Modules.Registry.Contracts.Teams;
+using SportsPlatform.Modules.Registry.Contracts.Venues;
 
 namespace SportsPlatform.Modules.MatchOperations.Features.Fixtures;
 
 /// <summary>What the fixtures' admin reads share (S10 D19): the edition, and contests answered with their teams and flags. Takes no lock.</summary>
-public sealed class FixtureReader(ICompetitionStructure structures, ITeamDirectory teams)
+public sealed class FixtureReader(ICompetitionStructure structures, ITeamDirectory teams, IVenueDirectory venues)
 {
     /// <summary>The edition, or null when the tenant's competition <paramref name="competitionId"/> has no such edition.</summary>
     public async Task<EditionStructureView?> FindEditionAsync(Guid competitionId, Guid editionId, CancellationToken cancellationToken)
@@ -24,15 +26,28 @@ public sealed class FixtureReader(ICompetitionStructure structures, ITeamDirecto
         var rows = await contests.AsNoTracking()
             .Select(c => new { Contest = c, c.Participants, Version = EF.Property<uint>(c, AuditColumns.Version) })
             .ToListAsync(cancellationToken);
-        var names = await TeamsAsync(rows.SelectMany(row => row.Participants).Select(p => p.TeamId), cancellationToken);
+
+        // As on its day (D19): a side of a dated fixture is looked up by team and day, of an undated one by team.
+        var sides = rows.SelectMany(row => row.Participants, (row, side) => (row.Contest.LocalDate, side.TeamId)).ToList();
+        var names = await TeamsAsync(sides.Where(s => s.LocalDate is null).Select(s => s.TeamId), cancellationToken);
+        var dated = sides.Where(s => s is { LocalDate: not null, TeamId: not null })
+            .Select(s => new TeamOnDate(s.TeamId!.Value, s.LocalDate!.Value)).Distinct().ToList();
+        var namesOnDays = dated.Count == 0
+            ? new Dictionary<TeamOnDate, TeamSummary>()
+            : await teams.GetSummariesOnDatesAsync(dated, cancellationToken);
+        var venueIds = rows.Select(row => row.Contest.VenueId).OfType<Guid>().Distinct().ToList();
+        var places = venueIds.Count == 0
+            ? []
+            : (await venues.GetSummariesAsync(venueIds, cancellationToken))
+                .ToDictionary(v => v.Id, v => new FixtureVenueResponse(v.Id, v.Name, v.ShortName, v.City, v.Status));
         var entrants = EntrantsOf(edition);
         return
         [
             .. rows.Select(row =>
             {
                 var contest = row.Contest;
-                var home = SideOf(row.Participants.Single(p => p.Side == ContestSide.Home));
-                var away = SideOf(row.Participants.Single(p => p.Side == ContestSide.Away));
+                var home = SideOf(row.Participants.Single(p => p.Side == ContestSide.Home), contest.LocalDate);
+                var away = SideOf(row.Participants.Single(p => p.Side == ContestSide.Away), contest.LocalDate);
                 return new FixtureResponse(
                     contest.Id,
                     contest.Source,
@@ -44,19 +59,38 @@ public sealed class FixtureReader(ICompetitionStructure structures, ITeamDirecto
                     contest.Status,
                     home,
                     away,
+                    ScheduleOf(contest),
+                    contest.VenueId is { } venue ? places.GetValueOrDefault(venue) : null,
                     contest.DrawId != edition.Structure?.DrawId,
                     home.Removed || away.Removed,
                     row.Version);
             }),
         ];
 
-        FixtureSideResponse SideOf(ContestParticipant side) => new(
+        FixtureSideResponse SideOf(ContestParticipant side, DateOnly? day) => new(
             side.Kind,
             side.RegistrationId,
-            side.TeamId is { } team ? names.GetValueOrDefault(team) : null,
+            side.TeamId is { } team ? TeamOf(team, day) : null,
             side.RegistrationId is { } registration && !entrants.Contains(registration),
             side.SourcePairingCode);
+
+        FixtureTeamResponse? TeamOf(Guid team, DateOnly? day) =>
+            day is null ? names.GetValueOrDefault(team)
+            : namesOnDays.TryGetValue(new TeamOnDate(team, day.Value), out var summary) ? ToResponse(summary)
+            : null;
     }
+
+    private static FixtureScheduleResponse? ScheduleOf(Contest contest) =>
+        contest is { StartsAt: { } startsAt, LocalDate: { } localDate, TimeZone: { } timeZone, PlannedEndAt: { } plannedEndAt }
+            ? new FixtureScheduleResponse(
+                startsAt,
+                localDate,
+                ContestSchedule.LocalTimeOf(startsAt, timeZone).ToString("HH:mm", CultureInfo.InvariantCulture),
+                timeZone,
+                plannedEndAt)
+            : null;
+
+    private static FixtureTeamResponse ToResponse(TeamSummary team) => new(team.Id, team.Name, team.ShortName, team.Code);
 
     /// <summary>The teams by ID, with their current names.</summary>
     public async Task<IReadOnlyDictionary<Guid, FixtureTeamResponse>> TeamsAsync(IEnumerable<Guid?> teamIds, CancellationToken cancellationToken)
@@ -65,7 +99,7 @@ public sealed class FixtureReader(ICompetitionStructure structures, ITeamDirecto
         return ids.Count == 0
             ? new Dictionary<Guid, FixtureTeamResponse>()
             : (await teams.GetSummariesAsync(ids, onDate: null, cancellationToken))
-                .ToDictionary(team => team.Id, team => new FixtureTeamResponse(team.Id, team.Name, team.ShortName, team.Code));
+                .ToDictionary(team => team.Id, ToResponse);
     }
 
     /// <summary>The registrations that are entrants now.</summary>

@@ -105,5 +105,43 @@ public abstract class FixturesTest(PostgresFixture fixture) : EditionsTest(fixtu
         return contests;
     }
 
+    protected static string FixturesPath(Setup setup) => $"{EditionPath(setup.League, setup.Edition)}/fixtures";
+
+    protected static Task<JsonElement> ReadAsync(Setup setup, string path = "") => setup.Owner.ReadJsonAsync(FixturesPath(setup) + path, Ct);
+
+    protected static List<JsonElement> Items(JsonElement element, string name = "items") => [.. element.GetProperty(name).EnumerateArray()];
+
+    protected static Guid Id(JsonElement fixture) => fixture.GetProperty("id").GetGuid();
+
+    protected static string? Text(JsonElement element, string name) => element.GetProperty(name).GetString();
+
+    protected async Task<Setup> GeneratedAsync(int entrants)
+    {
+        var setup = await SetUpAsync(entrants);
+        await PublishAsync(setup);
+        await GenerateAsync(setup);
+        return setup;
+    }
+
+    /// <summary>Publishes a contest with <paramref name="status"/>, as T3 will do it.</summary>
+    protected Task PublishContestAsync(Setup setup, Guid contestId, string status) =>
+        ExecuteAsync(setup.Tenant, context => context.Database.ExecuteSqlAsync(
+            $"""
+             UPDATE operations.contests SET publication = 'PUBLISHED', status = {status}, published_at = now(), starts_at = now(),
+               planned_end_at = now(), time_zone = 'Africa/Kampala', local_date = '2027-02-06', schedule_version = 1
+             WHERE id = {contestId}
+             """,
+            Ct));
+
+    protected static string SchedulePath(Setup setup, Guid contestId) => $"{FixturesPath(setup)}/{contestId}/schedule";
+
+    /// <summary>Schedules a draft over HTTP and answers it.</summary>
+    protected static async Task<JsonElement> ScheduleAsync(Setup setup, Guid contestId, string? date, string? time, Guid? venueId = null)
+    {
+        using var response = await setup.Owner.PutAsJsonAsync(SchedulePath(setup, contestId), new { date, time, venueId }, Ct);
+        response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
+        return await response.Content.ReadFromJsonAsync<JsonElement>(Ct);
+    }
+
     protected sealed record Setup(Guid Tenant, HttpClient Owner, Guid League, Guid Edition, List<Guid> Teams, List<Guid> Registrations);
 }

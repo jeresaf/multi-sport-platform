@@ -22,4 +22,16 @@ public static class MatchOperationsErrors
 
     public static readonly Error FixtureStructureNotPublished = new(
         "FIXTURE_STRUCTURE_NOT_PUBLISHED", "The edition has no published structure: publish it before generating fixtures.", ErrorKind.Conflict);
+
+    public static readonly Error FixturePublicationInvalid = new(
+        "FIXTURE_PUBLICATION_INVALID", "The fixture is published: only a draft can be changed this way.", ErrorKind.Conflict);
+
+    public static readonly Error FixtureTimeInvalid = new(
+        "FIXTURE_TIME_INVALID", "That time doesn't exist on that day in the fixture's time zone.", ErrorKind.Unprocessable);
+
+    public static readonly Error FixtureVenueNotFound = new(
+        "FIXTURE_VENUE_NOT_FOUND", "The venue was not found.", ErrorKind.Unprocessable);
+
+    public static readonly Error FixtureVenueUnavailable = new(
+        "FIXTURE_VENUE_UNAVAILABLE", "The venue is closed or archived: choose another.", ErrorKind.Conflict);
 }
