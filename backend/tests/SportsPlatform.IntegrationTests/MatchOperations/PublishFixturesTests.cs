@@ -12,6 +12,7 @@ using SportsPlatform.IntegrationTests.Infrastructure;
 using SportsPlatform.Modules.Identity.Domain.Roles;
 using SportsPlatform.Modules.MatchOperations.Contracts.Fixtures;
 using SportsPlatform.Modules.MatchOperations.Domain;
+using SportsPlatform.Modules.Platform.Domain.Audit;
 using static SportsPlatform.IntegrationTests.Competitions.CompetitionRequests;
 using static SportsPlatform.IntegrationTests.Competitions.EditionRequests;
 using static SportsPlatform.IntegrationTests.Competitions.RegistrationRequests;
@@ -62,12 +63,9 @@ public sealed class PublishFixturesTests(PostgresFixture fixture) : FixturesTest
         (payload.TenantId, payload.CompetitionId, payload.EditionId).ShouldBe((setup.Tenant, setup.League, setup.Edition));
         payload.ContestIds.ShouldBe([contests[0].Id, contests[1].Id]);
 
-        await AccountTestData.DeliverOutboxAsync(App.Services, Ct);
-        var entries = (await AuditTestData.EntriesAsync(App.Services, Ct))
-            .Where(e => e.ActionCode == "fixture.publish" && e.Outcome == AuditOutcome.Success).ToList();
-        entries.ShouldAllBe(e => e.EntityType == "Edition" && e.EntityId == setup.Edition);
-        entries.Count(e => JsonDocument.Parse(e.Metadata!).RootElement.TryGetProperty("published", out var count) && count.GetInt32() == 2)
-            .ShouldBe(1);
+        var entries = await AuditEntriesAsync(setup);
+        entries.Select(e => (e.Outcome, e.ErrorCode)).ShouldBe([(AuditOutcome.Success, null), (AuditOutcome.Success, null)]);
+        entries.Select(e => JsonDocument.Parse(e.Metadata!).RootElement.GetProperty("published").GetInt32()).ShouldBe([2, 0], ignoreOrder: true);
     }
 
     [Fact]
@@ -119,6 +117,9 @@ public sealed class PublishFixturesTests(PostgresFixture fixture) : FixturesTest
         var problem = await RefusedAsync(setup, new { }, HttpStatusCode.UnprocessableEntity, "FIXTURE_NOT_SCHEDULED");
         Items(problem, "fixtures").Select(id => id.GetGuid()).ShouldBe([contests[1].Id]);
         (await PublishedIdsAsync(setup)).ShouldBeEmpty();
+        var refusal = (await AuditEntriesAsync(setup)).ShouldHaveSingleItem();
+        refusal.ErrorCode.ShouldBe("FIXTURE_NOT_SCHEDULED");
+        refusal.Outcome.ShouldNotBe(AuditOutcome.Success);
     }
 
     [Fact]
@@ -317,6 +318,17 @@ public sealed class PublishFixturesTests(PostgresFixture fixture) : FixturesTest
 
     private async Task<List<Guid>> PublishedIdsAsync(Setup setup) =>
         [.. (await ContestsAsync(setup.Tenant)).Where(c => c.Publication == FixturePublication.Published).Select(c => c.Id)];
+
+    /// <summary>The audit of the edition's publishes.</summary>
+    private async Task<List<AuditEntry>> AuditEntriesAsync(Setup setup)
+    {
+        await AccountTestData.DeliverOutboxAsync(App.Services, Ct);
+        return
+        [
+            .. (await AuditTestData.EntriesAsync(App.Services, Ct))
+                .Where(e => e.ActionCode == "fixture.publish" && e.EntityType == "Edition" && e.EntityId == setup.Edition),
+        ];
+    }
 
     private async Task<List<OutboxMessage>> EventsAsync(Guid tenantId)
     {

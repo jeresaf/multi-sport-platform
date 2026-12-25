@@ -25,7 +25,7 @@ public sealed class GetFixtureHandler(MatchOperationsDbContext context, FixtureR
             edition, context.Set<Contest>().Where(c => c.Id == contestId && c.EditionId == editionId), cancellationToken);
         return found.Count == 0
             ? MatchOperationsErrors.ContestNotFound
-            : Result.Success(new FixtureDetailResponse(found[0], await reader.VersionsAsync(contestId, cancellationToken)));
+            : Result.Success(FixtureDetailResponse.Of(found[0], await reader.VersionsAsync(contestId, cancellationToken)));
     }
 }
 

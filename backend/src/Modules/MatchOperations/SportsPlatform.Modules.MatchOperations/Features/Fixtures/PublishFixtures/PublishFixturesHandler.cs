@@ -38,8 +38,7 @@ public sealed class PublishFixturesHandler(
         var tenantId = tenantContext.TenantId ?? throw new InvalidOperationException("Fixtures are published under the request's tenant.");
 
         // Described before anything can refuse, so a refusal is audited.
-        var asked = new { request.StageId, Rounds = request.RoundIds?.Count, Fixtures = request.ContestIds?.Count, request.ConflictsReviewed };
-        audit.Describe(FixturesEndpoints.EditionEntityType, editionId, metadata: asked);
+        Describe();
 
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
         await FixtureChanges.LockAsync(context, tenantId, cancellationToken);
@@ -67,6 +66,7 @@ public sealed class PublishFixturesHandler(
         var response = new PublishFixturesResponse(drafts.Count, [.. withRemoved.Select(c => c.Id)]);
         if (drafts.Count == 0)
         {
+            Describe(published: 0, withRemoved.Count);
             return (response, null);
         }
 
@@ -102,7 +102,7 @@ public sealed class PublishFixturesHandler(
             new FixturesPublished.V1(tenantId, competitionId, editionId, [.. drafts.Select(c => c.Id)], now),
             FixturesEndpoints.EditionEntityType,
             editionId);
-        audit.Describe(metadata: new { asked, response.Published, WithRemovedEntrant = withRemoved.Count, WithConflicts = conflicts.Count });
+        Describe(drafts.Count, withRemoved.Count, conflicts.Count);
         var saved = await context.SaveChangesResultAsync(cancellationToken);
         if (saved.IsFailure)
         {
@@ -112,6 +112,21 @@ public sealed class PublishFixturesHandler(
         // The audit counts as recorded once saved: a client hanging up now must not roll the change back unaudited.
         await transaction.CommitAsync(CancellationToken.None);
         return (response, null);
+
+        // What was asked for, then what came of it.
+        void Describe(int? published = null, int? withRemovedEntrant = null, int? withConflicts = null) => audit.Describe(
+            FixturesEndpoints.EditionEntityType,
+            editionId,
+            metadata: new
+            {
+                request.StageId,
+                Rounds = request.RoundIds?.Count,
+                Fixtures = request.ContestIds?.Count,
+                request.ConflictsReviewed,
+                Published = published,
+                WithRemovedEntrant = withRemovedEntrant,
+                WithConflicts = withConflicts,
+            });
     }
 
     /// <summary>The drafts asked for, in playing order, all of the published draw; or why they can't be published.</summary>

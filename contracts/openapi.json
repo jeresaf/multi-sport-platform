@@ -32629,6 +32629,22 @@
       },
       "FixtureDetailResponse": {
         "required": [
+          "id",
+          "source",
+          "stage",
+          "round",
+          "pairingCode",
+          "sequence",
+          "publication",
+          "status",
+          "home",
+          "away",
+          "schedule",
+          "venue",
+          "structureChanged",
+          "entrantRemoved",
+          "conflicts",
+          "version",
           "scheduleVersions"
         ],
         "type": "object",
@@ -32711,7 +32727,7 @@
             }
           }
         },
-        "description": "A fixture as its own read shows it: as the list, with every version of its schedule, newest first (none for a draft)."
+        "description": "A fixture as its own read shows it: as the list, with every version of its schedule, newest first (none for a draft).\n            Every field is a parameter, so OpenAPI lists them all as required."
       },
       "FixturePolicyResponse": {
         "required": [

@@ -5935,27 +5935,30 @@ export interface components {
             severity: components["schemas"]["ConflictHandling"];
             other: null | components["schemas"]["ConflictingFixtureResponse"];
         };
-        /** @description A fixture as its own read shows it: as the list, with every version of its schedule, newest first (none for a draft). */
+        /**
+         * @description A fixture as its own read shows it: as the list, with every version of its schedule, newest first (none for a draft).
+         *                 Every field is a parameter, so OpenAPI lists them all as required.
+         */
         FixtureDetailResponse: {
             /** Format: uuid */
-            id?: string;
-            source?: components["schemas"]["ContestSource"];
-            stage?: components["schemas"]["FixtureStageResponse"];
-            round?: components["schemas"]["FixtureRoundResponse"];
-            pairingCode?: null | string;
+            id: string;
+            source: components["schemas"]["ContestSource"];
+            stage: components["schemas"]["FixtureStageResponse"];
+            round: components["schemas"]["FixtureRoundResponse"];
+            pairingCode: null | string;
             /** Format: int32 */
-            sequence?: number;
-            publication?: components["schemas"]["FixturePublication"];
-            status?: components["schemas"]["ContestStatus"];
-            home?: components["schemas"]["FixtureSideResponse"];
-            away?: components["schemas"]["FixtureSideResponse"];
-            schedule?: null | components["schemas"]["FixtureScheduleResponse"];
-            venue?: null | components["schemas"]["FixtureVenueResponse"];
-            structureChanged?: boolean;
-            entrantRemoved?: boolean;
-            conflicts?: components["schemas"]["FixtureConflictResponse"][];
+            sequence: number;
+            publication: components["schemas"]["FixturePublication"];
+            status: components["schemas"]["ContestStatus"];
+            home: components["schemas"]["FixtureSideResponse"];
+            away: components["schemas"]["FixtureSideResponse"];
+            schedule: null | components["schemas"]["FixtureScheduleResponse"];
+            venue: null | components["schemas"]["FixtureVenueResponse"];
+            structureChanged: boolean;
+            entrantRemoved: boolean;
+            conflicts: components["schemas"]["FixtureConflictResponse"][];
             /** Format: uint32 */
-            version?: number;
+            version: number;
             scheduleVersions: components["schemas"]["FixtureScheduleVersionResponse"][];
         };
         /**

@@ -405,7 +405,7 @@
     {
       "code": "FIXTURE_STRUCTURE_CHANGED",
       "status": 409,
-      "message": "The edition's published structure isn't the one these fixtures came from. Generate the fixtures again.",
+      "message": "The edition's published structure isn't the one its fixtures came from. Publish it if it is open, then generate the fixtures again.",
       "owner": "Match Operations"
     },
     {

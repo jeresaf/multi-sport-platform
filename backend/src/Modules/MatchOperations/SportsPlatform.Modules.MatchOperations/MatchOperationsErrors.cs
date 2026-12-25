@@ -21,7 +21,7 @@ public static class MatchOperationsErrors
         "FIXTURE_NOT_SCHEDULED", "Some fixtures have no date and time yet.", ErrorKind.Unprocessable);
 
     public static readonly Error FixtureStructureChanged = new(
-        "FIXTURE_STRUCTURE_CHANGED", "The edition's published structure isn't the one these fixtures came from. Generate the fixtures again.", ErrorKind.Conflict);
+        "FIXTURE_STRUCTURE_CHANGED", "The edition's published structure isn't the one its fixtures came from. Publish it if it is open, then generate the fixtures again.", ErrorKind.Conflict);
 
     public static readonly Error FixtureEntrantInvalid = new(
         "FIXTURE_ENTRANT_INVALID", "A fixture needs two different approved entrants of this edition.", ErrorKind.Unprocessable);

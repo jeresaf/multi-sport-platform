@@ -39,15 +39,39 @@ public record FixtureResponse(
     }
 }
 
-/// <summary>A fixture as its own read shows it: as the list, with every version of its schedule, newest first (none for a draft).</summary>
-public sealed record FixtureDetailResponse : FixtureResponse
+/// <summary>A fixture as its own read shows it: as the list, with every version of its schedule, newest first (none for a draft).
+/// Every field is a parameter, so OpenAPI lists them all as required.</summary>
+public sealed record FixtureDetailResponse(
+    Guid Id,
+    ContestSource Source,
+    FixtureStageResponse Stage,
+    FixtureRoundResponse Round,
+    string? PairingCode,
+    int Sequence,
+    FixturePublication Publication,
+    ContestStatus Status,
+    FixtureSideResponse Home,
+    FixtureSideResponse Away,
+    FixtureScheduleResponse? Schedule,
+    FixtureVenueResponse? Venue,
+    bool StructureChanged,
+    bool EntrantRemoved,
+    IReadOnlyList<FixtureConflictResponse> Conflicts,
+    uint Version,
+    [property: JsonPropertyOrder(1)]
+    [property: PersonalData(PersonalDataClass.Internal)] IReadOnlyList<FixtureScheduleVersionResponse> ScheduleVersions)
+    : FixtureResponse(
+        Id, Source, Stage, Round, PairingCode, Sequence, Publication, Status,
+        Home, Away, Schedule, Venue, StructureChanged, EntrantRemoved, Conflicts, Version)
 {
-    public FixtureDetailResponse(FixtureResponse fixture, IReadOnlyList<FixtureScheduleVersionResponse> scheduleVersions)
-        : base(fixture) => ScheduleVersions = scheduleVersions;
-
-    [JsonPropertyOrder(1)]
-    [PersonalData(PersonalDataClass.Internal)]
-    public IReadOnlyList<FixtureScheduleVersionResponse> ScheduleVersions { get; }
+    public static FixtureDetailResponse Of(FixtureResponse fixture, IReadOnlyList<FixtureScheduleVersionResponse> scheduleVersions)
+    {
+        ArgumentNullException.ThrowIfNull(fixture);
+        return new(
+            fixture.Id, fixture.Source, fixture.Stage, fixture.Round, fixture.PairingCode, fixture.Sequence,
+            fixture.Publication, fixture.Status, fixture.Home, fixture.Away, fixture.Schedule, fixture.Venue,
+            fixture.StructureChanged, fixture.EntrantRemoved, fixture.Conflicts, fixture.Version, scheduleVersions);
+    }
 }
 
 /// <summary>

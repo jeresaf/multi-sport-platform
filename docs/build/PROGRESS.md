@@ -904,6 +904,11 @@ docs/build/slices/S10-fixtures-schedule.md, "Carried over from S09")
 - An edition cancelled before S10-T3b keeps its draft fixtures: nothing consumes `EditionCancelled.V1` yet, and
   generating refuses a cancelled edition. They are private. T3b, which adds the consumer (D16), decides whether to clear
   them (S10-T1b1 pre-review).
+- An edition cancelled between S10-T3a1 and S10-T3b2 keeps its published fixtures, which go on conflicting with other
+  editions' and can't be cancelled. T3b2 also handles editions already cancelled when it ships (S10-T3a1 pre-review).
+- A publish refused for conflicts lists every one, each from both sides with the other fixture in full, without a limit:
+  several MB when a long league puts a whole round at one venue and time. A limit needs the owner's agreement (D11 lists
+  them all). Decide with the publish screen, S10-T6 (S10-T3a1 pre-review).
 - ~~`operations.contests` has no index for conflicts' tenant-wide query (venue, times): add one with S10-T3a1's migration,
   which runs it under the lock (S10-T2b2 pre-review).~~ Done in S10-T3a1: tenant, start and planned end.
 
