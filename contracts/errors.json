@@ -357,7 +357,7 @@
     {
       "code": "FIXTURE_NOT_MANUAL",
       "status": 409,
-      "message": "Only a fixture added by hand can be deleted: generating would bring this one back.",
+      "message": "Only a fixture added by hand can be deleted.",
       "owner": "Match Operations"
     },
     {

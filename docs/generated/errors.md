@@ -65,7 +65,7 @@ the message is the default title and may change.
 | `FIXTURE_EDITION_NOT_FOUND` | 404 | The edition was not found in this competition. | Match Operations |
 | `FIXTURE_EDITION_STATUS_INVALID` | 409 | The edition's status doesn't allow this change to its fixtures. | Match Operations |
 | `FIXTURE_ENTRANT_INVALID` | 422 | A fixture needs two different approved entrants of this edition. | Match Operations |
-| `FIXTURE_NOT_MANUAL` | 409 | Only a fixture added by hand can be deleted: generating would bring this one back. | Match Operations |
+| `FIXTURE_NOT_MANUAL` | 409 | Only a fixture added by hand can be deleted. | Match Operations |
 | `FIXTURE_POLICY_CONCURRENCY_CONFLICT` | 409 | The fixture rules were changed by someone else. Reload and try again. | Match Operations |
 | `FIXTURE_PUBLICATION_INVALID` | 409 | The fixture is published: only a draft can be changed this way. | Match Operations |
 | `FIXTURE_ROUND_NOT_FOUND` | 422 | The edition's published structure has no such stage or round. | Match Operations |
