@@ -88,8 +88,8 @@ internal static class DiscardFixtureEndpoint
         .WithName("DiscardFixture")
         .WithSummary("Delete an extra fixture's draft")
         .WithDescription(
-            "Deletes a draft that was added by hand (`source` MANUAL). A generated draft is 409 FIXTURE_NOT_MANUAL (generating " +
-            "would bring it back), a published fixture 409 FIXTURE_PUBLICATION_INVALID. An archived competition " +
+            "Deletes a draft that was added by hand (`source` MANUAL). A generated draft is 409 FIXTURE_NOT_MANUAL, " +
+            "a published fixture 409 FIXTURE_PUBLICATION_INVALID. An archived competition " +
             "(FIXTURE_COMPETITION_ARCHIVED) and a cancelled edition (FIXTURE_EDITION_STATUS_INVALID) take no change. Send " +
             "`If-Match` from the last read to get 409 CONTEST_CONCURRENCY_CONFLICT if the fixture changed since. Answers 204.")
         .RequireAction(MatchOperationsActions.FixtureDiscard)

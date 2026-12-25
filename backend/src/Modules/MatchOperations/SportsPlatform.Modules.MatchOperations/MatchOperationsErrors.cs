@@ -15,7 +15,7 @@ public static class MatchOperationsErrors
         "FIXTURE_ENTRANT_INVALID", "A fixture needs two different approved entrants of this edition.", ErrorKind.Unprocessable);
 
     public static readonly Error FixtureNotManual = new(
-        "FIXTURE_NOT_MANUAL", "Only a fixture added by hand can be deleted: generating would bring this one back.", ErrorKind.Conflict);
+        "FIXTURE_NOT_MANUAL", "Only a fixture added by hand can be deleted.", ErrorKind.Conflict);
 
     public static readonly Error FixturePolicyConcurrencyConflict = new(
         "FIXTURE_POLICY_CONCURRENCY_CONFLICT", "The fixture rules were changed by someone else. Reload and try again.", ErrorKind.Conflict);
