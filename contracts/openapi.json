@@ -22932,6 +22932,154 @@
             ]
           }
         }
+      },
+      "post": {
+        "tags": [
+          "Fixtures"
+        ],
+        "summary": "Add an extra fixture",
+        "description": "Adds an undated draft (`source` MANUAL, no `pairingCode`), last in the round `roundId`, between two different approved entrants. It counts in the table like any other fixture. The structure must be published (409 FIXTURE_STRUCTURE_NOT_PUBLISHED) and have the round (422 FIXTURE_ROUND_NOT_FOUND), in a LEAGUE stage (422 FIXTURE_STAGE_INVALID: another stage's fixtures are its bracket's). One entrant twice, or a registration that isn't approved in this edition, is 422 FIXTURE_ENTRANT_INVALID. An archived competition (FIXTURE_COMPETITION_ARCHIVED) and a cancelled edition (FIXTURE_EDITION_STATUS_INVALID) take no fixture. Answers the fixture as GET …/fixtures/{contestId} does.",
+        "operationId": "CreateFixture",
+        "parameters": [
+          {
+            "name": "competitionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "editionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateFixtureRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "headers": {
+              "ETag": {
+                "description": "The resource's `version`, quoted (a strong entity tag). Send it back as `If-Match`.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FixtureResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem Details; `code`: `VALIDATION_INVALID_REQUEST`, `VALIDATION_MALFORMED_REQUEST`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "VALIDATION_INVALID_REQUEST",
+              "VALIDATION_MALFORMED_REQUEST"
+            ]
+          },
+          "404": {
+            "description": "Problem Details; `code`: `CONTEST_NOT_FOUND`, `FIXTURE_EDITION_NOT_FOUND`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "CONTEST_NOT_FOUND",
+              "FIXTURE_EDITION_NOT_FOUND"
+            ]
+          },
+          "409": {
+            "description": "Problem Details; `code`: `CONTEST_CONCURRENCY_CONFLICT`, `FIXTURE_COMPETITION_ARCHIVED`, `FIXTURE_EDITION_STATUS_INVALID`, `FIXTURE_STRUCTURE_NOT_PUBLISHED`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "CONTEST_CONCURRENCY_CONFLICT",
+              "FIXTURE_COMPETITION_ARCHIVED",
+              "FIXTURE_EDITION_STATUS_INVALID",
+              "FIXTURE_STRUCTURE_NOT_PUBLISHED"
+            ]
+          },
+          "422": {
+            "description": "Problem Details; `code`: `FIXTURE_ENTRANT_INVALID`, `FIXTURE_ROUND_NOT_FOUND`, `FIXTURE_STAGE_INVALID`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "FIXTURE_ENTRANT_INVALID",
+              "FIXTURE_ROUND_NOT_FOUND",
+              "FIXTURE_STAGE_INVALID"
+            ]
+          },
+          "401": {
+            "description": "Problem Details; `code`: `AUTH_UNAUTHENTICATED`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_UNAUTHENTICATED"
+            ]
+          },
+          "403": {
+            "description": "Problem Details; `code`: `AUTH_CSRF_REQUIRED`, `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`, `TENANT_READ_ONLY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_CSRF_REQUIRED",
+              "AUTH_FORBIDDEN",
+              "AUTH_TENANT_FORBIDDEN",
+              "TENANT_BLOCKED",
+              "TENANT_PROVISIONING",
+              "TENANT_READ_ONLY"
+            ]
+          }
+        }
       }
     },
     "/api/admin/v1/competitions/{competitionId}/editions/{editionId}/fixtures/rounds": {
@@ -23115,6 +23263,132 @@
               "AUTH_TENANT_FORBIDDEN",
               "TENANT_BLOCKED",
               "TENANT_PROVISIONING"
+            ]
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Fixtures"
+        ],
+        "summary": "Delete an extra fixture's draft",
+        "description": "Deletes a draft that was added by hand (`source` MANUAL). A generated draft is 409 FIXTURE_NOT_MANUAL (generating would bring it back), a published fixture 409 FIXTURE_PUBLICATION_INVALID. An archived competition (FIXTURE_COMPETITION_ARCHIVED) and a cancelled edition (FIXTURE_EDITION_STATUS_INVALID) take no change. Send `If-Match` from the last read to get 409 CONTEST_CONCURRENCY_CONFLICT if the fixture changed since. Answers 204.",
+        "operationId": "DiscardFixture",
+        "parameters": [
+          {
+            "name": "competitionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "editionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "contestId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "The `ETag` of the last read (or `*`). If the resource changed since, the change fails with 409 `*_CONCURRENCY_CONFLICT`; a body `version`, if also sent, must match too.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Problem Details; `code`: `VALIDATION_INVALID_REQUEST`, `VALIDATION_MALFORMED_REQUEST`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "VALIDATION_INVALID_REQUEST",
+              "VALIDATION_MALFORMED_REQUEST"
+            ]
+          },
+          "404": {
+            "description": "Problem Details; `code`: `CONTEST_NOT_FOUND`, `FIXTURE_EDITION_NOT_FOUND`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "CONTEST_NOT_FOUND",
+              "FIXTURE_EDITION_NOT_FOUND"
+            ]
+          },
+          "409": {
+            "description": "Problem Details; `code`: `CONTEST_CONCURRENCY_CONFLICT`, `FIXTURE_COMPETITION_ARCHIVED`, `FIXTURE_EDITION_STATUS_INVALID`, `FIXTURE_NOT_MANUAL`, `FIXTURE_PUBLICATION_INVALID`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "CONTEST_CONCURRENCY_CONFLICT",
+              "FIXTURE_COMPETITION_ARCHIVED",
+              "FIXTURE_EDITION_STATUS_INVALID",
+              "FIXTURE_NOT_MANUAL",
+              "FIXTURE_PUBLICATION_INVALID"
+            ]
+          },
+          "401": {
+            "description": "Problem Details; `code`: `AUTH_UNAUTHENTICATED`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_UNAUTHENTICATED"
+            ]
+          },
+          "403": {
+            "description": "Problem Details; `code`: `AUTH_CSRF_REQUIRED`, `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`, `TENANT_READ_ONLY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_CSRF_REQUIRED",
+              "AUTH_FORBIDDEN",
+              "AUTH_TENANT_FORBIDDEN",
+              "TENANT_BLOCKED",
+              "TENANT_PROVISIONING",
+              "TENANT_READ_ONLY"
             ]
           }
         }
@@ -23613,6 +23887,171 @@
               "FIXTURE_ROUND_NOT_FOUND",
               "FIXTURE_TIME_INVALID",
               "FIXTURE_VENUE_NOT_FOUND"
+            ]
+          },
+          "401": {
+            "description": "Problem Details; `code`: `AUTH_UNAUTHENTICATED`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_UNAUTHENTICATED"
+            ]
+          },
+          "403": {
+            "description": "Problem Details; `code`: `AUTH_CSRF_REQUIRED`, `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`, `TENANT_READ_ONLY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_CSRF_REQUIRED",
+              "AUTH_FORBIDDEN",
+              "AUTH_TENANT_FORBIDDEN",
+              "TENANT_BLOCKED",
+              "TENANT_PROVISIONING",
+              "TENANT_READ_ONLY"
+            ]
+          }
+        }
+      }
+    },
+    "/api/admin/v1/fixture-policies": {
+      "get": {
+        "tags": [
+          "Fixture policies"
+        ],
+        "summary": "Get the fixture rules",
+        "description": "The organisation's fixture rules. `entrantConflict` is for two fixtures of one team that overlap or are less than `entrantGapMinutes` apart, `venueConflict` for two at one venue less than `venueBufferMinutes` apart: REFUSE, or WARN (allowed once confirmed). The defaults are REFUSE with 0 minutes and WARN with 15. `version` (also the `ETag`) is 0 while the organisation has the defaults. Available while the tenant is read-only.",
+        "operationId": "GetFixturePolicy",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "The resource's `version`, quoted (a strong entity tag). Send it back as `If-Match`.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FixturePolicyResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem Details; `code`: `AUTH_UNAUTHENTICATED`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_UNAUTHENTICATED"
+            ]
+          },
+          "403": {
+            "description": "Problem Details; `code`: `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_FORBIDDEN",
+              "AUTH_TENANT_FORBIDDEN",
+              "TENANT_BLOCKED",
+              "TENANT_PROVISIONING"
+            ]
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Fixture policies"
+        ],
+        "summary": "Change the fixture rules",
+        "description": "Replaces the organisation's fixture rules, all required; see GET. `entrantGapMinutes` is 0 to 10080 (a week) and `venueBufferMinutes` 0 to 240. Fixtures already published stay as they are. Send `version` or `If-Match` from the last read (0 for the defaults) to get 409 FIXTURE_POLICY_CONCURRENCY_CONFLICT if the rules changed since. Answers the rules as GET does.",
+        "operationId": "UpdateFixturePolicy",
+        "parameters": [
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "The `ETag` of the last read (or `*`). If the resource changed since, the change fails with 409 `*_CONCURRENCY_CONFLICT`; a body `version`, if also sent, must match too.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateFixturePolicyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "The resource's `version`, quoted (a strong entity tag). Send it back as `If-Match`.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FixturePolicyResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem Details; `code`: `VALIDATION_INVALID_REQUEST`, `VALIDATION_MALFORMED_REQUEST`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "VALIDATION_INVALID_REQUEST",
+              "VALIDATION_MALFORMED_REQUEST"
+            ]
+          },
+          "409": {
+            "description": "Problem Details; `code`: `FIXTURE_POLICY_CONCURRENCY_CONFLICT`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "FIXTURE_POLICY_CONCURRENCY_CONFLICT"
             ]
           },
           "401": {
@@ -29096,6 +29535,13 @@
         },
         "description": "One row of a competition's status history (S09 D2; D19: the history and its reasons are internal)."
       },
+      "ConflictHandling": {
+        "enum": [
+          "REFUSE",
+          "WARN"
+        ],
+        "description": "What happens to a fixture that clashes with another (S10 D11): refused, or allowed once the clash is confirmed."
+      },
       "ConsentEvidenceResponse": {
         "required": [
           "url",
@@ -29556,6 +30002,39 @@
         },
         "additionalProperties": false,
         "description": "A new edition as the API documents it (S09 D3, D5): a label, the edition's days, the registration days (optional,\ninformative), the entry mode and the rules. The endpoint reads it as CreateEditionBody, so a rules value\nof the wrong shape is answered on its own field."
+      },
+      "CreateFixtureRequest": {
+        "required": [
+          "roundId",
+          "homeRegistrationId",
+          "awayRegistrationId"
+        ],
+        "type": "object",
+        "properties": {
+          "roundId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "homeRegistrationId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "awayRegistrationId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        },
+        "additionalProperties": false,
+        "description": "An extra fixture (S10 D7): a round of a league stage and two entrants, by their registrations."
       },
       "CreateOrganisationRequest": {
         "required": [
@@ -31785,6 +32264,37 @@
           }
         },
         "description": "A bye: the entrant that has no opponent in the round (S10 D6). `removed` when it is no longer an entrant."
+      },
+      "FixturePolicyResponse": {
+        "required": [
+          "entrantConflict",
+          "entrantGapMinutes",
+          "venueConflict",
+          "venueBufferMinutes",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "entrantConflict": {
+            "$ref": "#/components/schemas/ConflictHandling"
+          },
+          "entrantGapMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "venueConflict": {
+            "$ref": "#/components/schemas/ConflictHandling"
+          },
+          "venueBufferMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
+          }
+        },
+        "description": "The tenant's fixture rules (S10 D11). `version` (also the `ETag`) is 0 while the tenant has the defaults and no\nrow: send it back with the first change."
       },
       "FixturePublication": {
         "enum": [
@@ -41752,6 +42262,60 @@
         "additionalProperties": false,
         "description": "An edition's details and rules, replaced whole (S09 D5, D6): what isn't sent is cleared; once the rules are frozen\nthey must be the current ones. `version`, when sent,\nmust be the edition's current one (or `If-Match`)."
       },
+      "UpdateFixturePolicyRequest": {
+        "required": [
+          "entrantConflict",
+          "entrantGapMinutes",
+          "venueConflict",
+          "venueBufferMinutes"
+        ],
+        "type": "object",
+        "properties": {
+          "entrantConflict": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ConflictHandling"
+              }
+            ]
+          },
+          "entrantGapMinutes": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "venueConflict": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ConflictHandling"
+              }
+            ]
+          },
+          "venueBufferMinutes": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "version": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "uint32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "The fixture rules, replaced whole (S10 D11). `version`, when sent, must be the rules' current one (0 for the\ndefaults), or `If-Match`."
+      },
       "UpdateOrganisationRequest": {
         "required": [
           "type",
@@ -43029,6 +43593,9 @@
     },
     {
       "name": "Fixtures"
+    },
+    {
+      "name": "Fixture policies"
     },
     {
       "name": "Diagnostics"

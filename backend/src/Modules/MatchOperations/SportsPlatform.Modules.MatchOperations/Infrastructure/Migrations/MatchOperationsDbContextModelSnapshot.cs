@@ -545,6 +545,81 @@ namespace SportsPlatform.Modules.MatchOperations.Infrastructure.Migrations
                     b.HasAnnotation("SportsPlatform:AppendOnly", true);
                 });
 
+            modelBuilder.Entity("SportsPlatform.Modules.MatchOperations.Domain.FixturePolicy", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<string>("EntrantConflict")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("entrant_conflict")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<int>("EntrantGapMinutes")
+                        .HasColumnType("integer")
+                        .HasColumnName("entrant_gap_minutes")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.Property<int>("VenueBufferMinutes")
+                        .HasColumnType("integer")
+                        .HasColumnName("venue_buffer_minutes")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<string>("VenueConflict")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("venue_conflict")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_fixture_policies");
+
+                    b.HasIndex("TenantId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_fixture_policies_tenant_id");
+
+                    b.ToTable("fixture_policies", "operations", t =>
+                        {
+                            t.HasCheckConstraint("ck_fixture_policies_entrant_conflict", "entrant_conflict IN ('REFUSE', 'WARN')");
+
+                            t.HasCheckConstraint("ck_fixture_policies_entrant_gap_minutes", "entrant_gap_minutes BETWEEN 0 AND 10080");
+
+                            t.HasCheckConstraint("ck_fixture_policies_venue_buffer_minutes", "venue_buffer_minutes BETWEEN 0 AND 240");
+
+                            t.HasCheckConstraint("ck_fixture_policies_venue_conflict", "venue_conflict IN ('REFUSE', 'WARN')");
+                        });
+                });
+
             modelBuilder.Entity("SportsPlatform.Modules.MatchOperations.Domain.ContestParticipant", b =>
                 {
                     b.HasOne("SportsPlatform.Modules.MatchOperations.Domain.Contest", null)

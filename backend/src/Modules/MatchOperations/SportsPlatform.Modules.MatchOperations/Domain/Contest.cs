@@ -19,14 +19,14 @@ public sealed class Contest : AggregateRoot, ITenantOwned
     {
     }
 
-    private Contest(Guid competitionId, Guid editionId, string variant, Guid drawId, PlannedContest planned)
+    private Contest(Guid competitionId, Guid editionId, string variant, Guid drawId, ContestSource source, PlannedContest planned)
         : base(NewId())
     {
         CompetitionId = competitionId;
         EditionId = editionId;
         Variant = variant;
         Shape = ContestShape.HeadToHead;
-        Source = ContestSource.Generated;
+        Source = source;
         DrawId = drawId;
         StageId = planned.StageId;
         StagePosition = planned.StagePosition;
@@ -75,7 +75,7 @@ public sealed class Contest : AggregateRoot, ITenantOwned
 
     public string? PairingCode { get; private set; }
 
-    /// <summary>Its order in the round, from 1: the pairing's place, byes counted.</summary>
+    /// <summary>Its order in the round, from 1: the pairing's place, byes counted; an extra contest comes last.</summary>
     public int Sequence { get; private set; }
 
     public FixturePublication Publication { get; private set; }
@@ -107,14 +107,26 @@ public sealed class Contest : AggregateRoot, ITenantOwned
     /// <summary>A draft for a pairing of the edition's published structure (<c>fixture.generate</c>, D4).</summary>
     public static Contest Generate(Guid competitionId, Guid editionId, string variant, Guid drawId, PlannedContest planned)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(variant);
         ArgumentNullException.ThrowIfNull(planned);
-        if (competitionId == Guid.Empty || editionId == Guid.Empty || drawId == Guid.Empty)
+        if (planned.PairingId is null)
         {
-            throw new ArgumentException("A generated contest belongs to a competition, an edition and a draw.", nameof(editionId));
+            throw new ArgumentException("A generated contest plays a pairing.", nameof(planned));
         }
 
-        return new Contest(competitionId, editionId, variant, drawId, planned);
+        return Create(competitionId, editionId, variant, drawId, ContestSource.Generated, planned);
+    }
+
+    /// <summary>An extra draft between two different entrants, of no pairing (<c>fixture.create</c>, D7).</summary>
+    public static Contest AddByHand(Guid competitionId, Guid editionId, string variant, Guid drawId, PlannedContest planned)
+    {
+        ArgumentNullException.ThrowIfNull(planned);
+        if (planned.PairingId is not null || planned.Home.RegistrationId is null || planned.Away.RegistrationId is null
+            || planned.Home.RegistrationId == planned.Away.RegistrationId)
+        {
+            throw new ArgumentException("An extra contest has two different entrants and no pairing.", nameof(planned));
+        }
+
+        return Create(competitionId, editionId, variant, drawId, ContestSource.Manual, planned);
     }
 
     /// <summary>
@@ -133,6 +145,18 @@ public sealed class Contest : AggregateRoot, ITenantOwned
         LocalDate = schedule?.LocalDate;
         PlannedEndAt = schedule?.PlannedEndAt;
         VenueId = venueId;
+    }
+
+    private static Contest Create(
+        Guid competitionId, Guid editionId, string variant, Guid drawId, ContestSource source, PlannedContest planned)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(variant);
+        if (competitionId == Guid.Empty || editionId == Guid.Empty || drawId == Guid.Empty)
+        {
+            throw new ArgumentException("A contest belongs to a competition, an edition and a draw.", nameof(editionId));
+        }
+
+        return new Contest(competitionId, editionId, variant, drawId, source, planned);
     }
 }
 

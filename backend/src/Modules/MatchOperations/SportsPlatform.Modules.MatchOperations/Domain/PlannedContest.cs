@@ -5,7 +5,7 @@ using SportsPlatform.Modules.SportsConfiguration.Contracts.Hashing;
 
 namespace SportsPlatform.Modules.MatchOperations.Domain;
 
-/// <summary>A contest a structure gives: where it stands in the structure and its sides.</summary>
+/// <summary>A contest to create: where it stands in the structure, the pairing it plays (none for an extra contest, D7) and its sides.</summary>
 public sealed record PlannedContest(
     Guid StageId,
     int StagePosition,
@@ -13,8 +13,8 @@ public sealed record PlannedContest(
     Guid RoundId,
     int RoundNumber,
     string RoundCode,
-    Guid PairingId,
-    string PairingCode,
+    Guid? PairingId,
+    string? PairingCode,
     int Sequence,
     PlannedSide Home,
     PlannedSide Away);

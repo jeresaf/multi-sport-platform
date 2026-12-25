@@ -56,7 +56,7 @@ public sealed class GenerateFixturesHandler(
             .ToListAsync(cancellationToken);
         var taken = (await context.Set<Contest>()
                 .Where(c => c.EditionId == editionId && c.DrawId == structure.DrawId && c.PairingId != null)
-                .Select(c => c.PairingId!.Value)
+                .Select(c => c.PairingId)
                 .ToListAsync(cancellationToken))
             .ToHashSet();
         var created = plan.Contests

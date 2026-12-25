@@ -492,6 +492,11 @@ round's undated count and first and last day.
 **As built (S10-T2a2):** `POST …/fixtures/schedule` (`fixture.schedule`) dates the drafts of many rounds of the published
 structure at once, under the same lock and all or nothing. `RoundSchedulePlan`, a pure function, gives the days and
 kick-offs; it skips kick-offs the edition's other fixtures hold at a venue that day, not another edition's.
+**As built (S10-T2b1):** `POST …/fixtures` (`fixture.create`) adds an extra draft (`source: MANUAL`, no pairing) between two
+approved entrants, last in a round of a league stage; `DELETE …/fixtures/{contestId}` (`fixture.discard`) deletes such a
+draft. `fixture_policies` holds the tenant's fixture rules (`FixtureRules`): `GET`/`PUT /api/admin/v1/fixture-policies`
+(`fixture_policy.read`, `fixture_policy.update`), version 0 while the tenant has the defaults. All three changes take the
+lock `operations.fixtures:<tenantId>`. Nothing reads the rules until S10-T2b2's conflicts.
 **Does not own:** standings/brackets (Progression), statistics (Insights), sport definitions (Config).
 **First slice:** S10 (fixtures), S11 (match day), S12 (live), S13 (results).
 **Absorbs:** pack specs 23–28. Owner's systems: **Schedule Management System** and **Score (Live Score)
