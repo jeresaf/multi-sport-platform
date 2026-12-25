@@ -166,7 +166,7 @@ public sealed class CapabilitiesTests(PostgresFixture fixture) : DatabaseTest(fi
     }
 
     /// <summary>
-    /// Without the entitlement (S04 D14, D20): the test action <c>fixture.publish</c> names the test boolean
+    /// Without the entitlement (S04 D14, D20): the test action <c>fixture.announce</c> names the test boolean
     /// <c>FIXTURE_PUBLISHING</c> (off on STANDARD, on on PRO) and a test role grants it. On STANDARD it is unavailable
     /// with <c>ENTITLEMENT_REQUIRED</c> and the plans that include it; on PRO it is in <c>actions</c>; on a read-only
     /// tenant step 1 refuses first, so the reason is <c>TENANT_READ_ONLY</c>, the middleware's order
@@ -193,7 +193,7 @@ public sealed class CapabilitiesTests(PostgresFixture fixture) : DatabaseTest(fi
             var onStandard = await PublisherCapabilitiesAsync(app, kmsa, "peter.okello@kmsa.example");
             onStandard.Actions.ShouldNotContain(EntitlementTestApp.FixturePublish.Code.Value);
             onStandard.Actions.ShouldNotContain(_fixtureReportRead.Code.Value);
-            onStandard.Unavailable.Select(EntitlementRequired).ShouldBe([("fixture.publish", "FIXTURE_PUBLISHING", "PRO"), ("fixture.report.read", "FIXTURE_PUBLISHING", "PRO")]);
+            onStandard.Unavailable.Select(EntitlementRequired).ShouldBe([("fixture.announce", "FIXTURE_PUBLISHING", "PRO"), ("fixture.report.read", "FIXTURE_PUBLISHING", "PRO")]);
 
             var onPro = await PublisherCapabilitiesAsync(app, elssc, "peter.okello@elssc.example");
             onPro.Actions.ShouldContain(EntitlementTestApp.FixturePublish.Code.Value);
@@ -204,7 +204,7 @@ public sealed class CapabilitiesTests(PostgresFixture fixture) : DatabaseTest(fi
             var readOnly = await PublisherCapabilitiesAsync(app, mbarara, "peter.okello@mbarara.example");
             readOnly.Actions.ShouldNotContain(_fixtureReportRead.Code.Value);
             readOnly.Unavailable.Count.ShouldBe(2);
-            readOnly.Unavailable[0].ShouldBe(new UnavailableActionResponse("fixture.publish", "TENANT_READ_ONLY", Entitlement: null, Plans: null));
+            readOnly.Unavailable[0].ShouldBe(new UnavailableActionResponse("fixture.announce", "TENANT_READ_ONLY", Entitlement: null, Plans: null));
             EntitlementRequired(readOnly.Unavailable[1]).ShouldBe(("fixture.report.read", "FIXTURE_PUBLISHING", "PRO"));
         }
         finally
@@ -378,7 +378,7 @@ public sealed class CapabilitiesTests(PostgresFixture fixture) : DatabaseTest(fi
 
     /// <summary>
     /// The handler on <paramref name="app"/> (its entitlement catalogue and plan values include <c>FIXTURE_PUBLISHING</c>)
-    /// for a new member holding <see cref="FixturePublisher"/> tenant-wide, with <c>fixture.publish</c> in the catalogue.
+    /// for a new member holding <see cref="FixturePublisher"/> tenant-wide, with <c>fixture.announce</c> in the catalogue.
     /// </summary>
     private static async Task<TenantCapabilitiesResponse> PublisherCapabilitiesAsync(EntitlementTestApp app, Guid tenantId, string email)
     {

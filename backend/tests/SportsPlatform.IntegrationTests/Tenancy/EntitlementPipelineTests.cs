@@ -19,7 +19,7 @@ namespace SportsPlatform.IntegrationTests.Tenancy;
 
 /// <summary>
 /// Pack spec 07 §30 steps 1–10 and 13–16 over HTTP (S04 D10, D20), with the test-only boolean entitlement
-/// <c>FIXTURE_PUBLISHING</c> (off on STANDARD, on on PRO) and the test action <c>fixture.publish</c> that names it:
+/// <c>FIXTURE_PUBLISHING</c> (off on STANDARD, on on PRO) and the test action <c>fixture.announce</c> that names it:
 /// step 2 refuses what the plan or an override doesn't give, after step 1 and before the evaluator; overrides, expiry,
 /// renewal and a time-zone change count from the next request (the cache is cleared, D7). Quota steps 11–12 are
 /// in <c>Identity/StaffUserQuotaTests</c> (<c>MAX_STAFF_USERS</c>). Dates are the tenant's (Africa/Kampala, UTC+3).
@@ -56,7 +56,7 @@ public sealed class EntitlementPipelineTests(PostgresFixture fixture) : Database
                 "FIXTURE_PUBLISHING", EntitlementValue.Flag(false), EntitlementSource.Plan));
             (await EntitlementAsync(app, elssc)).ShouldBe(new EffectiveEntitlementResponse(
                 "FIXTURE_PUBLISHING", EntitlementValue.Flag(true), EntitlementSource.Plan));
-            var denied = (await AuditEntriesAsync(app)).Single(e => e.ActionCode == "fixture.publish" && e.TenantId == kmsa);
+            var denied = (await AuditEntriesAsync(app)).Single(e => e.ActionCode == "fixture.announce" && e.TenantId == kmsa);
             (denied.Outcome, denied.ErrorCode).ShouldBe((AuditOutcome.Denied, "ENTITLEMENT_REQUIRED"));
         });
     }

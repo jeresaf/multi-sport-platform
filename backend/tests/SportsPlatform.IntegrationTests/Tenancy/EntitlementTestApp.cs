@@ -34,7 +34,7 @@ internal sealed class EntitlementTestApp : IAsyncDisposable
 
     /// <summary>A tenant write that names <see cref="FixturePublishing"/>; audit <c>REQUIRED</c>.</summary>
     public static readonly ActionDefinition FixturePublish = new(
-        "fixture.publish", "Publish fixtures.", ActionScope.Tenant, AuditRequirement.Required, "S04",
+        "fixture.announce", "Publish fixtures.", ActionScope.Tenant, AuditRequirement.Required, "S04",
         [AssignmentScope.Tenant], entitlement: FixturePublishing.Code);
 
     public static readonly Uri PublishPath = new("/api/admin/v1/fixtures/publish", UriKind.Relative);
