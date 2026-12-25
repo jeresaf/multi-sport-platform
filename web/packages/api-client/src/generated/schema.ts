@@ -3491,7 +3491,7 @@ export interface paths {
         };
         /**
          * List an edition's fixtures
-         * @description The edition's fixtures by stage and round, then start (undated last) and sequence. Filters, combined with AND: `stageId`, `roundId`, `publication`, `status`, `teamId` (either side), and `from` and `to` (days as YYYY-MM-DD, both included, of the fixture's own time zone; undated fixtures are left out). `schedule` is null without a date, `venue` without a venue. A side is an entrant with its team, named as on the fixture's day (as today without one), or names the pairing whose winner or loser takes it. `structureChanged` marks a fixture that isn't of the published structure (a new draw since, or none published now); `entrantRemoved`, and `removed` on the side, one whose entrant was withdrawn or disqualified. `limit` is 1–100 (50). An edition of another competition is FIXTURE_EDITION_NOT_FOUND. Available while the tenant is read-only.
+         * @description The edition's fixtures by stage and round, then start (undated last) and sequence. Filters, combined with AND: `stageId`, `roundId`, `publication`, `status`, `teamId` (either side), and `from` and `to` (days as YYYY-MM-DD, both included, of the fixture's own time zone; undated fixtures are left out), and `conflicts=true` (only drafts with a conflict). `schedule` is null without a date, `venue` without a venue. A side is an entrant with its team, named as on the fixture's day (as today without one), or names the pairing whose winner or loser takes it. `structureChanged` marks a fixture that isn't of the published structure (a new draw since, or none published now); `entrantRemoved`, and `removed` on the side, one whose entrant was withdrawn or disqualified. `conflicts` lists what is wrong with a draft's schedule, each with its `severity` (REFUSE will stop its publication, WARN will ask to review it) and the `other` fixture, one of this edition or a published one of any: ENTRANT_OVERLAP and VENUE_OVERLAP by the tenant's fixture policy, VENUE_UNAVAILABLE, VENUE_VARIANT_UNLISTED, OUTSIDE_EDITION, and BEFORE_FEEDER when it starts before the fixture that fills its slot should be over. `limit` is 1–100 (50). An edition of another competition is FIXTURE_EDITION_NOT_FOUND. Available while the tenant is read-only.
          */
         get: operations["ListFixtures"];
         put?: never;
@@ -3515,7 +3515,7 @@ export interface paths {
         };
         /**
          * List an edition's rounds with their fixtures counted
-         * @description Every round of the edition's published structure in playing order, with its `byes` and its fixtures counted once each: `drafts`, `published` (neither postponed nor cancelled), `postponed` and `cancelled`. `undated` counts those without a date; `firstDay` and `lastDay` are the days of those neither postponed nor cancelled. A round of an earlier draw that still has fixtures is listed too, with `structureChanged`. While no structure is published (`structurePublished` false) only those are listed. An edition of another competition is FIXTURE_EDITION_NOT_FOUND. Available while the tenant is read-only.
+         * @description Every round of the edition's published structure in playing order, with its `byes` and its fixtures counted once each: `drafts`, `published` (neither postponed nor cancelled), `postponed` and `cancelled`. `undated` counts those without a date and `conflicts` the drafts with a conflict; `firstDay` and `lastDay` are the days of those neither postponed nor cancelled. A round of an earlier draw that still has fixtures is listed too, with `structureChanged`. While no structure is published (`structurePublished` false) only those are listed. An edition of another competition is FIXTURE_EDITION_NOT_FOUND. Available while the tenant is read-only.
          */
         get: operations["ListFixtureRounds"];
         put?: never;
@@ -5012,6 +5012,29 @@ export interface components {
          */
         ConflictHandling: "REFUSE" | "WARN";
         /**
+         * @description The other contest of a conflict: a fixture of the same edition, or a published one of any of the tenant's. Its sides are
+         *     a team, named as on its day, or the pairing whose winner or loser takes the place.
+         */
+        ConflictingFixtureResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            competitionId: string;
+            competitionName: string;
+            /** Format: uuid */
+            editionId: string;
+            editionLabel: string;
+            home: components["schemas"]["ConflictingSideResponse"];
+            away: components["schemas"]["ConflictingSideResponse"];
+            schedule: components["schemas"]["FixtureScheduleResponse"];
+        };
+        /** @description A side of the other contest of a conflict. */
+        ConflictingSideResponse: {
+            kind: components["schemas"]["ParticipantKind"];
+            team: null | components["schemas"]["FixtureTeamResponse"];
+            sourcePairingCode: null | string;
+        };
+        /**
          * @description The evidence's signed URL (S06 D17): it downloads the file until `expiresAt` (ten minutes with the local
          *     storage); read again for a new one. Never cache it.
          */
@@ -5854,6 +5877,20 @@ export interface components {
             removed: boolean;
         };
         /**
+         * @description What can be wrong with a fixture's schedule (S10 D10), in the order a fixture lists them.
+         * @enum {unknown}
+         */
+        FixtureConflictCode: "ENTRANT_OVERLAP" | "VENUE_OVERLAP" | "VENUE_UNAVAILABLE" | "VENUE_VARIANT_UNLISTED" | "OUTSIDE_EDITION" | "BEFORE_FEEDER";
+        /**
+         * @description What is wrong with a draft's schedule (S10 D10): `severity` is whether it will stop its publication, and
+         *     `other` the contest it clashes with, or that fills its slot, where there is one.
+         */
+        FixtureConflictResponse: {
+            code: components["schemas"]["FixtureConflictCode"];
+            severity: components["schemas"]["ConflictHandling"];
+            other: null | components["schemas"]["ConflictingFixtureResponse"];
+        };
+        /**
          * @description The tenant's fixture rules (S10 D11). `version` (also the `ETag`) is 0 while the tenant has the defaults and no
          *     row: send it back with the first change.
          */
@@ -5875,6 +5912,7 @@ export interface components {
         /**
          * @description A fixture as the admin reads show it (S10 D19). `structureChanged`: it isn't of the edition's published structure
          *     (another draw since, or none published now). `entrantRemoved`: a side's entrant is no longer one.
+         *     `conflicts`: a draft's (D10); a published fixture has none.
          */
         FixtureResponse: {
             /** Format: uuid */
@@ -5893,6 +5931,7 @@ export interface components {
             venue: null | components["schemas"]["FixtureVenueResponse"];
             structureChanged: boolean;
             entrantRemoved: boolean;
+            conflicts: components["schemas"]["FixtureConflictResponse"][];
             /** Format: uint32 */
             version: number;
         };
@@ -5908,7 +5947,7 @@ export interface components {
          * @description A round with its byes and its fixtures counted once each: a draft, published (neither postponed nor cancelled),
          *     postponed or cancelled. `undated` counts those without a date. `firstDay` and `lastDay` are the days of the
          *     fixtures that are neither postponed nor cancelled, null while none has one. `structureChanged` marks a round that isn't
-         *     of the published structure.
+         *     of the published structure. `conflicts` counts the drafts that have one (D10).
          */
         FixtureRoundSummaryResponse: {
             stage: components["schemas"]["FixtureStageResponse"];
@@ -5925,6 +5964,8 @@ export interface components {
             cancelled: number;
             /** Format: int32 */
             undated: number;
+            /** Format: int32 */
+            conflicts: number;
             /** Format: date */
             firstDay: null | string;
             /** Format: date */
@@ -22369,6 +22410,7 @@ export interface operations {
                 teamId?: string;
                 from?: string;
                 to?: string;
+                conflicts?: "true";
                 limit?: number;
                 cursor?: string;
             };

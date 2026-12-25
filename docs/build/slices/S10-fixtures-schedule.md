@@ -322,7 +322,7 @@ Acceptance:
       ground take the kick-offs in turn; teams without a ground are listed (tests).
 - [x] A local time becomes the right instant in the venue's zone, on the days its clocks change too (unit tests with a
       zone that has clock changes).
-- [ ] A team twice in overlapping times and a ground booked twice are flagged; another edition's drafts are never
+- [x] A team twice in overlapping times and a ground booked twice are flagged; another edition's drafts are never
       shown (tests).
 
 ### T3 — Publish, reschedule, postpone, cancel (~2 PRs, about 1,400 lines)
@@ -455,3 +455,8 @@ The rest of S09's tech debt keeps its trigger in PROGRESS.md.
   approved is `422 FIXTURE_ENTRANT_INVALID`; deleting a generated draft is `409 FIXTURE_NOT_MANUAL`. An extra fixture comes last
   in its round, after the byes' places. Deleting takes `If-Match`. A draft of a reopened structure can still be deleted.
   Conflicts are T2b2 (owner, plan 2026-12-25).
+- **S10-T2b2:** conflicts on the reads (D10, D19). They only flag: nothing is refused until T3a. Only drafts list them. Each
+  names the other fixture (competition, edition, sides, schedule) where there is one, also a published fixture of a
+  competition the reader doesn't manage. Exactly the gap apart is enough. A venue that lists no sport at all doesn't list this
+  one. A venue is judged without a date too. `BEFORE_FEEDER` is on the fixture with the slot, not on the one that fills it.
+  `conflicts` takes only `true`; the rounds count the drafts with a conflict (owner, plan 2026-12-25).
