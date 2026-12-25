@@ -16,7 +16,7 @@ public sealed record ListFixturesResponse(
     [property: PersonalData(PersonalDataClass.Internal)] IReadOnlyList<FixtureResponse> Items,
     [property: PersonalData(PersonalDataClass.Internal)] PageInfo Page);
 
-/// <summary>An edition's fixtures by stage, round and sequence (<c>fixture.read</c>, S10 D19). T2a orders a round by time first.</summary>
+/// <summary>An edition's fixtures by stage and round, then start (undated last) and sequence (<c>fixture.read</c>, S10 D19).</summary>
 public sealed class ListFixturesHandler(MatchOperationsDbContext context, FixtureReader reader)
 {
     public async Task<Result<ListFixturesResponse>> HandleAsync(
@@ -31,23 +31,39 @@ public sealed class ListFixturesHandler(MatchOperationsDbContext context, Fixtur
         var contests = Filter(context.Set<Contest>().Where(c => c.EditionId == editionId), query);
         if (query.After is { } after)
         {
-            contests = contests.Where(c =>
-                c.StagePosition > after.StagePosition
-                || (c.StagePosition == after.StagePosition && (c.RoundNumber > after.RoundNumber
-                    || (c.RoundNumber == after.RoundNumber && (c.Sequence > after.Sequence
-                        || (c.Sequence == after.Sequence && c.Id.CompareTo(after.Id) > 0))))));
+            contests = After(contests, after);
         }
 
         // The ID separates a pairing's cancelled contest from its replacement, and contests of different draws.
         var rows = await reader.ReadAsync(
             edition,
-            contests.OrderBy(c => c.StagePosition).ThenBy(c => c.RoundNumber).ThenBy(c => c.Sequence).ThenBy(c => c.Id).Take(query.Limit + 1),
+            contests.OrderBy(c => c.StagePosition).ThenBy(c => c.RoundNumber)
+                .ThenBy(c => c.StartsAt == null).ThenBy(c => c.StartsAt).ThenBy(c => c.Sequence).ThenBy(c => c.Id)
+                .Take(query.Limit + 1),
             cancellationToken);
         var hasMore = rows.Count > query.Limit;
         var page = rows.Take(query.Limit).ToList();
-        var next = hasMore ? new FixtureCursor(page[^1].Stage.Position, page[^1].Round.Number, page[^1].Sequence, page[^1].Id).Encode() : null;
+        var last = hasMore ? page[^1] : null;
+        var next = last is null
+            ? null
+            : new FixtureCursor(last.Stage.Position, last.Round.Number, last.Schedule?.StartsAt, last.Sequence, last.Id).Encode();
         return Result.Success(new ListFixturesResponse(page, new PageInfo(next, hasMore)));
     }
+
+    // Undated fixtures come last in their round.
+    private static IQueryable<Contest> After(IQueryable<Contest> contests, FixtureCursor after) =>
+        after.StartsAt is { } startsAt
+            ? contests.Where(c =>
+                c.StagePosition > after.StagePosition
+                || (c.StagePosition == after.StagePosition && (c.RoundNumber > after.RoundNumber
+                    || (c.RoundNumber == after.RoundNumber && (c.StartsAt == null || c.StartsAt > startsAt
+                        || (c.StartsAt == startsAt && (c.Sequence > after.Sequence
+                            || (c.Sequence == after.Sequence && c.Id.CompareTo(after.Id) > 0))))))))
+            : contests.Where(c =>
+                c.StagePosition > after.StagePosition
+                || (c.StagePosition == after.StagePosition && (c.RoundNumber > after.RoundNumber
+                    || (c.RoundNumber == after.RoundNumber && c.StartsAt == null && (c.Sequence > after.Sequence
+                        || (c.Sequence == after.Sequence && c.Id.CompareTo(after.Id) > 0))))));
 
     private static IQueryable<Contest> Filter(IQueryable<Contest> contests, FixturesQuery query)
     {
@@ -76,6 +92,16 @@ public sealed class ListFixturesHandler(MatchOperationsDbContext context, Fixtur
             contests = contests.Where(c => c.Participants.Any(p => p.TeamId == team));
         }
 
+        if (query.From is { } from)
+        {
+            contests = contests.Where(c => c.LocalDate >= from);
+        }
+
+        if (query.To is { } to)
+        {
+            contests = contests.Where(c => c.LocalDate <= to);
+        }
+
         return contests;
     }
 }
@@ -88,8 +114,10 @@ internal static class ListFixturesEndpoint
         .WithName("ListFixtures")
         .WithSummary("List an edition's fixtures")
         .WithDescription(
-            "The edition's fixtures by stage, round and sequence. Filters, combined with AND: `stageId`, `roundId`, " +
-            "`publication`, `status` and `teamId` (either side). A side is an entrant with its team, named as it is today, or " +
+            "The edition's fixtures by stage and round, then start (undated last) and sequence. Filters, combined with AND: `stageId`, `roundId`, " +
+            "`publication`, `status`, `teamId` (either side), and `from` and `to` (days as YYYY-MM-DD, both included, of the " +
+            "fixture's own time zone; undated fixtures are left out). `schedule` is null without a date, `venue` without a venue. " +
+            "A side is an entrant with its team, named as on the fixture's day (as today without one), or " +
             "names the pairing whose winner or loser takes it. `structureChanged` marks a fixture that isn't of the published " +
             "structure (a new draw since, or none published now); `entrantRemoved`, and `removed` on the side, one whose " +
             "entrant was withdrawn or disqualified. `limit` is 1–100 (50). An edition of another competition is " +

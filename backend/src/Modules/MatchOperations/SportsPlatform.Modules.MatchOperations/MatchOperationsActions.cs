@@ -13,7 +13,8 @@ public static class MatchOperationsActions
     // Scopable by TEAM as well: a team manager reads their team's fixtures through the team's door (T5b).
     public static readonly ActionDefinition FixtureRead = new(
         "fixture.read",
-        "View an edition's fixtures: each contest's place in the structure, sides, publication and status, and the rounds with their counts and byes.",
+        "View an edition's fixtures: each contest's place in the structure, sides, schedule, venue, publication and status, and the " +
+        "rounds with their counts, days and byes.",
         ActionScope.Tenant,
         AuditRequirement.None,
         since: "S10",
@@ -28,4 +29,22 @@ public static class MatchOperationsActions
         since: "S10",
         scopableBy: _competitionScopes,
         grantedWith: ["fixture.read"]);
+
+    /// <summary>The changed fixture is answered as <c>fixture.read</c> does, and its venue picked from the candidates.</summary>
+    public static readonly ActionDefinition FixtureSchedule = new(
+        "fixture.schedule",
+        "Set or clear a draft fixture's date, time and venue.",
+        ActionScope.Tenant,
+        AuditRequirement.Required,
+        since: "S10",
+        scopableBy: _competitionScopes,
+        grantedWith: ["fixture.read", "fixture.venue_candidates"]);
+
+    public static readonly ActionDefinition FixtureVenueCandidates = new(
+        "fixture.venue_candidates",
+        "Search the organisation's venues a fixture could be played at.",
+        ActionScope.Tenant,
+        AuditRequirement.None,
+        since: "S10",
+        scopableBy: _competitionScopes);
 }

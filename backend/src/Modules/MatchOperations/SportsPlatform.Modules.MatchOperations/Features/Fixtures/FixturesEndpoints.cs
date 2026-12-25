@@ -15,6 +15,9 @@ internal static class FixturesEndpoints
     /// <summary>The audit entity type of an edition, as Competitions names it.</summary>
     public const string EditionEntityType = "Edition";
 
+    /// <summary>The audit entity type of a fixture.</summary>
+    public const string ContestEntityType = "Contest";
+
     public static RouteGroupBuilder Group(IEndpointRouteBuilder admin) =>
         admin.MapGroup($"/competitions/{{{CompetitionIdRouteValue}:guid}}/editions/{{editionId:guid}}/fixtures").WithTags("Fixtures");
 }

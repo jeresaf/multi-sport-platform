@@ -483,6 +483,12 @@ changed anything. The Contracts are empty and there are no events until S10-T3a.
 sequence; filters `stageId`, `roundId`, `publication`, `status`, `teamId`), `GET /rounds` (each round's counts, with its
 byes from the structure) and `GET /{contestId}` (`ETag`). Teams come from `ITeamDirectory`, named as today. A fixture is
 flagged when it isn't of the published structure (`structureChanged`) or names a removed entrant (`entrantRemoved`).
+**As built (S10-T2a1):** `PUT …/fixtures/{contestId}/schedule` (`fixture.schedule`) replaces a draft's date, time and venue
+in place, under the advisory lock `operations.fixtures:<tenantId>`. The time is local to the venue's zone, or the tenant's
+without one (`ITenantAccess`); the instant, zone, local day and planned end (every period of the edition's current rules) are
+stored. `GET …/fixtures/venue-candidates` (`fixture.venue_candidates`) searches `IVenueDirectory`. The reads gain the
+schedule, the venue, teams named as on the fixture's day, `from`/`to`, time order within a round (undated last), and each
+round's undated count and first and last day.
 **Does not own:** standings/brackets (Progression), statistics (Insights), sport definitions (Config).
 **First slice:** S10 (fixtures), S11 (match day), S12 (live), S13 (results).
 **Absorbs:** pack specs 23–28. Owner's systems: **Schedule Management System** and **Score (Live Score)

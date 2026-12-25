@@ -332,7 +332,9 @@ Fixtures (S10 D18; S10-T1b1): `fixture.generate` (audit `REQUIRED`, scopable by 
 route's `competitionId`) for `TENANT_OWNER`, `TENANT_ADMIN` and `COMPETITION_MANAGER`, `grantedWith: fixture.read`. S10-T1b2: `fixture.read`
 (audit `NONE`, available while read-only) for every role holding `edition.read` and for `TEAM_MANAGER`, scopable by
 `TENANT`, `COMPETITION` and `TEAM`. The edition's reads are scoped by the route's `competitionId`; the team's door comes
-with S10-T5b, so until then a team manager holds the action without a route that takes it.
+with S10-T5b, so until then a team manager holds the action without a route that takes it. S10-T2a1: `fixture.schedule` (`REQUIRED`, granted with `fixture.read` and
+`fixture.venue_candidates`) and `fixture.venue_candidates` (`NONE`), scopable by `TENANT` and `COMPETITION`, for the three
+roles of `fixture.generate`.
 
 Team operations (S08 D11, D13): `player_membership.read` and `staff_assignment.read` (audit `NONE`, available while
 read-only) for every role holding `team.read`; `player_membership.create`, `.update`, `.reinstate`, `.end` and

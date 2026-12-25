@@ -10,38 +10,58 @@ namespace SportsPlatform.Modules.MatchOperations.Features.Fixtures.ListFixtures;
 
 /// <summary>The list's filters, combined with AND; <paramref name="After"/> is the previous page's last fixture.</summary>
 public sealed record FixturesQuery(
-    Guid? StageId, Guid? RoundId, FixturePublication? Publication, ContestStatus? Status, Guid? TeamId, int Limit, FixtureCursor? After);
+    Guid? StageId, Guid? RoundId, FixturePublication? Publication, ContestStatus? Status, Guid? TeamId, DateOnly? From, DateOnly? To, int Limit,
+    FixtureCursor? After);
 
-/// <summary>The opaque cursor of the fixtures' order: stage, round, sequence and ID of a page's last fixture, base64url-encoded.</summary>
-public sealed record FixtureCursor(int StagePosition, int RoundNumber, int Sequence, Guid Id)
+/// <summary>The opaque cursor of the fixtures' order: stage, round, start, sequence and ID of a page's last fixture, base64url-encoded.</summary>
+public sealed record FixtureCursor(int StagePosition, int RoundNumber, DateTimeOffset? StartsAt, int Sequence, Guid Id)
 {
-    // Three whole numbers, a UUID and three separators, base64url-encoded.
-    private const int _maxLength = 90;
+    // Three whole numbers, the start's ticks, a UUID and four separators, base64url-encoded.
+    private const int _maxLength = 116;
+
+    private const string _undated = "-";
 
     public string Encode() => Base64Url.EncodeToString(Encoding.ASCII.GetBytes(
-        string.Create(CultureInfo.InvariantCulture, $"{StagePosition}.{RoundNumber}.{Sequence}.{Id:N}")));
+        string.Create(CultureInfo.InvariantCulture, $"{StagePosition}.{RoundNumber}.{StartsAt?.UtcTicks.ToString(CultureInfo.InvariantCulture) ?? _undated}.{Sequence}.{Id:N}")));
 
     /// <summary>Decodes a cursor this list gave, encoded exactly as <see cref="Encode"/> does.</summary>
     public static bool TryDecode(string? text, out FixtureCursor cursor)
     {
-        cursor = new FixtureCursor(0, 0, 0, Guid.Empty);
+        cursor = new FixtureCursor(0, 0, null, 0, Guid.Empty);
         if (string.IsNullOrEmpty(text) || text.Length > _maxLength || !Base64Url.IsValid(text))
         {
             return false;
         }
 
         var parts = Encoding.ASCII.GetString(Base64Url.DecodeFromChars(text)).Split('.');
-        if (parts.Length != 4
-            || !TryParse(parts[0], out var stage) || !TryParse(parts[1], out var round) || !TryParse(parts[2], out var sequence)
-            || !Guid.TryParseExact(parts[3], "N", out var id))
+        if (parts.Length != 5
+            || !TryParse(parts[0], out var stage) || !TryParse(parts[1], out var round) || !TryParseStart(parts[2], out var startsAt)
+            || !TryParse(parts[3], out var sequence) || !Guid.TryParseExact(parts[4], "N", out var id))
         {
             return false;
         }
 
-        cursor = new FixtureCursor(stage, round, sequence, id);
+        cursor = new FixtureCursor(stage, round, startsAt, sequence, id);
         return cursor.Encode() == text;
 
         static bool TryParse(string part, out int value) => int.TryParse(part, NumberStyles.None, CultureInfo.InvariantCulture, out value);
+
+        static bool TryParseStart(string part, out DateTimeOffset? value)
+        {
+            value = null;
+            if (part == _undated)
+            {
+                return true;
+            }
+
+            if (!long.TryParse(part, NumberStyles.None, CultureInfo.InvariantCulture, out var ticks) || ticks > DateTimeOffset.MaxValue.UtcTicks)
+            {
+                return false;
+            }
+
+            value = new DateTimeOffset(ticks, TimeSpan.Zero);
+            return true;
+        }
     }
 }
 
@@ -52,6 +72,8 @@ public sealed record ListFixturesRequest(
     [FromQuery(Name = "publication")] string? Publication,
     [FromQuery(Name = "status")] string? Status,
     [FromQuery(Name = "teamId")] string? TeamId,
+    [FromQuery(Name = "from")] string? From,
+    [FromQuery(Name = "to")] string? To,
     [FromQuery(Name = "limit")] string? Limit,
     [FromQuery(Name = "cursor")] string? Cursor)
 {
@@ -70,6 +92,9 @@ public sealed record ListFixturesRequest(
     public static bool IsStatus(string value) => _statuses.ContainsKey(value);
 
     public static bool TryParseId(string value, out Guid id) => Guid.TryParseExact(value, "D", out id);
+
+    public static bool TryParseDate(string value, out DateOnly date) =>
+        DateOnly.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out date);
 
     public static bool TryParseLimit(string value, out int limit) =>
         int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out limit) && limit is >= 1 and <= MaxLimit;
@@ -95,11 +120,16 @@ public sealed record ListFixturesRequest(
             Publication is null ? null : _publications[Publication],
             Status is null ? null : _statuses[Status],
             IdOf(TeamId),
+            DateOf(From),
+            DateOf(To),
             limit,
             after);
     }
 
     private static Guid? IdOf(string? value) => value is null ? null : TryParseId(value, out var id) ? id : throw NotValidated();
+
+    private static DateOnly? DateOf(string? value) =>
+        value is null ? null : TryParseDate(value, out var date) ? date : throw NotValidated();
 
     private static Dictionary<string, TEnum> ByName<TEnum>()
         where TEnum : struct, Enum =>
@@ -123,6 +153,14 @@ public sealed class ListFixturesRequestValidator : AbstractValidator<ListFixture
         RuleFor(request => request.Status)
             .Must(status => status is null || ListFixturesRequest.IsStatus(status))
             .WithMessage($"'status' must be one of: {string.Join(", ", ListFixturesRequest.Statuses)}.");
+        RuleFor(request => request.From).Must(BeDateOrNull).WithMessage("'from' must be a date (YYYY-MM-DD).");
+        RuleFor(request => request.To).Must(BeDateOrNull).WithMessage("'to' must be a date (YYYY-MM-DD).");
+        RuleFor(request => request.To)
+            .Must((request, value) =>
+                request.From is null || value is null
+                || !ListFixturesRequest.TryParseDate(request.From, out var from) || !ListFixturesRequest.TryParseDate(value, out var to)
+                || from <= to)
+            .WithMessage("'to' must not be before 'from'.");
         RuleFor(request => request.Limit)
             .Must(limit => limit is null || ListFixturesRequest.TryParseLimit(limit, out _))
             .WithMessage($"'limit' must be a whole number between 1 and {ListFixturesRequest.MaxLimit}.");
@@ -130,6 +168,8 @@ public sealed class ListFixturesRequestValidator : AbstractValidator<ListFixture
             .Must(cursor => cursor is null || FixtureCursor.TryDecode(cursor, out _))
             .WithMessage("'cursor' must be a nextCursor returned by this list.");
     }
+
+    private static bool BeDateOrNull(string? value) => value is null || ListFixturesRequest.TryParseDate(value, out _);
 
     private static bool BeIdOrNull(string? value) => value is null || ListFixturesRequest.TryParseId(value, out _);
 }

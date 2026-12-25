@@ -7,13 +7,13 @@ at the start of every review.
 
 - **Current slice:** S10 — Fixtures and schedule (docs/build/slices/S10-fixtures-schedule.md, written by the S09 slice
   review). S00–S09 are done
-- **Current task:** S10-T1b2 — the fixtures' admin reads (in review)
-- **Next:** S10-T2a — draft schedules, the bulk plan and venue candidates
-- **Blocked on:** S10-T1b2's merge
+- **Current task:** S10-T2a1 — one draft's schedule, venue candidates and the reads' dates (in review)
+- **Next:** S10-T2a2 — the bulk plan by round
+- **Blocked on:** S10-T2a1's merge
 
 ## Next up
 
-1. S10-T2a — draft schedules, the bulk plan and venue candidates (S10 D8, D9)
+1. S10-T2a2 — the bulk plan by round (S10 D8)
 2. S10-T2b — conflicts, the fixture policy and manual fixtures (S10 D7, D10, D11)
 3. S10-T3a — publishing, rescheduling with schedule versions, and their events (S10 D12, D13)
 
@@ -213,8 +213,13 @@ at the start of every review.
 | 2026-12-24 | S10-T1a | #199 | D3's upstream contracts for fixtures: Competitions' `ICompetitionDirectory` (editions with their competition by ID or by slugs, archived competition IDs), `PairingSideView.TeamId` (a removed entrant's too) and `EditionCancelled.V1`; Registry's `IVenueDirectory.SearchAsync` (shared `VenueSearch`), `VenueSummary.Slug`, `TeamSummary.HomeVenueId` and `ITeamDirectory.GetSummariesOnDatesAsync`. Tests: `CompetitionDirectoryContractTests`, `CompetitionStructureContractTests`, `EditionLifecycleTests`, `EditionTests`, `VenueDirectoryContractTests`, `TeamDirectoryContractTests` | No endpoint, action, error code, table or migration. `IStructureUsage` moves to T3b (Deviations). The three stale descriptions from S09 are corrected |
 | 2026-12-24 | S10-T1b1 | #200 | The **Match Operations** module (schema `operations`): `contests`, `contest_participants`, `fixture_generation_runs` (append-only), all RLS; `POST …/editions/{editionId}/fixtures/generate` (`fixture.generate`) makes a draft for each pairing of the published structure that isn't a bye and has no contest, deletes an earlier draw's drafts first and stores a run with its output hash. Tests: `FixturePlanTests`, `GenerateFixturesTests`, isolation samples | First migration of the module. Errors `FIXTURE_STRUCTURE_NOT_PUBLISHED`, `FIXTURE_EDITION_STATUS_INVALID`, `FIXTURE_COMPETITION_ARCHIVED`, `FIXTURE_EDITION_NOT_FOUND`, `CONTEST_CONCURRENCY_CONFLICT`. No events, seeds or dependencies. T1b in two PRs (Deviations) |
 | 2026-12-25 | S10-T1b2 | #201 | The fixtures' admin reads (`fixture.read`): `GET …/editions/{editionId}/fixtures` (cursor, filters by stage, round, publication, status and team; removed-entrant and changed-structure flags), `/fixtures/rounds` (counts, byes from the structure, an earlier draw's rounds flagged) and `/fixtures/{contestId}` (`ETag`). Tests: `FixtureReadsTests`, `FixtureCursorTests` | Error `CONTEST_NOT_FOUND`; `fixture.generate` is granted with `fixture.read`. No migration, events, seeds or dependencies. S10-T1 is done |
+| 2026-12-25 | S10-T2a1 | #202 | One draft's schedule: `PUT …/fixtures/{contestId}/schedule` (`fixture.schedule`; the venue's zone or the tenant's, clock changes, planned end from the rules) and `GET …/fixtures/venue-candidates` (`fixture.venue_candidates`). The reads show schedule and venue, name teams as on the day, filter by `from`/`to`, order a round by start, and count undated fixtures with each round's days. Tests: `ContestScheduleTests`, `ScheduleFixtureTests`, `FixtureReadsTests` | Errors `FIXTURE_TIME_INVALID`, `FIXTURE_VENUE_NOT_FOUND`, `FIXTURE_VENUE_UNAVAILABLE`, `FIXTURE_PUBLICATION_INVALID`. No migration, events, seeds or dependencies |
 
 ## Deviations from spec (agreed)
+
+- **S10-T2a (owner, plan 2026-12-25):** two PRs: T2a1 one fixture's schedule, venue candidates and the reads' dates, T2a2 the
+  bulk plan. The bulk plan skips only kick-offs of the edition's own fixtures, needs a published structure and changes only
+  that draw's drafts; without `overwrite` every dated fixture is skipped, and an undated one takes the requested venue.
 
 - **S10-T1b (owner, plan 2026-12-24):** two PRs: T1b1 the module, contests and generation, T1b2 the admin reads.
   `contests` gains `stage_position` (not in D2's list); D2's schedule columns are created now and stay empty until T2a;

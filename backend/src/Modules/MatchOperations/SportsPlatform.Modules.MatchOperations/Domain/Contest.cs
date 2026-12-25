@@ -116,6 +116,24 @@ public sealed class Contest : AggregateRoot, ITenantOwned
 
         return new Contest(competitionId, editionId, variant, drawId, planned);
     }
+
+    /// <summary>
+    /// Replaces a draft's schedule and venue in place (<c>fixture.schedule</c>, D8), keeping no version; null clears either.
+    /// The use case refuses a published contest first.
+    /// </summary>
+    public void ScheduleDraft(ContestSchedule? schedule, Guid? venueId)
+    {
+        if (Publication != FixturePublication.Draft)
+        {
+            throw new InvalidOperationException("Only a draft's schedule is edited in place.");
+        }
+
+        StartsAt = schedule?.StartsAt;
+        TimeZone = schedule?.TimeZone;
+        LocalDate = schedule?.LocalDate;
+        PlannedEndAt = schedule?.PlannedEndAt;
+        VenueId = venueId;
+    }
 }
 
 /// <summary>

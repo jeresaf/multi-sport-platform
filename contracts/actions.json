@@ -461,7 +461,7 @@
     {
       "code": "fixture.read",
       "module": "Match Operations",
-      "description": "View an edition's fixtures: each contest's place in the structure, sides, publication and status, and the rounds with their counts and byes.",
+      "description": "View an edition's fixtures: each contest's place in the structure, sides, schedule, venue, publication and status, and the rounds with their counts, days and byes.",
       "scope": "TENANT",
       "scopableBy": [
         "TENANT",
@@ -474,6 +474,42 @@
       "allowsAnonymous": false,
       "availableWhenBlocked": false,
       "availableWhenReadOnly": true,
+      "grantedToEveryMember": false,
+      "since": "S10"
+    },
+    {
+      "code": "fixture.schedule",
+      "module": "Match Operations",
+      "description": "Set or clear a draft fixture's date, time and venue.",
+      "scope": "TENANT",
+      "scopableBy": [
+        "TENANT",
+        "COMPETITION"
+      ],
+      "audit": "REQUIRED",
+      "entitlement": null,
+      "idempotent": false,
+      "allowsAnonymous": false,
+      "availableWhenBlocked": false,
+      "availableWhenReadOnly": false,
+      "grantedToEveryMember": false,
+      "since": "S10"
+    },
+    {
+      "code": "fixture.venue_candidates",
+      "module": "Match Operations",
+      "description": "Search the organisation's venues a fixture could be played at.",
+      "scope": "TENANT",
+      "scopableBy": [
+        "TENANT",
+        "COMPETITION"
+      ],
+      "audit": "NONE",
+      "entitlement": null,
+      "idempotent": false,
+      "allowsAnonymous": false,
+      "availableWhenBlocked": false,
+      "availableWhenReadOnly": false,
       "grantedToEveryMember": false,
       "since": "S10"
     },

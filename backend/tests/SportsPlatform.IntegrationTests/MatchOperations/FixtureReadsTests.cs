@@ -20,6 +20,9 @@ namespace SportsPlatform.IntegrationTests.MatchOperations;
 /// </summary>
 public sealed class FixtureReadsTests(PostgresFixture fixture) : FixturesTest(fixture)
 {
+    private static readonly DateTimeOffset _kickOff = new(2027, 2, 6, 11, 0, 0, TimeSpan.Zero);
+    private static readonly int[] _firstTwoRounds = [2, 1, 0, 4, 5, 3];
+
     [Fact]
     public async Task The_list_pages_through_the_rounds_in_order_without_a_gap_or_a_repeat()
     {
@@ -56,7 +59,7 @@ public sealed class FixtureReadsTests(PostgresFixture fixture) : FixturesTest(fi
         Items(await ReadAsync(setup)).Count.ShouldBe(12);
     }
 
-    // Contests of two draws share a stage, round and sequence: only the ID tells them apart at a page's end.
+    // Contests of two draws share a stage, round, start and sequence: only the ID tells them apart at a page's end.
     [Fact]
     public async Task Fixtures_in_the_same_place_page_without_a_gap_or_a_repeat()
     {
@@ -70,6 +73,10 @@ public sealed class FixtureReadsTests(PostgresFixture fixture) : FixturesTest(fi
         await PostOkAsync(setup.Owner, $"{StructurePath(setup)}/reopen", new { reason = "Board decision" });
         await PublishAsync(setup);
         await GenerateAsync(setup);
+        await ExecuteAsync(setup.Tenant, context => context.Set<Contest>().ExecuteUpdateAsync(
+            set => set.SetProperty(c => c.StartsAt, _kickOff).SetProperty(c => c.PlannedEndAt, _kickOff)
+                .SetProperty(c => c.TimeZone, "Africa/Kampala").SetProperty(c => c.LocalDate, new DateOnly(2027, 2, 6)),
+            Ct));
         var expected = (await ContestsAsync(setup.Tenant))
             .Where(c => c.Participants.Any(p => p.TeamId == setup.Teams[0]))
             .OrderBy(c => c.RoundNumber).ThenBy(c => c.Sequence).ThenBy(c => c.Id)
@@ -114,12 +121,87 @@ public sealed class FixtureReadsTests(PostgresFixture fixture) : FixturesTest(fi
         async Task<List<Guid>> IdsAsync(string query) => [.. Items(await ReadAsync(setup, query)).Select(Id)];
     }
 
+    // D19: round order, then time, then sequence; a round's undated fixtures come last.
+    [Fact]
+    public async Task A_round_lists_by_start_with_undated_fixtures_last_and_filters_by_day()
+    {
+        var setup = await GeneratedAsync(entrants: 6);
+        var contests = await ContestsAsync(setup.Tenant);
+        await ScheduleAsync(setup, contests[2].Id, "2027-02-06", "14:00");
+        await ScheduleAsync(setup, contests[1].Id, "2027-02-07", "10:00");
+        await ScheduleAsync(setup, contests[4].Id, "2027-02-13", "16:30");
+        await ScheduleAsync(setup, contests[5].Id, "2027-02-13", "16:30");
+        Guid[] expected = [.. _firstTwoRounds.Concat(Enumerable.Range(6, 24)).Select(i => contests[i].Id)];
+
+        // One at a time, so a page ends at a dated, a last dated and an undated fixture.
+        var read = new List<Guid>();
+        string? cursor = null;
+        do
+        {
+            var page = await ReadAsync(setup, $"?limit=1{(cursor is null ? null : $"&cursor={cursor}")}");
+            read.AddRange(Items(page).Select(Id));
+            cursor = page.GetProperty("page").GetProperty("nextCursor").GetString();
+        }
+        while (cursor is not null && read.Count <= expected.Length);
+
+        read.ShouldBe(expected);
+        (await IdsAsync("?from=2027-02-07&to=2027-02-13")).ShouldBe([contests[1].Id, contests[4].Id, contests[5].Id]);
+        (await IdsAsync("?to=2027-02-06")).ShouldBe([contests[2].Id]);
+        (await IdsAsync("?from=2027-02-14")).ShouldBeEmpty();
+
+        async Task<List<Guid>> IdsAsync(string query) => [.. Items(await ReadAsync(setup, query)).Select(Id)];
+    }
+
+    [Fact]
+    public async Task The_rounds_count_undated_fixtures_and_give_the_days_of_those_still_on()
+    {
+        var setup = await GeneratedAsync(entrants: 6);
+        var contests = await ContestsAsync(setup.Tenant);
+        await ScheduleAsync(setup, contests[0].Id, "2027-02-06", "14:00");
+        await ScheduleAsync(setup, contests[1].Id, "2027-02-07", "14:00");
+        // Published on 6 February, then called off: the second round has no day left.
+        await PublishContestAsync(setup, contests[3].Id, "POSTPONED");
+        await PublishContestAsync(setup, contests[4].Id, "CANCELLED");
+
+        var rounds = Items(await ReadAsync(setup, "/rounds"));
+
+        rounds.Take(3).Select(r => (r.GetProperty("undated").GetInt32(), Text(r, "firstDay"), Text(r, "lastDay")))
+            .ShouldBe([(1, "2027-02-06", "2027-02-07"), (1, null, null), (3, null, null)]);
+    }
+
+    [Fact]
+    public async Task Teams_are_named_as_on_the_fixture_s_day_and_as_today_without_one()
+    {
+        var setup = await GeneratedAsync(entrants: 2);
+        var contests = await ContestsAsync(setup.Tenant);
+        await PostOkAsync(setup.Owner, TeamRequests.TeamRenamePath(setup.Teams[0]), new { name = "Ntinda Swallows FC", effectiveOn = "2026-01-10" });
+        await ScheduleAsync(setup, contests[0].Id, "2025-12-06", "14:00");
+
+        (await NamesAsync()).ShouldBe([(TeamNames[0], TeamNames[1]), ("Ntinda Swallows FC", TeamNames[1])]);
+        await ScheduleAsync(setup, contests[0].Id, "2027-02-06", "14:00");
+        (await NamesAsync()).ShouldBe([("Ntinda Swallows FC", TeamNames[1]), ("Ntinda Swallows FC", TeamNames[1])]);
+
+        // The first team, then the other, whichever is at home.
+        async Task<List<(string?, string?)>> NamesAsync() =>
+        [
+            .. Items(await ReadAsync(setup)).Select(f =>
+            {
+                var sides = new[] { f.GetProperty("home").GetProperty("team"), f.GetProperty("away").GetProperty("team") }
+                    .ToDictionary(Id, team => Text(team, "name"));
+                return (sides[setup.Teams[0]], sides[setup.Teams[1]]);
+            }),
+        ];
+    }
+
     [Theory]
     [InlineData("stageId=first")]
     [InlineData("roundId=1")]
     [InlineData("teamId=swifts")]
     [InlineData("publication=draft")]
     [InlineData("status=LIVE")]
+    [InlineData("from=06-02-2027")]
+    [InlineData("to=2027-02-30")]
+    [InlineData("from=2027-02-07&to=2027-02-06")]
     [InlineData("limit=0")]
     [InlineData("limit=101")]
     [InlineData("cursor=next")]
@@ -268,37 +350,9 @@ public sealed class FixtureReadsTests(PostgresFixture fixture) : FixturesTest(fi
             App.ClientFor((await CreateMemberAsync(App.Services, setup.Tenant, email, Ct, (role, scope, id))).UserId, setup.Tenant);
     }
 
-    private static string FixturesPath(Setup setup) => $"{EditionPath(setup.League, setup.Edition)}/fixtures";
-
-    private static Task<JsonElement> ReadAsync(Setup setup, string path = "") => setup.Owner.ReadJsonAsync(FixturesPath(setup) + path, Ct);
-
     private static async Task RefusedAsync(Setup setup, string path, HttpStatusCode status, string code)
     {
         using var response = await setup.Owner.GetAsync(FixturesPath(setup) + path, Ct);
         await response.ShouldBeProblemAsync(status, code);
     }
-
-    private static List<JsonElement> Items(JsonElement element, string name = "items") => [.. element.GetProperty(name).EnumerateArray()];
-
-    private static Guid Id(JsonElement fixture) => fixture.GetProperty("id").GetGuid();
-
-    private static string? Text(JsonElement element, string name) => element.GetProperty(name).GetString();
-
-    private async Task<Setup> GeneratedAsync(int entrants)
-    {
-        var setup = await SetUpAsync(entrants);
-        await PublishAsync(setup);
-        await GenerateAsync(setup);
-        return setup;
-    }
-
-    /// <summary>Publishes a contest with <paramref name="status"/>, as T3 will do it.</summary>
-    private Task PublishContestAsync(Setup setup, Guid contestId, string status) =>
-        ExecuteAsync(setup.Tenant, context => context.Database.ExecuteSqlAsync(
-            $"""
-             UPDATE operations.contests SET publication = 'PUBLISHED', status = {status}, published_at = now(), starts_at = now(),
-               planned_end_at = now(), time_zone = 'Africa/Kampala', local_date = '2027-02-06', schedule_version = 1
-             WHERE id = {contestId}
-             """,
-            Ct));
 }

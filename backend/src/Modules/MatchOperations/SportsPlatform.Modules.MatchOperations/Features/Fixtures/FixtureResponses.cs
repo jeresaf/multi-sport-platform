@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Http;
 using SportsPlatform.BuildingBlocks.Api;
 using SportsPlatform.BuildingBlocks.Privacy;
 using SportsPlatform.Modules.MatchOperations.Domain;
+using SportsPlatform.Modules.Registry.Contracts.Venues;
 
 namespace SportsPlatform.Modules.MatchOperations.Features.Fixtures;
 
@@ -20,6 +21,8 @@ public sealed record FixtureResponse(
     [property: PersonalData(PersonalDataClass.Internal)] ContestStatus Status,
     [property: PersonalData(PersonalDataClass.Internal)] FixtureSideResponse Home,
     [property: PersonalData(PersonalDataClass.Internal)] FixtureSideResponse Away,
+    [property: PersonalData(PersonalDataClass.Internal)] FixtureScheduleResponse? Schedule,
+    [property: PersonalData(PersonalDataClass.Internal)] FixtureVenueResponse? Venue,
     [property: PersonalData(PersonalDataClass.Internal)] bool StructureChanged,
     [property: PersonalData(PersonalDataClass.Internal)] bool EntrantRemoved,
     [property: PersonalData(PersonalDataClass.Internal)] uint Version)
@@ -54,7 +57,26 @@ public sealed record FixtureSideResponse(
     [property: PersonalData(PersonalDataClass.Internal)] bool Removed,
     [property: PersonalData(PersonalDataClass.Internal)] string? SourcePairingCode);
 
-/// <summary>A team, named as it is today.</summary>
+/// <summary>
+/// When a fixture is planned: the instant it starts, its day and time (<c>HH:mm</c>) by the clocks of <c>timeZone</c>, and
+/// when it should be over by the edition's rules (S10 D9). Null while it has no date.
+/// </summary>
+public sealed record FixtureScheduleResponse(
+    [property: PersonalData(PersonalDataClass.Internal)] DateTimeOffset StartsAt,
+    [property: PersonalData(PersonalDataClass.Internal)] DateOnly LocalDate,
+    [property: PersonalData(PersonalDataClass.Internal)] string LocalTime,
+    [property: PersonalData(PersonalDataClass.Internal)] string TimeZone,
+    [property: PersonalData(PersonalDataClass.Internal)] DateTimeOffset PlannedEndAt);
+
+/// <summary>The venue as it is now: it can have closed since it was chosen.</summary>
+public sealed record FixtureVenueResponse(
+    [property: PersonalData(PersonalDataClass.Public)] Guid Id,
+    [property: PersonalData(PersonalDataClass.Public)] string Name,
+    [property: PersonalData(PersonalDataClass.Public)] string? ShortName,
+    [property: PersonalData(PersonalDataClass.Public)] string City,
+    [property: PersonalData(PersonalDataClass.Public)] VenueStatus Status);
+
+/// <summary>A team, named as it was on the fixture's day, or as it is today without one.</summary>
 public sealed record FixtureTeamResponse(
     [property: PersonalData(PersonalDataClass.Public)] Guid Id,
     [property: PersonalData(PersonalDataClass.Public)] string Name,

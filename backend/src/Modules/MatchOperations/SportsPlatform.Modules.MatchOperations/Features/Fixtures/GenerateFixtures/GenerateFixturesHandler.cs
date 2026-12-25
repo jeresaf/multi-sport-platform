@@ -4,8 +4,6 @@ using SportsPlatform.BuildingBlocks.Auditing;
 using SportsPlatform.BuildingBlocks.Privacy;
 using SportsPlatform.BuildingBlocks.Results;
 using SportsPlatform.BuildingBlocks.Tenancy;
-using SportsPlatform.Modules.Competitions.Contracts.Competitions;
-using SportsPlatform.Modules.Competitions.Contracts.Stages;
 using SportsPlatform.Modules.MatchOperations.Domain;
 using SportsPlatform.Modules.MatchOperations.Infrastructure;
 
@@ -25,8 +23,7 @@ public sealed record GenerateFixturesResponse(
 /// </summary>
 public sealed class GenerateFixturesHandler(
     MatchOperationsDbContext context,
-    ICompetitionDirectory competitions,
-    ICompetitionStructure structures,
+    FixtureEditions editions,
     ITenantContext tenantContext,
     ICurrentActor actor,
     AuditScope audit,
@@ -41,24 +38,13 @@ public sealed class GenerateFixturesHandler(
 
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
         await FixtureChanges.LockAsync(context, tenantId, cancellationToken);
-        var found = (await competitions.GetEditionsAsync([editionId], cancellationToken)).SingleOrDefault();
-        if (found is null || found.Competition.Id != competitionId)
+        var found = await editions.FindForChangeAsync(competitionId, editionId, cancellationToken);
+        if (found.IsFailure)
         {
-            return MatchOperationsErrors.FixtureEditionNotFound;
+            return found.Error;
         }
 
-        if (found.Competition.IsArchived)
-        {
-            return MatchOperationsErrors.FixtureCompetitionArchived;
-        }
-
-        var edition = await structures.GetAsync(editionId, cancellationToken)
-            ?? throw new InvalidOperationException("An edition is never deleted, so the one just read exists.");
-        if (edition.Status == EditionState.Cancelled)
-        {
-            return MatchOperationsErrors.FixtureEditionStatusInvalid;
-        }
-
+        var edition = found.Value;
         if (edition.Structure is not { } structure)
         {
             return MatchOperationsErrors.FixtureStructureNotPublished;

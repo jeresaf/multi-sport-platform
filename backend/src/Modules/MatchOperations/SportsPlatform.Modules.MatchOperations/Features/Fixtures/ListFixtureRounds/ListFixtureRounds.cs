@@ -24,7 +24,9 @@ public sealed record ListFixtureRoundsResponse(
 
 /// <summary>
 /// A round with its byes and its fixtures counted once each: a draft, published (neither postponed nor cancelled),
-/// postponed or cancelled. <c>structureChanged</c> marks a round that isn't of the published structure.
+/// postponed or cancelled. <c>undated</c> counts those without a date. <c>firstDay</c> and <c>lastDay</c> are the days of the
+/// fixtures that are neither postponed nor cancelled, null while none has one. <c>structureChanged</c> marks a round that isn't
+/// of the published structure.
 /// </summary>
 public sealed record FixtureRoundSummaryResponse(
     [property: PersonalData(PersonalDataClass.Internal)] FixtureStageResponse Stage,
@@ -34,7 +36,10 @@ public sealed record FixtureRoundSummaryResponse(
     [property: PersonalData(PersonalDataClass.Internal)] int Drafts,
     [property: PersonalData(PersonalDataClass.Internal)] int Published,
     [property: PersonalData(PersonalDataClass.Internal)] int Postponed,
-    [property: PersonalData(PersonalDataClass.Internal)] int Cancelled);
+    [property: PersonalData(PersonalDataClass.Internal)] int Cancelled,
+    [property: PersonalData(PersonalDataClass.Internal)] int Undated,
+    [property: PersonalData(PersonalDataClass.Internal)] DateOnly? FirstDay,
+    [property: PersonalData(PersonalDataClass.Internal)] DateOnly? LastDay);
 
 /// <summary>A bye: the entrant that has no opponent in the round (S10 D6). <c>removed</c> when it is no longer an entrant.</summary>
 public sealed record FixtureByeResponse(
@@ -45,7 +50,7 @@ public sealed record FixtureByeResponse(
 
 /// <summary>
 /// An edition's rounds with their counts (<c>fixture.read</c>, S10 D19): every round of the published structure, with its
-/// byes, and any other round that still has fixtures. T2a adds the undated count and the days, T2b the conflicts.
+/// byes, and any other round that still has fixtures. T2b adds the conflicts.
 /// </summary>
 public sealed class ListFixtureRoundsHandler(MatchOperationsDbContext context, FixtureReader reader)
 {
@@ -65,7 +70,10 @@ public sealed class ListFixtureRoundsHandler(MatchOperationsDbContext context, F
                 g.Count(c => c.Publication == FixturePublication.Draft),
                 g.Count(c => c.Publication == FixturePublication.Published && c.Status != ContestStatus.Postponed && c.Status != ContestStatus.Cancelled),
                 g.Count(c => c.Status == ContestStatus.Postponed),
-                g.Count(c => c.Status == ContestStatus.Cancelled)))
+                g.Count(c => c.Status == ContestStatus.Cancelled),
+                g.Count(c => c.StartsAt == null),
+                g.Min(c => c.Status != ContestStatus.Postponed && c.Status != ContestStatus.Cancelled ? c.LocalDate : null),
+                g.Max(c => c.Status != ContestStatus.Postponed && c.Status != ContestStatus.Cancelled ? c.LocalDate : null)))
             .ToDictionaryAsync(row => row.Round.Id, cancellationToken);
         var published = (edition.Structure?.Stages ?? [])
             .SelectMany((stage, index) => stage.Rounds.Select(round => (
@@ -78,7 +86,7 @@ public sealed class ListFixtureRoundsHandler(MatchOperationsDbContext context, F
 
         var current = published.Select(p => ToResponse(
             counts.GetValueOrDefault(p.Round.RoundId)
-                ?? new RoundCounts(p.Stage, new FixtureRoundResponse(p.Round.RoundId, p.Round.Number, p.Round.Code), 0, 0, 0, 0),
+                ?? new RoundCounts(p.Stage, new FixtureRoundResponse(p.Round.RoundId, p.Round.Number, p.Round.Code), 0, 0, 0, 0, 0, null, null),
             structureChanged: false,
             [.. p.Byes.Select(ByeOf)]));
         var currentIds = published.Select(p => p.Round.RoundId).ToHashSet();
@@ -102,10 +110,13 @@ public sealed class ListFixtureRoundsHandler(MatchOperationsDbContext context, F
         bye.Home.Kind == PairingSideKind.Entrant ? bye.Home : bye.Away.Kind == PairingSideKind.Entrant ? bye.Away : null;
 
     private static FixtureRoundSummaryResponse ToResponse(RoundCounts row, bool structureChanged, IReadOnlyList<FixtureByeResponse> byes) =>
-        new(row.Stage, row.Round, structureChanged, byes, row.Drafts, row.Published, row.Postponed, row.Cancelled);
+        new(
+            row.Stage, row.Round, structureChanged, byes, row.Drafts, row.Published, row.Postponed, row.Cancelled,
+            row.Undated, row.FirstDay, row.LastDay);
 
     private sealed record RoundCounts(
-        FixtureStageResponse Stage, FixtureRoundResponse Round, int Drafts, int Published, int Postponed, int Cancelled);
+        FixtureStageResponse Stage, FixtureRoundResponse Round, int Drafts, int Published, int Postponed, int Cancelled,
+        int Undated, DateOnly? FirstDay, DateOnly? LastDay);
 }
 
 /// <summary><c>GET …/fixtures/rounds</c>.</summary>
@@ -117,7 +128,8 @@ internal static class ListFixtureRoundsEndpoint
         .WithSummary("List an edition's rounds with their fixtures counted")
         .WithDescription(
             "Every round of the edition's published structure in playing order, with its `byes` and its fixtures counted once " +
-            "each: `drafts`, `published` (neither postponed nor cancelled), `postponed` and `cancelled`. A round of an earlier " +
+            "each: `drafts`, `published` (neither postponed nor cancelled), `postponed` and `cancelled`. `undated` counts those without a date; `firstDay` and `lastDay` are the " +
+            "days of those neither postponed nor cancelled. A round of an earlier " +
             "draw that still has fixtures is listed too, with `structureChanged`. While no structure is published " +
             "(`structurePublished` false) only those are listed. An edition of another competition is " +
             "FIXTURE_EDITION_NOT_FOUND. Available while the tenant is read-only.")

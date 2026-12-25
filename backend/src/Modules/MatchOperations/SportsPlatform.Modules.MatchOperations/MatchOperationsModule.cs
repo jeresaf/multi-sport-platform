@@ -8,6 +8,8 @@ using SportsPlatform.Modules.MatchOperations.Features.Fixtures.GenerateFixtures;
 using SportsPlatform.Modules.MatchOperations.Features.Fixtures.GetFixture;
 using SportsPlatform.Modules.MatchOperations.Features.Fixtures.ListFixtureRounds;
 using SportsPlatform.Modules.MatchOperations.Features.Fixtures.ListFixtures;
+using SportsPlatform.Modules.MatchOperations.Features.Fixtures.ListVenueCandidates;
+using SportsPlatform.Modules.MatchOperations.Features.Fixtures.ScheduleFixture;
 using SportsPlatform.Modules.MatchOperations.Infrastructure;
 
 namespace SportsPlatform.Modules.MatchOperations;
@@ -29,7 +31,12 @@ public sealed class MatchOperationsModule : IModule
     {
         services.AddModuleDbContext<MatchOperationsDbContext>(configuration, Schema);
 
+        services.AddScoped<FixtureEditions>();
         services.AddScoped<GenerateFixturesHandler>();
+        services.AddSingleton<IValidator<ScheduleFixtureRequest>, ScheduleFixtureRequestValidator>();
+        services.AddScoped<ScheduleFixtureHandler>();
+        services.AddSingleton<IValidator<VenueCandidatesRequest>, VenueCandidatesRequestValidator>();
+        services.AddScoped<ListVenueCandidatesHandler>();
         services.AddScoped<FixtureReader>();
         services.AddSingleton<IValidator<ListFixturesRequest>, ListFixturesRequestValidator>();
         services.AddScoped<ListFixturesHandler>();
@@ -45,6 +52,8 @@ public sealed class MatchOperationsModule : IModule
         ListFixturesEndpoint.Map(fixtures);
         ListFixtureRoundsEndpoint.Map(fixtures);
         GetFixtureEndpoint.Map(fixtures);
+        ListVenueCandidatesEndpoint.Map(fixtures);
         GenerateFixturesEndpoint.Map(fixtures);
+        ScheduleFixtureEndpoint.Map(fixtures);
     }
 }
