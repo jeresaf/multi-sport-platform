@@ -22,7 +22,7 @@ internal static class ScheduleRoundsEndpoint
         .WithDescription(
             "Dates the drafts of the published structure in rounds `fromRound` to `toRound` of a stage: the first round on " +
             "`firstDate`, each next one `intervalDays` (1–60) later. `venue` is HOME (the home team's home venue), KEEP (the one " +
-            "each fixture has) or VENUE (`venueId` for all). Fixtures of a round at one venue take `kickOffs` (1–12 times as " +
+            "each fixture has, even if it has closed since) or VENUE (`venueId` for all). Fixtures of a round at one venue take `kickOffs` (1–12 times as " +
             "`HH:mm`, earliest first, local to the venue) in turn, skipping those another fixture of the edition has there that " +
             "day; past the last they share it. Fixtures without a venue all take the first. Without `overwrite`, drafts that " +
             "have a date are left alone and counted in `alreadyDated`. `withoutHomeVenue` lists, for HOME, the fixtures that got " +

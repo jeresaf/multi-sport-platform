@@ -73,7 +73,9 @@ public sealed class ScheduleRoundsHandler(
             return Refuse(new(MatchOperationsErrors.FixtureRoundNotFound, field));
         }
 
-        if (((long)toRound - fromRound) * intervalDays > DateOnly.MaxValue.DayNumber - firstDate.DayNumber)
+        // ContestSchedule takes no day in the years 1 and 9999; here the refusal can name the date.
+        if (firstDate.Year == 1
+            || ((long)toRound - fromRound) * intervalDays >= new DateOnly(9999, 1, 1).DayNumber - firstDate.DayNumber)
         {
             return Refuse(new(MatchOperationsErrors.FixtureTimeInvalid, "firstDate"));
         }

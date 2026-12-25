@@ -122,6 +122,22 @@ public sealed class ScheduleRoundsTests(PostgresFixture fixture) : FixturesTest(
         (await ContestsAsync(setup.Tenant))[^1].VenueId.ShouldBeNull();
     }
 
+    // Closing a venue leaves its fixtures there (D10 flags them), and so does KEEP.
+    [Fact]
+    public async Task KEEP_keeps_a_venue_that_has_closed_since()
+    {
+        var setup = await GeneratedAsync(entrants: 2);
+        var venue = await VenueAsync(setup.Tenant, "Bukoto Community Stadium");
+        var first = (await ContestsAsync(setup.Tenant))[0];
+        await ScheduleAsync(setup, first.Id, "2027-02-13", "10:00", venue);
+        await PostOkAsync(setup.Owner, $"/api/admin/v1/venues/{venue}/status", new { status = "CLOSED", reason = "Ground sold" });
+
+        await PostOkAsync(setup.Owner, Path(setup), await PlanAsync(setup, toRound: 1, venue: "KEEP", overwrite: true));
+
+        var kept = (await ContestsAsync(setup.Tenant))[0];
+        (kept.VenueId, kept.LocalDate, LocalTime(kept)).ShouldBe((venue, _firstDate, "14:00"));
+    }
+
     // Round 2 falls on the day London's clocks go forward: round 1 isn't dated either.
     [Fact]
     public async Task A_kick_off_the_clocks_skip_in_one_round_changes_nothing()
@@ -180,8 +196,12 @@ public sealed class ScheduleRoundsTests(PostgresFixture fixture) : FixturesTest(
         await RefusedAsync(setup, Plan(Guid.CreateVersion7()), HttpStatusCode.UnprocessableEntity, "FIXTURE_ROUND_NOT_FOUND", "stageId");
         await RefusedAsync(setup, await PlanAsync(setup, toRound: 3), HttpStatusCode.UnprocessableEntity, "FIXTURE_ROUND_NOT_FOUND", "toRound");
         await RefusedAsync(setup, await PlanAsync(setup, fromRound: 3, toRound: 3), HttpStatusCode.UnprocessableEntity, "FIXTURE_ROUND_NOT_FOUND", "fromRound");
-        await RefusedAsync(
-            setup, new(plan) { ["firstDate"] = "9999-12-30" }, HttpStatusCode.UnprocessableEntity, "FIXTURE_TIME_INVALID", "firstDate");
+        foreach (var firstDate in new[] { "0001-06-01", "9998-12-28", "9999-01-01", "9999-12-30" })
+        {
+            await RefusedAsync(
+                setup, new(plan) { ["firstDate"] = firstDate }, HttpStatusCode.UnprocessableEntity, "FIXTURE_TIME_INVALID", "firstDate");
+        }
+
         await RefusedAsync(
             setup, await PlanAsync(setup, toRound: 2, venue: "VENUE", venueId: await VenueAsync(elssc, "Lakeside School Field")),
             HttpStatusCode.UnprocessableEntity, "FIXTURE_VENUE_NOT_FOUND", "venueId");
@@ -206,7 +226,7 @@ public sealed class ScheduleRoundsTests(PostgresFixture fixture) : FixturesTest(
         await AccountTestData.DeliverOutboxAsync(App.Services, Ct);
         (await AuditTestData.EntriesAsync(App.Services, Ct))
             .Count(e => e.ActionCode == "fixture.schedule" && e.Outcome != AuditOutcome.Success && e.EntityId == setup.Edition && e.ErrorCode != null)
-            .ShouldBe(12, "every refusal but the unknown edition's");
+            .ShouldBe(15, "every refusal but the unknown edition's");
     }
 
     [Fact]

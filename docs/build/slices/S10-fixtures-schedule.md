@@ -126,8 +126,8 @@ structure), formats.md (Instantiation), rulesets.md (the snapshot), docs/product
     FIXTURE_TIME_INVALID`; one that happens twice takes the earlier instant. An unknown venue is `422
     FIXTURE_VENUE_NOT_FOUND`; a `CLOSED` or `ARCHIVED` one `409 FIXTURE_VENUE_UNAVAILABLE`.
   - **Many by round:** `POST …/fixtures/schedule` with `{ stageId, fromRound, toRound, firstDate, intervalDays (1–60),
-    kickOffs (1–12 times, ascending), venue: HOME | KEEP | { venueId }, overwrite }`. Round `fromRound + n` is played
-    on `firstDate + n × intervalDays`. `HOME` is the home team's home venue; a slot, or a team whose home venue is
+    kickOffs (1–12 times, ascending), venue: HOME | KEEP | { venueId }, overwrite }` (`venue` as built: the
+    S10-T2a2 note). Round `fromRound + n` is played on `firstDate + n × intervalDays`. `HOME` is the home team's home venue; a slot, or a team whose home venue is
     missing, `CLOSED` or `ARCHIVED`, gets none, and the answer lists those fixtures. Within a round, fixtures at the
     same venue take the kick-offs in turn, in `sequence` order; past the last kick-off they share it, which shows as a
     conflict. Fixtures without a venue all take the first. Only drafts change, and with `overwrite: false` only those
@@ -449,4 +449,4 @@ The rest of S09's tech debt keeps its trigger in PROGRESS.md.
   inside `venue`, so the generated clients get one plain type. It skips the kick-offs of this edition's fixtures only;
   another edition's show as conflicts (T2b). It needs a published structure (`409 FIXTURE_STRUCTURE_NOT_PUBLISHED`) and
   changes that draw's drafts only. A stage or round the structure doesn't have is `422 FIXTURE_ROUND_NOT_FOUND`. A
-  postponed or cancelled fixture holds no kick-off. The answer is `{ scheduled, alreadyDated, withoutHomeVenue }`.
+  postponed or cancelled fixture holds no kick-off. `KEEP` keeps a venue that has closed since, which D10 flags. The answer is `{ scheduled, alreadyDated, withoutHomeVenue }`.
