@@ -90,13 +90,14 @@ export default function TenantWorkspaceLayout({ children }: Readonly<{ children:
 
   const { actions, unavailable, access } = capabilities.data;
   return (
-    <WorkspaceProvider value={{ items, actions }}>
-      <AppShell workspace={tenant.displayName} navigation={visibleNavigation(items, actions)}>
+    // The shell is outermost here and while loading, so React keeps it, and a menu open in it, when the workspace opens.
+    <AppShell workspace={tenant.displayName} navigation={visibleNavigation(items, actions)}>
+      <WorkspaceProvider value={{ items, actions }}>
         <AccessBanner access={access} />
         <TenantProvider tenant={tenant} unavailable={unavailable} access={access}>
           {children}
         </TenantProvider>
-      </AppShell>
-    </WorkspaceProvider>
+      </WorkspaceProvider>
+    </AppShell>
   );
 }

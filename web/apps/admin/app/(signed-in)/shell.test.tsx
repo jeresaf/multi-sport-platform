@@ -548,6 +548,49 @@ describe("switcher and user menu", () => {
     expect(menu.queryByRole("menuitem", { name: "Platform console" })).toBeNull();
   });
 
+  // The shell stays when the capabilities arrive: rebuilt, it would close a menu opened while they load.
+  it.each([
+    ["a tenant's workspace", kmsa.displayName, () => openTenant("kmsa"), "Workspace page"],
+    [
+      "the console",
+      "Platform console",
+      () => {
+        navigation.pathname = "/platform";
+        renderWithQuery(
+          <PlatformLayout>
+            <p>Console page</p>
+          </PlatformLayout>,
+        );
+      },
+      "Console page",
+    ],
+  ])("keeps the switcher open when %s finishes loading", async (_, workspace, open, page) => {
+    fakeApi({
+      "GET /api/account/v1/me": me(["PLATFORM_ADMIN"]),
+      "GET /api/admin/v1/me/capabilities": capabilities([]),
+      "GET /api/platform/v1/me/capabilities": capabilities([]),
+    });
+    const answer = globalThis.fetch;
+    let arrive = () => {};
+    const arrived = new Promise<void>((resolve) => (arrive = resolve));
+    vi.stubGlobal("fetch", async (request: Request) => {
+      if (request.url.endsWith("/me/capabilities")) {
+        await arrived;
+      }
+      return answer(request);
+    });
+    open();
+    await screen.findByRole("button", { name: `Workspace: ${workspace}` });
+    openMenu(`Workspace: ${workspace}`);
+    const menu = await screen.findByRole("menu");
+    expect(screen.queryByText(page)).toBeNull();
+
+    arrive();
+
+    await screen.findByText(page);
+    expect(screen.getByRole("menu")).toBe(menu);
+  });
+
   it("signs out from the user menu with a fresh load of the sign-in page (no return path)", async () => {
     await openOwnerWorkspace();
 
