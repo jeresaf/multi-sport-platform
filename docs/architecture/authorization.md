@@ -328,6 +328,9 @@ S09-T5b: `stage.publish` (`REQUIRED`) and `stage.reopen` (`REQUIRED_WITH_REASON`
 `edition.start` (`REQUIRED`, granted with `edition.read`), all scopable by `TENANT` and `COMPETITION`, for the same three
 roles.
 
+Fixtures (S10 D18; S10-T1b1): `fixture.generate` (audit `REQUIRED`, scopable by `TENANT` and `COMPETITION`, scoped by the
+route's `competitionId`) for `TENANT_OWNER`, `TENANT_ADMIN` and `COMPETITION_MANAGER`. `fixture.read` comes with S10-T1b2.
+
 Team operations (S08 D11, D13): `player_membership.read` and `staff_assignment.read` (audit `NONE`, available while
 read-only) for every role holding `team.read`; `player_membership.create`, `.update`, `.reinstate`, `.end` and
 `staff_assignment.create`, `.reinstate`, `.end` (audit `REQUIRED`), and both `.suspend`s (`REQUIRED_WITH_REASON`), for

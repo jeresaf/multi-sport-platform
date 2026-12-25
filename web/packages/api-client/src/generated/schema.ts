@@ -3482,6 +3482,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/v1/competitions/{competitionId}/editions/{editionId}/fixtures/generate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Generate draft fixtures
+         * @description Creates a draft fixture for each pairing of the edition's published structure that has none yet (a cancelled fixture counts as one); a bye makes none. A side whose entrant isn't known yet names the pairing whose winner or loser takes it. Drafts of an earlier draw, manual ones too, are deleted first: `removedGenerated` and `removedManual` count them, and `created` the new ones. Running it again on the same draw changes nothing. Refused: an edition of another competition (FIXTURE_EDITION_NOT_FOUND), an archived competition (409 FIXTURE_COMPETITION_ARCHIVED), a cancelled edition (409 FIXTURE_EDITION_STATUS_INVALID) and a structure that isn't published (409 FIXTURE_STRUCTURE_NOT_PUBLISHED). No body and no If-Match.
+         */
+        post: operations["GenerateFixtures"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/platform/v1/diagnostics/outbox": {
         parameters: {
             query?: never;
@@ -5722,6 +5742,17 @@ export interface components {
          * @enum {unknown}
          */
         GenderCategory: "MEN" | "WOMEN" | "MIXED";
+        /** @description What `fixture.generate` did: the drafts created, and the earlier draw's drafts deleted, the manual ones apart. */
+        GenerateFixturesResponse: {
+            /** Format: uuid */
+            drawId: string;
+            /** Format: int32 */
+            created: number;
+            /** Format: int32 */
+            removedGenerated: number;
+            /** Format: int32 */
+            removedManual: number;
+        };
         /** @description The organisation that governs a competition (S09 D2), as Registry names it, whatever its status now. */
         GoverningOrganisationResponse: {
             /** Format: uuid */
@@ -21915,6 +21946,65 @@ export interface operations {
                 };
             };
             /** @description Problem Details; `code`: `COMPETITION_ARCHIVED`, `EDITION_STATUS_INVALID`, `ROSTER_ENTRANT_REMOVED` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GenerateFixtures: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                competitionId: string;
+                editionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GenerateFixturesResponse"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_CSRF_REQUIRED`, `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`, `TENANT_READ_ONLY` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `FIXTURE_EDITION_NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `CONTEST_CONCURRENCY_CONFLICT`, `FIXTURE_COMPETITION_ARCHIVED`, `FIXTURE_EDITION_STATUS_INVALID`, `FIXTURE_STRUCTURE_NOT_PUBLISHED` */
             409: {
                 headers: {
                     [name: string]: unknown;

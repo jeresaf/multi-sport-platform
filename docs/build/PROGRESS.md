@@ -7,13 +7,13 @@ at the start of every review.
 
 - **Current slice:** S10 — Fixtures and schedule (docs/build/slices/S10-fixtures-schedule.md, written by the S09 slice
   review). S00–S09 are done
-- **Current task:** S10-T1a — the contracts S10 needs from Competitions and Registry (in review)
-- **Next:** S10-T1b — the Match Operations module, contests, generation and the admin reads
-- **Blocked on:** S10-T1a's merge
+- **Current task:** S10-T1b1 — the Match Operations module, contests and generation (in review)
+- **Next:** S10-T1b2 — the fixtures' admin reads
+- **Blocked on:** S10-T1b1's merge
 
 ## Next up
 
-1. S10-T1b — the Match Operations module, contests, generation and the admin reads (S10 D1, D2, D4–D6, D19)
+1. S10-T1b2 — the fixtures' admin reads: list, rounds, one fixture; `fixture.read` (S10 D18, D19; plan approved)
 2. S10-T2a — draft schedules, the bulk plan and venue candidates (S10 D8, D9)
 3. S10-T2b — conflicts, the fixture policy and manual fixtures (S10 D7, D10, D11)
 
@@ -211,8 +211,14 @@ at the start of every review.
 | 2026-12-24 | S09-T7b | #197 | Slice demo e2e `admin-competitions-demo` on two tenants of its own (Oxpecker Sports Association, Waxbill Schools Sports Circle): the owner creates Metro Football League in the wizard (two cycles, the bench and smallest squad changed) and invites Moses as its Competition manager; he opens registration (version 1 frozen), enters five teams, approves Joan's team registered through its door, approves the six rosters (Joan's built in Add players, Peter Ochieng 10), closes registration, amends the bench ("Board decision, 12 January", version 2), runs the draw (ten rounds of three) and publishes; another competition's address is refused to him; Waxbill's owner sees none of it. D26: glossary (roster entry, draw), pilot-customer.md's test tenants, admin-app.md's slice demo, roadmap S09 ☑ and the CI boxes ticked once #197's E2E job was green. Slice acceptance ticked with its evidence | Owner-approved T7 plan (2026-12-24). The setup goes through the API: six teams of eleven players (numbers 1–9, 11, 12), the five other rosters, the other competition; Joan is invited through the API (Moses through the screens). Web e2e and docs only: no migration, codes, events or dependencies. Passed locally (1.2 min) |
 | 2026-12-24 | S09 slice review | — | Docs only: S10 spec written by the slice review (D1–D26, T1–T8); S09 slice review note (acceptance confirmed with evidence); Q81–Q89 added with defaults and accepted by the owner (#198), Q80 answered (as built); tech debt regrouped; roadmap | All S09 acceptance items met on main (308ebc2, #197); CI on #197's head ran 5,077 backend, 1,273 web and 53 e2e tests, all passing, and CI on the merge commit is green; nothing run locally (no .NET SDK in the container); the owner's manual demo is not recorded. Drift recorded, no code changed: three stale descriptions (S10-T1a). Run in the builder's session at the owner's request (the reviewer's role, as the S06, S07 and S08 slice reviews were) |
 | 2026-12-24 | S10-T1a | #199 | D3's upstream contracts for fixtures: Competitions' `ICompetitionDirectory` (editions with their competition by ID or by slugs, archived competition IDs), `PairingSideView.TeamId` (a removed entrant's too) and `EditionCancelled.V1`; Registry's `IVenueDirectory.SearchAsync` (shared `VenueSearch`), `VenueSummary.Slug`, `TeamSummary.HomeVenueId` and `ITeamDirectory.GetSummariesOnDatesAsync`. Tests: `CompetitionDirectoryContractTests`, `CompetitionStructureContractTests`, `EditionLifecycleTests`, `EditionTests`, `VenueDirectoryContractTests`, `TeamDirectoryContractTests` | No endpoint, action, error code, table or migration. `IStructureUsage` moves to T3b (Deviations). The three stale descriptions from S09 are corrected |
+| 2026-12-24 | S10-T1b1 | #200 | The **Match Operations** module (schema `operations`): `contests`, `contest_participants`, `fixture_generation_runs` (append-only), all RLS; `POST …/editions/{editionId}/fixtures/generate` (`fixture.generate`) makes a draft for each pairing of the published structure that isn't a bye and has no contest, deletes an earlier draw's drafts first and stores a run with its output hash. Tests: `FixturePlanTests`, `GenerateFixturesTests`, isolation samples | First migration of the module. Errors `FIXTURE_STRUCTURE_NOT_PUBLISHED`, `FIXTURE_EDITION_STATUS_INVALID`, `FIXTURE_COMPETITION_ARCHIVED`, `FIXTURE_EDITION_NOT_FOUND`, `CONTEST_CONCURRENCY_CONFLICT`. No events, seeds or dependencies. T1b in two PRs (Deviations) |
 
 ## Deviations from spec (agreed)
+
+- **S10-T1b (owner, plan 2026-12-24):** two PRs: T1b1 the module, contests and generation, T1b2 the admin reads.
+  `contests` gains `stage_position` (not in D2's list); D2's schedule columns are created now and stay empty until T2a;
+  `contest_schedule_versions`, `contest_status_changes` and `fixture_policies` come with the tasks that first write them
+  (T3a, T3b, T2b); `CanonicalJson` moves to Sports Configuration's Contracts instead of being copied.
 
 - **S10-T1a (owner, plan 2026-12-24):** `IStructureUsage`, which D3 lists with the upstream contracts, comes with T3b:
   nothing calls or implements it before the reopen guard. T1a's own acceptance criteria (the spec's are T1b's) are the
@@ -882,6 +888,9 @@ the rest of S09's keep their triggers under "From S09". Each item names where it
 docs/build/slices/S10-fixtures-schedule.md, "Carried over from S09")
 - `stage.reopen` checks no contests yet (S09 D13): refused with published fixtures in S10-T3b (S10 D15); "none has
   started" with S12.
+- An edition cancelled before S10-T3b keeps its draft fixtures: nothing consumes `EditionCancelled.V1` yet, and
+  generating refuses a cancelled edition. They are private. T3b, which adds the consumer (D16), decides whether to clear
+  them (S10-T1b1 pre-review).
 
 **From S09** (each names its trigger; the S08 carry-overs struck through are done)
 - The edition's Entrants section shows how many entrants it has, not the format's limit (S09-T6c2): add the limit

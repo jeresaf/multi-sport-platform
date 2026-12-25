@@ -44,6 +44,7 @@ the message is the default title and may change.
 | `COMPETITION_STATUS_INVALID` | 409 | The competition can't move to that status from its current one. | Competitions |
 | `COMPETITION_TEAM_NOT_FOUND` | 404 | The team was not found. | Competitions |
 | `COMPETITION_UNAVAILABLE` | 409 | The competition is inactive or archived: make it active before adding an edition. | Competitions |
+| `CONTEST_CONCURRENCY_CONFLICT` | 409 | The fixture was changed by someone else. Reload and try again. | Match Operations |
 | `EDITION_CONCURRENCY_CONFLICT` | 409 | The edition was changed by someone else. Reload and try again. | Competitions |
 | `EDITION_DATES_INVALID` | 422 | The edition ends before it starts, a registration day is after the edition's end, or registration closes before it opens. | Competitions |
 | `EDITION_ENTRANTS_FULL` | 409 | The edition already has as many entrants as its format takes. | Competitions |
@@ -59,6 +60,10 @@ the message is the default title and may change.
 | `ELIGIBILITY_OVERRIDE_NOT_ALLOWED` | 422 | This entry's eligibility can't be overridden. | Competitions |
 | `ENTITLEMENT_QUOTA_EXCEEDED` | 403 | The tenant has reached a limit of its plan. | Tenancy |
 | `ENTITLEMENT_REQUIRED` | 403 | The tenant's plan doesn't include this feature. | Tenancy |
+| `FIXTURE_COMPETITION_ARCHIVED` | 409 | The competition is archived: unarchive it before changing its fixtures. | Match Operations |
+| `FIXTURE_EDITION_NOT_FOUND` | 404 | The edition was not found in this competition. | Match Operations |
+| `FIXTURE_EDITION_STATUS_INVALID` | 409 | The edition's status doesn't allow this change to its fixtures. | Match Operations |
+| `FIXTURE_STRUCTURE_NOT_PUBLISHED` | 409 | The edition has no published structure: publish it before generating fixtures. | Match Operations |
 | `FORMAT_DEFINITION_NOT_FOUND` | 404 | No published format matches this code, or this version of it. | SportsConfiguration |
 | `FORMAT_ENTRANTS_INVALID` | 422 | The entrants can't be drawn: one is blank or repeated, or the byes are misplaced. | SportsConfiguration |
 | `FORMAT_PARAMETER_INVALID` | 422 | A format parameter is unknown, of the wrong type or out of its range. | SportsConfiguration |

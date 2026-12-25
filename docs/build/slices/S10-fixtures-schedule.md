@@ -305,11 +305,11 @@ Deliver:
 - Likely T1a (the upstream contracts, `EditionCancelled.V1`) and T1b (the module, generation, reads).
 
 Acceptance:
-- [ ] Six entrants in a double round robin give 30 draft contests in ten rounds; mapping the structure again gives the
+- [x] Six entrants in a double round robin give 30 draft contests in ten rounds; mapping the structure again gives the
       run's hash; generating twice creates nothing the second time (tests).
-- [ ] A five-entrant knockout gives a contest per pairing that isn't a bye, with slots where a winner isn't known (test).
-- [ ] After a reopen and a new draw, generating replaces the drafts (test).
-- [ ] Every new table has RLS and an isolation sample; the exception list is unchanged.
+- [x] A five-entrant knockout gives a contest per pairing that isn't a bye, with slots where a winner isn't known (test).
+- [x] After a reopen and a new draw, generating replaces the drafts (test).
+- [x] Every new table has RLS and an isolation sample; the exception list is unchanged.
 
 ### T2 — Dates, venues and conflicts (~2 PRs, about 1,300 lines)
 Deliver:
@@ -430,3 +430,9 @@ The rest of S09's tech debt keeps its trigger in PROGRESS.md.
   moved to `VenueSearch`, shared by both. `EditionCancelled.V1` is also published for an edition cancelled from `DRAFT`.
   `IStructureUsage` moves to T3b with the reopen guard, its only caller, and its implementation (owner, plan
   2026-12-24). The three stale descriptions carried over from S09 are corrected.
+- **S10-T1b1:** the module, its first migration and `POST …/fixtures/generate`. `contests` also has `stage_position`, so
+  an edition's fixtures sort across its stages without reading the structure. The schedule columns of D2 exist and stay
+  empty until T2a. `contest_schedule_versions` comes with T3a, `contest_status_changes` with T3b and `fixture_policies`
+  with T2b, the tasks that first write them. `CanonicalJson` moved to Sports Configuration's Contracts, so the generation
+  run and the draw hash the same way. The answer counts the manual drafts it deleted apart. A structure reopened and
+  redrawn while a generate runs leaves drafts of the old draw: the next generate deletes them (owner, plan 2026-12-24).

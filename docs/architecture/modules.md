@@ -23,7 +23,7 @@ Sports Configuration ──► Platform
 Registry             ──► Platform, Tenancy, Sports Configuration
 Team Operations      ──► Registry, Sports Configuration, Tenancy (the tenant's date, Q64)
 Competitions         ──► Registry, Team Operations, Sports Configuration, Tenancy
-Match Operations     ──► Competitions, Team Operations, Registry, Sports Configuration
+Match Operations     ──► Competitions, Team Operations, Registry, Sports Configuration, Tenancy (the tenant's date, Q88)
 Standings & Progression ──► Competitions, Match Operations, Sports Configuration
 Insights             ──► (reads) all modules above via Contracts + events; writes only its own projections
 Data Exchange        ──► approved command/query Contracts of Registry, Team Ops, Competitions, Match Ops
@@ -471,6 +471,14 @@ part acts on the same Contest and must stay consistent (ADR-0001, ADR-0002).
 events (`FixturesPublished`, `ContestRescheduled`, `ContestStatusChanged`, `TimelineEventRecorded`,
 `TimelineEventCorrected`, `ResultApproved`, `ResultSuperseded`), approved commands for backfill
 (`contest.record_historical_result`).
+**As built (S10-T1b1):** schema `operations`: `contests` (a contest's place in the structure copied from the published
+draw, publication, status, and schedule columns that stay empty until S10-T2a), `contest_participants` (home and away: an
+entrant's registration and team, or a slot naming the pairing whose winner or loser takes it) and
+`fixture_generation_runs` (append-only). A pairing has at most one contest that isn't cancelled (partial unique index).
+Admin API `/api/admin/v1/competitions/{competitionId}/editions/{editionId}/fixtures`: `POST /generate`
+(`fixture.generate`) reads `ICompetitionDirectory` and `ICompetitionStructure`, deletes the drafts of an earlier draw and
+creates a draft for each pairing that isn't a bye and has no contest. It stores a run with the output's hash when it
+changed anything. The Contracts are empty and there are no events until S10-T3a.
 **Does not own:** standings/brackets (Progression), statistics (Insights), sport definitions (Config).
 **First slice:** S10 (fixtures), S11 (match day), S12 (live), S13 (results).
 **Absorbs:** pack specs 23–28. Owner's systems: **Schedule Management System** and **Score (Live Score)

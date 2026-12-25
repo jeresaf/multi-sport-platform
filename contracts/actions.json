@@ -441,6 +441,24 @@
       "since": "S04"
     },
     {
+      "code": "fixture.generate",
+      "module": "Match Operations",
+      "description": "Create a draft fixture for each pairing of an edition's published structure that has none yet; drafts of an earlier draw are deleted first.",
+      "scope": "TENANT",
+      "scopableBy": [
+        "TENANT",
+        "COMPETITION"
+      ],
+      "audit": "REQUIRED",
+      "entitlement": null,
+      "idempotent": false,
+      "allowsAnonymous": false,
+      "availableWhenBlocked": false,
+      "availableWhenReadOnly": false,
+      "grantedToEveryMember": false,
+      "since": "S10"
+    },
+    {
       "code": "format.read",
       "module": "SportsConfiguration",
       "description": "View the published competition formats: stages, generators and their parameters.",

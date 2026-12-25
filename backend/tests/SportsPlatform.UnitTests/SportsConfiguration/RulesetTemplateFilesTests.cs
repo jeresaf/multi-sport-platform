@@ -1,10 +1,10 @@
 using System.Text.Json;
 using SportsPlatform.Modules.SportsConfiguration.Contracts.Engines;
+using SportsPlatform.Modules.SportsConfiguration.Contracts.Hashing;
 using SportsPlatform.Modules.SportsConfiguration.Contracts.Parameters;
 using SportsPlatform.Modules.SportsConfiguration.Contracts.Rulesets;
 using SportsPlatform.Modules.SportsConfiguration.Contracts.Sports;
 using SportsPlatform.Modules.SportsConfiguration.Definitions;
-using SportsPlatform.Modules.SportsConfiguration.Hashing;
 
 namespace SportsPlatform.UnitTests.SportsConfiguration;
 

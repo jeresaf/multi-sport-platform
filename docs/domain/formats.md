@@ -139,3 +139,8 @@ When an edition's entrants are confirmed:
 3. Publish the structure (`stage.publish`).
 4. Match Operations generates contests for the published structure (`fixture.generate`), then dates/venues,
    then publishes fixtures.
+   As built (S10-T1b1): one draft contest for each pairing that isn't a bye, in the structure's order; a side whose
+   entrant isn't known names its pairing ("winner of `SEMI_FINALS_1`"). The drafts of an earlier draw are deleted first;
+   a pairing that has a contest, a cancelled one included, isn't generated again. A run that changed something stores the
+   draw, the rules version, the counts and an `output_hash` over codes and entrants, so the same structure gives the
+   same hash.
