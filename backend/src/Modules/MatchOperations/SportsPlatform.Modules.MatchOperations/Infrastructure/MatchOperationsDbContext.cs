@@ -1,7 +1,9 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using SportsPlatform.BuildingBlocks.Persistence;
 using SportsPlatform.BuildingBlocks.Results;
 using SportsPlatform.BuildingBlocks.Tenancy;
+using SportsPlatform.Modules.MatchOperations.Domain;
 
 namespace SportsPlatform.Modules.MatchOperations.Infrastructure;
 
@@ -9,8 +11,11 @@ namespace SportsPlatform.Modules.MatchOperations.Infrastructure;
 public sealed class MatchOperationsDbContext(DbContextOptions<MatchOperationsDbContext> options, ITenantContext tenantContext)
     : ModuleDbContext(options, MatchOperationsModule.SchemaName, tenantContext)
 {
-    /// <summary>The contest is the module's only versioned aggregate root so far (T2b adds the fixture policy).</summary>
     protected override Error ConcurrencyConflictError => MatchOperationsErrors.ContestConcurrencyConflict;
+
+    /// <summary>The fixture policy is the module's only other versioned aggregate root.</summary>
+    protected override Error ConcurrencyConflictErrorFor(IReadOnlyList<EntityEntry> entries) =>
+        entries.Any(entry => entry.Entity is FixturePolicy) ? MatchOperationsErrors.FixturePolicyConcurrencyConflict : ConcurrencyConflictError;
 
     protected override void ConfigureModel(ModelBuilder modelBuilder) =>
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(MatchOperationsDbContext).Assembly);

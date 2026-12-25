@@ -4,7 +4,7 @@ namespace SportsPlatform.Modules.MatchOperations;
 
 /// <summary>
 /// The Match Operations module's actions; exported to docs/generated/actions.md by the CLI. The fixture actions are
-/// scopable by <c>COMPETITION</c> as well as the tenant (S10 D18).
+/// scopable by <c>COMPETITION</c> as well as the tenant, the policy's by the tenant alone (S10 D18).
 /// </summary>
 public static class MatchOperationsActions
 {
@@ -29,6 +29,42 @@ public static class MatchOperationsActions
         since: "S10",
         scopableBy: _competitionScopes,
         grantedWith: ["fixture.read"]);
+
+    public static readonly ActionDefinition FixtureCreate = new(
+        "fixture.create",
+        "Add an extra draft fixture between two entrants to a round of a league stage.",
+        ActionScope.Tenant,
+        AuditRequirement.Required,
+        since: "S10",
+        scopableBy: _competitionScopes,
+        grantedWith: ["fixture.read"]);
+
+    public static readonly ActionDefinition FixtureDiscard = new(
+        "fixture.discard",
+        "Delete a draft fixture that was added by hand.",
+        ActionScope.Tenant,
+        AuditRequirement.Required,
+        since: "S10",
+        scopableBy: _competitionScopes,
+        grantedWith: ["fixture.read"]);
+
+    public static readonly ActionDefinition FixturePolicyRead = new(
+        "fixture_policy.read",
+        "View the tenant's fixture rules: whether two fixtures of one team, or at one venue, that are too close together are refused or allowed once confirmed, and how close that is.",
+        ActionScope.Tenant,
+        AuditRequirement.None,
+        since: "S10",
+        scopableBy: [AssignmentScope.Tenant],
+        availableWhenReadOnly: true);
+
+    public static readonly ActionDefinition FixturePolicyUpdate = new(
+        "fixture_policy.update",
+        "Change the tenant's fixture rules; fixtures already published stay.",
+        ActionScope.Tenant,
+        AuditRequirement.Required,
+        since: "S10",
+        scopableBy: [AssignmentScope.Tenant],
+        grantedWith: ["fixture_policy.read"]);
 
     /// <summary>The changed fixture is answered as <c>fixture.read</c> does, and its venue picked from the candidates.</summary>
     public static readonly ActionDefinition FixtureSchedule = new(

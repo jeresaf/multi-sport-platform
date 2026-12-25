@@ -11,6 +11,18 @@ public static class MatchOperationsErrors
     public static readonly Error ContestNotFound = new(
         "CONTEST_NOT_FOUND", "The fixture was not found in this edition.", ErrorKind.NotFound);
 
+    public static readonly Error FixtureEntrantInvalid = new(
+        "FIXTURE_ENTRANT_INVALID", "A fixture needs two different approved entrants of this edition.", ErrorKind.Unprocessable);
+
+    public static readonly Error FixtureNotManual = new(
+        "FIXTURE_NOT_MANUAL", "Only a fixture added by hand can be deleted.", ErrorKind.Conflict);
+
+    public static readonly Error FixturePolicyConcurrencyConflict = new(
+        "FIXTURE_POLICY_CONCURRENCY_CONFLICT", "The fixture rules were changed by someone else. Reload and try again.", ErrorKind.Conflict);
+
+    public static readonly Error FixtureStageInvalid = new(
+        "FIXTURE_STAGE_INVALID", "Extra fixtures can only be added to a league stage.", ErrorKind.Unprocessable);
+
     public static readonly Error FixtureEditionNotFound = new(
         "FIXTURE_EDITION_NOT_FOUND", "The edition was not found in this competition.", ErrorKind.NotFound);
 

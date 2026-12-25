@@ -22,6 +22,10 @@ internal static class FixturesEndpoints
 
     public static RouteGroupBuilder Group(IEndpointRouteBuilder admin) =>
         admin.MapGroup($"/competitions/{{{CompetitionIdRouteValue}:guid}}/editions/{{editionId:guid}}/fixtures").WithTags("Fixtures");
+
+    /// <summary>A fixture's address, for <c>Location</c>.</summary>
+    public static string PathOf(Guid competitionId, Guid editionId, Guid contestId) =>
+        $"/api/admin/v1/competitions/{competitionId}/editions/{editionId}/fixtures/{contestId}";
 }
 
 /// <summary>What the changes to a tenant's fixtures share (S10 D17).</summary>

@@ -3,7 +3,12 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using SportsPlatform.BuildingBlocks.Modules;
 using SportsPlatform.BuildingBlocks.Persistence;
+using SportsPlatform.Modules.MatchOperations.Features.FixturePolicies;
+using SportsPlatform.Modules.MatchOperations.Features.FixturePolicies.GetFixturePolicy;
+using SportsPlatform.Modules.MatchOperations.Features.FixturePolicies.UpdateFixturePolicy;
 using SportsPlatform.Modules.MatchOperations.Features.Fixtures;
+using SportsPlatform.Modules.MatchOperations.Features.Fixtures.CreateFixture;
+using SportsPlatform.Modules.MatchOperations.Features.Fixtures.DiscardFixture;
 using SportsPlatform.Modules.MatchOperations.Features.Fixtures.GenerateFixtures;
 using SportsPlatform.Modules.MatchOperations.Features.Fixtures.GetFixture;
 using SportsPlatform.Modules.MatchOperations.Features.Fixtures.ListFixtureRounds;
@@ -18,7 +23,7 @@ namespace SportsPlatform.Modules.MatchOperations;
 /// <summary>
 /// Match Operations: individual contests, from fixture to official result (docs/architecture/modules.md; S10). Every table
 /// is tenant-owned. S10-T1b1: contests and their participants, and generating draft fixtures from a published structure.
-/// S10-T1b2: the fixtures' admin reads.
+/// S10-T1b2: the fixtures' admin reads. S10-T2: schedules, extra fixtures and the tenant's fixture policy.
 /// </summary>
 public sealed class MatchOperationsModule : IModule
 {
@@ -45,6 +50,12 @@ public sealed class MatchOperationsModule : IModule
         services.AddScoped<ListFixturesHandler>();
         services.AddScoped<ListFixtureRoundsHandler>();
         services.AddScoped<GetFixtureHandler>();
+        services.AddSingleton<IValidator<CreateFixtureRequest>, CreateFixtureRequestValidator>();
+        services.AddScoped<CreateFixtureHandler>();
+        services.AddScoped<DiscardFixtureHandler>();
+        services.AddScoped<GetFixturePolicyHandler>();
+        services.AddSingleton<IValidator<UpdateFixturePolicyRequest>, UpdateFixturePolicyRequestValidator>();
+        services.AddScoped<UpdateFixturePolicyHandler>();
     }
 
     public void MapEndpoints(ApiEndpointGroups groups)
@@ -59,5 +70,11 @@ public sealed class MatchOperationsModule : IModule
         GenerateFixturesEndpoint.Map(fixtures);
         ScheduleFixtureEndpoint.Map(fixtures);
         ScheduleRoundsEndpoint.Map(fixtures);
+        CreateFixtureEndpoint.Map(fixtures);
+        DiscardFixtureEndpoint.Map(fixtures);
+
+        var policies = FixturePoliciesEndpoints.Group(groups.Admin);
+        GetFixturePolicyEndpoint.Map(policies);
+        UpdateFixturePolicyEndpoint.Map(policies);
     }
 }

@@ -145,5 +145,16 @@ public abstract class FixturesTest(PostgresFixture fixture) : EditionsTest(fixtu
         return await response.Content.ReadFromJsonAsync<JsonElement>(Ct);
     }
 
+    /// <summary>Adds an extra fixture between two of the setup's entrants, by their places in it, and answers it.</summary>
+    protected static async Task<JsonElement> CreateAsync(Setup setup, Guid roundId, int home, int away)
+    {
+        using var response = await setup.Owner.PostAsJsonAsync(
+            FixturesPath(setup),
+            new { roundId, homeRegistrationId = setup.Registrations[home], awayRegistrationId = setup.Registrations[away] },
+            Ct);
+        response.StatusCode.ShouldBe(HttpStatusCode.Created, await response.Content.ReadAsStringAsync(Ct));
+        return await response.Content.ReadFromJsonAsync<JsonElement>(Ct);
+    }
+
     protected sealed record Setup(Guid Tenant, HttpClient Owner, Guid League, Guid Edition, List<Guid> Teams, List<Guid> Registrations);
 }

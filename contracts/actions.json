@@ -441,6 +441,42 @@
       "since": "S04"
     },
     {
+      "code": "fixture.create",
+      "module": "Match Operations",
+      "description": "Add an extra draft fixture between two entrants to a round of a league stage.",
+      "scope": "TENANT",
+      "scopableBy": [
+        "TENANT",
+        "COMPETITION"
+      ],
+      "audit": "REQUIRED",
+      "entitlement": null,
+      "idempotent": false,
+      "allowsAnonymous": false,
+      "availableWhenBlocked": false,
+      "availableWhenReadOnly": false,
+      "grantedToEveryMember": false,
+      "since": "S10"
+    },
+    {
+      "code": "fixture.discard",
+      "module": "Match Operations",
+      "description": "Delete a draft fixture that was added by hand.",
+      "scope": "TENANT",
+      "scopableBy": [
+        "TENANT",
+        "COMPETITION"
+      ],
+      "audit": "REQUIRED",
+      "entitlement": null,
+      "idempotent": false,
+      "allowsAnonymous": false,
+      "availableWhenBlocked": false,
+      "availableWhenReadOnly": false,
+      "grantedToEveryMember": false,
+      "since": "S10"
+    },
+    {
       "code": "fixture.generate",
       "module": "Match Operations",
       "description": "Create a draft fixture for each pairing of an edition's published structure that has none yet; drafts of an earlier draw are deleted first.",
@@ -505,6 +541,40 @@
         "COMPETITION"
       ],
       "audit": "NONE",
+      "entitlement": null,
+      "idempotent": false,
+      "allowsAnonymous": false,
+      "availableWhenBlocked": false,
+      "availableWhenReadOnly": false,
+      "grantedToEveryMember": false,
+      "since": "S10"
+    },
+    {
+      "code": "fixture_policy.read",
+      "module": "Match Operations",
+      "description": "View the tenant's fixture rules: whether two fixtures of one team, or at one venue, that are too close together are refused or allowed once confirmed, and how close that is.",
+      "scope": "TENANT",
+      "scopableBy": [
+        "TENANT"
+      ],
+      "audit": "NONE",
+      "entitlement": null,
+      "idempotent": false,
+      "allowsAnonymous": false,
+      "availableWhenBlocked": false,
+      "availableWhenReadOnly": true,
+      "grantedToEveryMember": false,
+      "since": "S10"
+    },
+    {
+      "code": "fixture_policy.update",
+      "module": "Match Operations",
+      "description": "Change the tenant's fixture rules; fixtures already published stay.",
+      "scope": "TENANT",
+      "scopableBy": [
+        "TENANT"
+      ],
+      "audit": "REQUIRED",
       "entitlement": null,
       "idempotent": false,
       "allowsAnonymous": false,

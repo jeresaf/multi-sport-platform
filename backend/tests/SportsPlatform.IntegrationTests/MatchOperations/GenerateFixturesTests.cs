@@ -93,24 +93,24 @@ public sealed class GenerateFixturesTests(PostgresFixture fixture) : FixturesTes
         var setup = await SetUpAsync(entrants: 4);
         await PublishAsync(setup);
         await GenerateAsync(setup);
-        var first = await ContestsAsync(setup.Tenant);
 
-        // One draft added by hand (D7 comes with T2b), counted apart when it goes.
-        await ExecuteAsync(setup.Tenant, context => context.Database.ExecuteSqlAsync(
-            $"UPDATE operations.contests SET source = 'MANUAL' WHERE id = {first[0].Id}", Ct));
+        // One draft added by hand (D7): generating again leaves it, a new draw's generate deletes it, counted apart.
+        await CreateAsync(setup, (await StructureAsync(setup)).Stages[0].Rounds[0].RoundId, 0, 1);
+        ShouldAnswer(await GenerateAsync(setup), (await StructureAsync(setup)).DrawId, created: 0, removedGenerated: 0, removedManual: 0);
+        var first = await ContestsAsync(setup.Tenant);
         await PostOkAsync(setup.Owner, $"{StructurePath(setup)}/reopen", new { reason = "Board decision" });
         await RefusedAsync(setup, HttpStatusCode.Conflict, "FIXTURE_STRUCTURE_NOT_PUBLISHED");
-        (await ContestsAsync(setup.Tenant)).Count.ShouldBe(12);
+        (await ContestsAsync(setup.Tenant)).Count.ShouldBe(13);
 
         await PublishAsync(setup);
         var structure = await StructureAsync(setup);
-        ShouldAnswer(await GenerateAsync(setup), structure.DrawId, created: 12, removedGenerated: 11, removedManual: 1);
+        ShouldAnswer(await GenerateAsync(setup), structure.DrawId, created: 12, removedGenerated: 12, removedManual: 1);
 
         var second = await ContestsAsync(setup.Tenant);
         second.Count.ShouldBe(12);
         second.ShouldAllBe(c => c.DrawId == structure.DrawId && c.Participants.Count == 2);
         second.Select(c => c.Id).Intersect(first.Select(c => c.Id)).ShouldBeEmpty();
-        (await RunsAsync(setup.Tenant)).Select(run => (run.ContestsCreated, run.DraftsRemoved)).ShouldBe([(12, 0), (12, 12)]);
+        (await RunsAsync(setup.Tenant)).Select(run => (run.ContestsCreated, run.DraftsRemoved)).ShouldBe([(12, 0), (12, 13)]);
     }
 
     // D4: an entrant removed after publication still has its contests (D16 decides them).

@@ -130,6 +130,7 @@ public static class IsolationSamples
         new StructureStatusChangeSample(),
         new ContestSample(),
         new ContestParticipantSample(),
+        new FixturePolicySample(),
         new FixtureGenerationRunSample(),
     ];
 
@@ -1322,6 +1323,21 @@ public static class IsolationSamples
             typeof(ContestParticipant).GetProperty(nameof(ContestParticipant.ContestId))!.SetValue(participant, principalId);
             return participant;
         }
+    }
+
+    /// <summary>Match Operations: the tenant's fixture rules (one row per tenant, S10-T2b1).</summary>
+    private sealed class FixturePolicySample : IIsolationSample
+    {
+        public Type EntityType => typeof(FixturePolicy);
+
+        public Entity Add(DbContext context)
+        {
+            var policy = FixturePolicy.Create(FixtureRules.Default with { EntrantGapMinutes = 120 });
+            context.Add(policy);
+            return policy;
+        }
+
+        public Entity? Referencing(IForeignKey foreignKey, Guid principalId) => null;
     }
 
     /// <summary>Match Operations: a run of the fixture generation; its edition and draw are Competitions' (S10-T1b1).</summary>

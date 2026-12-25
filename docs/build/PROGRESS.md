@@ -7,15 +7,15 @@ at the start of every review.
 
 - **Current slice:** S10 — Fixtures and schedule (docs/build/slices/S10-fixtures-schedule.md, written by the S09 slice
   review). S00–S09 are done
-- **Current task:** S10-T2a2 — the bulk plan by round (in review)
-- **Next:** S10-T2b1 — the fixture policy and manual fixtures
-- **Blocked on:** S10-T2a2's merge
+- **Current task:** S10-T2b1 — the fixture policy and manual fixtures (in review)
+- **Next:** S10-T2b2 — conflicts
+- **Blocked on:** S10-T2b1's merge
 
 ## Next up
 
-1. S10-T2b1 — the fixture policy and manual fixtures (S10 D7, D11)
-2. S10-T2b2 — conflicts (S10 D10)
-3. S10-T3a — publishing, rescheduling with schedule versions, and their events (S10 D12, D13)
+1. S10-T2b2 — conflicts (S10 D10)
+2. S10-T3a — publishing (T3a1), then rescheduling with schedule versions (T3a2), and their events (S10 D12, D13)
+3. S10-T3b — postponing, cancelling and replacements (T3b1), then the reopen guard and cancelled editions (T3b2) (S10 D7, D14–D16)
 
 ## Log
 
@@ -215,8 +215,12 @@ at the start of every review.
 | 2026-12-25 | S10-T1b2 | #201 | The fixtures' admin reads (`fixture.read`): `GET …/editions/{editionId}/fixtures` (cursor, filters by stage, round, publication, status and team; removed-entrant and changed-structure flags), `/fixtures/rounds` (counts, byes from the structure, an earlier draw's rounds flagged) and `/fixtures/{contestId}` (`ETag`). Tests: `FixtureReadsTests`, `FixtureCursorTests` | Error `CONTEST_NOT_FOUND`; `fixture.generate` is granted with `fixture.read`. No migration, events, seeds or dependencies. S10-T1 is done |
 | 2026-12-25 | S10-T2a1 | #202 | One draft's schedule: `PUT …/fixtures/{contestId}/schedule` (`fixture.schedule`; the venue's zone or the tenant's, clock changes, planned end from the rules) and `GET …/fixtures/venue-candidates` (`fixture.venue_candidates`). The reads show schedule and venue, name teams as on the day, filter by `from`/`to`, order a round by start, and count undated fixtures with each round's days. Tests: `ContestScheduleTests`, `ScheduleFixtureTests`, `FixtureReadsTests` | Errors `FIXTURE_TIME_INVALID`, `FIXTURE_VENUE_NOT_FOUND`, `FIXTURE_VENUE_UNAVAILABLE`, `FIXTURE_PUBLICATION_INVALID`. No migration, events, seeds or dependencies |
 | 2026-12-25 | S10-T2a2 | #203 | The bulk plan: `POST …/fixtures/schedule` (`fixture.schedule`) dates the drafts of rounds `fromRound`–`toRound` of a stage, at the home venues, the ones they have or one venue, with kick-offs in turn per venue (`RoundSchedulePlan`, pure); all or nothing. Tests: `RoundSchedulePlanTests`, `ScheduleRoundsTests` | Error `FIXTURE_ROUND_NOT_FOUND`. One venue is `venue: VENUE` with `venueId` beside it, not an object (spec note). Also fixes the admin shell being rebuilt when the capabilities arrive, which closed an open menu (seen as an E2E failure). No migration, events, seeds or dependencies |
+| 2026-12-25 | S10-T2b1 | #204 | The tenant's fixture rules, `GET`/`PUT /api/admin/v1/fixture-policies` (`fixture_policy.read`, `fixture_policy.update`; version 0 is the defaults), and extra fixtures: `POST …/fixtures` (`fixture.create`) adds a manual draft between two approved entrants to a league round, `DELETE …/fixtures/{contestId}` (`fixture.discard`) deletes one. Tests: `FixturePolicyTests`, `ManualFixtureTests`, `ContestTests`, `GenerateFixturesTests`, isolation sample | Migration: `operations.fixture_policies` (RLS). Errors `FIXTURE_ENTRANT_INVALID`, `FIXTURE_NOT_MANUAL`, `FIXTURE_STAGE_INVALID`, `FIXTURE_POLICY_CONCURRENCY_CONFLICT`. Nothing reads the rules until T2b2. No events, seeds or dependencies |
 
 ## Deviations from spec (agreed)
+
+- **S10-T2b (owner, plan 2026-12-25):** two PRs: T2b1 the policy and extra fixtures, T2b2 conflicts. Replacing a cancelled
+  fixture (`{ pairingId }`, D7) waits for T3b1, when fixtures can be cancelled.
 
 - **S10-T2a (owner, plan 2026-12-25):** two PRs: T2a1 one fixture's schedule, venue candidates and the reads' dates, T2a2 the
   bulk plan. The bulk plan skips only kick-offs of the edition's own fixtures, needs a published structure and changes only

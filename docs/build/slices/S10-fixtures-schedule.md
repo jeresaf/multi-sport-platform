@@ -450,3 +450,8 @@ The rest of S09's tech debt keeps its trigger in PROGRESS.md.
   another edition's show as conflicts (T2b). It needs a published structure (`409 FIXTURE_STRUCTURE_NOT_PUBLISHED`) and
   changes that draw's drafts only. A stage or round the structure doesn't have is `422 FIXTURE_ROUND_NOT_FOUND`. A
   postponed or cancelled fixture holds no kick-off. `KEEP` keeps a venue that has closed since, which D10 flags. The answer is `{ scheduled, alreadyDated, withoutHomeVenue }`.
+- **S10-T2b1:** the policy and extra fixtures (D7, D11). The body is `{ roundId, homeRegistrationId, awayRegistrationId }`;
+  `{ pairingId }`, a replacement for a cancelled fixture, comes with T3b1. One entrant twice or a registration that isn't
+  approved is `422 FIXTURE_ENTRANT_INVALID`; deleting a generated draft is `409 FIXTURE_NOT_MANUAL`. An extra fixture comes last
+  in its round, after the byes' places. Deleting takes `If-Match`. A draft of a reopened structure can still be deleted.
+  Conflicts are T2b2 (owner, plan 2026-12-25).
