@@ -36,7 +36,7 @@ public sealed class TenantResolutionTests(PostgresFixture fixture) : DatabaseTes
 
         await response.ShouldBeProblemAsync(HttpStatusCode.Forbidden, "AUTH_TENANT_FORBIDDEN");
         (await SingleEntryAsync()).ShouldSatisfyAllConditions(
-            e => e.ActionCode.ShouldBe("fixture.create"),
+            e => e.ActionCode.ShouldBe("test_fixture.create"),
             e => e.Outcome.ShouldBe(AuditOutcome.Denied),
             e => e.ErrorCode.ShouldBe("AUTH_TENANT_FORBIDDEN"),
             e => e.ActorKind.ShouldBe(ActorKind.User),

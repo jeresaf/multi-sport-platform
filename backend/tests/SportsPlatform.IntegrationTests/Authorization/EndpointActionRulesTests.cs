@@ -68,7 +68,7 @@ public sealed class EndpointActionRulesTests
         app.MapGroup("/api/admin/v1").RequireAction(AuthorizationTestActions.FixtureRead)
             .MapPost("/fixtures", () => Results.Ok()).RequireAction(AuthorizationTestActions.FixtureCreate);
 
-        Validate(app).ShouldHaveSingleItem().ShouldBe("POST /api/admin/v1/fixtures declares more than one action (fixture.read, fixture.create).");
+        Validate(app).ShouldHaveSingleItem().ShouldBe("POST /api/admin/v1/fixtures declares more than one action (test_fixture.read, test_fixture.create).");
     }
 
     [Theory]
@@ -101,7 +101,7 @@ public sealed class EndpointActionRulesTests
         app.MapPost("/api/admin/v1/fixtures", () => Results.Ok()).RequireAction(AuthorizationTestActions.FixtureCreate);
 
         EndpointActionRules.Validate(Endpoints(app), [new(AuthorizationTestActions.FixtureRead, "Fixtures")])
-            .ShouldHaveSingleItem().ShouldContain("requires 'fixture.create', which is not declared");
+            .ShouldHaveSingleItem().ShouldContain("requires 'test_fixture.create', which is not declared");
     }
 
     // The Host marks the public group, so a module's public endpoint that also requires an action has both markers.

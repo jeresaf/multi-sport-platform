@@ -48,11 +48,11 @@ public sealed class SeedContextTests(PostgresFixture fixture) : DatabaseTest(fix
         await App.Services.GetRequiredService<SeedRunner>().RunAsync(new SeedRequest(SeedCategory.Demo), Ct);
 
         seen.ShouldBe([
-            (_kmsaId, ActorKind.System, "fixture.create", AuditSource.System),
-            (_elsscId, ActorKind.System, "fixture.create", AuditSource.System),
+            (_kmsaId, ActorKind.System, "test_fixture.create", AuditSource.System),
+            (_elsscId, ActorKind.System, "test_fixture.create", AuditSource.System),
         ]);
         var entries = await ProcessedAuditEntriesAsync();
-        entries.Where(e => e.ActionCode == "fixture.create").Select(e => (e.TenantId, e.Source, e.ActorKind, e.Outcome)).ShouldBe(
+        entries.Where(e => e.ActionCode == "test_fixture.create").Select(e => (e.TenantId, e.Source, e.ActorKind, e.Outcome)).ShouldBe(
             [(_kmsaId, AuditSource.System, ActorKind.System, AuditOutcome.Success), (_elsscId, AuditSource.System, ActorKind.System, AuditOutcome.Success)],
             ignoreOrder: true);
     }
@@ -80,7 +80,7 @@ public sealed class SeedContextTests(PostgresFixture fixture) : DatabaseTest(fix
 
         (await QueryAsync(DatabaseRoles.App, "SELECT count(*) FROM platform.seed_runs WHERE seeder_key = 'test.demo.probe'", reader => reader.GetInt64(0)))
             .ShouldHaveSingleItem().ShouldBe(0);
-        (await ProcessedAuditEntriesAsync()).ShouldNotContain(e => e.ActionCode == "fixture.create");
+        (await ProcessedAuditEntriesAsync()).ShouldNotContain(e => e.ActionCode == "test_fixture.create");
     }
 
     [Fact]
@@ -99,7 +99,7 @@ public sealed class SeedContextTests(PostgresFixture fixture) : DatabaseTest(fix
 
         await App.Services.GetRequiredService<SeedRunner>().RunAsync(new SeedRequest(SeedCategory.Demo), Ct);
 
-        (await ProcessedAuditEntriesAsync()).ShouldContain(e => e.ActionCode == "fixture.create" && e.TenantId == _elsscId);
+        (await ProcessedAuditEntriesAsync()).ShouldContain(e => e.ActionCode == "test_fixture.create" && e.TenantId == _elsscId);
     }
 
     [Fact]

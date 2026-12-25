@@ -15,7 +15,7 @@ at the start of every review.
 
 1. S10-T2a — draft schedules, the bulk plan and venue candidates (S10 D8, D9)
 2. S10-T2b — conflicts, the fixture policy and manual fixtures (S10 D7, D10, D11)
-3. S10-T3a — publishing, schedule versions and the team's door (S10 D12, D13, D19)
+3. S10-T3a — publishing, rescheduling with schedule versions, and their events (S10 D12, D13)
 
 ## Log
 

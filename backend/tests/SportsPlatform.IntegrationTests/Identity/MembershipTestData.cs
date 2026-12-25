@@ -15,7 +15,7 @@ internal static class MembershipTestData
 {
     public static readonly DateTimeOffset JoinedAt = new(2026, 10, 17, 9, 0, 0, TimeSpan.Zero);
 
-    /// <summary>A test-only role granting the test action <c>fixture.read</c> (TENANT, COMPETITION) at three scope types.</summary>
+    /// <summary>A test-only role granting the test action <c>test_fixture.read</c> (TENANT, COMPETITION) at three scope types.</summary>
     public const string FixtureReader = "FIXTURE_READER";
 
     /// <summary>A test-only role granting S04 D20's test actions <c>fixture.publish</c> and <c>fixture.report.read</c> tenant-wide.</summary>
@@ -25,7 +25,7 @@ internal static class MembershipTestData
     public static RoleCatalogue Roles { get; } = new(
     [
         .. IdentityRoles.All,
-        new RoleDefinition(FixtureReader, RoleScope.Tenant, "Reads fixtures.", ["fixture.read"],
+        new RoleDefinition(FixtureReader, RoleScope.Tenant, "Reads fixtures.", ["test_fixture.read"],
             [AssignmentScope.Tenant, AssignmentScope.Competition, AssignmentScope.Team]),
         new RoleDefinition(FixturePublisher, RoleScope.Tenant, "Publishes fixtures.", ["fixture.publish", "fixture.report.read"], [AssignmentScope.Tenant]),
     ]);

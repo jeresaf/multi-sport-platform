@@ -56,6 +56,41 @@ public sealed class FixtureReadsTests(PostgresFixture fixture) : FixturesTest(fi
         Items(await ReadAsync(setup)).Count.ShouldBe(12);
     }
 
+    // Contests of two draws share a stage, round and sequence: only the ID tells them apart at a page's end.
+    [Fact]
+    public async Task Fixtures_in_the_same_place_page_without_a_gap_or_a_repeat()
+    {
+        var setup = await GeneratedAsync(entrants: 4);
+        var kept = (await ContestsAsync(setup.Tenant)).Where(c => c.RoundNumber <= 2).ToList();
+        foreach (var contest in kept)
+        {
+            await PublishContestAsync(setup, contest.Id, "CANCELLED");
+        }
+
+        await PostOkAsync(setup.Owner, $"{StructurePath(setup)}/reopen", new { reason = "Board decision" });
+        await PublishAsync(setup);
+        await GenerateAsync(setup);
+        var expected = (await ContestsAsync(setup.Tenant))
+            .Where(c => c.Participants.Any(p => p.TeamId == setup.Teams[0]))
+            .OrderBy(c => c.RoundNumber).ThenBy(c => c.Sequence).ThenBy(c => c.Id)
+            .Select(c => c.Id)
+            .ToList();
+        expected.Count.ShouldBe(8);
+
+        // One at a time and filtered, so every place is a page's end.
+        var read = new List<Guid>();
+        string? cursor = null;
+        do
+        {
+            var page = await ReadAsync(setup, $"?limit=1&teamId={setup.Teams[0]}{(cursor is null ? null : $"&cursor={cursor}")}");
+            read.AddRange(Items(page).Select(Id));
+            cursor = page.GetProperty("page").GetProperty("nextCursor").GetString();
+        }
+        while (cursor is not null && read.Count <= expected.Count);
+
+        read.ShouldBe(expected);
+    }
+
     [Fact]
     public async Task The_list_filters_by_stage_round_publication_status_and_team()
     {
@@ -210,7 +245,7 @@ public sealed class FixtureReadsTests(PostgresFixture fixture) : FixturesTest(fi
         await RefusedAsync(setup with { League = otherLeague, Edition = otherEdition }, $"/{contest}", HttpStatusCode.NotFound, "CONTEST_NOT_FOUND");
     }
 
-    // D18: every role that reads editions reads fixtures, at its scope; a team manager reads through the team's door (T3a).
+    // D18: every role that reads editions reads fixtures, at its scope; a team manager reads through the team's door (T5b).
     [Fact]
     public async Task A_viewer_and_the_competition_s_scorer_read_and_a_team_manager_and_another_competition_s_scorer_don_t()
     {
