@@ -348,6 +348,9 @@ namespace SportsPlatform.Modules.MatchOperations.Infrastructure.Migrations
                         .HasDatabaseName("ux_contests_tenant_id_pairing_id")
                         .HasFilter("status <> 'CANCELLED'");
 
+                    b.HasIndex("TenantId", "StartsAt", "PlannedEndAt")
+                        .HasDatabaseName("ix_contests_tenant_id_starts_at_planned_end_at");
+
                     b.HasIndex("TenantId", "EditionId", "StagePosition", "RoundNumber")
                         .HasDatabaseName("ix_contests_tenant_id_edition_id_stage_position_round_number");
 
@@ -449,6 +452,108 @@ namespace SportsPlatform.Modules.MatchOperations.Infrastructure.Migrations
 
                             t.HasCheckConstraint("ck_contest_participants_side", "side IN ('HOME', 'AWAY')");
                         });
+                });
+
+            modelBuilder.Entity("SportsPlatform.Modules.MatchOperations.Domain.ContestScheduleVersion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("actor_id")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<string>("ActorKind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("actor_kind")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<Guid>("ContestId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("contest_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateOnly>("LocalDate")
+                        .HasColumnType("date")
+                        .HasColumnName("local_date")
+                        .HasAnnotation("pii", "PUBLIC");
+
+                    b.Property<DateTimeOffset>("OccurredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("occurred_at")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<DateTimeOffset>("PlannedEndAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("planned_end_at")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<string>("PublicNote")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("public_note")
+                        .HasAnnotation("pii", "PUBLIC");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("reason")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<DateTimeOffset>("StartsAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("starts_at")
+                        .HasAnnotation("pii", "PUBLIC");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<string>("TimeZone")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("time_zone")
+                        .HasAnnotation("pii", "PUBLIC");
+
+                    b.Property<Guid?>("VenueId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("venue_id")
+                        .HasAnnotation("pii", "PUBLIC");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("integer")
+                        .HasColumnName("version")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.HasKey("Id")
+                        .HasName("pk_contest_schedule_versions");
+
+                    b.HasIndex("TenantId", "ContestId", "Version")
+                        .IsUnique()
+                        .HasDatabaseName("ix_contest_schedule_versions_tenant_id_contest_id_version");
+
+                    b.ToTable("contest_schedule_versions", "operations", t =>
+                        {
+                            t.HasCheckConstraint("ck_contest_schedule_versions_actor_kind", "actor_kind IN ('USER', 'SYSTEM', 'ANONYMOUS')");
+
+                            t.HasCheckConstraint("ck_contest_schedule_versions_schedule", "planned_end_at >= starts_at");
+
+                            t.HasCheckConstraint("ck_contest_schedule_versions_version", "version >= 1 AND (version = 1) = (reason IS NULL) AND (version > 1 OR public_note IS NULL)");
+                        });
+
+                    b.HasAnnotation("SportsPlatform:AppendOnly", true);
                 });
 
             modelBuilder.Entity("SportsPlatform.Modules.MatchOperations.Domain.FixtureGenerationRun", b =>
@@ -631,9 +736,22 @@ namespace SportsPlatform.Modules.MatchOperations.Infrastructure.Migrations
                         .HasConstraintName("fk_contest_participants_contests");
                 });
 
+            modelBuilder.Entity("SportsPlatform.Modules.MatchOperations.Domain.ContestScheduleVersion", b =>
+                {
+                    b.HasOne("SportsPlatform.Modules.MatchOperations.Domain.Contest", null)
+                        .WithMany("ScheduleVersions")
+                        .HasForeignKey("TenantId", "ContestId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_contest_schedule_versions_contests");
+                });
+
             modelBuilder.Entity("SportsPlatform.Modules.MatchOperations.Domain.Contest", b =>
                 {
                     b.Navigation("Participants");
+
+                    b.Navigation("ScheduleVersions");
                 });
 #pragma warning restore 612, 618
         }

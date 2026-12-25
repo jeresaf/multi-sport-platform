@@ -4,8 +4,6 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using SportsPlatform.IntegrationTests.Infrastructure;
 using SportsPlatform.IntegrationTests.Registry;
-using static SportsPlatform.IntegrationTests.Competitions.EditionRequests;
-using static SportsPlatform.IntegrationTests.Competitions.RegistrationRequests;
 
 namespace SportsPlatform.IntegrationTests.MatchOperations;
 
@@ -33,7 +31,7 @@ public sealed class FixtureConflictTests(PostgresFixture fixture) : FixturesTest
         Conflicts(third).ShouldBe(
             [("ENTRANT_OVERLAP", "REFUSE", contests[0].Id), ("ENTRANT_OVERLAP", "REFUSE", contests[1].Id)], ignoreOrder: true);
         var listed = Items(await ReadAsync(setup)).ToDictionary(Id);
-        listed[contests[2].Id].GetRawText().ShouldBe(third.GetRawText());
+        listed[contests[2].Id].GetRawText().ShouldBe(AsListed(third));
         Conflicts(listed[contests[0].Id]).ShouldBe(
             [("ENTRANT_OVERLAP", "REFUSE", contests[2].Id), ("VENUE_OVERLAP", "WARN", contests[1].Id)]);
         Conflicts(listed[contests[3].Id]).ShouldBeEmpty();
@@ -153,12 +151,6 @@ public sealed class FixtureConflictTests(PostgresFixture fixture) : FixturesTest
         Text(await response.Content.ReadFromJsonAsync<JsonElement>(Ct), "code").ShouldBe("VALIDATION_INVALID_QUERY");
     }
 
-    private static List<(string?, string?, Guid?)> Conflicts(JsonElement fixture) =>
-    [
-        .. Items(fixture, "conflicts").Select(c =>
-            (Text(c, "code"), Text(c, "severity"), c.GetProperty("other") is { ValueKind: JsonValueKind.Object } other ? Id(other) : (Guid?)null)),
-    ];
-
     /// <summary>The fixtures <c>conflicts=true</c> gives, over every page.</summary>
     private static async Task<List<Guid>> FilteredAsync(Setup setup, int limit = 50)
     {
@@ -172,26 +164,6 @@ public sealed class FixtureConflictTests(PostgresFixture fixture) : FixturesTest
         while (cursor is not null && read.Count < 100);
 
         return read;
-    }
-
-    private async Task<Guid> GroundAsync(Setup setup, string name) =>
-        (await VenueRequests.SaveVenueAsync(App.Services, setup.Tenant, name, supportedVariants: [Football])).Id;
-
-    /// <summary>Another competition of the tenant with the same teams and generated drafts.</summary>
-    private static async Task<Setup> SecondEditionAsync(Setup setup)
-    {
-        var league = await LeagueAsync(setup.Owner, "Kampala Metro Cup");
-        var edition = IdOf(await CreateEditionAsync(setup.Owner, league, Edition2027()));
-        var registrations = new List<Guid>();
-        foreach (var team in setup.Teams)
-        {
-            registrations.Add(IdOf(await EnterTeamAsync(setup.Owner, league, edition, team)));
-        }
-
-        var second = setup with { League = league, Edition = edition, Registrations = registrations };
-        await PublishAsync(second);
-        await GenerateAsync(second);
-        return second;
     }
 
     /// <summary>Publishes a dated contest as it is, as T3 will do it.</summary>

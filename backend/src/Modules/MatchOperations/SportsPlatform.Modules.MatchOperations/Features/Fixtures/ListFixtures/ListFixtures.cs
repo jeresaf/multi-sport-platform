@@ -127,9 +127,9 @@ internal static class ListFixturesEndpoint
             "names the pairing whose winner or loser takes it. `structureChanged` marks a fixture that isn't of the published " +
             "structure (a new draw since, or none published now); `entrantRemoved`, and `removed` on the side, one whose " +
             "entrant was withdrawn or disqualified. `conflicts` lists what is wrong with a draft's schedule, each with its `severity` " +
-            "(REFUSE will stop its publication, WARN will ask to review it) and the `other` fixture, one of this edition or a published one " +
+            "(REFUSE stops its publication, WARN asks to review it) and the `other` fixture, one of this edition or a published one " +
             "of any: ENTRANT_OVERLAP and VENUE_OVERLAP by the tenant's fixture policy, VENUE_UNAVAILABLE, VENUE_VARIANT_UNLISTED, " +
-            "OUTSIDE_EDITION, and BEFORE_FEEDER when it starts before the fixture that fills its slot should be over. `limit` is 1–100 (50). An edition of another competition is " +
+            "OUTSIDE_EDITION, and BEFORE_FEEDER when it starts before the fixture that fills its slot should be over, or ends after a published one whose slot it fills starts. `limit` is 1–100 (50). An edition of another competition is " +
             "FIXTURE_EDITION_NOT_FOUND. Available while the tenant is read-only.")
         .RequireAction(MatchOperationsActions.FixtureRead)
         .ScopedBy(AssignmentScope.Competition, FixturesEndpoints.CompetitionIdRouteValue)

@@ -303,7 +303,7 @@ public sealed class FixtureReadsTests(PostgresFixture fixture) : FixturesTest(fi
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         var read = JsonDocument.Parse(await response.Content.ReadAsStringAsync(Ct)).RootElement;
-        read.GetRawText().ShouldBe(listed.GetRawText());
+        AsListed(read).ShouldBe(listed.GetRawText());
         response.Headers.ETag.ShouldNotBeNull().Tag.ShouldBe($"\"{read.GetProperty("version").GetUInt32()}\"");
     }
 

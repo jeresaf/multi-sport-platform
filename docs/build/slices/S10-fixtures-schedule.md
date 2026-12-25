@@ -460,3 +460,10 @@ The rest of S09's tech debt keeps its trigger in PROGRESS.md.
   competition the reader doesn't manage. Exactly the gap apart is enough. A venue that lists no sport at all doesn't list this
   one. A venue is judged without a date too. `BEFORE_FEEDER` is on the fixture with the slot, not on the one that fills it.
   `conflicts` takes only `true`; the rounds count the drafts with a conflict (owner, plan 2026-12-25).
+- **S10-T3a1:** publishing (D12) with schedule version 1 (D13). Send `contestIds`, or `stageId` and/or `roundIds`, not both. A
+  published fixture in `contestIds` is `409 FIXTURE_PUBLICATION_INVALID`; a stage or round without drafts publishes none. The
+  answer is `{ published, withRemovedEntrant }`. Conflicts count the drafts being published and published fixtures, so a draft
+  left behind stops nothing. The refusals list what they found: `conflicts` by fixture, or the undated `fixtures`. The planned end stays the draft's.
+  `BEFORE_FEEDER` is now also on a draft that ends after a published fixture whose slot it fills starts, because a
+  published fixture isn't checked again. The detail read lists `scheduleVersions`. Until T3b2, a structure can be reopened and an
+  edition cancelled with its fixtures still published (owner, plan 2026-12-25).

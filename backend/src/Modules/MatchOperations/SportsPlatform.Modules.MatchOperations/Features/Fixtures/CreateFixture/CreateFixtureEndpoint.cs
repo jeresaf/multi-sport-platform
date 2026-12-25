@@ -35,7 +35,7 @@ internal static class CreateFixtureEndpoint
             MatchOperationsErrors.FixtureRoundNotFound, MatchOperationsErrors.FixtureStageInvalid,
             MatchOperationsErrors.FixtureEntrantInvalid);
 
-    private static async Task<Results<Created<FixtureResponse>, ProblemHttpResult>> HandleAsync(
+    private static async Task<Results<Created<FixtureDetailResponse>, ProblemHttpResult>> HandleAsync(
         Guid competitionId,
         Guid editionId,
         CreateFixtureRequest request,

@@ -10,10 +10,10 @@ using SportsPlatform.Modules.MatchOperations.Infrastructure;
 
 namespace SportsPlatform.Modules.MatchOperations.Features.Fixtures.GetFixture;
 
-/// <summary>One fixture of an edition (<c>fixture.read</c>, S10 D19). Its schedule versions come with T3a, its status changes with T3b.</summary>
+/// <summary>One fixture of an edition (<c>fixture.read</c>, S10 D19). Its status changes come with T3b.</summary>
 public sealed class GetFixtureHandler(MatchOperationsDbContext context, FixtureReader reader)
 {
-    public async Task<Result<FixtureResponse>> HandleAsync(
+    public async Task<Result<FixtureDetailResponse>> HandleAsync(
         Guid competitionId, Guid editionId, Guid contestId, CancellationToken cancellationToken)
     {
         if (await reader.FindEditionAsync(competitionId, editionId, cancellationToken) is not { } edition)
@@ -23,7 +23,9 @@ public sealed class GetFixtureHandler(MatchOperationsDbContext context, FixtureR
 
         var found = await reader.ReadAsync(
             edition, context.Set<Contest>().Where(c => c.Id == contestId && c.EditionId == editionId), cancellationToken);
-        return found.Count == 0 ? MatchOperationsErrors.ContestNotFound : Result.Success(found[0]);
+        return found.Count == 0
+            ? MatchOperationsErrors.ContestNotFound
+            : Result.Success(new FixtureDetailResponse(found[0], await reader.VersionsAsync(contestId, cancellationToken)));
     }
 }
 
@@ -35,7 +37,8 @@ internal static class GetFixtureEndpoint
         .WithName("GetFixture")
         .WithSummary("Get a fixture")
         .WithDescription(
-            "One fixture of the edition, as the list gives it, with its `version` (also the `ETag`). An edition of another " +
+            "One fixture of the edition, as the list gives it, with its `version` (also the `ETag`) and, once published, every version " +
+            "of its schedule in `scheduleVersions`, newest first. An edition of another " +
             "competition is FIXTURE_EDITION_NOT_FOUND, a fixture of another edition CONTEST_NOT_FOUND. Available while the " +
             "tenant is read-only.")
         .RequireAction(MatchOperationsActions.FixtureRead)
@@ -43,7 +46,7 @@ internal static class GetFixtureEndpoint
         .ReturnsETag()
         .ProducesErrors(MatchOperationsErrors.FixtureEditionNotFound, MatchOperationsErrors.ContestNotFound);
 
-    private static async Task<Results<Ok<FixtureResponse>, ProblemHttpResult>> HandleAsync(
+    private static async Task<Results<Ok<FixtureDetailResponse>, ProblemHttpResult>> HandleAsync(
         Guid competitionId, Guid editionId, Guid contestId, GetFixtureHandler handler, HttpResponse response, CancellationToken cancellationToken)
     {
         var result = await handler.HandleAsync(competitionId, editionId, contestId, cancellationToken);

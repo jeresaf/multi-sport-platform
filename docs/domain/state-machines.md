@@ -437,7 +437,7 @@ schedule version and notifies followers. "Rescheduled" = schedule version > 1 (d
 
 As built (S10-T1b1): `fixture.generate` creates contests as `DRAFT` and `NOT_STARTED`, and deletes the drafts of an
 earlier draw. S10-T2b1: `fixture.create` adds a manual draft, the only kind `fixture.discard` deletes. The database refuses a draft with another status or a schedule version, and a published contest without a
-schedule. Publishing comes with S10-T3a.
+schedule. S10-T3a1: `fixture.publish` moves dated drafts to `PUBLISHED` with schedule version 1.
 
 ### Contest status (stored) — sport phase is separate
 

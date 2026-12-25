@@ -11,6 +11,18 @@ public static class MatchOperationsErrors
     public static readonly Error ContestNotFound = new(
         "CONTEST_NOT_FOUND", "The fixture was not found in this edition.", ErrorKind.NotFound);
 
+    public static readonly Error FixtureConflict = new(
+        "FIXTURE_CONFLICT", "Some fixtures clash, and the organisation's fixture rules don't allow it.", ErrorKind.Conflict);
+
+    public static readonly Error FixtureConflictReviewRequired = new(
+        "FIXTURE_CONFLICT_REVIEW_REQUIRED", "Some fixtures have conflicts. Review them and confirm.", ErrorKind.Unprocessable);
+
+    public static readonly Error FixtureNotScheduled = new(
+        "FIXTURE_NOT_SCHEDULED", "Some fixtures have no date and time yet.", ErrorKind.Unprocessable);
+
+    public static readonly Error FixtureStructureChanged = new(
+        "FIXTURE_STRUCTURE_CHANGED", "The edition's published structure isn't the one these fixtures came from. Generate the fixtures again.", ErrorKind.Conflict);
+
     public static readonly Error FixtureEntrantInvalid = new(
         "FIXTURE_ENTRANT_INVALID", "A fixture needs two different approved entrants of this edition.", ErrorKind.Unprocessable);
 

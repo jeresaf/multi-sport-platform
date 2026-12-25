@@ -14,6 +14,7 @@ using SportsPlatform.Modules.MatchOperations.Features.Fixtures.GetFixture;
 using SportsPlatform.Modules.MatchOperations.Features.Fixtures.ListFixtureRounds;
 using SportsPlatform.Modules.MatchOperations.Features.Fixtures.ListFixtures;
 using SportsPlatform.Modules.MatchOperations.Features.Fixtures.ListVenueCandidates;
+using SportsPlatform.Modules.MatchOperations.Features.Fixtures.PublishFixtures;
 using SportsPlatform.Modules.MatchOperations.Features.Fixtures.ScheduleFixture;
 using SportsPlatform.Modules.MatchOperations.Features.Fixtures.ScheduleRounds;
 using SportsPlatform.Modules.MatchOperations.Infrastructure;
@@ -24,6 +25,7 @@ namespace SportsPlatform.Modules.MatchOperations;
 /// Match Operations: individual contests, from fixture to official result (docs/architecture/modules.md; S10). Every table
 /// is tenant-owned. S10-T1b1: contests and their participants, and generating draft fixtures from a published structure.
 /// S10-T1b2: the fixtures' admin reads. S10-T2: schedules, extra fixtures and the tenant's fixture policy.
+/// S10-T3a1: publishing with conflicts checked, and schedule versions.
 /// </summary>
 public sealed class MatchOperationsModule : IModule
 {
@@ -54,6 +56,8 @@ public sealed class MatchOperationsModule : IModule
         services.AddSingleton<IValidator<CreateFixtureRequest>, CreateFixtureRequestValidator>();
         services.AddScoped<CreateFixtureHandler>();
         services.AddScoped<DiscardFixtureHandler>();
+        services.AddSingleton<IValidator<PublishFixturesRequest>, PublishFixturesRequestValidator>();
+        services.AddScoped<PublishFixturesHandler>();
         services.AddScoped<GetFixturePolicyHandler>();
         services.AddSingleton<IValidator<UpdateFixturePolicyRequest>, UpdateFixturePolicyRequestValidator>();
         services.AddScoped<UpdateFixturePolicyHandler>();
@@ -73,6 +77,7 @@ public sealed class MatchOperationsModule : IModule
         ScheduleRoundsEndpoint.Map(fixtures);
         CreateFixtureEndpoint.Map(fixtures);
         DiscardFixtureEndpoint.Map(fixtures);
+        PublishFixturesEndpoint.Map(fixtures);
 
         var policies = FixturePoliciesEndpoints.Group(groups.Admin);
         GetFixturePolicyEndpoint.Map(policies);

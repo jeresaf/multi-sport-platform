@@ -130,6 +130,7 @@ public static class IsolationSamples
         new StructureStatusChangeSample(),
         new ContestSample(),
         new ContestParticipantSample(),
+        new ContestScheduleVersionSample(),
         new FixturePolicySample(),
         new FixtureGenerationRunSample(),
     ];
@@ -1322,6 +1323,39 @@ public static class IsolationSamples
             var participant = ContestSample.New().Participants[0];
             typeof(ContestParticipant).GetProperty(nameof(ContestParticipant.ContestId))!.SetValue(participant, principalId);
             return participant;
+        }
+    }
+
+    /// <summary>Match Operations: the first version of a published contest's schedule; it points at its contest (S10-T3a1).</summary>
+    private sealed class ContestScheduleVersionSample : IIsolationSample
+    {
+        public Type EntityType => typeof(ContestScheduleVersion);
+
+        public Entity Add(DbContext context)
+        {
+            var contest = Published();
+            context.Add(contest);
+            return contest.ScheduleVersions[0];
+        }
+
+        public Entity? Referencing(IForeignKey foreignKey, Guid principalId)
+        {
+            if (foreignKey.PrincipalEntityType.ClrType != typeof(Contest))
+            {
+                return null;
+            }
+
+            var version = Published().ScheduleVersions[0];
+            typeof(ContestScheduleVersion).GetProperty(nameof(ContestScheduleVersion.ContestId))!.SetValue(version, principalId);
+            return version;
+        }
+
+        private static Contest Published()
+        {
+            var contest = ContestSample.New();
+            contest.ScheduleDraft(ContestSchedule.At(new DateOnly(2027, 2, 6), new TimeOnly(14, 0), "Africa/Kampala", TimeSpan.FromMinutes(105)), null);
+            contest.Publish(SystemActor.Instance, RegistrySamples.Now);
+            return contest;
         }
     }
 

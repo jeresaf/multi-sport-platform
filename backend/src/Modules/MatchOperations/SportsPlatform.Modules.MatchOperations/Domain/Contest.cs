@@ -1,3 +1,4 @@
+using SportsPlatform.BuildingBlocks.Actors;
 using SportsPlatform.BuildingBlocks.Domain;
 using SportsPlatform.Modules.SportsConfiguration.Contracts.Sports;
 
@@ -14,6 +15,7 @@ public sealed class Contest : AggregateRoot, ITenantOwned
     public const int TimeZoneMaxLength = 64;
 
     private readonly List<ContestParticipant> _participants = [];
+    private readonly List<ContestScheduleVersion> _scheduleVersions = [];
 
     private Contest()
     {
@@ -104,6 +106,9 @@ public sealed class Contest : AggregateRoot, ITenantOwned
     /// <summary>The home side, then the away side.</summary>
     public IReadOnlyList<ContestParticipant> Participants => _participants;
 
+    /// <summary>The versions added through this instance (the stored ones are read by query, not loaded).</summary>
+    public IReadOnlyList<ContestScheduleVersion> ScheduleVersions => _scheduleVersions;
+
     /// <summary>A draft for a pairing of the edition's published structure (<c>fixture.generate</c>, D4).</summary>
     public static Contest Generate(Guid competitionId, Guid editionId, string variant, Guid drawId, PlannedContest planned)
     {
@@ -146,6 +151,28 @@ public sealed class Contest : AggregateRoot, ITenantOwned
         PlannedEndAt = schedule?.PlannedEndAt;
         VenueId = venueId;
     }
+
+    /// <summary>
+    /// <c>DRAFT → PUBLISHED</c> (<c>fixture.publish</c>, D12): its schedule becomes version 1. The use case refuses a
+    /// published contest and an undated one first.
+    /// </summary>
+    public void Publish(ICurrentActor actor, DateTimeOffset now)
+    {
+        if (Publication != FixturePublication.Draft || CurrentSchedule is not { } schedule)
+        {
+            throw new InvalidOperationException("Only a dated draft is published.");
+        }
+
+        Publication = FixturePublication.Published;
+        PublishedAt = now;
+        ScheduleVersion = 1;
+        _scheduleVersions.Add(new ContestScheduleVersion(Id, 1, schedule, VenueId, reason: null, publicNote: null, actor, now));
+    }
+
+    private ContestSchedule? CurrentSchedule =>
+        this is { StartsAt: { } startsAt, TimeZone: { } timeZone, LocalDate: { } localDate, PlannedEndAt: { } plannedEndAt }
+            ? ContestSchedule.Stored(startsAt, timeZone, localDate, plannedEndAt)
+            : null;
 
     private static Contest Create(
         Guid competitionId, Guid editionId, string variant, Guid drawId, ContestSource source, PlannedContest planned)

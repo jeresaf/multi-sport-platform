@@ -40,7 +40,7 @@ internal static class ScheduleFixtureEndpoint
             MatchOperationsErrors.FixtureVenueNotFound, MatchOperationsErrors.FixtureVenueUnavailable,
             MatchOperationsErrors.FixtureTimeInvalid);
 
-    private static async Task<Results<Ok<FixtureResponse>, ProblemHttpResult>> HandleAsync(
+    private static async Task<Results<Ok<FixtureDetailResponse>, ProblemHttpResult>> HandleAsync(
         Guid competitionId,
         Guid editionId,
         Guid contestId,

@@ -30,6 +30,8 @@ Decision: ADR-0009.
   events: publishing a direct-entry draft freezes its rules in the same save, so `EditionRulesFrozen.V1` is delivered
   first. `EditionCancelled.V1` (S10-T1a, from `EditionBecameCancelled`) has the same aggregate: cancelling a draft
   delivers its `EditionRulesFrozen.V1` first too.
+  `FixturesPublished.V1` (S10-T3a1) tells of many contests at once, so its use case publishes it, with the edition as its
+  aggregate.
 - Consumers: Competitions' `competitions.roster_eligibility` (S09-T4c) consumes `TeamMembershipChanged.V1`: for a player
   membership it evaluates the person's active entries again on the team's current rosters, in the delivery's transaction,
   and adds rows only (redelivery is skipped by the inbox; a late or reordered message re-reads the current memberships).

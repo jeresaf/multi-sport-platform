@@ -233,6 +233,39 @@
       "consumers": []
     },
     {
+      "name": "FixturesPublished",
+      "version": 1,
+      "module": "Match Operations",
+      "payload": [
+        {
+          "name": "tenantId",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "competitionId",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "editionId",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "contestIds",
+          "type": "uuid[]",
+          "nullable": false
+        },
+        {
+          "name": "publishedAt",
+          "type": "instant",
+          "nullable": false
+        }
+      ],
+      "consumers": []
+    },
+    {
       "name": "InvitationIssued",
       "version": 1,
       "module": "Identity",

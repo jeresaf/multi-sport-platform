@@ -12,6 +12,7 @@ additive, and a breaking change is a new version. An event without consumers is 
 | `EditionRulesAmended` | 1 | Competitions | `tenantId: uuid`, `competitionId: uuid`, `editionId: uuid`, `version: integer`, `previousVersion: integer`, `hash: string`, `effectiveFrom: instant` | — |
 | `EditionRulesFrozen` | 1 | Competitions | `tenantId: uuid`, `competitionId: uuid`, `editionId: uuid`, `version: integer`, `hash: string`, `effectiveFrom: instant` | — |
 | `EntrantRemoved` | 1 | Competitions | `tenantId: uuid`, `competitionId: uuid`, `editionId: uuid`, `registrationId: uuid`, `teamId: uuid`, `removal: string (enum EntrantRemoval: WITHDRAWN \| DISQUALIFIED)`, `removedAt: instant` | — |
+| `FixturesPublished` | 1 | Match Operations | `tenantId: uuid`, `competitionId: uuid`, `editionId: uuid`, `contestIds: uuid[]`, `publishedAt: instant` | — |
 | `InvitationIssued` | 1 | Identity | `invitationId: uuid` | `identity.invitation_email` |
 | `PasswordResetRequested` | 1 | Identity | `userId: uuid` | `identity.password_reset_email` |
 | `RegistrationApproved` | 1 | Competitions | `tenantId: uuid`, `competitionId: uuid`, `editionId: uuid`, `registrationId: uuid`, `teamId: uuid`, `approvedAt: instant` | — |

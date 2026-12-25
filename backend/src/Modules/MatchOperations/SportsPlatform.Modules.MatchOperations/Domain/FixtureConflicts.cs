@@ -22,6 +22,7 @@ public sealed record FixtureConflict(FixtureConflictCode Code, ConflictHandling 
 /// </summary>
 public sealed record FixtureToCheck(
     Guid ContestId,
+    bool IsPublished,
     Guid DrawId,
     string? PairingCode,
     DateTimeOffset? StartsAt,
@@ -57,6 +58,10 @@ public static class FixtureConflicts
         var byTeam = dated.SelectMany(o => o.TeamIds, (Other, TeamId) => (Other, TeamId)).ToLookup(x => x.TeamId, x => x.Other);
         var byVenue = dated.Where(o => o.VenueId is not null).ToLookup(o => o.VenueId!.Value);
         var byPairing = dated.Where(o => o.PairingCode is not null).ToLookup(o => (o.DrawId, o.PairingCode!));
+
+        // Its slot's side reads better on a draft; a published one is never checked again, so the one that fills it is flagged.
+        var waiting = dated.Where(o => o.IsPublished).SelectMany(o => o.FeederCodes, (Other, Code) => (Other, Code))
+            .ToLookup(x => (x.Other.DrawId, x.Code), x => x.Other);
 
         var found = new Dictionary<Guid, IReadOnlyList<FixtureConflict>>();
         foreach (var fixture in fixtures)
@@ -110,6 +115,13 @@ public static class FixtureConflicts
                 .Where(feeder => fixture.StartsAt < feeder.PlannedEndAt))
             {
                 yield return new(FixtureConflictCode.BeforeFeeder, ConflictHandling.Warn, feeder.ContestId);
+            }
+
+            foreach (var fed in fixture.PairingCode is null
+                ? []
+                : waiting[(fixture.DrawId, fixture.PairingCode)].Distinct().Where(fed => fed.StartsAt < fixture.PlannedEndAt))
+            {
+                yield return new(FixtureConflictCode.BeforeFeeder, ConflictHandling.Warn, fed.ContestId);
             }
         }
     }
