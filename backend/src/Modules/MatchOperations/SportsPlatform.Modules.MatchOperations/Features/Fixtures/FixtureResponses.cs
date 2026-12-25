@@ -9,6 +9,7 @@ namespace SportsPlatform.Modules.MatchOperations.Features.Fixtures;
 /// <summary>
 /// A fixture as the admin reads show it (S10 D19). <c>structureChanged</c>: it isn't of the edition's published structure
 /// (another draw since, or none published now). <c>entrantRemoved</c>: a side's entrant is no longer one.
+/// <c>conflicts</c>: a draft's (D10); a published fixture has none.
 /// </summary>
 public sealed record FixtureResponse(
     [property: PersonalData(PersonalDataClass.Internal)] Guid Id,
@@ -25,6 +26,7 @@ public sealed record FixtureResponse(
     [property: PersonalData(PersonalDataClass.Internal)] FixtureVenueResponse? Venue,
     [property: PersonalData(PersonalDataClass.Internal)] bool StructureChanged,
     [property: PersonalData(PersonalDataClass.Internal)] bool EntrantRemoved,
+    [property: PersonalData(PersonalDataClass.Internal)] IReadOnlyList<FixtureConflictResponse> Conflicts,
     [property: PersonalData(PersonalDataClass.Internal)] uint Version)
 {
     public void SetETag(HttpResponse response)
@@ -33,6 +35,35 @@ public sealed record FixtureResponse(
         response.Headers.ETag = RowVersion.EntityTag(Version).ToString();
     }
 }
+
+/// <summary>
+/// What is wrong with a draft's schedule (S10 D10): <c>severity</c> is whether it will stop its publication, and
+/// <c>other</c> the contest it clashes with, or that fills its slot, where there is one.
+/// </summary>
+public sealed record FixtureConflictResponse(
+    [property: PersonalData(PersonalDataClass.Internal)] FixtureConflictCode Code,
+    [property: PersonalData(PersonalDataClass.Internal)] ConflictHandling Severity,
+    [property: PersonalData(PersonalDataClass.Internal)] ConflictingFixtureResponse? Other);
+
+/// <summary>
+/// The other contest of a conflict: a fixture of the same edition, or a published one of any of the tenant's. Its sides are
+/// a team, named as on its day, or the pairing whose winner or loser takes the place.
+/// </summary>
+public sealed record ConflictingFixtureResponse(
+    [property: PersonalData(PersonalDataClass.Internal)] Guid Id,
+    [property: PersonalData(PersonalDataClass.Internal)] Guid CompetitionId,
+    [property: PersonalData(PersonalDataClass.Internal)] string CompetitionName,
+    [property: PersonalData(PersonalDataClass.Internal)] Guid EditionId,
+    [property: PersonalData(PersonalDataClass.Internal)] string EditionLabel,
+    [property: PersonalData(PersonalDataClass.Internal)] ConflictingSideResponse Home,
+    [property: PersonalData(PersonalDataClass.Internal)] ConflictingSideResponse Away,
+    [property: PersonalData(PersonalDataClass.Internal)] FixtureScheduleResponse Schedule);
+
+/// <summary>A side of the other contest of a conflict.</summary>
+public sealed record ConflictingSideResponse(
+    [property: PersonalData(PersonalDataClass.Internal)] ParticipantKind Kind,
+    [property: PersonalData(PersonalDataClass.Internal)] FixtureTeamResponse? Team,
+    [property: PersonalData(PersonalDataClass.Internal)] string? SourcePairingCode);
 
 /// <summary>The stage a fixture or round belongs to: its place in the structure, from 1, and its code.</summary>
 public sealed record FixtureStageResponse(

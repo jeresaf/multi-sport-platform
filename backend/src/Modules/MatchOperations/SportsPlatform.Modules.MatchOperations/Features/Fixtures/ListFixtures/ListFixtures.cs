@@ -17,7 +17,7 @@ public sealed record ListFixturesResponse(
     [property: PersonalData(PersonalDataClass.Internal)] PageInfo Page);
 
 /// <summary>An edition's fixtures by stage and round, then start (undated last) and sequence (<c>fixture.read</c>, S10 D19).</summary>
-public sealed class ListFixturesHandler(MatchOperationsDbContext context, FixtureReader reader)
+public sealed class ListFixturesHandler(MatchOperationsDbContext context, FixtureReader reader, FixtureConflictFinder finder)
 {
     public async Task<Result<ListFixturesResponse>> HandleAsync(
         Guid competitionId, Guid editionId, FixturesQuery query, CancellationToken cancellationToken)
@@ -29,6 +29,12 @@ public sealed class ListFixturesHandler(MatchOperationsDbContext context, Fixtur
         }
 
         var contests = Filter(context.Set<Contest>().Where(c => c.EditionId == editionId), query);
+        if (query.OnlyConflicts)
+        {
+            var conflicting = (await finder.FindAsync(edition, contestIds: null, cancellationToken)).Keys.ToList();
+            contests = contests.Where(c => conflicting.Contains(c.Id));
+        }
+
         if (query.After is { } after)
         {
             contests = After(contests, after);
@@ -116,11 +122,14 @@ internal static class ListFixturesEndpoint
         .WithDescription(
             "The edition's fixtures by stage and round, then start (undated last) and sequence. Filters, combined with AND: `stageId`, `roundId`, " +
             "`publication`, `status`, `teamId` (either side), and `from` and `to` (days as YYYY-MM-DD, both included, of the " +
-            "fixture's own time zone; undated fixtures are left out). `schedule` is null without a date, `venue` without a venue. " +
+            "fixture's own time zone; undated fixtures are left out) and `conflicts=true` (only drafts with a conflict). `schedule` is null without a date, `venue` without a venue. " +
             "A side is an entrant with its team, named as on the fixture's day (as today without one), or " +
             "names the pairing whose winner or loser takes it. `structureChanged` marks a fixture that isn't of the published " +
             "structure (a new draw since, or none published now); `entrantRemoved`, and `removed` on the side, one whose " +
-            "entrant was withdrawn or disqualified. `limit` is 1–100 (50). An edition of another competition is " +
+            "entrant was withdrawn or disqualified. `conflicts` lists what is wrong with a draft's schedule, each with its `severity` " +
+            "(REFUSE stops its publication, WARN asks to review it) and the `other` fixture, one of this edition or a published one " +
+            "of any: ENTRANT_OVERLAP and VENUE_OVERLAP by the tenant's fixture policy, VENUE_UNAVAILABLE, VENUE_VARIANT_UNLISTED, " +
+            "OUTSIDE_EDITION, and BEFORE_FEEDER when it starts before the fixture that fills its slot should be over. `limit` is 1–100 (50). An edition of another competition is " +
             "FIXTURE_EDITION_NOT_FOUND. Available while the tenant is read-only.")
         .RequireAction(MatchOperationsActions.FixtureRead)
         .ScopedBy(AssignmentScope.Competition, FixturesEndpoints.CompetitionIdRouteValue)
@@ -130,6 +139,7 @@ internal static class ListFixturesEndpoint
         .DocumentsQueryValues("publication", ListFixturesRequest.Publications)
         .DocumentsQueryValues("status", ListFixturesRequest.Statuses)
         .DocumentsQueryUuid("teamId")
+        .DocumentsQueryValues("conflicts", ListFixturesRequest.ConflictsValues)
         .DocumentsQueryInteger("limit", 1, ListFixturesRequest.MaxLimit, ListFixturesRequest.DefaultLimit)
         .ProducesErrors(MatchOperationsErrors.FixtureEditionNotFound);
 

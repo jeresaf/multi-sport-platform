@@ -10,7 +10,7 @@ namespace SportsPlatform.Modules.MatchOperations.Features.Fixtures.ListFixtures;
 
 /// <summary>The list's filters, combined with AND; <paramref name="After"/> is the previous page's last fixture.</summary>
 public sealed record FixturesQuery(
-    Guid? StageId, Guid? RoundId, FixturePublication? Publication, ContestStatus? Status, Guid? TeamId, DateOnly? From, DateOnly? To, int Limit,
+    Guid? StageId, Guid? RoundId, FixturePublication? Publication, ContestStatus? Status, Guid? TeamId, DateOnly? From, DateOnly? To, bool OnlyConflicts, int Limit,
     FixtureCursor? After);
 
 /// <summary>The opaque cursor of the fixtures' order: stage, round, start, sequence and ID of a page's last fixture, base64url-encoded.</summary>
@@ -74,6 +74,7 @@ public sealed record ListFixturesRequest(
     [FromQuery(Name = "teamId")] string? TeamId,
     [FromQuery(Name = "from")] string? From,
     [FromQuery(Name = "to")] string? To,
+    [FromQuery(Name = "conflicts")] string? Conflicts,
     [FromQuery(Name = "limit")] string? Limit,
     [FromQuery(Name = "cursor")] string? Cursor)
 {
@@ -86,6 +87,9 @@ public sealed record ListFixturesRequest(
     public static IReadOnlyCollection<string> Publications => _publications.Keys;
 
     public static IReadOnlyCollection<string> Statuses => _statuses.Keys;
+
+    /// <summary>The one value <c>conflicts</c> takes: only the drafts with a conflict.</summary>
+    public static IReadOnlyCollection<string> ConflictsValues { get; } = ["true"];
 
     public static bool IsPublication(string value) => _publications.ContainsKey(value);
 
@@ -122,6 +126,7 @@ public sealed record ListFixturesRequest(
             IdOf(TeamId),
             DateOf(From),
             DateOf(To),
+            Conflicts is not null,
             limit,
             after);
     }
@@ -161,6 +166,9 @@ public sealed class ListFixturesRequestValidator : AbstractValidator<ListFixture
                 || !ListFixturesRequest.TryParseDate(request.From, out var from) || !ListFixturesRequest.TryParseDate(value, out var to)
                 || from <= to)
             .WithMessage("'to' must not be before 'from'.");
+        RuleFor(request => request.Conflicts)
+            .Must(conflicts => conflicts is null || ListFixturesRequest.ConflictsValues.Contains(conflicts))
+            .WithMessage("'conflicts' must be: true.");
         RuleFor(request => request.Limit)
             .Must(limit => limit is null || ListFixturesRequest.TryParseLimit(limit, out _))
             .WithMessage($"'limit' must be a whole number between 1 and {ListFixturesRequest.MaxLimit}.");

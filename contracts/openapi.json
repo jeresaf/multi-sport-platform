@@ -22765,7 +22765,7 @@
           "Fixtures"
         ],
         "summary": "List an edition's fixtures",
-        "description": "The edition's fixtures by stage and round, then start (undated last) and sequence. Filters, combined with AND: `stageId`, `roundId`, `publication`, `status`, `teamId` (either side), and `from` and `to` (days as YYYY-MM-DD, both included, of the fixture's own time zone; undated fixtures are left out). `schedule` is null without a date, `venue` without a venue. A side is an entrant with its team, named as on the fixture's day (as today without one), or names the pairing whose winner or loser takes it. `structureChanged` marks a fixture that isn't of the published structure (a new draw since, or none published now); `entrantRemoved`, and `removed` on the side, one whose entrant was withdrawn or disqualified. `limit` is 1–100 (50). An edition of another competition is FIXTURE_EDITION_NOT_FOUND. Available while the tenant is read-only.",
+        "description": "The edition's fixtures by stage and round, then start (undated last) and sequence. Filters, combined with AND: `stageId`, `roundId`, `publication`, `status`, `teamId` (either side), and `from` and `to` (days as YYYY-MM-DD, both included, of the fixture's own time zone; undated fixtures are left out) and `conflicts=true` (only drafts with a conflict). `schedule` is null without a date, `venue` without a venue. A side is an entrant with its team, named as on the fixture's day (as today without one), or names the pairing whose winner or loser takes it. `structureChanged` marks a fixture that isn't of the published structure (a new draw since, or none published now); `entrantRemoved`, and `removed` on the side, one whose entrant was withdrawn or disqualified. `conflicts` lists what is wrong with a draft's schedule, each with its `severity` (REFUSE stops its publication, WARN asks to review it) and the `other` fixture, one of this edition or a published one of any: ENTRANT_OVERLAP and VENUE_OVERLAP by the tenant's fixture policy, VENUE_UNAVAILABLE, VENUE_VARIANT_UNLISTED, OUTSIDE_EDITION, and BEFORE_FEEDER when it starts before the fixture that fills its slot should be over. `limit` is 1–100 (50). An edition of another competition is FIXTURE_EDITION_NOT_FOUND. Available while the tenant is read-only.",
         "operationId": "ListFixtures",
         "parameters": [
           {
@@ -22844,6 +22844,16 @@
             "name": "to",
             "in": "query",
             "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "conflicts",
+            "in": "query",
+            "schema": {
+              "enum": [
+                "true"
+              ],
               "type": "string"
             }
           },
@@ -23088,7 +23098,7 @@
           "Fixtures"
         ],
         "summary": "List an edition's rounds with their fixtures counted",
-        "description": "Every round of the edition's published structure in playing order, with its `byes` and its fixtures counted once each: `drafts`, `published` (neither postponed nor cancelled), `postponed` and `cancelled`. `undated` counts those without a date; `firstDay` and `lastDay` are the days of those neither postponed nor cancelled. A round of an earlier draw that still has fixtures is listed too, with `structureChanged`. While no structure is published (`structurePublished` false) only those are listed. An edition of another competition is FIXTURE_EDITION_NOT_FOUND. Available while the tenant is read-only.",
+        "description": "Every round of the edition's published structure in playing order, with its `byes` and its fixtures counted once each: `drafts`, `published` (neither postponed nor cancelled), `postponed` and `cancelled`. `undated` counts those without a date and `conflicts` the drafts with a conflict; `firstDay` and `lastDay` are the days of those neither postponed nor cancelled. A round of an earlier draw that still has fixtures is listed too, with `structureChanged`. While no structure is published (`structurePublished` false) only those are listed. An edition of another competition is FIXTURE_EDITION_NOT_FOUND. Available while the tenant is read-only.",
         "operationId": "ListFixtureRounds",
         "parameters": [
           {
@@ -29542,6 +29552,79 @@
         ],
         "description": "What happens to a fixture that clashes with another (S10 D11): refused, or allowed once the clash is confirmed."
       },
+      "ConflictingFixtureResponse": {
+        "required": [
+          "id",
+          "competitionId",
+          "competitionName",
+          "editionId",
+          "editionLabel",
+          "home",
+          "away",
+          "schedule"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "competitionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "competitionName": {
+            "type": "string"
+          },
+          "editionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "editionLabel": {
+            "type": "string"
+          },
+          "home": {
+            "$ref": "#/components/schemas/ConflictingSideResponse"
+          },
+          "away": {
+            "$ref": "#/components/schemas/ConflictingSideResponse"
+          },
+          "schedule": {
+            "$ref": "#/components/schemas/FixtureScheduleResponse"
+          }
+        },
+        "description": "The other contest of a conflict: a fixture of the same edition, or a published one of any of the tenant's. Its sides are\na team, named as on its day, or the pairing whose winner or loser takes the place."
+      },
+      "ConflictingSideResponse": {
+        "required": [
+          "kind",
+          "team",
+          "sourcePairingCode"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/ParticipantKind"
+          },
+          "team": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/FixtureTeamResponse"
+              }
+            ]
+          },
+          "sourcePairingCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "description": "A side of the other contest of a conflict."
+      },
       "ConsentEvidenceResponse": {
         "required": [
           "url",
@@ -32265,6 +32348,44 @@
         },
         "description": "A bye: the entrant that has no opponent in the round (S10 D6). `removed` when it is no longer an entrant."
       },
+      "FixtureConflictCode": {
+        "enum": [
+          "ENTRANT_OVERLAP",
+          "VENUE_OVERLAP",
+          "VENUE_UNAVAILABLE",
+          "VENUE_VARIANT_UNLISTED",
+          "OUTSIDE_EDITION",
+          "BEFORE_FEEDER"
+        ],
+        "description": "What can be wrong with a fixture's schedule (S10 D10), in the order a fixture lists them."
+      },
+      "FixtureConflictResponse": {
+        "required": [
+          "code",
+          "severity",
+          "other"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/FixtureConflictCode"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/ConflictHandling"
+          },
+          "other": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ConflictingFixtureResponse"
+              }
+            ]
+          }
+        },
+        "description": "What is wrong with a draft's schedule (S10 D10): `severity` is whether it will stop its publication, and\n`other` the contest it clashes with, or that fills its slot, where there is one."
+      },
       "FixturePolicyResponse": {
         "required": [
           "entrantConflict",
@@ -32319,6 +32440,7 @@
           "venue",
           "structureChanged",
           "entrantRemoved",
+          "conflicts",
           "version"
         ],
         "type": "object",
@@ -32384,12 +32506,18 @@
           "entrantRemoved": {
             "type": "boolean"
           },
+          "conflicts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FixtureConflictResponse"
+            }
+          },
           "version": {
             "type": "integer",
             "format": "uint32"
           }
         },
-        "description": "A fixture as the admin reads show it (S10 D19). `structureChanged`: it isn't of the edition's published structure\n(another draw since, or none published now). `entrantRemoved`: a side's entrant is no longer one."
+        "description": "A fixture as the admin reads show it (S10 D19). `structureChanged`: it isn't of the edition's published structure\n(another draw since, or none published now). `entrantRemoved`: a side's entrant is no longer one.\n`conflicts`: a draft's (D10); a published fixture has none."
       },
       "FixtureRoundResponse": {
         "required": [
@@ -32424,6 +32552,7 @@
           "postponed",
           "cancelled",
           "undated",
+          "conflicts",
           "firstDay",
           "lastDay"
         ],
@@ -32464,6 +32593,10 @@
             "type": "integer",
             "format": "int32"
           },
+          "conflicts": {
+            "type": "integer",
+            "format": "int32"
+          },
           "firstDay": {
             "type": [
               "null",
@@ -32479,7 +32612,7 @@
             "format": "date"
           }
         },
-        "description": "A round with its byes and its fixtures counted once each: a draft, published (neither postponed nor cancelled),\npostponed or cancelled. `undated` counts those without a date. `firstDay` and `lastDay` are the days of the\nfixtures that are neither postponed nor cancelled, null while none has one. `structureChanged` marks a round that isn't\nof the published structure."
+        "description": "A round with its byes and its fixtures counted once each: a draft, published (neither postponed nor cancelled),\npostponed or cancelled. `undated` counts those without a date. `firstDay` and `lastDay` are the days of the\nfixtures that are neither postponed nor cancelled, null while none has one. `structureChanged` marks a round that isn't\nof the published structure. `conflicts` counts the drafts that have one (D10)."
       },
       "FixtureScheduleResponse": {
         "required": [

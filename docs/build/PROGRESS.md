@@ -7,15 +7,15 @@ at the start of every review.
 
 - **Current slice:** S10 — Fixtures and schedule (docs/build/slices/S10-fixtures-schedule.md, written by the S09 slice
   review). S00–S09 are done
-- **Current task:** S10-T2b1 — the fixture policy and manual fixtures (in review)
-- **Next:** S10-T2b2 — conflicts
-- **Blocked on:** S10-T2b1's merge
+- **Current task:** S10-T2b2 — conflicts (in review)
+- **Next:** S10-T3a1 — publishing fixtures
+- **Blocked on:** S10-T2b2's merge
 
 ## Next up
 
-1. S10-T2b2 — conflicts (S10 D10)
-2. S10-T3a — publishing (T3a1), then rescheduling with schedule versions (T3a2), and their events (S10 D12, D13)
-3. S10-T3b — postponing, cancelling and replacements (T3b1), then the reopen guard and cancelled editions (T3b2) (S10 D7, D14–D16)
+1. S10-T3a — publishing (T3a1), then rescheduling with schedule versions (T3a2), and their events (S10 D12, D13)
+2. S10-T3b — postponing, cancelling and replacements (T3b1), then the reopen guard and cancelled editions (T3b2) (S10 D7, D14–D16)
+3. S10-T4 — the quick match's edition (T4a), then its team search (T4b) (S10 D20)
 
 ## Log
 
@@ -216,6 +216,7 @@ at the start of every review.
 | 2026-12-25 | S10-T2a1 | #202 | One draft's schedule: `PUT …/fixtures/{contestId}/schedule` (`fixture.schedule`; the venue's zone or the tenant's, clock changes, planned end from the rules) and `GET …/fixtures/venue-candidates` (`fixture.venue_candidates`). The reads show schedule and venue, name teams as on the day, filter by `from`/`to`, order a round by start, and count undated fixtures with each round's days. Tests: `ContestScheduleTests`, `ScheduleFixtureTests`, `FixtureReadsTests` | Errors `FIXTURE_TIME_INVALID`, `FIXTURE_VENUE_NOT_FOUND`, `FIXTURE_VENUE_UNAVAILABLE`, `FIXTURE_PUBLICATION_INVALID`. No migration, events, seeds or dependencies |
 | 2026-12-25 | S10-T2a2 | #203 | The bulk plan: `POST …/fixtures/schedule` (`fixture.schedule`) dates the drafts of rounds `fromRound`–`toRound` of a stage, at the home venues, the ones they have or one venue, with kick-offs in turn per venue (`RoundSchedulePlan`, pure); all or nothing. Tests: `RoundSchedulePlanTests`, `ScheduleRoundsTests` | Error `FIXTURE_ROUND_NOT_FOUND`. One venue is `venue: VENUE` with `venueId` beside it, not an object (spec note). Also fixes the admin shell being rebuilt when the capabilities arrive, which closed an open menu (seen as an E2E failure). No migration, events, seeds or dependencies |
 | 2026-12-25 | S10-T2b1 | #204 | The tenant's fixture rules, `GET`/`PUT /api/admin/v1/fixture-policies` (`fixture_policy.read`, `fixture_policy.update`; version 0 is the defaults), and extra fixtures: `POST …/fixtures` (`fixture.create`) adds a manual draft between two approved entrants to a league round, `DELETE …/fixtures/{contestId}` (`fixture.discard`) deletes one. Tests: `FixturePolicyTests`, `ManualFixtureTests`, `ContestTests`, `GenerateFixturesTests`, isolation sample | Migration: `operations.fixture_policies` (RLS). Errors `FIXTURE_ENTRANT_INVALID`, `FIXTURE_NOT_MANUAL`, `FIXTURE_STAGE_INVALID`, `FIXTURE_POLICY_CONCURRENCY_CONFLICT`. Nothing reads the rules until T2b2. No events, seeds or dependencies |
+| 2026-12-25 | S10-T2b2 | #PRNUM | Conflicts on the fixtures' reads: `conflicts` on each draft (`ENTRANT_OVERLAP`, `VENUE_OVERLAP` with the policy's severity; `VENUE_UNAVAILABLE`, `VENUE_VARIANT_UNLISTED`, `OUTSIDE_EDITION`, `BEFORE_FEEDER` as `WARN`) with the other fixture, `conflicts=true` on the list, a count per round. Compared with the edition's own fixtures and the tenant's published ones, never another edition's drafts. Tests: `FixtureConflictsTests` (unit), `FixtureConflictTests` | Flags only: refusals come with T3a1. No migration, actions, errors, events, seeds or dependencies |
 
 ## Deviations from spec (agreed)
 

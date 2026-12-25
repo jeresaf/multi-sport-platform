@@ -45,6 +45,7 @@ public sealed class MatchOperationsModule : IModule
         services.AddScoped<ScheduleRoundsHandler>();
         services.AddSingleton<IValidator<VenueCandidatesRequest>, VenueCandidatesRequestValidator>();
         services.AddScoped<ListVenueCandidatesHandler>();
+        services.AddScoped<FixtureConflictFinder>();
         services.AddScoped<FixtureReader>();
         services.AddSingleton<IValidator<ListFixturesRequest>, ListFixturesRequestValidator>();
         services.AddScoped<ListFixturesHandler>();

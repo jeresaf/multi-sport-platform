@@ -1,15 +1,23 @@
 using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using SportsPlatform.BuildingBlocks.Persistence;
+using SportsPlatform.Modules.Competitions.Contracts.Competitions;
 using SportsPlatform.Modules.Competitions.Contracts.Stages;
 using SportsPlatform.Modules.MatchOperations.Domain;
+using SportsPlatform.Modules.MatchOperations.Infrastructure;
 using SportsPlatform.Modules.Registry.Contracts.Teams;
 using SportsPlatform.Modules.Registry.Contracts.Venues;
 
 namespace SportsPlatform.Modules.MatchOperations.Features.Fixtures;
 
-/// <summary>What the fixtures' admin reads share (S10 D19): the edition, and contests answered with their teams and flags. Takes no lock.</summary>
-public sealed class FixtureReader(ICompetitionStructure structures, ITeamDirectory teams, IVenueDirectory venues)
+/// <summary>What the fixtures' admin reads share (S10 D19): the edition, and contests answered with their teams, flags and conflicts. Takes no lock.</summary>
+public sealed class FixtureReader(
+    MatchOperationsDbContext context,
+    FixtureConflictFinder finder,
+    ICompetitionStructure structures,
+    ICompetitionDirectory competitions,
+    ITeamDirectory teams,
+    IVenueDirectory venues)
 {
     /// <summary>The edition, or null when the tenant's competition <paramref name="competitionId"/> has no such edition.</summary>
     public async Task<EditionStructureView?> FindEditionAsync(Guid competitionId, Guid editionId, CancellationToken cancellationToken)
@@ -27,8 +35,20 @@ public sealed class FixtureReader(ICompetitionStructure structures, ITeamDirecto
             .Select(c => new { Contest = c, c.Participants, Version = EF.Property<uint>(c, AuditColumns.Version) })
             .ToListAsync(cancellationToken);
 
+        var draftIds = rows.Where(row => row.Contest.Publication == FixturePublication.Draft).Select(row => row.Contest.Id).ToList();
+        var conflicts = draftIds.Count == 0
+            ? new Dictionary<Guid, IReadOnlyList<FixtureConflict>>()
+            : await finder.FindAsync(edition, draftIds, cancellationToken);
+        var others = await OthersAsync(conflicts, cancellationToken);
+        var editionsById = others.Count == 0
+            ? []
+            : (await competitions.GetEditionsAsync([.. others.Values.Select(o => o.EditionId).Distinct()], cancellationToken))
+                .ToDictionary(e => e.Id);
+
         // As on its day (D19): a side of a dated fixture is looked up by team and day, of an undated one by team.
-        var sides = rows.SelectMany(row => row.Participants, (row, side) => (row.Contest.LocalDate, side.TeamId)).ToList();
+        var sides = rows.SelectMany(row => row.Participants, (row, side) => (row.Contest.LocalDate, side.TeamId))
+            .Concat(others.Values.SelectMany(other => other.Participants, (other, side) => (other.LocalDate, side.TeamId)))
+            .ToList();
         var names = await TeamsAsync(sides.Where(s => s.LocalDate is null).Select(s => s.TeamId), cancellationToken);
         var dated = sides.Where(s => s is { LocalDate: not null, TeamId: not null })
             .Select(s => new TeamOnDate(s.TeamId!.Value, s.LocalDate!.Value)).Distinct().ToList();
@@ -63,6 +83,12 @@ public sealed class FixtureReader(ICompetitionStructure structures, ITeamDirecto
                     contest.VenueId is { } venue ? places.GetValueOrDefault(venue) : null,
                     contest.DrawId != edition.Structure?.DrawId,
                     home.Removed || away.Removed,
+                    [
+                        .. conflicts.GetValueOrDefault(contest.Id, []).Where(IsStillThere).Select(conflict => new FixtureConflictResponse(
+                            conflict.Code,
+                            conflict.Severity,
+                            conflict.OtherContestId is { } other ? OtherOf(others[other]) : null)),
+                    ],
                     row.Version);
             }),
         ];
@@ -74,10 +100,48 @@ public sealed class FixtureReader(ICompetitionStructure structures, ITeamDirecto
             side.RegistrationId is { } registration && !entrants.Contains(registration),
             side.SourcePairingCode);
 
+        // A draft can be deleted or lose its date while it is read: it clashes with nothing then.
+        bool IsStillThere(FixtureConflict conflict) => conflict.OtherContestId is not { } other || others.ContainsKey(other);
+
+        ConflictingFixtureResponse OtherOf(Contest other)
+        {
+            var otherEdition = editionsById[other.EditionId];
+            return new(
+                other.Id,
+                other.CompetitionId,
+                otherEdition.Competition.Name,
+                other.EditionId,
+                otherEdition.Label,
+                OtherSideOf(other, ContestSide.Home),
+                OtherSideOf(other, ContestSide.Away),
+                ScheduleOf(other) ?? throw new InvalidOperationException("Only a dated contest clashes with another."));
+        }
+
+        ConflictingSideResponse OtherSideOf(Contest other, ContestSide side)
+        {
+            var participant = other.Participants.Single(p => p.Side == side);
+            return new(
+                participant.Kind,
+                participant.TeamId is { } team ? TeamOf(team, other.LocalDate) : null,
+                participant.SourcePairingCode);
+        }
+
         FixtureTeamResponse? TeamOf(Guid team, DateOnly? day) =>
             day is null ? names.GetValueOrDefault(team)
             : namesOnDays.TryGetValue(new TeamOnDate(team, day.Value), out var summary) ? ToResponse(summary)
             : null;
+    }
+
+    /// <summary>The other contests the conflicts name, by ID, those that still have a date.</summary>
+    private async Task<Dictionary<Guid, Contest>> OthersAsync(
+        IReadOnlyDictionary<Guid, IReadOnlyList<FixtureConflict>> conflicts, CancellationToken cancellationToken)
+    {
+        var ids = conflicts.Values.SelectMany(found => found).Select(conflict => conflict.OtherContestId).OfType<Guid>().Distinct().ToList();
+        return ids.Count == 0
+            ? []
+            : await context.Set<Contest>().AsNoTracking().Include(c => c.Participants)
+                .Where(c => ids.Contains(c.Id) && c.StartsAt != null)
+                .ToDictionaryAsync(c => c.Id, cancellationToken);
     }
 
     private static FixtureScheduleResponse? ScheduleOf(Contest contest) =>
