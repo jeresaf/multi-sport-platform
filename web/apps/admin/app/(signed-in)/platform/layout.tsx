@@ -45,10 +45,9 @@ export default function PlatformLayout({ children }: Readonly<{ children: ReactN
 
   const { actions } = capabilities.data;
   return (
-    <WorkspaceProvider value={{ items, actions }}>
-      <AppShell workspace={workspace} navigation={visibleNavigation(items, actions)}>
-        {children}
-      </AppShell>
-    </WorkspaceProvider>
+    // The shell is outermost here and while loading, so React keeps it, and a menu open in it, when the console opens.
+    <AppShell workspace={workspace} navigation={visibleNavigation(items, actions)}>
+      <WorkspaceProvider value={{ items, actions }}>{children}</WorkspaceProvider>
+    </AppShell>
   );
 }

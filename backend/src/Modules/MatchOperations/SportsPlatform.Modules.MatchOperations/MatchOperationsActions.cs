@@ -33,7 +33,7 @@ public static class MatchOperationsActions
     /// <summary>The changed fixture is answered as <c>fixture.read</c> does, and its venue picked from the candidates.</summary>
     public static readonly ActionDefinition FixtureSchedule = new(
         "fixture.schedule",
-        "Set or clear a draft fixture's date, time and venue.",
+        "Set or clear a draft fixture's date, time and venue, or set those of many rounds' drafts at once.",
         ActionScope.Tenant,
         AuditRequirement.Required,
         since: "S10",

@@ -3602,6 +3602,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/v1/competitions/{competitionId}/editions/{editionId}/fixtures/schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set the dates, times and venues of many rounds' draft fixtures
+         * @description Dates the drafts of the published structure in rounds `fromRound` to `toRound` of a stage: the first round on `firstDate`, each next one `intervalDays` (1–60) later. `venue` is HOME (the home team's home venue), KEEP (the one each fixture has, even if it has closed since) or VENUE (`venueId` for all). Fixtures of a round at one venue take `kickOffs` (1–12 times as `HH:mm`, earliest first, local to the venue) in turn, skipping those another fixture of the edition has there that day; past the last they share it. Fixtures without a venue all take the first. Without `overwrite`, drafts that have a date are left alone and counted in `alreadyDated`. `withoutHomeVenue` lists, for HOME, the fixtures that got no venue: a side not known yet, or a home team without an open home venue. Published fixtures never change. All or nothing: a time the clocks skip is 422 FIXTURE_TIME_INVALID. A stage or round the structure doesn't have is 422 FIXTURE_ROUND_NOT_FOUND; without a published structure it is 409 FIXTURE_STRUCTURE_NOT_PUBLISHED. No If-Match.
+         */
+        post: operations["ScheduleFixtureRounds"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/platform/v1/diagnostics/outbox": {
         parameters: {
             query?: never;
@@ -7869,6 +7889,40 @@ export interface components {
             time?: null | string;
             /** Format: uuid */
             venueId?: null | string;
+        };
+        /**
+         * @description The bulk plan (S10 D8): rounds `fromRound` to `toRound` of a stage, the first on `firstDate` and each next
+         *     one `intervalDays` later. `kickOffs` are `HH:mm`, ascending. `venueId` goes with `venue: VENUE`.
+         *     Without `overwrite`, fixtures that have a date are left alone.
+         */
+        ScheduleRoundsRequest: {
+            /** Format: uuid */
+            stageId?: null | string;
+            /** Format: int32 */
+            fromRound?: null | number;
+            /** Format: int32 */
+            toRound?: null | number;
+            /** Format: date */
+            firstDate?: null | string;
+            /** Format: int32 */
+            intervalDays?: null | number;
+            kickOffs?: null | string[];
+            /** @enum {unknown} */
+            venue?: "HOME" | "KEEP" | "VENUE" | null;
+            /** Format: uuid */
+            venueId?: null | string;
+            overwrite?: null | boolean;
+        };
+        /**
+         * @description What the bulk plan did: the drafts it dated, the ones it left because they had a date, and, with `venue: HOME`, the
+         *     dated ones that got no venue (a slot at home, or a home team without an open home venue), in playing order.
+         */
+        ScheduleRoundsResponse: {
+            /** Format: int32 */
+            scheduled: number;
+            /** Format: int32 */
+            alreadyDated: number;
+            withoutHomeVenue: string[];
         };
         /** @enum {unknown} */
         ScorerPadKind: "BUTTONS" | "DELIVERY_PAD";
@@ -22601,6 +22655,87 @@ export interface operations {
                 };
             };
             /** @description Problem Details; `code`: `FIXTURE_TIME_INVALID`, `FIXTURE_VENUE_NOT_FOUND` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ScheduleFixtureRounds: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                competitionId: string;
+                editionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScheduleRoundsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScheduleRoundsResponse"];
+                };
+            };
+            /** @description Problem Details; `code`: `VALIDATION_INVALID_REQUEST`, `VALIDATION_MALFORMED_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_CSRF_REQUIRED`, `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`, `TENANT_READ_ONLY` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `FIXTURE_EDITION_NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `CONTEST_CONCURRENCY_CONFLICT`, `FIXTURE_COMPETITION_ARCHIVED`, `FIXTURE_EDITION_STATUS_INVALID`, `FIXTURE_STRUCTURE_NOT_PUBLISHED`, `FIXTURE_VENUE_UNAVAILABLE` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `FIXTURE_ROUND_NOT_FOUND`, `FIXTURE_TIME_INVALID`, `FIXTURE_VENUE_NOT_FOUND` */
             422: {
                 headers: {
                     [name: string]: unknown;

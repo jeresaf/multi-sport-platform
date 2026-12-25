@@ -3,6 +3,8 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
 using SportsPlatform.Modules.MatchOperations.Infrastructure;
+using SportsPlatform.Modules.Registry.Contracts.Venues;
+using SportsPlatform.Modules.Tenancy.Contracts.Access;
 
 namespace SportsPlatform.Modules.MatchOperations.Features.Fixtures;
 
@@ -34,4 +36,17 @@ internal static class FixtureChanges
         var key = $"operations.fixtures:{tenantId}";
         await context.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtextextended({key}, 0))", cancellationToken);
     }
+
+    /// <summary>Why a fixture can't be put at <paramref name="venue"/> (null when it is unknown), or null when it can (D8).</summary>
+    public static FieldRefusal? CheckVenue(VenueSummary? venue) => venue?.Status switch
+    {
+        null => new(MatchOperationsErrors.FixtureVenueNotFound, "venueId"),
+        VenueStatus.Closed or VenueStatus.Archived => new(MatchOperationsErrors.FixtureVenueUnavailable, "venueId"),
+        _ => null,
+    };
+
+    /// <summary>The tenant's time zone: what a fixture without a venue is local to (D8).</summary>
+    public static async Task<string> GetTimeZoneAsync(this ITenantAccess tenantAccess, Guid tenantId, CancellationToken cancellationToken) =>
+        (await tenantAccess.GetAccessAsync(tenantId, cancellationToken))?.TimeZone
+            ?? throw new InvalidOperationException($"Tenant {tenantId} is unknown.");
 }

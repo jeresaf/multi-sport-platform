@@ -489,6 +489,9 @@ without one (`ITenantAccess`); the instant, zone, local day and planned end (eve
 stored. `GET …/fixtures/venue-candidates` (`fixture.venue_candidates`) searches `IVenueDirectory`. The reads gain the
 schedule, the venue, teams named as on the fixture's day, `from`/`to`, time order within a round (undated last), and each
 round's undated count and first and last day.
+**As built (S10-T2a2):** `POST …/fixtures/schedule` (`fixture.schedule`) dates the drafts of many rounds of the published
+structure at once, under the same lock and all or nothing. `RoundSchedulePlan`, a pure function, gives the days and
+kick-offs; it skips kick-offs the edition's other fixtures hold at a venue that day, not another edition's.
 **Does not own:** standings/brackets (Progression), statistics (Insights), sport definitions (Config).
 **First slice:** S10 (fixtures), S11 (match day), S12 (live), S13 (results).
 **Absorbs:** pack specs 23–28. Owner's systems: **Schedule Management System** and **Score (Live Score)

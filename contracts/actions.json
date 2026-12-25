@@ -480,7 +480,7 @@
     {
       "code": "fixture.schedule",
       "module": "Match Operations",
-      "description": "Set or clear a draft fixture's date, time and venue.",
+      "description": "Set or clear a draft fixture's date, time and venue, or set those of many rounds' drafts at once.",
       "scope": "TENANT",
       "scopableBy": [
         "TENANT",

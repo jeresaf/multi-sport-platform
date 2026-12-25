@@ -50,9 +50,10 @@ public abstract class FixturesTest(PostgresFixture fixture) : EditionsTest(fixtu
 
     /// <summary>
     /// A tenant with football, a league with a direct-entry 2027 edition (a double round robin, or a knockout drawn by hand)
-    /// and <paramref name="entrants"/> teams entered.
+    /// and <paramref name="entrants"/> teams entered, each with the home venue <paramref name="homeVenues"/> gives for the
+    /// tenant, in order (none past its end).
     /// </summary>
-    protected async Task<Setup> SetUpAsync(int entrants, bool knockout = false)
+    protected async Task<Setup> SetUpAsync(int entrants, bool knockout = false, Func<Guid, Task<IReadOnlyList<Guid?>>>? homeVenues = null)
     {
         var (tenant, owner) = await FootballTenantAsync("kmsa", IdentityRoles.TenantOwner);
         var league = await LeagueAsync(owner);
@@ -70,10 +71,11 @@ public abstract class FixturesTest(PostgresFixture fixture) : EditionsTest(fixtu
         }
 
         var edition = IdOf(await CreateEditionAsync(owner, league, body));
+        var homes = homeVenues is null ? [] : await homeVenues(tenant);
         var (teams, registrations) = (new List<Guid>(), new List<Guid>());
         foreach (var name in TeamNames.Take(entrants))
         {
-            teams.Add((await TeamRequests.SaveTeamAsync(App.Services, tenant, name, Football)).Id);
+            teams.Add((await TeamRequests.SaveTeamAsync(App.Services, tenant, name, Football, homeVenueId: homes.ElementAtOrDefault(teams.Count))).Id);
             registrations.Add(IdOf(await EnterTeamAsync(owner, league, edition, teams[^1])));
         }
 
@@ -115,9 +117,9 @@ public abstract class FixturesTest(PostgresFixture fixture) : EditionsTest(fixtu
 
     protected static string? Text(JsonElement element, string name) => element.GetProperty(name).GetString();
 
-    protected async Task<Setup> GeneratedAsync(int entrants)
+    protected async Task<Setup> GeneratedAsync(int entrants, Func<Guid, Task<IReadOnlyList<Guid?>>>? homeVenues = null)
     {
-        var setup = await SetUpAsync(entrants);
+        var setup = await SetUpAsync(entrants, homeVenues: homeVenues);
         await PublishAsync(setup);
         await GenerateAsync(setup);
         return setup;
