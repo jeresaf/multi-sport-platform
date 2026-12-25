@@ -33,12 +33,17 @@ public sealed class ScheduleRoundsTests(PostgresFixture fixture) : FixturesTest(
     public async Task Ten_rounds_are_dated_on_ten_Saturdays_at_the_home_grounds_and_teams_without_one_are_listed()
     {
         var shared = Guid.Empty;
-        var setup = await GeneratedAsync(entrants: 6, homeVenues: async tenant =>
+        var setup = await SetUpAsync(entrants: 6, homeVenues: async tenant =>
         {
             shared = await VenueAsync(tenant, "Bukoto Community Stadium");
             var closed = await VenueAsync(tenant, "Old Kiwatule Field", VenueStatus.Closed);
-            return [shared, shared, await VenueAsync(tenant, "Kisaasi Recreation Ground"), await VenueAsync(tenant, "Ntinda Lower Pitch"), closed];
+            return [shared, await VenueAsync(tenant, "Kisaasi Recreation Ground"), shared, await VenueAsync(tenant, "Ntinda Lower Pitch"), closed];
         });
+
+        // The teams' order, not a random draw: some pairs of places, such as the first two, are never at home in the same round.
+        await PostOkAsync(setup.Owner, $"{StructurePath(setup)}/draw/override", new { order = setup.Registrations, reason = "Agreed at the fixtures meeting" });
+        await PostOkAsync(setup.Owner, $"{StructurePath(setup)}/publish", new { });
+        await GenerateAsync(setup);
 
         var answer = await PostOkAsync(setup.Owner, Path(setup), await PlanAsync(setup));
 
