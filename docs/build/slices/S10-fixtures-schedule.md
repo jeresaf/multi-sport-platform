@@ -320,7 +320,7 @@ Deliver:
 Acceptance:
 - [ ] Ten rounds from 6 February 2027 every 7 days are dated on ten Saturdays at the home grounds; fixtures sharing a
       ground take the kick-offs in turn; teams without a ground are listed (tests).
-- [ ] A local time becomes the right instant in the venue's zone, on the days its clocks change too (unit tests with a
+- [x] A local time becomes the right instant in the venue's zone, on the days its clocks change too (unit tests with a
       zone that has clock changes).
 - [ ] A team twice in overlapping times and a ground booked twice are flagged; another edition's drafts are never
       shown (tests).

@@ -13,7 +13,8 @@ public static class MatchOperationsActions
     // Scopable by TEAM as well: a team manager reads their team's fixtures through the team's door (T5b).
     public static readonly ActionDefinition FixtureRead = new(
         "fixture.read",
-        "View an edition's fixtures: each contest's place in the structure, sides, publication and status, and the rounds with their counts and byes.",
+        "View an edition's fixtures: each contest's place in the structure, sides, schedule, venue, publication and status, and the " +
+        "rounds with their counts, days and byes.",
         ActionScope.Tenant,
         AuditRequirement.None,
         since: "S10",

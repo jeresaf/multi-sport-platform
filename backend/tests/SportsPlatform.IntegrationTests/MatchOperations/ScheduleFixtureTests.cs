@@ -87,6 +87,28 @@ public sealed class ScheduleFixtureTests(PostgresFixture fixture) : FixturesTest
             .ShouldBe(TimeSpan.FromMinutes(135));
     }
 
+    // D9: an amendment leaves a stored planned end alone; scheduling again takes the new rules.
+    [Fact]
+    public async Task An_amendment_moves_the_planned_end_only_when_the_fixture_is_scheduled_again()
+    {
+        var setup = await GeneratedAsync(entrants: 2);
+        var contest = (await ContestsAsync(setup.Tenant))[0].Id;
+        var before = await ScheduleAsync(setup, contest, "2027-02-06", "14:00");
+        await PostOkAsync(setup.Owner, AmendmentsPath(setup.League, setup.Edition), new
+        {
+            overrides = new Dictionary<string, object?> { ["contest.period_seconds.FIRST_HALF"] = 1800, ["contest.period_seconds.SECOND_HALF"] = 1800 },
+            reason = "Shorter halves in the heat",
+        });
+
+        LengthOf(before).ShouldBe(TimeSpan.FromMinutes(105));
+        LengthOf(await ReadAsync(setup, $"/{contest}")).ShouldBe(TimeSpan.FromMinutes(105));
+        LengthOf(await ScheduleAsync(setup, contest, "2027-02-06", "14:00")).ShouldBe(TimeSpan.FromMinutes(75));
+
+        static TimeSpan LengthOf(JsonElement fixture) =>
+            fixture.GetProperty("schedule").GetProperty("plannedEndAt").GetDateTimeOffset()
+            - fixture.GetProperty("schedule").GetProperty("startsAt").GetDateTimeOffset();
+    }
+
     [Theory]
     [InlineData("""{ "date": "2027-02-06" }""", "time")]
     [InlineData("""{ "time": "14:00" }""", "date")]
@@ -165,6 +187,18 @@ public sealed class ScheduleFixtureTests(PostgresFixture fixture) : FixturesTest
         await MoveCompetitionAsync(setup.Owner, setup.League, "INACTIVE", "Merger called off");
         await CancelEditionAsync(setup.Owner, setup.League, setup.Edition, "Not held this year");
         await RefusedAsync(setup, contests[0].Id, body, HttpStatusCode.Conflict, "FIXTURE_EDITION_STATUS_INVALID");
+
+        // Refusals are audited too.
+        await AccountTestData.DeliverOutboxAsync(App.Services, Ct);
+        (await AuditTestData.EntriesAsync(App.Services, Ct))
+            .Where(e => e.ActionCode == "fixture.schedule" && e.Outcome != AuditOutcome.Success)
+            .Select(e => (e.EntityId, e.ErrorCode))
+            .ShouldBe(
+                [
+                    (contests[1].Id, "FIXTURE_PUBLICATION_INVALID"), (contests[0].Id, "FIXTURE_COMPETITION_ARCHIVED"),
+                    (contests[0].Id, "FIXTURE_EDITION_STATUS_INVALID"),
+                ],
+                ignoreOrder: true);
     }
 
     [Fact]

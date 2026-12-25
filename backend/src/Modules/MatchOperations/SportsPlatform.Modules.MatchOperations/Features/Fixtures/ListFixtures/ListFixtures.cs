@@ -43,7 +43,10 @@ public sealed class ListFixturesHandler(MatchOperationsDbContext context, Fixtur
             cancellationToken);
         var hasMore = rows.Count > query.Limit;
         var page = rows.Take(query.Limit).ToList();
-        var next = hasMore ? new FixtureCursor(page[^1].Stage.Position, page[^1].Round.Number, page[^1].Schedule?.StartsAt, page[^1].Sequence, page[^1].Id).Encode() : null;
+        var last = hasMore ? page[^1] : null;
+        var next = last is null
+            ? null
+            : new FixtureCursor(last.Stage.Position, last.Round.Number, last.Schedule?.StartsAt, last.Sequence, last.Id).Encode();
         return Result.Success(new ListFixturesResponse(page, new PageInfo(next, hasMore)));
     }
 

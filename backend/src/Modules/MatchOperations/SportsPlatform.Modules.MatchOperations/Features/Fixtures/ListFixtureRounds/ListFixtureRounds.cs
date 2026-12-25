@@ -110,7 +110,9 @@ public sealed class ListFixtureRoundsHandler(MatchOperationsDbContext context, F
         bye.Home.Kind == PairingSideKind.Entrant ? bye.Home : bye.Away.Kind == PairingSideKind.Entrant ? bye.Away : null;
 
     private static FixtureRoundSummaryResponse ToResponse(RoundCounts row, bool structureChanged, IReadOnlyList<FixtureByeResponse> byes) =>
-        new(row.Stage, row.Round, structureChanged, byes, row.Drafts, row.Published, row.Postponed, row.Cancelled, row.Undated, row.FirstDay, row.LastDay);
+        new(
+            row.Stage, row.Round, structureChanged, byes, row.Drafts, row.Published, row.Postponed, row.Cancelled,
+            row.Undated, row.FirstDay, row.LastDay);
 
     private sealed record RoundCounts(
         FixtureStageResponse Stage, FixtureRoundResponse Round, int Drafts, int Published, int Postponed, int Cancelled,
