@@ -22759,6 +22759,353 @@
         }
       }
     },
+    "/api/admin/v1/competitions/{competitionId}/editions/{editionId}/fixtures": {
+      "get": {
+        "tags": [
+          "Fixtures"
+        ],
+        "summary": "List an edition's fixtures",
+        "description": "The edition's fixtures by stage, round and sequence. Filters, combined with AND: `stageId`, `roundId`, `publication`, `status` and `teamId` (either side). A side is an entrant with its team, named as it is today, or names the pairing whose winner or loser takes it. `structureChanged` marks a fixture that isn't of the published structure (a new draw since, or none published now); `entrantRemoved`, and `removed` on the side, one whose entrant was withdrawn or disqualified. `limit` is 1–100 (50). An edition of another competition is FIXTURE_EDITION_NOT_FOUND. Available while the tenant is read-only.",
+        "operationId": "ListFixtures",
+        "parameters": [
+          {
+            "name": "competitionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "editionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "stageId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "roundId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "publication",
+            "in": "query",
+            "schema": {
+              "enum": [
+                "DRAFT",
+                "PUBLISHED"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "enum": [
+                "NOT_STARTED",
+                "POSTPONED",
+                "CANCELLED"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "teamId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer",
+              "default": 50
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListFixturesResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem Details; `code`: `VALIDATION_INVALID_QUERY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "VALIDATION_INVALID_QUERY"
+            ]
+          },
+          "404": {
+            "description": "Problem Details; `code`: `FIXTURE_EDITION_NOT_FOUND`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "FIXTURE_EDITION_NOT_FOUND"
+            ]
+          },
+          "401": {
+            "description": "Problem Details; `code`: `AUTH_UNAUTHENTICATED`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_UNAUTHENTICATED"
+            ]
+          },
+          "403": {
+            "description": "Problem Details; `code`: `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_FORBIDDEN",
+              "AUTH_TENANT_FORBIDDEN",
+              "TENANT_BLOCKED",
+              "TENANT_PROVISIONING"
+            ]
+          }
+        }
+      }
+    },
+    "/api/admin/v1/competitions/{competitionId}/editions/{editionId}/fixtures/rounds": {
+      "get": {
+        "tags": [
+          "Fixtures"
+        ],
+        "summary": "List an edition's rounds with their fixtures counted",
+        "description": "Every round of the edition's published structure in playing order, with its `byes` and its fixtures counted once each: `drafts`, `published` (neither postponed nor cancelled), `postponed` and `cancelled`. A round of an earlier draw that still has fixtures is listed too, with `structureChanged`. While no structure is published (`structurePublished` false) only those are listed. An edition of another competition is FIXTURE_EDITION_NOT_FOUND. Available while the tenant is read-only.",
+        "operationId": "ListFixtureRounds",
+        "parameters": [
+          {
+            "name": "competitionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "editionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListFixtureRoundsResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem Details; `code`: `FIXTURE_EDITION_NOT_FOUND`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "FIXTURE_EDITION_NOT_FOUND"
+            ]
+          },
+          "401": {
+            "description": "Problem Details; `code`: `AUTH_UNAUTHENTICATED`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_UNAUTHENTICATED"
+            ]
+          },
+          "403": {
+            "description": "Problem Details; `code`: `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_FORBIDDEN",
+              "AUTH_TENANT_FORBIDDEN",
+              "TENANT_BLOCKED",
+              "TENANT_PROVISIONING"
+            ]
+          }
+        }
+      }
+    },
+    "/api/admin/v1/competitions/{competitionId}/editions/{editionId}/fixtures/{contestId}": {
+      "get": {
+        "tags": [
+          "Fixtures"
+        ],
+        "summary": "Get a fixture",
+        "description": "One fixture of the edition, as the list gives it, with its `version` (also the `ETag`). An edition of another competition is FIXTURE_EDITION_NOT_FOUND, a fixture of another edition CONTEST_NOT_FOUND. Available while the tenant is read-only.",
+        "operationId": "GetFixture",
+        "parameters": [
+          {
+            "name": "competitionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "editionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "contestId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "The resource's `version`, quoted (a strong entity tag). Send it back as `If-Match`.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FixtureResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem Details; `code`: `CONTEST_NOT_FOUND`, `FIXTURE_EDITION_NOT_FOUND`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "CONTEST_NOT_FOUND",
+              "FIXTURE_EDITION_NOT_FOUND"
+            ]
+          },
+          "401": {
+            "description": "Problem Details; `code`: `AUTH_UNAUTHENTICATED`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_UNAUTHENTICATED"
+            ]
+          },
+          "403": {
+            "description": "Problem Details; `code`: `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_FORBIDDEN",
+              "AUTH_TENANT_FORBIDDEN",
+              "TENANT_BLOCKED",
+              "TENANT_PROVISIONING"
+            ]
+          }
+        }
+      }
+    },
     "/api/admin/v1/competitions/{competitionId}/editions/{editionId}/fixtures/generate": {
       "post": {
         "tags": [
@@ -28451,6 +28798,21 @@
           "FIELD"
         ]
       },
+      "ContestSource": {
+        "enum": [
+          "GENERATED",
+          "MANUAL"
+        ],
+        "description": "Whether a contest came from the structure's pairings or was added by hand (S10 D2, D7)."
+      },
+      "ContestStatus": {
+        "enum": [
+          "NOT_STARTED",
+          "POSTPONED",
+          "CANCELLED"
+        ],
+        "description": "A contest's status (docs/domain/state-machines.md, Contest status), never its sport phase or result. S11 and S12 add the\nlive ones."
+      },
       "CountRangeResponse": {
         "required": [
           "min",
@@ -30948,6 +31310,278 @@
         },
         "description": "An identifier another authority gave the person or venue; one with `validTo` has ended (S06 D10, S07 D10)."
       },
+      "FixtureByeResponse": {
+        "required": [
+          "pairingCode",
+          "registrationId",
+          "team",
+          "removed"
+        ],
+        "type": "object",
+        "properties": {
+          "pairingCode": {
+            "type": "string"
+          },
+          "registrationId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "team": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/FixtureTeamResponse"
+              }
+            ]
+          },
+          "removed": {
+            "type": "boolean"
+          }
+        },
+        "description": "A bye: the entrant that has no opponent in the round (S10 D6). `removed` when it is no longer an entrant."
+      },
+      "FixturePublication": {
+        "enum": [
+          "DRAFT",
+          "PUBLISHED"
+        ],
+        "description": "A fixture's publication (docs/domain/state-machines.md): a draft is private and may be deleted, a published one never."
+      },
+      "FixtureResponse": {
+        "required": [
+          "id",
+          "source",
+          "stage",
+          "round",
+          "pairingCode",
+          "sequence",
+          "publication",
+          "status",
+          "home",
+          "away",
+          "structureChanged",
+          "entrantRemoved",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "source": {
+            "$ref": "#/components/schemas/ContestSource"
+          },
+          "stage": {
+            "$ref": "#/components/schemas/FixtureStageResponse"
+          },
+          "round": {
+            "$ref": "#/components/schemas/FixtureRoundResponse"
+          },
+          "pairingCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sequence": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "publication": {
+            "$ref": "#/components/schemas/FixturePublication"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ContestStatus"
+          },
+          "home": {
+            "$ref": "#/components/schemas/FixtureSideResponse"
+          },
+          "away": {
+            "$ref": "#/components/schemas/FixtureSideResponse"
+          },
+          "structureChanged": {
+            "type": "boolean"
+          },
+          "entrantRemoved": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
+          }
+        },
+        "description": "A fixture as the admin reads show it (S10 D19). `structureChanged`: it isn't of the edition's published structure\n(another draw since, or none published now). `entrantRemoved`: a side's entrant is no longer one."
+      },
+      "FixtureRoundResponse": {
+        "required": [
+          "id",
+          "number",
+          "code"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "code": {
+            "type": "string"
+          }
+        },
+        "description": "The round of its stage: its number in playing order and its code."
+      },
+      "FixtureRoundSummaryResponse": {
+        "required": [
+          "stage",
+          "round",
+          "structureChanged",
+          "byes",
+          "drafts",
+          "published",
+          "postponed",
+          "cancelled"
+        ],
+        "type": "object",
+        "properties": {
+          "stage": {
+            "$ref": "#/components/schemas/FixtureStageResponse"
+          },
+          "round": {
+            "$ref": "#/components/schemas/FixtureRoundResponse"
+          },
+          "structureChanged": {
+            "type": "boolean"
+          },
+          "byes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FixtureByeResponse"
+            }
+          },
+          "drafts": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "published": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "postponed": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "cancelled": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "description": "A round with its byes and its fixtures counted once each: a draft, published (neither postponed nor cancelled),\npostponed or cancelled. `structureChanged` marks a round that isn't of the published structure."
+      },
+      "FixtureSideResponse": {
+        "required": [
+          "kind",
+          "registrationId",
+          "team",
+          "removed",
+          "sourcePairingCode"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/ParticipantKind"
+          },
+          "registrationId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "team": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/FixtureTeamResponse"
+              }
+            ]
+          },
+          "removed": {
+            "type": "boolean"
+          },
+          "sourcePairingCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "description": "A side: an entrant with its registration and team (`removed` when its registration is no longer approved), or the\npairing whose winner or loser takes it."
+      },
+      "FixtureStageResponse": {
+        "required": [
+          "id",
+          "position",
+          "code"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "position": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "code": {
+            "type": "string"
+          }
+        },
+        "description": "The stage a fixture or round belongs to: its place in the structure, from 1, and its code."
+      },
+      "FixtureTeamResponse": {
+        "required": [
+          "id",
+          "name",
+          "shortName",
+          "code"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "shortName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "code": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "description": "A team, named as it is today."
+      },
       "ForfeitScoreResponse": {
         "required": [
           "scored",
@@ -31543,6 +32177,44 @@
             }
           }
         }
+      },
+      "ListFixtureRoundsResponse": {
+        "required": [
+          "structurePublished",
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "structurePublished": {
+            "type": "boolean"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FixtureRoundSummaryResponse"
+            }
+          }
+        },
+        "description": "An edition's rounds. `structurePublished` is false while the edition has no published structure: the rounds are then\nonly those its fixtures came from."
+      },
+      "ListFixturesResponse": {
+        "required": [
+          "items",
+          "page"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FixtureResponse"
+            }
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageInfo"
+          }
+        },
+        "description": "A page of an edition's fixtures."
       },
       "ListFormatsResponse": {
         "required": [
@@ -33380,6 +34052,14 @@
           }
         ],
         "description": "A parameter's value, by the parameter's type: a whole number (NUMBER), true or false (FLAG), one of its values (CHOICE), an ordered list of its values, each once (LIST), or a day as an ISO date (DATE); null for a nullable parameter left empty."
+      },
+      "ParticipantKind": {
+        "enum": [
+          "ENTRANT",
+          "WINNER_OF",
+          "LOSER_OF"
+        ],
+        "description": "A participant: an entrant, or a slot for the winner or loser of an earlier pairing."
       },
       "PeriodClock": {
         "enum": [

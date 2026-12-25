@@ -8,6 +8,9 @@ public static class MatchOperationsErrors
     public static readonly Error ContestConcurrencyConflict = new(
         "CONTEST_CONCURRENCY_CONFLICT", "The fixture was changed by someone else. Reload and try again.", ErrorKind.Conflict);
 
+    public static readonly Error ContestNotFound = new(
+        "CONTEST_NOT_FOUND", "The fixture was not found in this edition.", ErrorKind.NotFound);
+
     public static readonly Error FixtureEditionNotFound = new(
         "FIXTURE_EDITION_NOT_FOUND", "The edition was not found in this competition.", ErrorKind.NotFound);
 

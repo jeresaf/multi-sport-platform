@@ -1,21 +1,14 @@
 using System.Net;
-using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
 using SportsPlatform.BuildingBlocks.Actions;
 using SportsPlatform.BuildingBlocks.Auditing;
-using SportsPlatform.BuildingBlocks.Tenancy;
 using SportsPlatform.IntegrationTests.Api;
 using SportsPlatform.IntegrationTests.Audit;
-using SportsPlatform.IntegrationTests.Competitions;
 using SportsPlatform.IntegrationTests.Identity;
 using SportsPlatform.IntegrationTests.Infrastructure;
-using SportsPlatform.IntegrationTests.Registry;
-using SportsPlatform.Modules.Competitions.Contracts.Stages;
 using SportsPlatform.Modules.Identity.Domain.Roles;
 using SportsPlatform.Modules.MatchOperations.Domain;
-using SportsPlatform.Modules.MatchOperations.Infrastructure;
 using static SportsPlatform.IntegrationTests.Competitions.CompetitionRequests;
 using static SportsPlatform.IntegrationTests.Competitions.EditionRequests;
 using static SportsPlatform.IntegrationTests.Competitions.RegistrationRequests;
@@ -27,14 +20,8 @@ namespace SportsPlatform.IntegrationTests.MatchOperations;
 /// <c>fixture.generate</c> (S10 D4–D6, D17): the drafts a published structure gives, its stored run, running it again, a
 /// replaced draw, the refusals, two at once and who may run it.
 /// </summary>
-public sealed class GenerateFixturesTests(PostgresFixture fixture) : EditionsTest(fixture)
+public sealed class GenerateFixturesTests(PostgresFixture fixture) : FixturesTest(fixture)
 {
-    private static readonly string[] _teams =
-    [
-        "Ntinda Swifts FC", "Kisaasi Kestrels FC", "Bukoto Comets FC", "Kansanga Harriers FC", "Nakawa Nomads FC",
-        "Kireka Kingfishers FC",
-    ];
-
     [Fact]
     public async Task Six_entrants_in_a_double_round_robin_give_30_drafts_in_ten_rounds_once()
     {
@@ -233,12 +220,6 @@ public sealed class GenerateFixturesTests(PostgresFixture fixture) : EditionsTes
         (await GenerateAsync(setup with { Owner = manager })).GetProperty("created").GetInt32().ShouldBe(2);
     }
 
-    private static string StructurePath(Setup setup) => $"{EditionPath(setup.League, setup.Edition)}/structure";
-
-    private static string GeneratePath(Setup setup) => $"{EditionPath(setup.League, setup.Edition)}/fixtures/generate";
-
-    private static Task<JsonElement> GenerateAsync(Setup setup) => PostOkAsync(setup.Owner, GeneratePath(setup), null);
-
     private static async Task RefusedAsync(Setup setup, HttpStatusCode status, string code)
     {
         using var response = await setup.Owner.PostAsync(GeneratePath(setup), null, Ct);
@@ -256,77 +237,6 @@ public sealed class GenerateFixturesTests(PostgresFixture fixture) : EditionsTes
         return (participant.Kind, participant.RegistrationId, participant.TeamId, participant.SourcePairingCode);
     }
 
-    /// <summary>Draws and publishes the edition's structure.</summary>
-    private static async Task PublishAsync(Setup setup, object? draw = null)
-    {
-        await PostOkAsync(setup.Owner, $"{StructurePath(setup)}/draw", draw ?? new { });
-        await PostOkAsync(setup.Owner, $"{StructurePath(setup)}/publish", new { });
-    }
-
-    private static async Task<JsonElement> PostOkAsync(HttpClient client, string path, object? body)
-    {
-        using var response = body is null ? await client.PostAsync(path, null, Ct) : await client.PostAsJsonAsync(path, body, Ct);
-        response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
-        return await response.Content.ReadFromJsonAsync<JsonElement>(Ct);
-    }
-
-    /// <summary>
-    /// A tenant with football, a league with a direct-entry 2027 edition (a double round robin, or a knockout drawn by hand)
-    /// and <paramref name="entrants"/> teams entered.
-    /// </summary>
-    private async Task<Setup> SetUpAsync(int entrants, bool knockout = false)
-    {
-        var (tenant, owner) = await FootballTenantAsync("kmsa", IdentityRoles.TenantOwner);
-        var league = await LeagueAsync(owner);
-        var body = Edition2027();
-        if (knockout)
-        {
-            var rules = (Dictionary<string, object?>)body["rules"]!;
-            rules["template"] = new Dictionary<string, object?> { ["code"] = "FOOTBALL_CUP" };
-            rules["format"] = new Dictionary<string, object?>
-            {
-                ["code"] = "KNOCKOUT",
-                ["parameters"] = new Dictionary<string, object?> { ["seeding"] = "MANUAL" },
-            };
-            rules["overrides"] = new Dictionary<string, object?>();
-        }
-
-        var edition = IdOf(await CreateEditionAsync(owner, league, body));
-        var (teams, registrations) = (new List<Guid>(), new List<Guid>());
-        foreach (var name in _teams.Take(entrants))
-        {
-            teams.Add((await TeamRequests.SaveTeamAsync(App.Services, tenant, name, Football)).Id);
-            registrations.Add(IdOf(await EnterTeamAsync(owner, league, edition, teams[^1])));
-        }
-
-        return new(tenant, owner, league, edition, teams, registrations);
-    }
-
-    private async Task<PublishedStructureView> StructureAsync(Setup setup)
-    {
-        await using var scope = App.Services.CreateAsyncScope();
-        scope.ServiceProvider.GetRequiredService<TenantContext>().Set(setup.Tenant);
-        var edition = await scope.ServiceProvider.GetRequiredService<ICompetitionStructure>().GetAsync(setup.Edition, Ct);
-        return edition.ShouldNotBeNull().Structure.ShouldNotBeNull();
-    }
-
-    private async Task ExecuteAsync(Guid tenantId, Func<MatchOperationsDbContext, Task> change)
-    {
-        await using var scope = App.Services.CreateAsyncScope();
-        scope.ServiceProvider.GetRequiredService<TenantContext>().Set(tenantId);
-        await change(scope.ServiceProvider.GetRequiredService<MatchOperationsDbContext>());
-    }
-
-    private async Task<List<Contest>> ContestsAsync(Guid tenantId)
-    {
-        List<Contest> contests = [];
-        await ExecuteAsync(tenantId, async context => contests = await context.Set<Contest>().AsNoTracking()
-            .Include(c => c.Participants)
-            .OrderBy(c => c.StagePosition).ThenBy(c => c.RoundNumber).ThenBy(c => c.Sequence)
-            .ToListAsync(Ct));
-        return contests;
-    }
-
     private async Task<List<FixtureGenerationRun>> RunsAsync(Guid tenantId)
     {
         List<FixtureGenerationRun> runs = [];
@@ -335,6 +245,4 @@ public sealed class GenerateFixturesTests(PostgresFixture fixture) : EditionsTes
             .ToListAsync(Ct));
         return runs;
     }
-
-    private sealed record Setup(Guid Tenant, HttpClient Owner, Guid League, Guid Edition, List<Guid> Teams, List<Guid> Registrations);
 }

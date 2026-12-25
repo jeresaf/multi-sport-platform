@@ -235,6 +235,12 @@
       "owner": "Match Operations"
     },
     {
+      "code": "CONTEST_NOT_FOUND",
+      "status": 404,
+      "message": "The fixture was not found in this edition.",
+      "owner": "Match Operations"
+    },
+    {
       "code": "EDITION_CONCURRENCY_CONFLICT",
       "status": 409,
       "message": "The edition was changed by someone else. Reload and try again.",

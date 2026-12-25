@@ -1,9 +1,13 @@
+using FluentValidation;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using SportsPlatform.BuildingBlocks.Modules;
 using SportsPlatform.BuildingBlocks.Persistence;
 using SportsPlatform.Modules.MatchOperations.Features.Fixtures;
 using SportsPlatform.Modules.MatchOperations.Features.Fixtures.GenerateFixtures;
+using SportsPlatform.Modules.MatchOperations.Features.Fixtures.GetFixture;
+using SportsPlatform.Modules.MatchOperations.Features.Fixtures.ListFixtureRounds;
+using SportsPlatform.Modules.MatchOperations.Features.Fixtures.ListFixtures;
 using SportsPlatform.Modules.MatchOperations.Infrastructure;
 
 namespace SportsPlatform.Modules.MatchOperations;
@@ -11,6 +15,7 @@ namespace SportsPlatform.Modules.MatchOperations;
 /// <summary>
 /// Match Operations: individual contests, from fixture to official result (docs/architecture/modules.md; S10). Every table
 /// is tenant-owned. S10-T1b1: contests and their participants, and generating draft fixtures from a published structure.
+/// S10-T1b2: the fixtures' admin reads.
 /// </summary>
 public sealed class MatchOperationsModule : IModule
 {
@@ -25,12 +30,21 @@ public sealed class MatchOperationsModule : IModule
         services.AddModuleDbContext<MatchOperationsDbContext>(configuration, Schema);
 
         services.AddScoped<GenerateFixturesHandler>();
+        services.AddScoped<FixtureReader>();
+        services.AddSingleton<IValidator<ListFixturesRequest>, ListFixturesRequestValidator>();
+        services.AddScoped<ListFixturesHandler>();
+        services.AddScoped<ListFixtureRoundsHandler>();
+        services.AddScoped<GetFixtureHandler>();
     }
 
     public void MapEndpoints(ApiEndpointGroups groups)
     {
         ArgumentNullException.ThrowIfNull(groups);
 
-        GenerateFixturesEndpoint.Map(FixturesEndpoints.Group(groups.Admin));
+        var fixtures = FixturesEndpoints.Group(groups.Admin);
+        ListFixturesEndpoint.Map(fixtures);
+        ListFixtureRoundsEndpoint.Map(fixtures);
+        GetFixtureEndpoint.Map(fixtures);
+        GenerateFixturesEndpoint.Map(fixtures);
     }
 }

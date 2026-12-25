@@ -436,3 +436,8 @@ The rest of S09's tech debt keeps its trigger in PROGRESS.md.
   with T2b, the tasks that first write them. `CanonicalJson` moved to Sports Configuration's Contracts, so the generation
   run and the draw hash the same way. The answer counts the manual drafts it deleted apart. A structure reopened and
   redrawn while a generate runs leaves drafts of the old draw: the next generate deletes them (owner, plan 2026-12-24).
+- **S10-T1b2:** `fixture.read` and D19's list, rounds and detail, without what later tasks bring: dates, venues, the
+  `from`/`to` filters, the undated count and the rounds' days (T2a), conflicts (T2b), schedule versions (T3a), status
+  changes (T3b) and the team's door (T5b). `structureChanged` is also true while the structure is reopened: nothing is published to
+  match. The rounds list an earlier draw's rounds, flagged, while they still have fixtures. A round's fixtures count once
+  each: draft, published, postponed or cancelled.
