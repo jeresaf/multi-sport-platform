@@ -903,6 +903,8 @@ docs/build/slices/S10-fixtures-schedule.md, "Carried over from S09")
 - An edition cancelled before S10-T3b keeps its draft fixtures: nothing consumes `EditionCancelled.V1` yet, and
   generating refuses a cancelled edition. They are private. T3b, which adds the consumer (D16), decides whether to clear
   them (S10-T1b1 pre-review).
+- `operations.contests` has no index for conflicts' tenant-wide query (venue, times): add one with S10-T3a1's migration,
+  which runs it under the lock (S10-T2b2 pre-review).
 
 **From S09** (each names its trigger; the S08 carry-overs struck through are done)
 - The edition's Entrants section shows how many entrants it has, not the format's limit (S09-T6c2): add the limit

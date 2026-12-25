@@ -100,7 +100,7 @@ public sealed class FixtureReader(
             side.RegistrationId is { } registration && !entrants.Contains(registration),
             side.SourcePairingCode);
 
-        // A draft can be deleted or lose its date while it is read: it clashes with nothing then.
+        // The reads take no lock, so a draft can change between them. One deleted or without its date now clashes with nothing.
         bool IsStillThere(FixtureConflict conflict) => conflict.OtherContestId is not { } other || others.ContainsKey(other);
 
         ConflictingFixtureResponse OtherOf(Contest other)

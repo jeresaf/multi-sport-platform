@@ -75,6 +75,20 @@ public sealed class FixtureConflictTests(PostgresFixture fixture) : FixturesTest
     }
 
     [Fact]
+    public async Task The_edition_s_own_published_fixture_clashes_until_it_is_off()
+    {
+        var setup = await GeneratedAsync(entrants: 2);
+        var contests = await ContestsAsync(setup.Tenant);
+        await ScheduleAsync(setup, contests[0].Id, "2027-02-06", "14:00");
+        await ScheduleAsync(setup, contests[1].Id, "2027-02-06", "15:00");
+
+        await PublishInPlaceAsync(setup, contests[0].Id, "NOT_STARTED");
+        Conflicts(await ReadAsync(setup, $"/{contests[1].Id}")).ShouldBe([("ENTRANT_OVERLAP", "REFUSE", contests[0].Id)]);
+        await PublishInPlaceAsync(setup, contests[0].Id, "POSTPONED");
+        Conflicts(await ReadAsync(setup, $"/{contests[1].Id}")).ShouldBeEmpty();
+    }
+
+    [Fact]
     public async Task The_tenant_s_policy_sets_the_gaps_and_severities()
     {
         var setup = await GeneratedAsync(entrants: 2);
@@ -99,6 +113,8 @@ public sealed class FixtureConflictTests(PostgresFixture fixture) : FixturesTest
         var setup = await GeneratedAsync(entrants: 2);
         var contest = (await ContestsAsync(setup.Tenant))[0].Id;
         var venue = await VenueRequests.SaveVenueAsync(App.Services, setup.Tenant, "Kiwatule Meadow");
+        // The venue is judged without a date too.
+        Conflicts(await ScheduleAsync(setup, contest, null, null, venue.Id)).ShouldBe([("VENUE_VARIANT_UNLISTED", "WARN", null)]);
         await ScheduleAsync(setup, contest, "2027-02-05", "14:00", venue.Id);
         await PostOkAsync(setup.Owner, VenueRequests.VenueStatusPath(venue.Id), new { status = "CLOSED", reason = "Sold for housing" });
 
