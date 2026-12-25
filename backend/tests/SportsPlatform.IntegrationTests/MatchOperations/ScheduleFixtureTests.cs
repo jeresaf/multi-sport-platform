@@ -94,6 +94,7 @@ public sealed class ScheduleFixtureTests(PostgresFixture fixture) : FixturesTest
         var setup = await GeneratedAsync(entrants: 2);
         var contest = (await ContestsAsync(setup.Tenant))[0].Id;
         var before = await ScheduleAsync(setup, contest, "2027-02-06", "14:00");
+        await PostOkAsync(setup.Owner, $"{EditionPath(setup.League, setup.Edition)}/start", null);
         await PostOkAsync(setup.Owner, AmendmentsPath(setup.League, setup.Edition), new
         {
             overrides = new Dictionary<string, object?> { ["contest.period_seconds.FIRST_HALF"] = 1800, ["contest.period_seconds.SECOND_HALF"] = 1800 },
