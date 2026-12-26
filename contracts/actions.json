@@ -321,6 +321,24 @@
       "since": "S09"
     },
     {
+      "code": "edition.quick_create",
+      "module": "Competitions",
+      "description": "Add a started edition of one contest to an active competition: its day, the two teams, entered and drawn home and away, and a ruleset template of the competition's sport.",
+      "scope": "TENANT",
+      "scopableBy": [
+        "TENANT",
+        "COMPETITION"
+      ],
+      "audit": "REQUIRED",
+      "entitlement": "MAX_ACTIVE_EDITIONS",
+      "idempotent": false,
+      "allowsAnonymous": false,
+      "availableWhenBlocked": false,
+      "availableWhenReadOnly": false,
+      "grantedToEveryMember": false,
+      "since": "S10"
+    },
+    {
       "code": "edition.read",
       "module": "Competitions",
       "description": "View a competition's editions: label, slug, dates, registration days, entry mode, status and the rules asked for, with the snapshot's hash, and every frozen version of the rules with its snapshot and reason.",

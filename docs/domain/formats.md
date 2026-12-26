@@ -74,7 +74,8 @@ numbering), and with an odd count the bye takes it. Generators are pure (archite
 
 ### `SINGLE_CONTEST`
 One stage, one contest. Used for friendlies, exhibitions, one-off finals and the "Quick match" flow (which
-creates a lightweight competition + edition behind the scenes so every contest still belongs to an edition).
+creates a lightweight competition + edition behind the scenes so every contest still belongs to an edition; the edition
+is one request, `edition.quick_create`, S10-T4a). It has no parameters: the entrants are home and away in the order given.
 
 ### `ROUND_ROBIN` (league)
 - **Circle method.** If `n` is odd, add a BYE to make it even. Fix the first participant, rotate the rest;

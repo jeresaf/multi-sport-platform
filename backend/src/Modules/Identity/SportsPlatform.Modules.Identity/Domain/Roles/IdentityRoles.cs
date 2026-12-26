@@ -140,7 +140,7 @@ public static class IdentityRoles
     ];
     private static readonly string[] _competitionChanges =
     [
-        "competition.update", "competition.status.change", "competition.logo.set", "competition.logo.remove", "edition.create",
+        "competition.update", "competition.status.change", "competition.logo.set", "competition.logo.remove", "edition.create", "edition.quick_create",
         "edition.update", "edition.registration.open", "edition.registration.close", "edition.cancel", "edition.start", "edition.rules.amend",
         "registration.enter", "registration.candidates", "registration.approve", "registration.reject", "registration.waitlist",
         "registration.withdraw", "registration.disqualify", .. _teamRegistrationChanges, .. _rosterEntryChanges,

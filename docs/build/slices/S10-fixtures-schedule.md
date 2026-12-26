@@ -348,7 +348,7 @@ Deliver:
 - D20's `edition.quick_create` and `edition.team_candidates` in Competitions.
 
 Acceptance:
-- [ ] One request gives a started edition with two entrants and a published single contest, ready to generate; a refusal
+- [x] One request gives a started edition with two entrants and a published single contest, ready to generate; a refusal
       (another sport's team, the quota, a taken label, an inactive competition) leaves nothing behind but its audit entry
       (tests).
 - [ ] A manager of one competition finds its sport's teams, and gets `403` for another competition (authorization test).
@@ -486,3 +486,7 @@ The rest of S09's tech debt keeps its trigger in PROGRESS.md.
   note, and reads what is left to do, so a second delivery changes nothing. Editions cancelled before it are cleared too: the
   migration `ResendEditionCancelled` puts their processed `EditionCancelled.V1` back in the outbox. Stop an API older than T3b2 before migrating: it would mark
   them processed again without a consumer.
+- **S10-T4a:** `edition.quick_create` (D20). Teams are checked as a direct entry's (active or inactive), and `homeTeamId` and
+  `awayTeamId` differ (`400`). Every template refusal is on `template.code`. A past day is allowed. The automatic label cuts the
+  names to fit 50 characters, never the day, with the names the teams had that day; the same teams twice on one day, or
+  other teams whose names give the same label, are `EDITION_LABEL_TAKEN` unless a label is sent (owner, plan). The audit entry names the teams and the draw.

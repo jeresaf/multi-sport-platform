@@ -2534,6 +2534,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/v1/competitions/{competitionId}/editions/single-contest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add an edition of one contest, ready for its fixture
+         * @description In one step, for the competition, which must be ACTIVE (else 409 COMPETITION_UNAVAILABLE): a DIRECT edition that starts and ends on `date` (a past day too), with the latest version of the ruleset template `template.code`, its SINGLE_CONTEST format and its defaults; `homeTeamId` and `awayTeamId` entered; the contest drawn in that order and published; and the edition started. POST …/fixtures/generate then makes its fixture. A refusal leaves nothing behind.
+         *
+         *     The template is of the competition's sport (422 EDITION_TEMPLATE_NOT_FOUND or EDITION_TEMPLATE_VARIANT_MISMATCH) and allows a single contest (422 RULESET_INCOMPATIBLE_FORMAT), each on `template.code`. Each team is one of the organisation's (422 REGISTRATION_TEAM_NOT_FOUND), of the competition's sport (422 REGISTRATION_TEAM_VARIANT_MISMATCH), active or inactive (409 REGISTRATION_TEAM_UNAVAILABLE), each on its field.
+         *
+         *     Without `label` (up to 50 characters) it is the teams' short names (or names) and the day, the names cut to fit. Another edition of the competition that isn't cancelled with the same label is 409 EDITION_LABEL_TAKEN with that edition in `heldBy`: send a label for a second contest on one day of teams with the same names (the same teams, or two sides of one club). The edition counts toward MAX_ACTIVE_EDITIONS (403 ENTITLEMENT_QUOTA_EXCEEDED at the limit). Answers the edition as GET …/editions/{editionId} does.
+         */
+        post: operations["CreateSingleContestEdition"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/v1/competitions/{competitionId}/editions/{editionId}": {
         parameters: {
             query?: never;
@@ -5366,6 +5390,20 @@ export interface components {
             endCurrent?: null | components["schemas"]["EndCurrentMembershipRequest"];
             /** @default false */
             shirtNumberReviewed: boolean;
+        };
+        /**
+         * @description The edition of one contest (S10 D20): its day, the two teams, a ruleset template of the competition's sport (its latest
+         *     version is used) and a label (made from the teams' names and the day when left out).
+         */
+        CreateSingleContestEditionRequest: {
+            /** Format: date */
+            date: null | string;
+            /** Format: uuid */
+            homeTeamId: null | string;
+            /** Format: uuid */
+            awayTeamId: null | string;
+            template: null | components["schemas"]["SingleContestTemplateRequest"];
+            label?: null | string;
         };
         /**
          * @description A new staff assignment of the route's team (S08 D10): the person, the role (a `staff_roles` code of the team's
@@ -8279,6 +8317,9 @@ export interface components {
             /** Format: uuid */
             membershipId: string;
             displayName: string;
+        };
+        SingleContestTemplateRequest: {
+            code: null | string;
         };
         /**
          * @description The public site's identity: `PUBLIC` fields only. PrimaryDomain is the host the site
@@ -19158,6 +19199,88 @@ export interface operations {
                 };
             };
             /** @description Problem Details; `code`: `EDITION_DATES_INVALID`, `EDITION_TEMPLATE_NOT_FOUND`, `EDITION_TEMPLATE_VARIANT_MISMATCH` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    CreateSingleContestEdition: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                competitionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateSingleContestEditionRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    /** @description The resource's `version`, quoted (a strong entity tag). Send it back as `If-Match`. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EditionResponse"];
+                };
+            };
+            /** @description Problem Details; `code`: `VALIDATION_INVALID_REQUEST`, `VALIDATION_MALFORMED_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_CSRF_REQUIRED`, `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `ENTITLEMENT_QUOTA_EXCEEDED`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`, `TENANT_READ_ONLY` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `COMPETITION_NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `COMPETITION_UNAVAILABLE`, `EDITION_LABEL_TAKEN`, `REGISTRATION_TEAM_UNAVAILABLE` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["EditionConflictProblem"];
+                };
+            };
+            /** @description Problem Details; `code`: `EDITION_TEMPLATE_NOT_FOUND`, `EDITION_TEMPLATE_VARIANT_MISMATCH`, `REGISTRATION_TEAM_NOT_FOUND`, `REGISTRATION_TEAM_VARIANT_MISMATCH` */
             422: {
                 headers: {
                     [name: string]: unknown;

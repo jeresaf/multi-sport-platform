@@ -292,7 +292,9 @@ Editions (S09-T2b): `edition.read` (audit `NONE`, available while read-only) for
 scopable by `TENANT` and `COMPETITION` and scoped by the route's `competitionId`. S09-T2c adds
 `edition.registration.open`, `edition.registration.close` (audit `REQUIRED`), `edition.cancel` and
 `edition.rules.amend` (`REQUIRED_WITH_REASON`) for the same roles, scopes and `grantedWith`; `edition.read` also reads
-the rules versions (`GET …/editions/{editionId}/rules`).
+the rules versions (`GET …/editions/{editionId}/rules`). S10-T4a adds `edition.quick_create`, as `edition.create` (audit,
+entitlement, roles, scopes and `grantedWith`): the quick match's edition, whose teams it enters and whose contest it draws,
+publishes and starts, without those steps' own actions.
 Registrations (S09-T3a): `registration.read` (audit `NONE`, available while read-only) for every role holding
 `competition.read`; `registration.enter`, `.approve`, `.waitlist`, `.withdraw` (audit `REQUIRED`) and `.reject`,
 `.disqualify` (`REQUIRED_WITH_REASON`) for `TENANT_OWNER`, `TENANT_ADMIN` and `COMPETITION_MANAGER`, `grantedWith:
@@ -452,7 +454,7 @@ tests compare this table with the code and the seeded rows with the code. Platfo
 | Entitlement | Type | Gates (examples) | STANDARD | PRO |
 |---|---|---|---|---|
 | `MAX_ENABLED_SPORTS` | QUOTA | `tenant.sport.enable`. Counts distinct **sports**, not variants: `RUGBY_UNION_15` + `RUGBY_UNION_7` = 1 | 3 | unlimited |
-| `MAX_ACTIVE_EDITIONS` | QUOTA | `edition.create`; counts editions in `DRAFT`, `REGISTRATION_OPEN`, `REGISTRATION_CLOSED` or `IN_PROGRESS` | 8 | 60 |
+| `MAX_ACTIVE_EDITIONS` | QUOTA | `edition.create`, `edition.quick_create`; counts editions in `DRAFT`, `REGISTRATION_OPEN`, `REGISTRATION_CLOSED` or `IN_PROGRESS` | 8 | 60 |
 | `MAX_TEAMS` | QUOTA | `team.create`, `team.status.change` (reform and unarchive, S07-T3b-1); teams `ACTIVE`, `INACTIVE` or `SUSPENDED` (Q50) | 120 | 2,000 |
 | `MAX_STAFF_USERS` | QUOTA | `membership.invite`; users with a tenant membership (admins, managers, scorers, officials with logins). Public accounts don't count | 100 | 1,000 |
 | `STORAGE_GB` | QUOTA | media upload (ADR-0014) | 10 | 100 |
