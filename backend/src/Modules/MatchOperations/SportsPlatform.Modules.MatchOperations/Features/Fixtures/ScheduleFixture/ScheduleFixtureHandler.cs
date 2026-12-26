@@ -57,7 +57,8 @@ public sealed class ScheduleFixtureHandler(
             return new(MatchOperationsErrors.FixturePublicationInvalid);
         }
 
-        var (schedule, refusal) = await schedules.ResolveAsync(edition.Value, request.Date, request.Time, request.VenueId, cancellationToken);
+        var (schedule, refusal) = await schedules.ResolveAsync(
+            edition.Value, request.Date, request.Time, request.VenueId, keptVenueId: null, cancellationToken);
         if (refusal is not null)
         {
             return refusal;

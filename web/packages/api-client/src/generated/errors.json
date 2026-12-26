@@ -393,7 +393,7 @@
     {
       "code": "FIXTURE_PUBLICATION_INVALID",
       "status": 409,
-      "message": "This change is not for a fixture in this state: change a draft directly, and reschedule a published fixture.",
+      "message": "Whether the fixture is a draft or published doesn't allow this change.",
       "owner": "Match Operations"
     },
     {

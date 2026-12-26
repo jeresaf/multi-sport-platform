@@ -9,19 +9,20 @@ namespace SportsPlatform.Modules.MatchOperations.Features.Fixtures;
 
 /// <summary>
 /// The schedule a request asks for (S10 D8, D9), for a draft and for a reschedule: its venue can take a fixture, and its
-/// time is local to the venue's zone, or the tenant's without a venue.
+/// time is local to the venue's zone, or the tenant's without a venue. A published fixture keeps the venue it has, even
+/// closed or archived since: that is a conflict to review (D10).
 /// </summary>
 public sealed class FixtureSchedules(IVenueDirectory venues, ITenantAccess tenantAccess, ITenantContext tenantContext)
 {
     /// <summary>The schedule, null without a date, or why it is refused. The request was validated: a date has a time.</summary>
     public async Task<(ContestSchedule? Schedule, FieldRefusal? Refusal)> ResolveAsync(
-        EditionStructureView edition, DateOnly? date, string? time, Guid? venueId, CancellationToken cancellationToken)
+        EditionStructureView edition, DateOnly? date, string? time, Guid? venueId, Guid? keptVenueId, CancellationToken cancellationToken)
     {
         VenueSummary? venue = null;
         if (venueId is { } id)
         {
             venue = (await venues.GetSummariesAsync([id], cancellationToken)).SingleOrDefault();
-            if (FixtureChanges.CheckVenue(venue) is { } refusal)
+            if (id != keptVenueId && FixtureChanges.CheckVenue(venue) is { } refusal)
             {
                 return (null, refusal);
             }

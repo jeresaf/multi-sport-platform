@@ -130,6 +130,51 @@ public sealed class RescheduleFixtureTests(PostgresFixture fixture) : FixturesTe
         Conflicts(Items(refused, "conflicts")[0]).ShouldBe([("ENTRANT_OVERLAP", "REFUSE", theirs)]);
     }
 
+    // D10: closed since is a warning on the venue it has; another closed venue is refused.
+    [Fact]
+    public async Task A_fixture_can_keep_a_venue_closed_since_once_reviewed()
+    {
+        var ground = Guid.Empty;
+        var setup = await PublishedAsync(entrants: 2, async s => ground = await GroundAsync(s, "Kiwatule Meadow"));
+        var contests = await ContestsAsync(setup.Tenant);
+        await MovedAsync(setup, contests[0].Id, Body("2027-02-06", "14:00", ground));
+        await PostOkAsync(setup.Owner, VenueRequests.VenueStatusPath(ground), new { status = "CLOSED", reason = "Sold for housing" });
+
+        var warned = await RefusedAsync(
+            setup, contests[0].Id, Body("2027-02-06", "15:00", ground), HttpStatusCode.UnprocessableEntity, "FIXTURE_CONFLICT_REVIEW_REQUIRED");
+        Conflicts(Items(warned, "conflicts")[0]).ShouldBe([("VENUE_UNAVAILABLE", "WARN", null)]);
+        await MovedAsync(setup, contests[0].Id, Body("2027-02-06", "15:00", ground, reviewed: true));
+        await RefusedAsync(
+            setup, contests[1].Id, Body("2027-02-13", "15:00", ground, reviewed: true), HttpStatusCode.Conflict, "FIXTURE_VENUE_UNAVAILABLE");
+
+        // Moved there, refused, then accepted: each with its reason.
+        var entries = (await AuditEntriesAsync()).Where(e => e.EntityId == contests[0].Id).ToList();
+        entries.Select(e => e.ErrorCode).ShouldBe([null, "FIXTURE_CONFLICT_REVIEW_REQUIRED", null], ignoreOrder: true);
+        entries.ShouldAllBe(e => e.Reason == _reason);
+    }
+
+    // D9: the new version takes the amended rules, the first keeps its own planned end. The fixture stands while the structure is open.
+    [Fact]
+    public async Task The_planned_end_follows_the_current_rules_also_while_the_structure_is_reopened()
+    {
+        var setup = await PublishedAsync(entrants: 2);
+        var contest = (await ContestsAsync(setup.Tenant))[0].Id;
+        await PostOkAsync(setup.Owner, AmendmentsPath(setup.League, setup.Edition), new
+        {
+            overrides = new Dictionary<string, object?> { ["contest.period_seconds.FIRST_HALF"] = 1800, ["contest.period_seconds.SECOND_HALF"] = 1800 },
+            reason = "Shorter halves in the heat",
+        });
+        await PostOkAsync(setup.Owner, $"{StructurePath(setup)}/reopen", new { reason = "Board decision" });
+
+        var moved = await MovedAsync(setup, contest, Body("2027-02-07", "14:00"));
+
+        Items(moved, "scheduleVersions").Select(v => LengthOf(v.GetProperty("schedule")))
+            .ShouldBe([TimeSpan.FromMinutes(75), TimeSpan.FromMinutes(105)]);
+
+        static TimeSpan LengthOf(JsonElement schedule) =>
+            schedule.GetProperty("plannedEndAt").GetDateTimeOffset() - schedule.GetProperty("startsAt").GetDateTimeOffset();
+    }
+
     // Each sees no clash without the lock; with it, the second to run finds the first one's.
     [Fact]
     public async Task Two_reschedules_at_once_never_book_a_team_twice()

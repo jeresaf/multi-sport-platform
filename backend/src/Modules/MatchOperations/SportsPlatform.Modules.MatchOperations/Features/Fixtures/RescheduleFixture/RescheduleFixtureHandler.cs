@@ -36,11 +36,7 @@ public sealed class RescheduleFixtureHandler(
         var reason = request.Reason ?? throw new InvalidOperationException("Validate the request first.");
 
         // Described before anything can refuse, so a refusal is audited.
-        audit.Describe(
-            FixturesEndpoints.ContestEntityType,
-            contestId,
-            reason,
-            new { editionId, date = request.Date, time = request.Time, venueId = request.VenueId, conflictsReviewed = request.ConflictsReviewed });
+        Describe();
 
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
         await FixtureChanges.LockAsync(context, tenantId, cancellationToken);
@@ -72,7 +68,8 @@ public sealed class RescheduleFixtureHandler(
             return Refuse(MatchOperationsErrors.ContestStatusInvalid);
         }
 
-        var (schedule, refusal) = await schedules.ResolveAsync(edition.Value, request.Date, request.Time, request.VenueId, cancellationToken);
+        var (schedule, refusal) = await schedules.ResolveAsync(
+            edition.Value, request.Date, request.Time, request.VenueId, contest.VenueId, cancellationToken);
         if (refusal is not null)
         {
             return refusal.ToProblem();
@@ -94,6 +91,7 @@ public sealed class RescheduleFixtureHandler(
             return conflicted;
         }
 
+        Describe(conflicts.Values.Sum(c => c.Count));
         contest.Reschedule(schedule, request.VenueId, reason, request.PublicNote, actor, timeProvider.GetUtcNow());
         var saved = await context.SaveChangesResultAsync(cancellationToken);
         if (saved.IsFailure)
@@ -104,6 +102,13 @@ public sealed class RescheduleFixtureHandler(
         // The audit counts as recorded once saved: a client hanging up now must not roll the change back unaudited.
         await transaction.CommitAsync(CancellationToken.None);
         return null;
+
+        // What was asked for, then how many conflicts were accepted.
+        void Describe(int? conflicts = null) => audit.Describe(
+            FixturesEndpoints.ContestEntityType,
+            contestId,
+            reason,
+            new { editionId, request.Date, request.Time, request.VenueId, request.ConflictsReviewed, Conflicts = conflicts });
     }
 
     private static ProblemHttpResult Refuse(Error error) => new FieldRefusal(error).ToProblem();

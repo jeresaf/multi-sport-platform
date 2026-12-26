@@ -28,7 +28,7 @@ internal static class RescheduleFixtureEndpoint
             "FIXTURE_SCHEDULE_UNCHANGED. Conflicts with the tenant's published fixtures: any REFUSE is 409 FIXTURE_CONFLICT, " +
             "WARN ones are 422 FIXTURE_CONFLICT_REVIEW_REQUIRED until `conflictsReviewed` is true; both list them in " +
             "`conflicts`. Times and venues are checked as for a draft (FIXTURE_TIME_INVALID, FIXTURE_VENUE_NOT_FOUND, " +
-            "FIXTURE_VENUE_UNAVAILABLE). A draft is 409 FIXTURE_PUBLICATION_INVALID: change it directly. An archived competition " +
+            "FIXTURE_VENUE_UNAVAILABLE), but a fixture can keep a venue closed since: that is a WARN. A draft is 409 FIXTURE_PUBLICATION_INVALID: change it directly. An archived competition " +
             "(FIXTURE_COMPETITION_ARCHIVED) and a cancelled edition (FIXTURE_EDITION_STATUS_INVALID) take no change. Send " +
             "`If-Match` from the last read to get 409 CONTEST_CONCURRENCY_CONFLICT if the fixture changed since. Answers the " +
             "fixture as GET …/fixtures/{contestId} does.")

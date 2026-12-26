@@ -71,7 +71,7 @@ the message is the default title and may change.
 | `FIXTURE_NOT_MANUAL` | 409 | Only a fixture added by hand can be deleted. | Match Operations |
 | `FIXTURE_NOT_SCHEDULED` | 422 | Some fixtures have no date and time yet. | Match Operations |
 | `FIXTURE_POLICY_CONCURRENCY_CONFLICT` | 409 | The fixture rules were changed by someone else. Reload and try again. | Match Operations |
-| `FIXTURE_PUBLICATION_INVALID` | 409 | This change is not for a fixture in this state: change a draft directly, and reschedule a published fixture. | Match Operations |
+| `FIXTURE_PUBLICATION_INVALID` | 409 | Whether the fixture is a draft or published doesn't allow this change. | Match Operations |
 | `FIXTURE_ROUND_NOT_FOUND` | 422 | The edition's published structure has no such stage or round. | Match Operations |
 | `FIXTURE_SCHEDULE_UNCHANGED` | 422 | The fixture already has this time and venue. | Match Operations |
 | `FIXTURE_STAGE_INVALID` | 422 | Extra fixtures can only be added to a league stage. | Match Operations |

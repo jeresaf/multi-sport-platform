@@ -470,5 +470,6 @@ The rest of S09's tech debt keeps its trigger in PROGRESS.md.
 - **S10-T3a2:** rescheduling (D13), for a `NOT_STARTED` fixture until T3b1 adds postponed ones; any other status is `409
   CONTEST_STATUS_INVALID`. The body is the whole new schedule: without `venueId` the venue is to be confirmed. The planned
   end follows the edition's current rules. Conflicts are those a publish finds, with published fixtures only. A draft is `409
-  FIXTURE_PUBLICATION_INVALID`. It works while the structure is reopened: the fixture stands. A missing reason is `400
+  FIXTURE_PUBLICATION_INVALID`. The fixture can keep its own venue when that has closed or been archived since: that is D10's
+  `VENUE_UNAVAILABLE` warning; another closed venue is refused (D8). It works while the structure is reopened: the fixture stands. A missing reason is `400
   VALIDATION_INVALID_REQUEST` with `VALIDATION_REASON_REQUIRED` on the field, as elsewhere when there are other fields.

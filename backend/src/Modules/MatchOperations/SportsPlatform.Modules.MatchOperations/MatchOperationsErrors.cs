@@ -54,7 +54,7 @@ public static class MatchOperationsErrors
         "FIXTURE_STRUCTURE_NOT_PUBLISHED", "The edition has no published structure: publish it first.", ErrorKind.Conflict);
 
     public static readonly Error FixturePublicationInvalid = new(
-        "FIXTURE_PUBLICATION_INVALID", "This change is not for a fixture in this state: change a draft directly, and reschedule a published fixture.", ErrorKind.Conflict);
+        "FIXTURE_PUBLICATION_INVALID", "Whether the fixture is a draft or published doesn't allow this change.", ErrorKind.Conflict);
 
     public static readonly Error FixtureRoundNotFound = new(
         "FIXTURE_ROUND_NOT_FOUND", "The edition's published structure has no such stage or round.", ErrorKind.Unprocessable);

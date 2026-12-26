@@ -9,8 +9,8 @@ namespace SportsPlatform.Modules.MatchOperations.Features.Fixtures;
 
 /// <summary>
 /// The conflicts of an edition's drafts (S10 D10), on read and again at publish, and of a published contest at the
-/// schedule it would move to: against fixtures of the edition and the
-/// tenant's published ones of any edition, never another edition's drafts. Takes no lock: a publish and a reschedule hold their own.
+/// schedule it would move to: against fixtures of the edition and the tenant's published ones of any edition, never another
+/// edition's drafts. Takes no lock: a publish and a reschedule hold their own.
 /// </summary>
 public sealed class FixtureConflictFinder(MatchOperationsDbContext context, IVenueDirectory venues)
 {
