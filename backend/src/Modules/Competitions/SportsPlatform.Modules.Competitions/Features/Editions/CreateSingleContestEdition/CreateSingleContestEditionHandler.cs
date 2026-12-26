@@ -25,7 +25,7 @@ namespace SportsPlatform.Modules.Competitions.Features.Editions.CreateSingleCont
 /// entered, the contest drawn home and away as sent and published, and the edition started, each through the domain method
 /// its own use case calls, so with the same histories and events. Only <c>competition.editions:&lt;tenantId&gt;</c> is
 /// held: no other command sees the new edition's rows. The edition and its draw point at each other, so there are two
-/// saves: every refusal comes before the first, and the audit entry goes with the second, so a failure of either is audited.
+/// saves: every refusal comes before the first, which writes the audit entry, and the request can't be cancelled after it.
 /// </summary>
 public sealed class CreateSingleContestEditionHandler(
     CompetitionsDbContext context,
@@ -124,15 +124,15 @@ public sealed class CreateSingleContestEditionHandler(
         context.Add(edition);
         context.AddRange(entrants);
         audit.Describe(entityId: edition.Id, metadata: new { homeTeamId = homeId, awayTeamId = awayId, drawId = draw.Id, outputHash = draw.OutputHash });
-        Succeeded(await context.SaveChangesWithoutScopeAuditAsync(cancellationToken));
+        await context.SaveChangesAsync(cancellationToken);
 
+        // The audit entry counts as recorded now: nothing refuses from here on, and a client hanging up must not roll the
+        // edition back unaudited.
         Succeeded(edition.UseDraw(draw, actor, now));
         Succeeded(edition.PublishStructure(draw, [], actor, now));
         Succeeded(edition.Start(entrants.Length, actor, now));
         context.Add(draw);
-        await context.SaveChangesAsync(cancellationToken);
-
-        // The audit counts as recorded once saved: a client hanging up now must not roll the change back unaudited.
+        await context.SaveChangesAsync(CancellationToken.None);
         await transaction.CommitAsync(CancellationToken.None);
         return (edition.Id, null);
     }
