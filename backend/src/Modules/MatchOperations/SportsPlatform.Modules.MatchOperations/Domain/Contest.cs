@@ -1,5 +1,6 @@
 using SportsPlatform.BuildingBlocks.Actors;
 using SportsPlatform.BuildingBlocks.Domain;
+using SportsPlatform.Modules.MatchOperations.Contracts.Fixtures;
 using SportsPlatform.Modules.SportsConfiguration.Contracts.Sports;
 
 namespace SportsPlatform.Modules.MatchOperations.Domain;
@@ -16,6 +17,7 @@ public sealed class Contest : AggregateRoot, ITenantOwned
 
     private readonly List<ContestParticipant> _participants = [];
     private readonly List<ContestScheduleVersion> _scheduleVersions = [];
+    private readonly List<ContestStatusChange> _statusChanges = [];
 
     private Contest()
     {
@@ -86,7 +88,7 @@ public sealed class Contest : AggregateRoot, ITenantOwned
 
     public ContestStatus Status { get; private set; }
 
-    /// <summary>The planned start; null until scheduled (D8).</summary>
+    /// <summary>The planned start; null until scheduled (D8), and again once postponed: the versions keep the last one (D14).</summary>
     public DateTimeOffset? StartsAt { get; private set; }
 
     /// <summary>The IANA time zone the schedule is local to.</summary>
@@ -106,8 +108,11 @@ public sealed class Contest : AggregateRoot, ITenantOwned
     /// <summary>The home side, then the away side.</summary>
     public IReadOnlyList<ContestParticipant> Participants => _participants;
 
-    /// <summary>The versions added through this instance (the stored ones are read by query, not loaded).</summary>
+    /// <summary>The versions added through this instance, and the stored ones when a use case loaded them.</summary>
     public IReadOnlyList<ContestScheduleVersion> ScheduleVersions => _scheduleVersions;
+
+    /// <summary>The status changes made through this instance (the stored ones are read by query, not loaded).</summary>
+    public IReadOnlyList<ContestStatusChange> StatusChanges => _statusChanges;
 
     /// <summary>A draft for a pairing of the edition's published structure (<c>fixture.generate</c>, D4).</summary>
     public static Contest Generate(Guid competitionId, Guid editionId, string variant, Guid drawId, PlannedContest planned)
@@ -119,6 +124,21 @@ public sealed class Contest : AggregateRoot, ITenantOwned
         }
 
         return Create(competitionId, editionId, variant, drawId, ContestSource.Generated, planned);
+    }
+
+    /// <summary>
+    /// A draft that replaces a pairing's cancelled contest (<c>fixture.create</c>, D7), with the pairing's own sides. The use
+    /// case refuses a pairing whose contests aren't all cancelled first.
+    /// </summary>
+    public static Contest Replace(Guid competitionId, Guid editionId, string variant, Guid drawId, PlannedContest planned)
+    {
+        ArgumentNullException.ThrowIfNull(planned);
+        if (planned.PairingId is null)
+        {
+            throw new ArgumentException("A replacement plays a pairing.", nameof(planned));
+        }
+
+        return Create(competitionId, editionId, variant, drawId, ContestSource.Manual, planned);
     }
 
     /// <summary>An extra draft between two different entrants, of no pairing (<c>fixture.create</c>, D7).</summary>
@@ -167,18 +187,22 @@ public sealed class Contest : AggregateRoot, ITenantOwned
 
     /// <summary>
     /// Moves a published contest that hasn't started to another time, venue or both (<c>fixture.reschedule</c>, D13): the
-    /// next schedule version, with its reason; earlier ones stay as they are. The use case refuses any other contest and
-    /// an unchanged schedule first. Raises <see cref="ContestMoved"/>.
+    /// next schedule version, with its reason; earlier ones stay as they are. A postponed one, its stored versions loaded,
+    /// is on again, also at its last time. The use case refuses any other contest and an unchanged schedule first. Raises
+    /// <see cref="ContestMoved"/>, after <see cref="ContestStatusMoved"/> for a postponed one.
     /// </summary>
     public void Reschedule(ContestSchedule schedule, Guid? venueId, string reason, string? publicNote, ICurrentActor actor, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(schedule);
         ArgumentException.ThrowIfNullOrWhiteSpace(reason);
-        if (Publication != FixturePublication.Published || Status != ContestStatus.NotStarted
-            || StartsAt is not { } oldStartsAt || ScheduleVersion is not { } version)
+        if (!CanReschedule || ScheduleVersion is not { } version)
         {
-            throw new InvalidOperationException("Only a published contest that hasn't started is rescheduled.");
+            throw new InvalidOperationException("Only a published contest that hasn't started, or is postponed, is rescheduled.");
         }
+
+        var oldStartsAt = StartsAt
+            ?? _scheduleVersions.SingleOrDefault(v => v.Version == version)?.StartsAt
+            ?? throw new InvalidOperationException("Load a postponed contest's schedule versions first.");
 
         if (IsAt(schedule, venueId))
         {
@@ -188,10 +212,66 @@ public sealed class Contest : AggregateRoot, ITenantOwned
         var oldVenueId = VenueId;
         SetSchedule(schedule, venueId);
         ScheduleVersion = version + 1;
-        _scheduleVersions.Add(new ContestScheduleVersion(
-            Id, version + 1, schedule, venueId, reason.Trim(), string.IsNullOrWhiteSpace(publicNote) ? null : publicNote.Trim(), actor, now));
+        _scheduleVersions.Add(new ContestScheduleVersion(Id, version + 1, schedule, venueId, reason.Trim(), NoteOf(publicNote), actor, now));
+        if (Status != ContestStatus.NotStarted)
+        {
+            MoveTo(ContestStatus.NotStarted, reason, publicNote, actor, now);
+        }
+
         Raise(new ContestMoved(Id, CompetitionId, EditionId, version + 1, oldStartsAt, oldVenueId, schedule.StartsAt, venueId, now));
     }
+
+    /// <summary>
+    /// <c>NOT_STARTED → POSTPONED</c> (<c>contest.postpone</c>, D14): it has no date until rescheduled, and keeps its venue.
+    /// The use case refuses a move <see cref="CanChangeTo"/> doesn't allow first. Raises <see cref="ContestStatusMoved"/>.
+    /// </summary>
+    public void Postpone(string reason, string? publicNote, ICurrentActor actor, DateTimeOffset now)
+    {
+        Require(ContestStatus.Postponed);
+        SetSchedule(null, VenueId);
+        MoveTo(ContestStatus.Postponed, reason, publicNote, actor, now);
+    }
+
+    /// <summary>
+    /// <c>NOT_STARTED | POSTPONED → CANCELLED</c> (<c>contest.cancel</c>, D14), for good: a replacement is another contest
+    /// (D7). Refused and raised as <see cref="Postpone"/>.
+    /// </summary>
+    public void Cancel(string reason, string? publicNote, ICurrentActor actor, DateTimeOffset now)
+    {
+        Require(ContestStatus.Cancelled);
+        MoveTo(ContestStatus.Cancelled, reason, publicNote, actor, now);
+    }
+
+    /// <summary>Whether a published contest can be postponed or cancelled now (D14).</summary>
+    public bool CanChangeTo(ContestStatus status) => Publication == FixturePublication.Published && (Status, status) switch
+    {
+        (ContestStatus.NotStarted, ContestStatus.Postponed) => true,
+        (ContestStatus.NotStarted or ContestStatus.Postponed, ContestStatus.Cancelled) => true,
+        _ => false,
+    };
+
+    /// <summary>Whether it can be rescheduled now (D13).</summary>
+    public bool CanReschedule =>
+        Publication == FixturePublication.Published && Status is (ContestStatus.NotStarted or ContestStatus.Postponed);
+
+    private void Require(ContestStatus status)
+    {
+        if (!CanChangeTo(status))
+        {
+            throw new InvalidOperationException($"A {Publication} contest that is {Status} doesn't become {status}.");
+        }
+    }
+
+    private void MoveTo(ContestStatus status, string reason, string? publicNote, ICurrentActor actor, DateTimeOffset now)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(reason);
+        var from = Status;
+        Status = status;
+        _statusChanges.Add(new ContestStatusChange(Id, from, status, reason.Trim(), NoteOf(publicNote), actor, now));
+        Raise(new ContestStatusMoved(Id, CompetitionId, EditionId, from, status, now));
+    }
+
+    private static string? NoteOf(string? publicNote) => string.IsNullOrWhiteSpace(publicNote) ? null : publicNote.Trim();
 
     /// <summary>Whether it already starts then, at that venue (or at none).</summary>
     public bool IsAt(ContestSchedule schedule, Guid? venueId)

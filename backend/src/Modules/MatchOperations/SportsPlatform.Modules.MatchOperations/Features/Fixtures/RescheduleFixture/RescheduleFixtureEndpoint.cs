@@ -21,11 +21,12 @@ internal static class RescheduleFixtureEndpoint
         .WithName("RescheduleFixture")
         .WithSummary("Reschedule a published fixture")
         .WithDescription(
-            "Moves a published fixture that hasn't started to `date` and `time` (`HH:mm`), local to the venue's time zone, or the " +
+            "Moves a published fixture that hasn't started, or puts a postponed one back on, to `date` and `time` (`HH:mm`), local to the venue's time zone, or the " +
             "organisation's without a venue; the past is allowed, as a correction. Send the whole schedule: without `venueId` " +
             "the venue is to be confirmed. It adds a schedule version with `reason` (1–500 characters, never public, no personal " +
             "data) and `publicNote` (up to 200, what fans may read); earlier versions stay. The same time and venue is 422 " +
-            "FIXTURE_SCHEDULE_UNCHANGED. Conflicts with the tenant's published fixtures: any REFUSE is 409 FIXTURE_CONFLICT, " +
+            "FIXTURE_SCHEDULE_UNCHANGED, but a postponed fixture can go back to its last time; its status change has the same " +
+            "reason and note. A cancelled one is 409 CONTEST_STATUS_INVALID. Conflicts with the tenant's published fixtures: any REFUSE is 409 FIXTURE_CONFLICT, " +
             "WARN ones are 422 FIXTURE_CONFLICT_REVIEW_REQUIRED until `conflictsReviewed` is true; both list them in " +
             "`conflicts`. Times and venues are checked as for a draft (FIXTURE_TIME_INVALID, FIXTURE_VENUE_NOT_FOUND, " +
             "FIXTURE_VENUE_UNAVAILABLE), but a fixture can keep a venue closed since: that is a WARN. A draft is 409 FIXTURE_PUBLICATION_INVALID: change it directly. An archived competition " +

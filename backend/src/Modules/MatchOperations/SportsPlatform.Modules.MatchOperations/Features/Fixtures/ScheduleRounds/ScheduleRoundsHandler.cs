@@ -4,6 +4,7 @@ using SportsPlatform.BuildingBlocks.Auditing;
 using SportsPlatform.BuildingBlocks.Privacy;
 using SportsPlatform.BuildingBlocks.Tenancy;
 using SportsPlatform.Modules.Competitions.Contracts.Stages;
+using SportsPlatform.Modules.MatchOperations.Contracts.Fixtures;
 using SportsPlatform.Modules.MatchOperations.Domain;
 using SportsPlatform.Modules.MatchOperations.Infrastructure;
 using SportsPlatform.Modules.Registry.Contracts.Teams;

@@ -196,6 +196,14 @@ public sealed class FixtureReader(
         ];
     }
 
+    /// <summary>The fixture's status changes, newest first.</summary>
+    public async Task<IReadOnlyList<FixtureStatusChangeResponse>> StatusChangesAsync(Guid contestId, CancellationToken cancellationToken) =>
+        await context.Set<ContestStatusChange>().AsNoTracking()
+            .Where(s => s.ContestId == contestId)
+            .OrderByDescending(s => s.OccurredAt).ThenByDescending(s => s.Id)
+            .Select(s => new FixtureStatusChangeResponse(s.FromStatus, s.ToStatus, s.Reason, s.PublicNote, s.ActorKind, s.ActorId, s.OccurredAt))
+            .ToListAsync(cancellationToken);
+
     private async Task<Dictionary<Guid, FixtureVenueResponse>> VenuesAsync(IEnumerable<Guid?> venueIds, CancellationToken cancellationToken)
     {
         var ids = venueIds.OfType<Guid>().Distinct().ToList();

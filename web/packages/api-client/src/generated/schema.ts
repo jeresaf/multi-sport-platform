@@ -3491,13 +3491,13 @@ export interface paths {
         };
         /**
          * List an edition's fixtures
-         * @description The edition's fixtures by stage and round, then start (undated last) and sequence. Filters, combined with AND: `stageId`, `roundId`, `publication`, `status`, `teamId` (either side), and `from` and `to` (days as YYYY-MM-DD, both included, of the fixture's own time zone; undated fixtures are left out), and `conflicts=true` (only drafts with a conflict). `schedule` is null without a date, `venue` without a venue. A side is an entrant with its team, named as on the fixture's day (as today without one), or names the pairing whose winner or loser takes it. `structureChanged` marks a fixture that isn't of the published structure (a new draw since, or none published now); `entrantRemoved`, and `removed` on the side, one whose entrant was withdrawn or disqualified. `conflicts` lists what is wrong with a draft's schedule, each with its `severity` (REFUSE stops its publication, WARN asks to review it) and the `other` fixture, one of this edition or a published one of any: ENTRANT_OVERLAP and VENUE_OVERLAP by the tenant's fixture policy, VENUE_UNAVAILABLE, VENUE_VARIANT_UNLISTED, OUTSIDE_EDITION, and BEFORE_FEEDER when it starts before the fixture that fills its slot should be over, or ends after a published one whose slot it fills starts. `limit` is 1–100 (50). An edition of another competition is FIXTURE_EDITION_NOT_FOUND. Available while the tenant is read-only.
+         * @description The edition's fixtures by stage and round, then start (undated last) and sequence. Filters, combined with AND: `stageId`, `roundId`, `publication`, `status`, `teamId` (either side), and `from` and `to` (days as YYYY-MM-DD, both included, of the fixture's own time zone; undated fixtures are left out), and `conflicts=true` (only drafts with a conflict). `schedule` is null without a date, as a postponed fixture is, `venue` without a venue. A side is an entrant with its team, named as on the fixture's day (as today without one), or names the pairing whose winner or loser takes it. `structureChanged` marks a fixture that isn't of the published structure (a new draw since, or none published now); `entrantRemoved`, and `removed` on the side, one whose entrant was withdrawn or disqualified. `conflicts` lists what is wrong with a draft's schedule, each with its `severity` (REFUSE stops its publication, WARN asks to review it) and the `other` fixture, one of this edition or a published one of any: ENTRANT_OVERLAP and VENUE_OVERLAP by the tenant's fixture policy, VENUE_UNAVAILABLE, VENUE_VARIANT_UNLISTED, OUTSIDE_EDITION, and BEFORE_FEEDER when it starts before the fixture that fills its slot should be over, or ends after a published one whose slot it fills starts. `limit` is 1–100 (50). An edition of another competition is FIXTURE_EDITION_NOT_FOUND. Available while the tenant is read-only.
          */
         get: operations["ListFixtures"];
         put?: never;
         /**
-         * Add an extra fixture
-         * @description Adds an undated draft (`source` MANUAL, no `pairingCode`), last in the round `roundId`, between two different approved entrants. It counts in the table like any other fixture. The structure must be published (409 FIXTURE_STRUCTURE_NOT_PUBLISHED) and have the round (422 FIXTURE_ROUND_NOT_FOUND), in a LEAGUE stage (422 FIXTURE_STAGE_INVALID: another stage's fixtures are its bracket's). One entrant twice, or a registration that isn't approved in this edition, is 422 FIXTURE_ENTRANT_INVALID. An archived competition (FIXTURE_COMPETITION_ARCHIVED) and a cancelled edition (FIXTURE_EDITION_STATUS_INVALID) take no fixture. Answers the fixture as GET …/fixtures/{contestId} does.
+         * Add a replacement or an extra fixture
+         * @description Adds an undated draft (`source` MANUAL). With `pairingId` alone it replaces that pairing's cancelled fixture, with the same sides and place: 409 FIXTURE_PAIRING_IN_USE unless the pairing has had fixtures and all are cancelled, 422 FIXTURE_ROUND_NOT_FOUND for one that isn't of the published structure or is a bye. Otherwise it is an extra fixture (no `pairingCode`), last in the round `roundId`, between two different approved entrants. It counts in the table like any other fixture. The structure must be published (409 FIXTURE_STRUCTURE_NOT_PUBLISHED) and have the round (422 FIXTURE_ROUND_NOT_FOUND), in a LEAGUE stage (422 FIXTURE_STAGE_INVALID: another stage's fixtures are its bracket's). One entrant twice, or a registration that isn't approved in this edition, is 422 FIXTURE_ENTRANT_INVALID. An archived competition (FIXTURE_COMPETITION_ARCHIVED) and a cancelled edition (FIXTURE_EDITION_STATUS_INVALID) take no fixture. Answers the fixture as GET …/fixtures/{contestId} does.
          */
         post: operations["CreateFixture"];
         delete?: never;
@@ -3515,7 +3515,7 @@ export interface paths {
         };
         /**
          * List an edition's rounds with their fixtures counted
-         * @description Every round of the edition's published structure in playing order, with its `byes` and its fixtures counted once each: `drafts`, `published` (neither postponed nor cancelled), `postponed` and `cancelled`. `undated` counts those without a date and `conflicts` the drafts with a conflict; `firstDay` and `lastDay` are the days of those neither postponed nor cancelled. A round of an earlier draw that still has fixtures is listed too, with `structureChanged`. While no structure is published (`structurePublished` false) only those are listed. An edition of another competition is FIXTURE_EDITION_NOT_FOUND. Available while the tenant is read-only.
+         * @description Every round of the edition's published structure in playing order, with its `byes` and its fixtures counted once each: `drafts`, `published` (neither postponed nor cancelled), `postponed` and `cancelled`. `undated` counts the drafts without a date and `conflicts` the drafts with a conflict; `firstDay` and `lastDay` are the days of those neither postponed nor cancelled. A round of an earlier draw that still has fixtures is listed too, with `structureChanged`. While no structure is published (`structurePublished` false) only those are listed. An edition of another competition is FIXTURE_EDITION_NOT_FOUND. Available while the tenant is read-only.
          */
         get: operations["ListFixtureRounds"];
         put?: never;
@@ -3535,7 +3535,7 @@ export interface paths {
         };
         /**
          * Get a fixture
-         * @description One fixture of the edition, as the list gives it, with its `version` (also the `ETag`) and, once published, every version of its schedule in `scheduleVersions`, newest first. An edition of another competition is FIXTURE_EDITION_NOT_FOUND, a fixture of another edition CONTEST_NOT_FOUND. Available while the tenant is read-only.
+         * @description One fixture of the edition, as the list gives it, with its `version` (also the `ETag`) and, once published, every version of its schedule in `scheduleVersions` and every change of its status in `statusChanges`, newest first. A postponed fixture has no `schedule`. An edition of another competition is FIXTURE_EDITION_NOT_FOUND, a fixture of another edition CONTEST_NOT_FOUND. Available while the tenant is read-only.
          */
         get: operations["GetFixture"];
         put?: never;
@@ -3661,9 +3661,49 @@ export interface paths {
         put?: never;
         /**
          * Reschedule a published fixture
-         * @description Moves a published fixture that hasn't started to `date` and `time` (`HH:mm`), local to the venue's time zone, or the organisation's without a venue; the past is allowed, as a correction. Send the whole schedule: without `venueId` the venue is to be confirmed. It adds a schedule version with `reason` (1–500 characters, never public, no personal data) and `publicNote` (up to 200, what fans may read); earlier versions stay. The same time and venue is 422 FIXTURE_SCHEDULE_UNCHANGED. Conflicts with the tenant's published fixtures: any REFUSE is 409 FIXTURE_CONFLICT, WARN ones are 422 FIXTURE_CONFLICT_REVIEW_REQUIRED until `conflictsReviewed` is true; both list them in `conflicts`. Times and venues are checked as for a draft (FIXTURE_TIME_INVALID, FIXTURE_VENUE_NOT_FOUND, FIXTURE_VENUE_UNAVAILABLE), but a fixture can keep a venue closed since: that is a WARN. A draft is 409 FIXTURE_PUBLICATION_INVALID: change it directly. An archived competition (FIXTURE_COMPETITION_ARCHIVED) and a cancelled edition (FIXTURE_EDITION_STATUS_INVALID) take no change. Send `If-Match` from the last read to get 409 CONTEST_CONCURRENCY_CONFLICT if the fixture changed since. Answers the fixture as GET …/fixtures/{contestId} does.
+         * @description Moves a published fixture that hasn't started, or puts a postponed one back on, to `date` and `time` (`HH:mm`), local to the venue's time zone, or the organisation's without a venue; the past is allowed, as a correction. Send the whole schedule: without `venueId` the venue is to be confirmed. It adds a schedule version with `reason` (1–500 characters, never public, no personal data) and `publicNote` (up to 200, what fans may read); earlier versions stay. The same time and venue is 422 FIXTURE_SCHEDULE_UNCHANGED, but a postponed fixture can go back to its last time; its status change has the same reason and note. A cancelled one is 409 CONTEST_STATUS_INVALID. Conflicts with the tenant's published fixtures: any REFUSE is 409 FIXTURE_CONFLICT, WARN ones are 422 FIXTURE_CONFLICT_REVIEW_REQUIRED until `conflictsReviewed` is true; both list them in `conflicts`. Times and venues are checked as for a draft (FIXTURE_TIME_INVALID, FIXTURE_VENUE_NOT_FOUND, FIXTURE_VENUE_UNAVAILABLE), but a fixture can keep a venue closed since: that is a WARN. A draft is 409 FIXTURE_PUBLICATION_INVALID: change it directly. An archived competition (FIXTURE_COMPETITION_ARCHIVED) and a cancelled edition (FIXTURE_EDITION_STATUS_INVALID) take no change. Send `If-Match` from the last read to get 409 CONTEST_CONCURRENCY_CONFLICT if the fixture changed since. Answers the fixture as GET …/fixtures/{contestId} does.
          */
         post: operations["RescheduleFixture"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/v1/competitions/{competitionId}/editions/{editionId}/fixtures/{contestId}/postpone": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Postpone a published fixture
+         * @description A fixture that hasn't started has no date until it is rescheduled; its last one stays in `scheduleVersions`. Kept with `reason` (1–500 characters, never public, no personal data) and `publicNote` (up to 200, what fans may read). Any other status is 409 CONTEST_STATUS_INVALID, a draft 409 FIXTURE_PUBLICATION_INVALID. An archived competition (FIXTURE_COMPETITION_ARCHIVED) and a cancelled edition (FIXTURE_EDITION_STATUS_INVALID) take no change. Send `If-Match` from the last read to get 409 CONTEST_CONCURRENCY_CONFLICT if the fixture changed since. Answers the fixture as GET …/fixtures/{contestId} does.
+         */
+        post: operations["PostponeFixture"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/v1/competitions/{competitionId}/editions/{editionId}/fixtures/{contestId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel a published fixture
+         * @description A fixture that hasn't started, or is postponed, is off for good. Once every fixture of its pairing is cancelled, POST …/fixtures adds a replacement. Kept with `reason` (1–500 characters, never public, no personal data) and `publicNote` (up to 200, what fans may read). Any other status is 409 CONTEST_STATUS_INVALID, a draft 409 FIXTURE_PUBLICATION_INVALID. An archived competition (FIXTURE_COMPETITION_ARCHIVED) and a cancelled edition (FIXTURE_EDITION_STATUS_INVALID) take no change. Send `If-Match` from the last read to get 409 CONTEST_CONCURRENCY_CONFLICT if the fixture changed since. Answers the fixture as GET …/fixtures/{contestId} does.
+         */
+        post: operations["CancelFixture"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4740,6 +4780,14 @@ export interface components {
             version?: null | number;
         };
         /**
+         * @description Why a published fixture is postponed or cancelled (S10 D14): the reason is kept permanently and must not contain personal
+         *     data; `publicNote` is what fans may read.
+         */
+        ChangeContestStatusRequest: {
+            reason?: null | string;
+            publicNote?: null | string;
+        };
+        /**
          * @description The optional body of opening and closing registration (S09 D4): `version`, when sent, must be the edition's
          *     current one (or `If-Match`).
          */
@@ -5144,7 +5192,7 @@ export interface components {
         ContestSource: "GENERATED" | "MANUAL";
         /**
          * @description A contest's status (docs/domain/state-machines.md, Contest status), never its sport phase or result. S11 and S12 add the
-         *     live ones.
+         *     live ones. The engines keep their own (`Engines.ContestStatus` in Sports Configuration), with every live status.
          * @enum {unknown}
          */
         ContestStatus: "NOT_STARTED" | "POSTPONED" | "CANCELLED";
@@ -5234,14 +5282,19 @@ export interface components {
             /** Format: date */
             registrationClosesOn?: null | string;
         };
-        /** @description An extra fixture (S10 D7): a round of a league stage and two entrants, by their registrations. */
+        /**
+         * @description A fixture by hand (S10 D7): `pairingId` alone, to replace that pairing's cancelled fixture; or an extra one, by a
+         *     round of a league stage and two entrants' registrations.
+         */
         CreateFixtureRequest: {
             /** Format: uuid */
-            roundId: null | string;
+            roundId?: null | string;
             /** Format: uuid */
-            homeRegistrationId: null | string;
+            homeRegistrationId?: null | string;
             /** Format: uuid */
-            awayRegistrationId: null | string;
+            awayRegistrationId?: null | string;
+            /** Format: uuid */
+            pairingId?: null | string;
         };
         /**
          * @description A new organisation (S07 D4): its fields, an optional slug (proposed from the display name when none is sent, D9),
@@ -5956,7 +6009,8 @@ export interface components {
             other: null | components["schemas"]["ConflictingFixtureResponse"];
         };
         /**
-         * @description A fixture as its own read shows it: as the list, with every version of its schedule, newest first (none for a draft).
+         * @description A fixture as its own read shows it: as the list, with every version of its schedule and every change
+         *                 of its status, newest first (none for a draft).
          *                 Every field is a parameter, so OpenAPI lists them all as required.
          */
         FixtureDetailResponse: {
@@ -5980,6 +6034,7 @@ export interface components {
             /** Format: uint32 */
             version: number;
             scheduleVersions: components["schemas"]["FixtureScheduleVersionResponse"][];
+            statusChanges: components["schemas"]["FixtureStatusChangeResponse"][];
         };
         /**
          * @description The tenant's fixture rules (S10 D11). `version` (also the `ETag`) is 0 while the tenant has the defaults and no
@@ -6036,7 +6091,7 @@ export interface components {
         };
         /**
          * @description A round with its byes and its fixtures counted once each: a draft, published (neither postponed nor cancelled),
-         *     postponed or cancelled. `undated` counts those without a date. `firstDay` and `lastDay` are the days of the
+         *     postponed or cancelled. `undated` counts the drafts without a date. `firstDay` and `lastDay` are the days of the
          *     fixtures that are neither postponed nor cancelled, null while none has one. `structureChanged` marks a round that isn't
          *     of the published structure. `conflicts` counts the drafts that have one (D10).
          */
@@ -6112,6 +6167,21 @@ export interface components {
             /** Format: int32 */
             position: number;
             code: string;
+        };
+        /**
+         * @description A change of a published fixture's status (S10 D14): postponed, cancelled, or on again by a reschedule, with its
+         *     `reason` (never public) and the `publicNote` fans may read.
+         */
+        FixtureStatusChangeResponse: {
+            from: components["schemas"]["ContestStatus"];
+            to: components["schemas"]["ContestStatus"];
+            reason: string;
+            publicNote: null | string;
+            actorKind: components["schemas"]["ActorKind"];
+            /** Format: uuid */
+            actorId: string;
+            /** Format: date-time */
+            occurredAt: string;
         };
         /** @description A team, named as it was on the fixture's day, or as it is today without one. */
         FixtureTeamResponse: {
@@ -22693,7 +22763,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Problem Details; `code`: `CONTEST_CONCURRENCY_CONFLICT`, `FIXTURE_COMPETITION_ARCHIVED`, `FIXTURE_EDITION_STATUS_INVALID`, `FIXTURE_STRUCTURE_NOT_PUBLISHED` */
+            /** @description Problem Details; `code`: `CONTEST_CONCURRENCY_CONFLICT`, `FIXTURE_COMPETITION_ARCHIVED`, `FIXTURE_EDITION_STATUS_INVALID`, `FIXTURE_PAIRING_IN_USE`, `FIXTURE_STRUCTURE_NOT_PUBLISHED` */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -23339,6 +23409,162 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["FixtureConflictProblem"];
+                };
+            };
+        };
+    };
+    PostponeFixture: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The `ETag` of the last read (or `*`). If the resource changed since, the change fails with 409 `*_CONCURRENCY_CONFLICT`; a body `version`, if also sent, must match too. */
+                "If-Match"?: string;
+            };
+            path: {
+                competitionId: string;
+                editionId: string;
+                contestId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeContestStatusRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    /** @description The resource's `version`, quoted (a strong entity tag). Send it back as `If-Match`. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FixtureDetailResponse"];
+                };
+            };
+            /** @description Problem Details; `code`: `VALIDATION_INVALID_REQUEST`, `VALIDATION_MALFORMED_REQUEST`, `VALIDATION_REASON_REQUIRED` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_CSRF_REQUIRED`, `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`, `TENANT_READ_ONLY` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `CONTEST_NOT_FOUND`, `FIXTURE_EDITION_NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `CONTEST_CONCURRENCY_CONFLICT`, `CONTEST_STATUS_INVALID`, `FIXTURE_COMPETITION_ARCHIVED`, `FIXTURE_EDITION_STATUS_INVALID`, `FIXTURE_PUBLICATION_INVALID` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    CancelFixture: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The `ETag` of the last read (or `*`). If the resource changed since, the change fails with 409 `*_CONCURRENCY_CONFLICT`; a body `version`, if also sent, must match too. */
+                "If-Match"?: string;
+            };
+            path: {
+                competitionId: string;
+                editionId: string;
+                contestId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeContestStatusRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    /** @description The resource's `version`, quoted (a strong entity tag). Send it back as `If-Match`. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FixtureDetailResponse"];
+                };
+            };
+            /** @description Problem Details; `code`: `VALIDATION_INVALID_REQUEST`, `VALIDATION_MALFORMED_REQUEST`, `VALIDATION_REASON_REQUIRED` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_CSRF_REQUIRED`, `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`, `TENANT_READ_ONLY` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `CONTEST_NOT_FOUND`, `FIXTURE_EDITION_NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `CONTEST_CONCURRENCY_CONFLICT`, `CONTEST_STATUS_INVALID`, `FIXTURE_COMPETITION_ARCHIVED`, `FIXTURE_EDITION_STATUS_INVALID`, `FIXTURE_PUBLICATION_INVALID` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
         };

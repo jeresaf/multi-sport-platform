@@ -32,6 +32,7 @@ Decision: ADR-0009.
   delivers its `EditionRulesFrozen.V1` first too.
   `FixturesPublished.V1` (S10-T3a1) tells of many contests at once, so its use case publishes it, with the edition as its
   aggregate. `ContestRescheduled.V1` (S10-T3a2, from `ContestMoved`) has the contest; the reason is not in it.
+  `ContestStatusChanged.V1` (S10-T3b1, from `ContestStatusMoved`) is the same.
 - Consumers: Competitions' `competitions.roster_eligibility` (S09-T4c) consumes `TeamMembershipChanged.V1`: for a player
   membership it evaluates the person's active entries again on the team's current rosters, in the delivery's transaction,
   and adds rows only (redelivery is skipped by the inbox; a late or reordered message re-reads the current memberships).

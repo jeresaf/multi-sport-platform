@@ -75,8 +75,9 @@ public sealed class ManualFixtureTests(PostgresFixture fixture) : FixturesTest(f
         await RefusedAsync(setup, Body(setup, round, 0, 3), HttpStatusCode.UnprocessableEntity, "FIXTURE_ENTRANT_INVALID", "awayRegistrationId");
         await RefusedAsync(setup, new { }, HttpStatusCode.BadRequest, "VALIDATION_INVALID_REQUEST", _bodyFields);
 
-        // A replacement for a cancelled fixture comes with T3b1.
-        await RefusedAsync(setup, new { pairingId = Guid.CreateVersion7() }, HttpStatusCode.BadRequest, "VALIDATION_MALFORMED_REQUEST");
+        // A pairing is sent alone.
+        await RefusedAsync(setup, new { pairingId = Guid.CreateVersion7(), roundId = round }, HttpStatusCode.BadRequest, "VALIDATION_INVALID_REQUEST", "pairingId");
+        await RefusedAsync(setup, new { pairingId = Guid.Empty }, HttpStatusCode.BadRequest, "VALIDATION_INVALID_REQUEST", "pairingId");
 
         (await ContestsAsync(setup.Tenant)).ShouldBeEmpty();
         await AccountTestData.DeliverOutboxAsync(App.Services, Ct);

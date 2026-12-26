@@ -249,6 +249,42 @@
       "since": "S09"
     },
     {
+      "code": "contest.cancel",
+      "module": "Match Operations",
+      "description": "Cancel a published fixture that hasn't started or is postponed, with a reason; it can't be undone, only replaced.",
+      "scope": "TENANT",
+      "scopableBy": [
+        "TENANT",
+        "COMPETITION"
+      ],
+      "audit": "REQUIRED_WITH_REASON",
+      "entitlement": null,
+      "idempotent": false,
+      "allowsAnonymous": false,
+      "availableWhenBlocked": false,
+      "availableWhenReadOnly": false,
+      "grantedToEveryMember": false,
+      "since": "S10"
+    },
+    {
+      "code": "contest.postpone",
+      "module": "Match Operations",
+      "description": "Postpone a published fixture that hasn't started, with a reason: it has no date until it is rescheduled.",
+      "scope": "TENANT",
+      "scopableBy": [
+        "TENANT",
+        "COMPETITION"
+      ],
+      "audit": "REQUIRED_WITH_REASON",
+      "entitlement": null,
+      "idempotent": false,
+      "allowsAnonymous": false,
+      "availableWhenBlocked": false,
+      "availableWhenReadOnly": false,
+      "grantedToEveryMember": false,
+      "since": "S10"
+    },
+    {
       "code": "edition.cancel",
       "module": "Competitions",
       "description": "Cancel an edition that isn't cancelled, with a reason; it keeps everything it had and frees its place among the active editions. A draft's rules freeze as version 1.",
@@ -443,7 +479,7 @@
     {
       "code": "fixture.create",
       "module": "Match Operations",
-      "description": "Add an extra draft fixture between two entrants to a round of a league stage.",
+      "description": "Add a draft fixture by hand: an extra one between two entrants in a round of a league stage, or a replacement for a cancelled one.",
       "scope": "TENANT",
       "scopableBy": [
         "TENANT",
@@ -534,7 +570,7 @@
     {
       "code": "fixture.reschedule",
       "module": "Match Operations",
-      "description": "Move a published fixture to another time or venue, with a reason; its earlier schedules are kept.",
+      "description": "Move a published fixture to another time or venue, or put a postponed one back on, with a reason; its earlier schedules are kept.",
       "scope": "TENANT",
       "scopableBy": [
         "TENANT",

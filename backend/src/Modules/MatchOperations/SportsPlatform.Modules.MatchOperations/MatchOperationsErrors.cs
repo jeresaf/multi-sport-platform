@@ -35,6 +35,9 @@ public static class MatchOperationsErrors
     public static readonly Error FixtureNotManual = new(
         "FIXTURE_NOT_MANUAL", "Only a fixture added by hand can be deleted.", ErrorKind.Conflict);
 
+    public static readonly Error FixturePairingInUse = new(
+        "FIXTURE_PAIRING_IN_USE", "A pairing takes a replacement only once all its fixtures are cancelled.", ErrorKind.Conflict);
+
     public static readonly Error FixturePolicyConcurrencyConflict = new(
         "FIXTURE_POLICY_CONCURRENCY_CONFLICT", "The fixture rules were changed by someone else. Reload and try again.", ErrorKind.Conflict);
 
@@ -57,7 +60,7 @@ public static class MatchOperationsErrors
         "FIXTURE_PUBLICATION_INVALID", "Whether the fixture is a draft or published doesn't allow this change.", ErrorKind.Conflict);
 
     public static readonly Error FixtureRoundNotFound = new(
-        "FIXTURE_ROUND_NOT_FOUND", "The edition's published structure has no such stage or round.", ErrorKind.Unprocessable);
+        "FIXTURE_ROUND_NOT_FOUND", "The edition's published structure has no such stage, round or pairing.", ErrorKind.Unprocessable);
 
     public static readonly Error FixtureTimeInvalid = new(
         "FIXTURE_TIME_INVALID", "That time doesn't exist on that day in the fixture's time zone.", ErrorKind.Unprocessable);

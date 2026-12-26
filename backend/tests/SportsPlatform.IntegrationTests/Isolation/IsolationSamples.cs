@@ -131,6 +131,7 @@ public static class IsolationSamples
         new ContestSample(),
         new ContestParticipantSample(),
         new ContestScheduleVersionSample(),
+        new ContestStatusChangeSample(),
         new FixturePolicySample(),
         new FixtureGenerationRunSample(),
     ];
@@ -1350,11 +1351,43 @@ public static class IsolationSamples
             return version;
         }
 
-        private static Contest Published()
+        public static Contest Published()
         {
             var contest = ContestSample.New();
             contest.ScheduleDraft(ContestSchedule.At(new DateOnly(2027, 2, 6), new TimeOnly(14, 0), "Africa/Kampala", TimeSpan.FromMinutes(105)), null);
             contest.Publish(SystemActor.Instance, RegistrySamples.Now);
+            return contest;
+        }
+    }
+
+    /// <summary>Match Operations: a postponement of a published contest; it points at its contest (S10-T3b1).</summary>
+    private sealed class ContestStatusChangeSample : IIsolationSample
+    {
+        public Type EntityType => typeof(ContestStatusChange);
+
+        public Entity Add(DbContext context)
+        {
+            var contest = Postponed();
+            context.Add(contest);
+            return contest.StatusChanges[0];
+        }
+
+        public Entity? Referencing(IForeignKey foreignKey, Guid principalId)
+        {
+            if (foreignKey.PrincipalEntityType.ClrType != typeof(Contest))
+            {
+                return null;
+            }
+
+            var change = Postponed().StatusChanges[0];
+            typeof(ContestStatusChange).GetProperty(nameof(ContestStatusChange.ContestId))!.SetValue(change, principalId);
+            return change;
+        }
+
+        private static Contest Postponed()
+        {
+            var contest = ContestScheduleVersionSample.Published();
+            contest.Postpone("The ground is flooded", null, SystemActor.Instance, RegistrySamples.Now);
             return contest;
         }
     }

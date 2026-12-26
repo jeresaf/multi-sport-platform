@@ -13,7 +13,7 @@ namespace SportsPlatform.Modules.MatchOperations.Features.Fixtures.RescheduleFix
 
 /// <summary>
 /// <c>fixture.reschedule</c> (S10 D13), under <c>operations.fixtures:&lt;tenantId&gt;</c>: a published fixture that hasn't
-/// started gets its next schedule version, once its conflicts there allow it. The planned end follows the edition's
+/// started, or is postponed, gets its next schedule version, once its conflicts there allow it. The planned end follows the edition's
 /// current rules. A reopened or redrawn structure doesn't matter: the fixture stands.
 /// </summary>
 public sealed class RescheduleFixtureHandler(
@@ -46,7 +46,7 @@ public sealed class RescheduleFixtureHandler(
             return Refuse(edition.Error);
         }
 
-        var contest = await context.Set<Contest>().Include(c => c.Participants)
+        var contest = await context.Set<Contest>().Include(c => c.Participants).Include(c => c.ScheduleVersions).AsSplitQuery()
             .SingleOrDefaultAsync(c => c.Id == contestId && c.EditionId == editionId, cancellationToken);
         if (contest is null)
         {
@@ -63,7 +63,7 @@ public sealed class RescheduleFixtureHandler(
             return Refuse(MatchOperationsErrors.FixturePublicationInvalid);
         }
 
-        if (contest.Status != ContestStatus.NotStarted)
+        if (!contest.CanReschedule)
         {
             return Refuse(MatchOperationsErrors.ContestStatusInvalid);
         }

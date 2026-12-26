@@ -92,7 +92,7 @@ public sealed class ScheduleRoundsTests(PostgresFixture fixture) : FixturesTest(
         var setup = await GeneratedAsync(entrants: 6);
         var venue = await VenueAsync(setup.Tenant, "Bukoto Community Stadium");
         var contests = await ContestsAsync(setup.Tenant);
-        foreach (var (contest, status) in new[] { (contests[0], "NOT_STARTED"), (contests[3], "POSTPONED") })
+        foreach (var (contest, status) in new[] { (contests[0], "NOT_STARTED"), (contests[3], "CANCELLED") })
         {
             await ScheduleAsync(setup, contest.Id, contest.RoundNumber == 1 ? "2027-02-06" : "2027-02-13", "14:00", venue);
             await ExecuteAsync(setup.Tenant, context => context.Database.ExecuteSqlAsync(

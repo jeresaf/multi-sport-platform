@@ -9,6 +9,7 @@ using SportsPlatform.Modules.MatchOperations.Features.FixturePolicies;
 using SportsPlatform.Modules.MatchOperations.Features.FixturePolicies.GetFixturePolicy;
 using SportsPlatform.Modules.MatchOperations.Features.FixturePolicies.UpdateFixturePolicy;
 using SportsPlatform.Modules.MatchOperations.Features.Fixtures;
+using SportsPlatform.Modules.MatchOperations.Features.Fixtures.ChangeContestStatus;
 using SportsPlatform.Modules.MatchOperations.Features.Fixtures.CreateFixture;
 using SportsPlatform.Modules.MatchOperations.Features.Fixtures.DiscardFixture;
 using SportsPlatform.Modules.MatchOperations.Features.Fixtures.GenerateFixtures;
@@ -28,7 +29,8 @@ namespace SportsPlatform.Modules.MatchOperations;
 /// Match Operations: individual contests, from fixture to official result (docs/architecture/modules.md; S10). Every table
 /// is tenant-owned. S10-T1b1: contests and their participants, and generating draft fixtures from a published structure.
 /// S10-T1b2: the fixtures' admin reads. S10-T2: schedules, extra fixtures and the tenant's fixture policy.
-/// S10-T3a1: publishing with conflicts checked, and schedule versions. S10-T3a2: rescheduling.
+/// S10-T3a1: publishing with conflicts checked, and schedule versions. S10-T3a2: rescheduling. S10-T3b1: postponing,
+/// cancelling and replacing.
 /// </summary>
 public sealed class MatchOperationsModule : IModule
 {
@@ -65,6 +67,9 @@ public sealed class MatchOperationsModule : IModule
         services.AddSingleton<IValidator<RescheduleFixtureRequest>, RescheduleFixtureRequestValidator>();
         services.AddScoped<RescheduleFixtureHandler>();
         services.AddDomainEventSubscriber<ContestMoved, PublishContestRescheduled>();
+        services.AddSingleton<IValidator<ChangeContestStatusRequest>, ChangeContestStatusRequestValidator>();
+        services.AddScoped<ChangeContestStatusHandler>();
+        services.AddDomainEventSubscriber<ContestStatusMoved, PublishContestStatusChanged>();
         services.AddScoped<GetFixturePolicyHandler>();
         services.AddSingleton<IValidator<UpdateFixturePolicyRequest>, UpdateFixturePolicyRequestValidator>();
         services.AddScoped<UpdateFixturePolicyHandler>();
@@ -86,6 +91,7 @@ public sealed class MatchOperationsModule : IModule
         DiscardFixtureEndpoint.Map(fixtures);
         PublishFixturesEndpoint.Map(fixtures);
         RescheduleFixtureEndpoint.Map(fixtures);
+        ChangeContestStatusEndpoints.Map(fixtures);
 
         var policies = FixturePoliciesEndpoints.Group(groups.Admin);
         GetFixturePolicyEndpoint.Map(policies);

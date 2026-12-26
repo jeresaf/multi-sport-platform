@@ -211,7 +211,7 @@ public sealed class RescheduleFixtureTests(PostgresFixture fixture) : FixturesTe
     }
 
     [Fact]
-    public async Task A_draft_one_that_is_off_and_a_stale_version_are_refused()
+    public async Task A_draft_a_cancelled_one_and_a_stale_version_are_refused()
     {
         var setup = await GeneratedAsync(entrants: 2);
         await StartAsync(setup);
@@ -225,11 +225,8 @@ public sealed class RescheduleFixtureTests(PostgresFixture fixture) : FixturesTe
         await MovedAsync(setup, contests[0].Id, Body("2027-02-07", "14:00"), version);
         await RefusedAsync(setup, contests[0].Id, Body("2027-02-08", "14:00"), HttpStatusCode.Conflict, "CONTEST_CONCURRENCY_CONFLICT", version);
 
-        foreach (var status in new[] { "POSTPONED", "CANCELLED" })
-        {
-            await PublishContestAsync(setup, contests[1].Id, status);
-            await RefusedAsync(setup, contests[1].Id, Body("2027-02-07", "14:00"), HttpStatusCode.Conflict, "CONTEST_STATUS_INVALID");
-        }
+        await PostOkAsync(setup.Owner, $"{FixturesPath(setup)}/{contests[1].Id}/cancel", new { reason = _reason });
+        await RefusedAsync(setup, contests[1].Id, Body("2027-02-07", "14:00"), HttpStatusCode.Conflict, "CONTEST_STATUS_INVALID");
     }
 
     [Fact]
@@ -338,17 +335,6 @@ public sealed class RescheduleFixtureTests(PostgresFixture fixture) : FixturesTe
     {
         using var response = await PostAsync(setup, contestId, body, version);
         return await response.ShouldBeProblemAsync(status, code);
-    }
-
-    /// <summary>A round robin's fixtures published, a round a week from 6 February 2027 at 14:00, at no venue.</summary>
-    private async Task<Setup> PublishedAsync(int entrants, Func<Setup, Task>? prepare = null)
-    {
-        var setup = await GeneratedAsync(entrants);
-        await StartAsync(setup);
-        await PlanAsync(setup, await ContestsAsync(setup.Tenant));
-        await PostOkAsync(setup.Owner, PublishPath(setup), new { });
-        await (prepare?.Invoke(setup) ?? Task.CompletedTask);
-        return setup;
     }
 
     /// <summary>A stored version's whole row.</summary>

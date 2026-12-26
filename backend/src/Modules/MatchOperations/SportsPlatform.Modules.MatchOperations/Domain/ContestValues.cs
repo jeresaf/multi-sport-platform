@@ -14,17 +14,6 @@ public enum FixturePublication
     Published,
 }
 
-/// <summary>
-/// A contest's status (docs/domain/state-machines.md, Contest status), never its sport phase or result. S11 and S12 add the
-/// live ones.
-/// </summary>
-public enum ContestStatus
-{
-    NotStarted,
-    Postponed,
-    Cancelled,
-}
-
 /// <summary>Which side of a head-to-head contest a participant is.</summary>
 public enum ContestSide
 {

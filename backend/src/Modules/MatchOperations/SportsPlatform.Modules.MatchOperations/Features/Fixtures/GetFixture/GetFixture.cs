@@ -10,7 +10,7 @@ using SportsPlatform.Modules.MatchOperations.Infrastructure;
 
 namespace SportsPlatform.Modules.MatchOperations.Features.Fixtures.GetFixture;
 
-/// <summary>One fixture of an edition (<c>fixture.read</c>, S10 D19). Its status changes come with T3b.</summary>
+/// <summary>One fixture of an edition (<c>fixture.read</c>, S10 D19).</summary>
 public sealed class GetFixtureHandler(MatchOperationsDbContext context, FixtureReader reader)
 {
     public async Task<Result<FixtureDetailResponse>> HandleAsync(
@@ -25,7 +25,10 @@ public sealed class GetFixtureHandler(MatchOperationsDbContext context, FixtureR
             edition, context.Set<Contest>().Where(c => c.Id == contestId && c.EditionId == editionId), cancellationToken);
         return found.Count == 0
             ? MatchOperationsErrors.ContestNotFound
-            : Result.Success(FixtureDetailResponse.Of(found[0], await reader.VersionsAsync(contestId, cancellationToken)));
+            : Result.Success(FixtureDetailResponse.Of(
+                found[0],
+                await reader.VersionsAsync(contestId, cancellationToken),
+                await reader.StatusChangesAsync(contestId, cancellationToken)));
     }
 }
 
@@ -38,7 +41,8 @@ internal static class GetFixtureEndpoint
         .WithSummary("Get a fixture")
         .WithDescription(
             "One fixture of the edition, as the list gives it, with its `version` (also the `ETag`) and, once published, every version " +
-            "of its schedule in `scheduleVersions`, newest first. An edition of another " +
+            "of its schedule in `scheduleVersions` and every change of its status in `statusChanges`, newest first. A postponed fixture has " +
+            "no `schedule`. An edition of another " +
             "competition is FIXTURE_EDITION_NOT_FOUND, a fixture of another edition CONTEST_NOT_FOUND. Available while the " +
             "tenant is read-only.")
         .RequireAction(MatchOperationsActions.FixtureRead)

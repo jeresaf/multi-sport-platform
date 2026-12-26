@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using SportsPlatform.BuildingBlocks.Actors;
 using SportsPlatform.BuildingBlocks.Api;
 using SportsPlatform.BuildingBlocks.Privacy;
+using SportsPlatform.Modules.MatchOperations.Contracts.Fixtures;
 using SportsPlatform.Modules.MatchOperations.Domain;
 using SportsPlatform.Modules.Registry.Contracts.Venues;
 
@@ -39,7 +40,8 @@ public record FixtureResponse(
     }
 }
 
-/// <summary>A fixture as its own read shows it: as the list, with every version of its schedule, newest first (none for a draft).
+/// <summary>A fixture as its own read shows it: as the list, with every version of its schedule and every change
+/// of its status, newest first (none for a draft).
 /// Every field is a parameter, so OpenAPI lists them all as required.</summary>
 public sealed record FixtureDetailResponse(
     Guid Id,
@@ -59,18 +61,24 @@ public sealed record FixtureDetailResponse(
     IReadOnlyList<FixtureConflictResponse> Conflicts,
     uint Version,
     [property: JsonPropertyOrder(1)]
-    [property: PersonalData(PersonalDataClass.Internal)] IReadOnlyList<FixtureScheduleVersionResponse> ScheduleVersions)
+    [property: PersonalData(PersonalDataClass.Internal)] IReadOnlyList<FixtureScheduleVersionResponse> ScheduleVersions,
+    [property: JsonPropertyOrder(2)]
+    [property: PersonalData(PersonalDataClass.Internal)] IReadOnlyList<FixtureStatusChangeResponse> StatusChanges)
     : FixtureResponse(
         Id, Source, Stage, Round, PairingCode, Sequence, Publication, Status,
         Home, Away, Schedule, Venue, StructureChanged, EntrantRemoved, Conflicts, Version)
 {
-    public static FixtureDetailResponse Of(FixtureResponse fixture, IReadOnlyList<FixtureScheduleVersionResponse> scheduleVersions)
+    public static FixtureDetailResponse Of(
+        FixtureResponse fixture,
+        IReadOnlyList<FixtureScheduleVersionResponse> scheduleVersions,
+        IReadOnlyList<FixtureStatusChangeResponse> statusChanges)
     {
         ArgumentNullException.ThrowIfNull(fixture);
         return new(
             fixture.Id, fixture.Source, fixture.Stage, fixture.Round, fixture.PairingCode, fixture.Sequence,
             fixture.Publication, fixture.Status, fixture.Home, fixture.Away, fixture.Schedule, fixture.Venue,
-            fixture.StructureChanged, fixture.EntrantRemoved, fixture.Conflicts, fixture.Version, scheduleVersions);
+            fixture.StructureChanged, fixture.EntrantRemoved, fixture.Conflicts, fixture.Version, scheduleVersions,
+            statusChanges);
     }
 }
 
@@ -83,6 +91,19 @@ public sealed record FixtureScheduleVersionResponse(
     [property: PersonalData(PersonalDataClass.Internal)] FixtureScheduleResponse Schedule,
     [property: PersonalData(PersonalDataClass.Internal)] FixtureVenueResponse? Venue,
     [property: PersonalData(PersonalDataClass.Internal)] string? Reason,
+    [property: PersonalData(PersonalDataClass.Internal)] string? PublicNote,
+    [property: PersonalData(PersonalDataClass.Internal)] ActorKind ActorKind,
+    [property: PersonalData(PersonalDataClass.Internal)] Guid ActorId,
+    [property: PersonalData(PersonalDataClass.Internal)] DateTimeOffset OccurredAt);
+
+/// <summary>
+/// A change of a published fixture's status (S10 D14): postponed, cancelled, or on again by a reschedule, with its
+/// <c>reason</c> (never public) and the <c>publicNote</c> fans may read.
+/// </summary>
+public sealed record FixtureStatusChangeResponse(
+    [property: PersonalData(PersonalDataClass.Internal)] ContestStatus From,
+    [property: PersonalData(PersonalDataClass.Internal)] ContestStatus To,
+    [property: PersonalData(PersonalDataClass.Internal)] string Reason,
     [property: PersonalData(PersonalDataClass.Internal)] string? PublicNote,
     [property: PersonalData(PersonalDataClass.Internal)] ActorKind ActorKind,
     [property: PersonalData(PersonalDataClass.Internal)] Guid ActorId,
