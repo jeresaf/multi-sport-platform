@@ -81,6 +81,64 @@
       ]
     },
     {
+      "name": "ContestRescheduled",
+      "version": 1,
+      "module": "Match Operations",
+      "payload": [
+        {
+          "name": "tenantId",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "competitionId",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "editionId",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "contestId",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "version",
+          "type": "integer",
+          "nullable": false
+        },
+        {
+          "name": "oldStartsAt",
+          "type": "instant",
+          "nullable": false
+        },
+        {
+          "name": "oldVenueId",
+          "type": "uuid",
+          "nullable": true
+        },
+        {
+          "name": "newStartsAt",
+          "type": "instant",
+          "nullable": false
+        },
+        {
+          "name": "newVenueId",
+          "type": "uuid",
+          "nullable": true
+        },
+        {
+          "name": "rescheduledAt",
+          "type": "instant",
+          "nullable": false
+        }
+      ],
+      "consumers": []
+    },
+    {
       "name": "EditionCancelled",
       "version": 1,
       "module": "Competitions",

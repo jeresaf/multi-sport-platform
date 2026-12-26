@@ -199,5 +199,15 @@ public abstract class FixturesTest(PostgresFixture fixture) : EditionsTest(fixtu
 
     protected static string PublishPath(Setup setup) => $"{FixturesPath(setup)}/publish";
 
+    /// <summary>Dates every contest without a clash: a round a week from the edition's first day.</summary>
+    protected static async Task PlanAsync(Setup setup, IReadOnlyList<Contest> contests)
+    {
+        foreach (var contest in contests)
+        {
+            var day = new DateOnly(2027, 2, 6).AddDays(7 * (contest.RoundNumber - 1));
+            await ScheduleAsync(setup, contest.Id, day.ToString("O", System.Globalization.CultureInfo.InvariantCulture), "14:00");
+        }
+    }
+
     protected sealed record Setup(Guid Tenant, HttpClient Owner, Guid League, Guid Edition, List<Guid> Teams, List<Guid> Registrations);
 }

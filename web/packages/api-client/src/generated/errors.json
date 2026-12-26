@@ -241,6 +241,12 @@
       "owner": "Match Operations"
     },
     {
+      "code": "CONTEST_STATUS_INVALID",
+      "status": 409,
+      "message": "The fixture's status doesn't allow this change.",
+      "owner": "Match Operations"
+    },
+    {
       "code": "EDITION_CONCURRENCY_CONFLICT",
       "status": 409,
       "message": "The edition was changed by someone else. Reload and try again.",
@@ -387,13 +393,19 @@
     {
       "code": "FIXTURE_PUBLICATION_INVALID",
       "status": 409,
-      "message": "The fixture is published: only a draft can be changed this way.",
+      "message": "This change is not for a fixture in this state: change a draft directly, and reschedule a published fixture.",
       "owner": "Match Operations"
     },
     {
       "code": "FIXTURE_ROUND_NOT_FOUND",
       "status": 422,
       "message": "The edition's published structure has no such stage or round.",
+      "owner": "Match Operations"
+    },
+    {
+      "code": "FIXTURE_SCHEDULE_UNCHANGED",
+      "status": 422,
+      "message": "The fixture already has this time and venue.",
       "owner": "Match Operations"
     },
     {

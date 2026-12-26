@@ -145,11 +145,7 @@ public sealed class Contest : AggregateRoot, ITenantOwned
             throw new InvalidOperationException("Only a draft's schedule is edited in place.");
         }
 
-        StartsAt = schedule?.StartsAt;
-        TimeZone = schedule?.TimeZone;
-        LocalDate = schedule?.LocalDate;
-        PlannedEndAt = schedule?.PlannedEndAt;
-        VenueId = venueId;
+        SetSchedule(schedule, venueId);
     }
 
     /// <summary>
@@ -167,6 +163,50 @@ public sealed class Contest : AggregateRoot, ITenantOwned
         PublishedAt = now;
         ScheduleVersion = 1;
         _scheduleVersions.Add(new ContestScheduleVersion(Id, 1, schedule, VenueId, reason: null, publicNote: null, actor, now));
+    }
+
+    /// <summary>
+    /// Moves a published contest that hasn't started to another time, venue or both (<c>fixture.reschedule</c>, D13): the
+    /// next schedule version, with its reason; earlier ones stay as they are. The use case refuses any other contest and
+    /// an unchanged schedule first. Raises <see cref="ContestMoved"/>.
+    /// </summary>
+    public void Reschedule(ContestSchedule schedule, Guid? venueId, string reason, string? publicNote, ICurrentActor actor, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(schedule);
+        ArgumentException.ThrowIfNullOrWhiteSpace(reason);
+        if (Publication != FixturePublication.Published || Status != ContestStatus.NotStarted
+            || StartsAt is not { } oldStartsAt || ScheduleVersion is not { } version)
+        {
+            throw new InvalidOperationException("Only a published contest that hasn't started is rescheduled.");
+        }
+
+        if (IsAt(schedule, venueId))
+        {
+            throw new ArgumentException("A reschedule changes the time or the venue.", nameof(schedule));
+        }
+
+        var oldVenueId = VenueId;
+        SetSchedule(schedule, venueId);
+        ScheduleVersion = version + 1;
+        _scheduleVersions.Add(new ContestScheduleVersion(
+            Id, version + 1, schedule, venueId, reason.Trim(), string.IsNullOrWhiteSpace(publicNote) ? null : publicNote.Trim(), actor, now));
+        Raise(new ContestMoved(Id, CompetitionId, EditionId, version + 1, oldStartsAt, oldVenueId, schedule.StartsAt, venueId, now));
+    }
+
+    /// <summary>Whether it already starts then, at that venue (or at none).</summary>
+    public bool IsAt(ContestSchedule schedule, Guid? venueId)
+    {
+        ArgumentNullException.ThrowIfNull(schedule);
+        return StartsAt == schedule.StartsAt && VenueId == venueId;
+    }
+
+    private void SetSchedule(ContestSchedule? schedule, Guid? venueId)
+    {
+        StartsAt = schedule?.StartsAt;
+        TimeZone = schedule?.TimeZone;
+        LocalDate = schedule?.LocalDate;
+        PlannedEndAt = schedule?.PlannedEndAt;
+        VenueId = venueId;
     }
 
     private ContestSchedule? CurrentSchedule =>

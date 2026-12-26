@@ -304,16 +304,6 @@ public sealed class PublishFixturesTests(PostgresFixture fixture) : FixturesTest
         return setup;
     }
 
-    /// <summary>Dates every contest without a clash: a round a week from the edition's first day.</summary>
-    private static async Task PlanAsync(Setup setup, IReadOnlyList<Contest> contests)
-    {
-        foreach (var contest in contests)
-        {
-            var day = new DateOnly(2027, 2, 6).AddDays(7 * (contest.RoundNumber - 1));
-            await ScheduleAsync(setup, contest.Id, day.ToString("O", System.Globalization.CultureInfo.InvariantCulture), "14:00");
-        }
-    }
-
     private static async Task<List<Guid>> ReadIdsAsync(Setup setup) => [.. Items(await ReadAsync(setup)).Select(Id)];
 
     private async Task<List<Guid>> PublishedIdsAsync(Setup setup) =>

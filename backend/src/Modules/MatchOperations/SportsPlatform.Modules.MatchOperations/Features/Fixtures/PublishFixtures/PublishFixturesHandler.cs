@@ -79,17 +79,9 @@ public sealed class PublishFixturesHandler(
         }
 
         var conflicts = await finder.FindToPublishAsync(edition, [.. drafts.Select(c => c.Id)], cancellationToken);
-        var refused = conflicts.Values.SelectMany(c => c).Any(c => c.Severity == ConflictHandling.Refuse);
-        if (refused || (conflicts.Count > 0 && request.ConflictsReviewed != true))
+        if (await reader.RefusalOfAsync(conflicts, drafts.Select(c => c.Id), request.ConflictsReviewed, cancellationToken) is { } conflicted)
         {
-            var problem = new FieldRefusal(
-                refused ? MatchOperationsErrors.FixtureConflict : MatchOperationsErrors.FixtureConflictReviewRequired).ToProblem();
-            var described = await reader.DescribeAsync(conflicts, cancellationToken);
-            problem.ProblemDetails.Extensions[FixtureConflictProblem.ConflictsExtension] = drafts
-                .Where(c => described.ContainsKey(c.Id))
-                .Select(c => new ConflictedFixtureResponse(c.Id, described[c.Id]))
-                .ToList();
-            return (null, problem);
+            return (null, conflicted);
         }
 
         var now = timeProvider.GetUtcNow();

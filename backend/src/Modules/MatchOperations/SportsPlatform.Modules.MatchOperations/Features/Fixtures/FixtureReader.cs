@@ -1,4 +1,5 @@
 using System.Globalization;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using SportsPlatform.BuildingBlocks.Persistence;
 using SportsPlatform.Modules.Competitions.Contracts.Competitions;
@@ -144,6 +145,33 @@ public sealed class FixtureReader(
                     : null,
                 participant.SourcePairingCode);
         }
+    }
+
+    /// <summary>
+    /// Why the conflicts stop a publish or a reschedule (S10 D11), listing them by fixture in the order of
+    /// <paramref name="contestIds"/>: one that is refused, or warnings nobody <paramref name="reviewed"/>. Null when they don't.
+    /// </summary>
+    public async Task<ProblemHttpResult?> RefusalOfAsync(
+        IReadOnlyDictionary<Guid, IReadOnlyList<FixtureConflict>> conflicts,
+        IEnumerable<Guid> contestIds,
+        bool? reviewed,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(conflicts);
+        var refused = conflicts.Values.SelectMany(c => c).Any(c => c.Severity == ConflictHandling.Refuse);
+        if (!refused && (conflicts.Count == 0 || reviewed == true))
+        {
+            return null;
+        }
+
+        var problem = new FieldRefusal(
+            refused ? MatchOperationsErrors.FixtureConflict : MatchOperationsErrors.FixtureConflictReviewRequired).ToProblem();
+        var described = await DescribeAsync(conflicts, cancellationToken);
+        problem.ProblemDetails.Extensions[FixtureConflictProblem.ConflictsExtension] = contestIds
+            .Where(described.ContainsKey)
+            .Select(id => new ConflictedFixtureResponse(id, described[id]))
+            .ToList();
+        return problem;
     }
 
     /// <summary>The fixture's schedule versions, newest first, with their venues as they are now.</summary>

@@ -7,15 +7,14 @@ at the start of every review.
 
 - **Current slice:** S10 — Fixtures and schedule (docs/build/slices/S10-fixtures-schedule.md, written by the S09 slice
   review). S00–S09 are done
-- **Current task:** S10-T3a1 — publishing fixtures (in review)
-- **Next:** S10-T3a2 — rescheduling fixtures
-- **Blocked on:** S10-T3a1's merge
+- **Current task:** S10-T3a2 — rescheduling fixtures (in review)
+- **Next:** S10-T3b1 — postponing, cancelling and replacing fixtures
+- **Blocked on:** S10-T3a2's merge
 
 ## Next up
 
-1. S10-T3a2 — rescheduling with schedule versions and its event (S10 D13)
-2. S10-T3b — postponing, cancelling and replacements (T3b1), then the reopen guard and cancelled editions (T3b2) (S10 D7, D14–D16)
-3. S10-T4 — the quick match's edition (T4a), then its team search (T4b) (S10 D20)
+1. S10-T3b — postponing, cancelling and replacements (T3b1), then the reopen guard and cancelled editions (T3b2) (S10 D7, D14–D16)
+2. S10-T4 — the quick match's edition (T4a), then its team search (T4b) (S10 D20)
 
 ## Log
 
@@ -218,6 +217,7 @@ at the start of every review.
 | 2026-12-25 | S10-T2b1 | #204 | The tenant's fixture rules, `GET`/`PUT /api/admin/v1/fixture-policies` (`fixture_policy.read`, `fixture_policy.update`; version 0 is the defaults), and extra fixtures: `POST …/fixtures` (`fixture.create`) adds a manual draft between two approved entrants to a league round, `DELETE …/fixtures/{contestId}` (`fixture.discard`) deletes one. Tests: `FixturePolicyTests`, `ManualFixtureTests`, `ContestTests`, `GenerateFixturesTests`, isolation sample | Migration: `operations.fixture_policies` (RLS). Errors `FIXTURE_ENTRANT_INVALID`, `FIXTURE_NOT_MANUAL`, `FIXTURE_STAGE_INVALID`, `FIXTURE_POLICY_CONCURRENCY_CONFLICT`. Nothing reads the rules until T2b2. No events, seeds or dependencies |
 | 2026-12-25 | S10-T2b2 | #205 | Conflicts on the fixtures' reads: `conflicts` on each draft (`ENTRANT_OVERLAP`, `VENUE_OVERLAP` with the policy's severity; `VENUE_UNAVAILABLE`, `VENUE_VARIANT_UNLISTED`, `OUTSIDE_EDITION`, `BEFORE_FEEDER` as `WARN`) with the other fixture, `conflicts=true` on the list, a count per round. Compared with the edition's own fixtures and the tenant's published ones, never another edition's drafts. Tests: `FixtureConflictsTests` (unit), `FixtureConflictTests` | Flags only: refusals come with T3a1. No migration, actions, errors, events, seeds or dependencies |
 | 2026-12-25 | S10-T3a1 | #206 | `POST …/fixtures/publish` (`fixture.publish`): all drafts, or those of a stage, rounds or `contestIds`; all or nothing apart from drafts naming a removed entrant, which the answer lists. Conflicts found again under the lock: `409 FIXTURE_CONFLICT`, `422 FIXTURE_CONFLICT_REVIEW_REQUIRED` until `conflictsReviewed`, both listing them; `FIXTURE_NOT_SCHEDULED`, `FIXTURE_STRUCTURE_CHANGED`. Append-only `contest_schedule_versions` (RLS) with version 1, shown on the detail read; `FixturesPublished.V1`, the module's first event; an index for the conflicts' query. Tests: `PublishFixturesTests` | `BEFORE_FEEDER` is checked both ways: also on a draft that ends after a published fixture whose slot it fills starts. Until T3b2 a structure can be reopened, or an edition cancelled, under published fixtures (owner, plan). No consumers, seeds or dependencies |
+| 2026-12-26 | S10-T3a2 | #PRNUM | `POST …/fixtures/{contestId}/reschedule` (`fixture.reschedule`, with a reason and an optional public note): a published fixture that hasn't started gets its next schedule version, earlier ones untouched; conflicts as a publish finds them, under the same lock; `FIXTURE_SCHEDULE_UNCHANGED`, `CONTEST_STATUS_INVALID`; `ContestRescheduled.V1` without the reason. `FixtureSchedules` and `FixtureReader.RefusalOfAsync` are shared with scheduling and publishing. Tests: `RescheduleFixtureTests`, `ContestTests` | Postponed fixtures wait for T3b1 (plan). `FIXTURE_PUBLICATION_INVALID`'s message now covers both directions. No migration, consumers, seeds or dependencies |
 
 ## Deviations from spec (agreed)
 
