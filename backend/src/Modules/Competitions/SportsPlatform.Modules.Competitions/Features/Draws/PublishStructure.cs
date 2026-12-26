@@ -6,6 +6,7 @@ using SportsPlatform.BuildingBlocks.Actors;
 using SportsPlatform.BuildingBlocks.Api;
 using SportsPlatform.BuildingBlocks.Auditing;
 using SportsPlatform.BuildingBlocks.Tenancy;
+using SportsPlatform.Modules.Competitions.Contracts.Stages;
 using SportsPlatform.Modules.Competitions.Domain.Draws;
 using SportsPlatform.Modules.Competitions.Domain.Editions;
 using SportsPlatform.Modules.Competitions.Domain.Registrations;
@@ -42,11 +43,14 @@ public sealed class ReopenStructureRequestValidator : AbstractValidator<ReopenSt
 /// Publish reads the approved registrations under a share lock, so a registration change waits for it and the staleness it
 /// checked holds when it commits. Publishing a draft's rules freezes them as version 1 (D6), which publishes
 /// <c>EditionRulesFrozen.V1</c> before <c>StageStructurePublished.V1</c>. Neither takes a version: the lock serialises
-/// structure moves, and publish's <c>drawId</c> names what was read.
+/// structure moves, and publish's <c>drawId</c> names what was read. Reopen takes the lock of
+/// <see cref="IStructureUsage"/> instead (S10 D15), so nothing is published from the structure meanwhile; the edition's row
+/// queues it behind draws and publishes, and no command holds two of these keys.
 /// </summary>
 public sealed class PublishStructureHandler(
     CompetitionsDbContext context,
     IRulesSnapshots snapshots,
+    IStructureUsage usage,
     ITenantContext tenantContext,
     ICurrentActor actor,
     AuditScope audit,
@@ -56,7 +60,7 @@ public sealed class PublishStructureHandler(
         Guid competitionId, Guid editionId, PublishStructureRequest? request, CancellationToken cancellationToken)
     {
         audit.Describe(EditionsEndpoints.EntityType, editionId);
-        return ChangeAsync(competitionId, editionId, async edition =>
+        return ChangeAsync(competitionId, editionId, LockStructureAsync, async edition =>
         {
             if (edition.Status == EditionStatus.Cancelled)
             {
@@ -107,25 +111,45 @@ public sealed class PublishStructureHandler(
         ArgumentNullException.ThrowIfNull(request);
         var reason = request.Reason!.Trim();
         audit.Describe(EditionsEndpoints.EntityType, editionId, reason);
-        return ChangeAsync(competitionId, editionId, edition =>
+        return ChangeAsync(competitionId, editionId, LockUsageAsync, async edition =>
         {
+            // Nothing is reopened for a cancelled edition or an unpublished structure: the edition says so below.
+            if (edition is { Status: not EditionStatus.Cancelled, StructureStatus: StructureStatus.Published }
+                && await usage.IsInUseAsync(editionId, cancellationToken))
+            {
+                return CompetitionsErrors.StageStructureInUse.ToProblem();
+            }
+
             var reopened = edition.ReopenStructure(reason, actor, timeProvider.GetUtcNow());
             if (reopened.IsFailure)
             {
-                return Task.FromResult<ProblemHttpResult?>(reopened.Error.ToProblem());
+                return reopened.Error.ToProblem();
             }
 
             audit.Describe(metadata: new { drawId = edition.CurrentDrawId });
-            return Task.FromResult<ProblemHttpResult?>(null);
+            return null;
         }, cancellationToken);
     }
 
+    private Task LockStructureAsync(Guid tenantId, CancellationToken cancellationToken) =>
+        RunDrawHandler.LockStructureAsync(context, tenantId, cancellationToken);
+
+    private async Task LockUsageAsync(Guid tenantId, CancellationToken cancellationToken)
+    {
+        var key = usage.LockKeyOf(tenantId);
+        await context.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtextextended({key}, 0))", cancellationToken);
+    }
+
     private async Task<ProblemHttpResult?> ChangeAsync(
-        Guid competitionId, Guid editionId, Func<Edition, Task<ProblemHttpResult?>> change, CancellationToken cancellationToken)
+        Guid competitionId,
+        Guid editionId,
+        Func<Guid, CancellationToken, Task> takeLock,
+        Func<Edition, Task<ProblemHttpResult?>> change,
+        CancellationToken cancellationToken)
     {
         var tenantId = tenantContext.TenantId ?? throw new InvalidOperationException("A structure moves under the request's tenant.");
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
-        await RunDrawHandler.LockStructureAsync(context, tenantId, cancellationToken);
+        await takeLock(tenantId, cancellationToken);
         var (variant, competitionRefusal) = await RegistrationChanges.LockCompetitionAsync(context, competitionId, cancellationToken);
         if (variant is null)
         {

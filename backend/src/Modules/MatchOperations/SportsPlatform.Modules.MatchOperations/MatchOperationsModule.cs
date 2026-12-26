@@ -4,6 +4,8 @@ using Microsoft.Extensions.DependencyInjection;
 using SportsPlatform.BuildingBlocks.Modules;
 using SportsPlatform.BuildingBlocks.Persistence;
 using SportsPlatform.BuildingBlocks.Persistence.Messaging;
+using SportsPlatform.Modules.Competitions.Contracts.Editions;
+using SportsPlatform.Modules.Competitions.Contracts.Stages;
 using SportsPlatform.Modules.MatchOperations.Domain;
 using SportsPlatform.Modules.MatchOperations.Features.FixturePolicies;
 using SportsPlatform.Modules.MatchOperations.Features.FixturePolicies.GetFixturePolicy;
@@ -70,6 +72,9 @@ public sealed class MatchOperationsModule : IModule
         services.AddSingleton<IValidator<ChangeContestStatusRequest>, ChangeContestStatusRequestValidator>();
         services.AddScoped<ChangeContestStatusHandler>();
         services.AddDomainEventSubscriber<ContestStatusMoved, PublishContestStatusChanged>();
+        services.AddScoped<IStructureUsage, StructureUsage>();
+        services.AddIntegrationEventConsumer<EditionCancelled.V1, EditionCancelledConsumer, MatchOperationsDbContext>(
+            EditionCancelledConsumer.Name);
         services.AddScoped<GetFixturePolicyHandler>();
         services.AddSingleton<IValidator<UpdateFixturePolicyRequest>, UpdateFixturePolicyRequestValidator>();
         services.AddScoped<UpdateFixturePolicyHandler>();

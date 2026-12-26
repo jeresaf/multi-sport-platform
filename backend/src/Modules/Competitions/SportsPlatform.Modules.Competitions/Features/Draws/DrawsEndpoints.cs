@@ -157,12 +157,13 @@ internal static class DrawsEndpoints
                 "PUBLISHED → DRAFT, with a reason (body `{ \"reason\": … }`, required, at most 500 characters, kept " +
                 "permanently in the structure's history and the audit trail: don't include personal data). The draw stays " +
                 "current until the draw is run again; the rules stay frozen. A structure that isn't published is 409 " +
-                "STAGE_STRUCTURE_STATUS_INVALID. The competition must not be archived (COMPETITION_ARCHIVED) and the edition " +
+                "STAGE_STRUCTURE_STATUS_INVALID; one with a published fixture that isn't cancelled is 409 STAGE_STRUCTURE_IN_USE " +
+                "(draft fixtures don't matter). The competition must not be archived (COMPETITION_ARCHIVED) and the edition " +
                 "not cancelled (409 EDITION_STATUS_INVALID). No If-Match. Answers the structure as GET …/structure does.")
             .RequireAction(CompetitionsActions.StageReopen)
             .ScopedBy(AssignmentScope.Competition, CompetitionsEndpoints.CompetitionIdRouteValue)
             .ValidateRequest<ReopenStructureRequest>(CommonErrors.ReasonRequired)
-            .ProducesErrors([.. moveErrors, CommonErrors.ReasonRequired]);
+            .ProducesErrors([.. moveErrors, CompetitionsErrors.StageStructureInUse, CommonErrors.ReasonRequired]);
     }
 
     private static async Task<Results<Ok<StructureResponse>, ProblemHttpResult>> AnswerAsync(

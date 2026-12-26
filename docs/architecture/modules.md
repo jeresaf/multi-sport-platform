@@ -509,6 +509,9 @@ raises `ContestMoved`, published as `ContestRescheduled.V1` (no consumer yet).
 **As built (S10-T3b1):** `POST …/fixtures/{contestId}/postpone` and `…/cancel` (`contest.postpone`, `contest.cancel`), under the
 same lock, each with a row in `contest_status_changes` (append-only) and `ContestStatusChanged.V1`. A postponed contest has no
 date until it is rescheduled. `POST …/fixtures { pairingId }` replaces a pairing's cancelled contests.
+**As built (S10-T3b2):** `IStructureUsage` (Competitions' Contracts, implemented here) stops `stage.reopen` while the edition has
+a published contest that isn't cancelled (`STAGE_STRUCTURE_IN_USE`). `operations.edition_cancelled` consumes
+`EditionCancelled.V1`: it cancels the edition's published contests as the system, each audited, and deletes its drafts.
 **Does not own:** standings/brackets (Progression), statistics (Insights), sport definitions (Config).
 **First slice:** S10 (fixtures), S11 (match day), S12 (live), S13 (results).
 **Absorbs:** pack specs 23–28. Owner's systems: **Schedule Management System** and **Score (Live Score)

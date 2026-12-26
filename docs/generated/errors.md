@@ -208,6 +208,7 @@ the message is the default title and may change.
 | `STAGE_DRAW_ORDER_INVALID` | 422 | The draw's order must name each of the edition's entrants once. | Competitions |
 | `STAGE_DRAW_OVERRIDE_NOT_ALLOWED` | 422 | The format's draw already takes a manual order, or takes no order at all: run the draw instead. | Competitions |
 | `STAGE_DRAW_STALE` | 409 | The entrants or the format's rules changed since the draw: run the draw again. | Competitions |
+| `STAGE_STRUCTURE_IN_USE` | 409 | The structure has published fixtures: cancel them before reopening it. | Competitions |
 | `STAGE_STRUCTURE_STATUS_INVALID` | 409 | The edition's structure can't do that in its current status. | Competitions |
 | `TEAM_ALIAS_EXISTS` | 409 | The team is already known by this name: its name or short name or a current alias gives the same name key. | Registry |
 | `TEAM_ALIAS_FORMER_NAME` | 409 | A former name is the team's name history and can't be removed: only nicknames and spellings can. | Registry |

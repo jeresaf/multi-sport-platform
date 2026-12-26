@@ -153,9 +153,9 @@ public sealed class RescheduleFixtureTests(PostgresFixture fixture) : FixturesTe
         entries.ShouldAllBe(e => e.Reason == _reason);
     }
 
-    // D9: the new version takes the amended rules, the first keeps its own planned end. The fixture stands while the structure is open.
+    // D9: the new version takes the amended rules, the first keeps its own planned end.
     [Fact]
-    public async Task The_planned_end_follows_the_current_rules_also_while_the_structure_is_reopened()
+    public async Task The_planned_end_follows_the_current_rules()
     {
         var setup = await PublishedAsync(entrants: 2);
         var contest = (await ContestsAsync(setup.Tenant))[0].Id;
@@ -164,7 +164,6 @@ public sealed class RescheduleFixtureTests(PostgresFixture fixture) : FixturesTe
             overrides = new Dictionary<string, object?> { ["contest.period_seconds.FIRST_HALF"] = 1800, ["contest.period_seconds.SECOND_HALF"] = 1800 },
             reason = "Shorter halves in the heat",
         });
-        await PostOkAsync(setup.Owner, $"{StructurePath(setup)}/reopen", new { reason = "Board decision" });
 
         var moved = await MovedAsync(setup, contest, Body("2027-02-07", "14:00"));
 

@@ -183,7 +183,7 @@ public sealed class RunDrawHandler(
         return null;
     }
 
-    /// <summary>Holds <c>competition.structure:&lt;tenantId&gt;</c> until the transaction ends (D22): draw, publish, reopen.</summary>
+    /// <summary>Holds <c>competition.structure:&lt;tenantId&gt;</c> until the transaction ends (D22): draw and publish.</summary>
     public static async Task LockStructureAsync(CompetitionsDbContext context, Guid tenantId, CancellationToken cancellationToken)
     {
         var key = $"competition.structure:{tenantId}";

@@ -7,14 +7,14 @@ at the start of every review.
 
 - **Current slice:** S10 — Fixtures and schedule (docs/build/slices/S10-fixtures-schedule.md, written by the S09 slice
   review). S00–S09 are done
-- **Current task:** S10-T3b1 — postponing, cancelling and replacing fixtures (in review)
-- **Next:** S10-T3b2 — the reopen guard and cancelled editions
-- **Blocked on:** S10-T3b1's merge
+- **Current task:** S10-T3b2 — the reopen guard and cancelled editions (in review)
+- **Next:** S10-T4a — the quick match's edition
+- **Blocked on:** S10-T3b2's merge
 
 ## Next up
 
-1. S10-T3b2 — the reopen guard and cancelled editions (S10 D15, D16)
-2. S10-T4 — the quick match's edition (T4a), then its team search (T4b) (S10 D20)
+1. S10-T4a — the quick match's edition, then T4b — its team search (S10 D20; plan approved)
+2. S10-T5 — public competitions (T5a), public fixtures (T5b), the team's door (T5c) (S10 D19, D21, D22; plan approved)
 
 ## Log
 
@@ -219,6 +219,7 @@ at the start of every review.
 | 2026-12-25 | S10-T3a1 | #206 | `POST …/fixtures/publish` (`fixture.publish`): all drafts, or those of a stage, rounds or `contestIds`; all or nothing apart from drafts naming a removed entrant, which the answer lists. Conflicts found again under the lock: `409 FIXTURE_CONFLICT`, `422 FIXTURE_CONFLICT_REVIEW_REQUIRED` until `conflictsReviewed`, both listing them; `FIXTURE_NOT_SCHEDULED`, `FIXTURE_STRUCTURE_CHANGED`. Append-only `contest_schedule_versions` (RLS) with version 1, shown on the detail read; `FixturesPublished.V1`, the module's first event; an index for the conflicts' query. Tests: `PublishFixturesTests` | `BEFORE_FEEDER` is checked both ways: also on a draft that ends after a published fixture whose slot it fills starts. Until T3b2 a structure can be reopened, or an edition cancelled, under published fixtures (owner, plan). No consumers, seeds or dependencies |
 | 2026-12-26 | S10-T3a2 | #207 | `POST …/fixtures/{contestId}/reschedule` (`fixture.reschedule`, with a reason and an optional public note): a published fixture that hasn't started gets its next schedule version, earlier ones untouched; conflicts as a publish finds them, under the same lock; `FIXTURE_SCHEDULE_UNCHANGED`, `CONTEST_STATUS_INVALID`; `ContestRescheduled.V1` without the reason. `FixtureSchedules` and `FixtureReader.RefusalOfAsync` are shared with scheduling and publishing. Tests: `RescheduleFixtureTests`, `ContestTests` | Postponed fixtures wait for T3b1 (plan). `FIXTURE_PUBLICATION_INVALID`'s message now covers both directions. No migration, consumers, seeds or dependencies |
 | 2026-12-26 | S10-T3b1 | #208 | `POST …/fixtures/{contestId}/postpone` and `…/cancel` (`contest.postpone`, `contest.cancel`, with a reason and an optional public note), the reschedule of a postponed fixture, and a replacement for a pairing's cancelled one (`{ pairingId }`; `FIXTURE_PAIRING_IN_USE`). Append-only `contest_status_changes` (RLS), shown on the detail read; `ContestStatusChanged.V1`. Tests: `PostponeCancelFixtureTests`, `ContestTests` | A postponed contest's date is cleared, not hidden, so sorting, filters and conflicts need no special case; its versions keep the last one. The rounds' `undated` counts drafts only. `ContestStatus` moved to the Contracts for the event. No consumers, seeds or dependencies |
+| 2026-12-26 | S10-T3b2 | #PRNUM | `stage.reopen` refused while a published fixture isn't cancelled (`409 STAGE_STRUCTURE_IN_USE`) through `IStructureUsage`, under `operations.fixtures:<tenantId>` instead of `competition.structure:<tenantId>`; consumer `operations.edition_cancelled` cancels a cancelled edition's published fixtures as the system and deletes its drafts. Tests: `StructureGuardTests`, `EditionCancelledTests` | Migration `ResendEditionCancelled` changes data only: the events of editions cancelled before the consumer are delivered again. A reschedule test no longer reopens the structure under a published fixture, which is refused now. No new action, seed or dependency |
 
 ## Deviations from spec (agreed)
 
@@ -900,13 +901,6 @@ the rest of S09's keep their triggers under "From S09". Each item names where it
 
 **S10 — fixtures and schedule** (carried over by the S09 slice review, 2026-12-24;
 docs/build/slices/S10-fixtures-schedule.md, "Carried over from S09")
-- `stage.reopen` checks no contests yet (S09 D13): refused with published fixtures in S10-T3b (S10 D15); "none has
-  started" with S12.
-- An edition cancelled before S10-T3b keeps its draft fixtures: nothing consumes `EditionCancelled.V1` yet, and
-  generating refuses a cancelled edition. They are private. T3b, which adds the consumer (D16), decides whether to clear
-  them (S10-T1b1 pre-review).
-- An edition cancelled between S10-T3a1 and S10-T3b2 keeps its published fixtures, which go on conflicting with other
-  editions' and can't be cancelled. T3b2 also handles editions already cancelled when it ships (S10-T3a1 pre-review).
 - A publish refused for conflicts lists every one, each from both sides with the other fixture in full, without a limit:
   several MB when a long league puts a whole round at one venue and time. A limit needs the owner's agreement (D11 lists
   them all). Decide with the publish screen, S10-T6 (S10-T3a1 pre-review).

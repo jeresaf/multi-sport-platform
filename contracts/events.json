@@ -207,7 +207,9 @@
           "nullable": false
         }
       ],
-      "consumers": []
+      "consumers": [
+        "operations.edition_cancelled"
+      ]
     },
     {
       "name": "EditionRulesAmended",

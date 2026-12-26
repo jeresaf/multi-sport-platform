@@ -36,6 +36,9 @@ Decision: ADR-0009.
 - Consumers: Competitions' `competitions.roster_eligibility` (S09-T4c) consumes `TeamMembershipChanged.V1`: for a player
   membership it evaluates the person's active entries again on the team's current rosters, in the delivery's transaction,
   and adds rows only (redelivery is skipped by the inbox; a late or reordered message re-reads the current memberships).
+  Match Operations' `operations.edition_cancelled` (S10-T3b2) consumes `EditionCancelled.V1` under
+  `operations.fixtures:<tenantId>`: it cancels the edition's published contests, with an audit entry of `contest.cancel` each,
+  and deletes its drafts.
 
 ### Outbox / inbox
 

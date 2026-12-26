@@ -1213,6 +1213,12 @@
       "owner": "Competitions"
     },
     {
+      "code": "STAGE_STRUCTURE_IN_USE",
+      "status": 409,
+      "message": "The structure has published fixtures: cancel them before reopening it.",
+      "owner": "Competitions"
+    },
+    {
       "code": "STAGE_STRUCTURE_STATUS_INVALID",
       "status": 409,
       "message": "The edition's structure can't do that in its current status.",

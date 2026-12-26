@@ -338,9 +338,9 @@ Acceptance:
 - [x] `REFUSE` conflicts stop a publish and a reschedule; `WARN` ones pass only once reviewed; conflicts are
       found across editions; two publishes at once can't book one team twice (tests).
 - [x] An invalid status move is refused; every move has its reason, history row, audit entry and event (tests).
-- [ ] Reopening is `STAGE_STRUCTURE_IN_USE` with a published fixture and allowed once all are cancelled; a publish and a
+- [x] Reopening is `STAGE_STRUCTURE_IN_USE` with a published fixture and allowed once all are cancelled; a publish and a
       reopen at once can't both succeed (test).
-- [ ] Cancelling an edition cancels its published fixtures through the outbox, once, also when a publish runs at the
+- [x] Cancelling an edition cancels its published fixtures through the outbox, once, also when a publish runs at the
       same time (tests).
 
 ### T4 — The quick match's edition (1 PR, about 500 lines)
@@ -480,3 +480,8 @@ The rest of S09's tech debt keeps its trigger in PROGRESS.md.
   counts drafts only, as postponed fixtures have their own count. `{ pairingId }` is sent alone: `409
   FIXTURE_PAIRING_IN_USE` also when the pairing has no fixture yet (generating makes it), `422 FIXTURE_ROUND_NOT_FOUND` for one
   that isn't of the published structure or is a bye.
+- **S10-T3b2:** the reopen guard (D15) and the cancelled edition's fixtures (D16). `IStructureUsage` answers the lock key and
+  whether a published contest that isn't cancelled stands; a cancelled edition or an unpublished structure is refused for that
+  first. The consumer also clears an archived competition's edition, writes "The edition was cancelled." without a public
+  note, and reads what is left to do, so a second delivery changes nothing. Editions cancelled before it are cleared too: the
+  migration `ResendEditionCancelled` puts their processed `EditionCancelled.V1` back in the outbox.
