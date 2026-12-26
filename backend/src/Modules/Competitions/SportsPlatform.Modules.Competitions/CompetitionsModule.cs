@@ -27,6 +27,7 @@ using SportsPlatform.Modules.Competitions.Features.Editions;
 using SportsPlatform.Modules.Competitions.Features.Editions.AmendEditionRules;
 using SportsPlatform.Modules.Competitions.Features.Editions.ChangeEditionStatus;
 using SportsPlatform.Modules.Competitions.Features.Editions.CreateEdition;
+using SportsPlatform.Modules.Competitions.Features.Editions.CreateSingleContestEdition;
 using SportsPlatform.Modules.Competitions.Features.Editions.GetEdition;
 using SportsPlatform.Modules.Competitions.Features.Editions.GetEditionRules;
 using SportsPlatform.Modules.Competitions.Features.Editions.UpdateEdition;
@@ -87,6 +88,8 @@ public sealed class CompetitionsModule : IModule
         services.AddScoped<EditionRulesResolver>();
         services.AddQuotaUsage<EditionCount>(EditionCount.Code);
         services.AddScoped<CreateEditionHandler>();
+        services.AddScoped<CreateSingleContestEditionHandler>();
+        services.AddSingleton<IValidator<CreateSingleContestEditionRequest>, CreateSingleContestEditionRequestValidator>();
         services.AddScoped<UpdateEditionHandler>();
         services.AddScoped<GetEditionHandler>();
         services.AddSingleton<IValidator<CreateEditionBody>, CreateEditionBodyValidator>();
@@ -167,6 +170,7 @@ public sealed class CompetitionsModule : IModule
 
         var editions = EditionsEndpoints.Group(competitions);
         CreateEditionEndpoint.Map(editions);
+        CreateSingleContestEditionEndpoint.Map(editions);
         GetEditionEndpoint.Map(editions);
         UpdateEditionEndpoint.Map(editions);
         ChangeEditionStatusEndpoints.Map(editions);

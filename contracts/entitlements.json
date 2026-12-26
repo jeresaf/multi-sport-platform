@@ -177,7 +177,8 @@
       },
       "enforcedBy": "Competitions",
       "actions": [
-        "edition.create"
+        "edition.create",
+        "edition.quick_create"
       ],
       "since": "S04"
     },

@@ -13,14 +13,15 @@ namespace SportsPlatform.Modules.Competitions.Features.Editions;
 /// version is missing) and be for the competition's variant (<c>EDITION_TEMPLATE_VARIANT_MISMATCH</c>); every resolver
 /// problem is answered on its field under <c>rules.</c> (<c>rules.overrides.lineup.bench_max</c>). The versions the
 /// resolver used are pinned. An amendment (D7) is resolved against the edition's pinned template and format with its
-/// stored parameters; its problems are answered under <c>overrides.</c>, its body's field.
+/// stored parameters; its problems are answered under <c>overrides.</c>, its body's field. A caller that sends only the
+/// template (S10 D20) has every problem answered on that one field.
 /// </summary>
 public sealed class EditionRulesResolver(IRulesetTemplates templates, IRulesetJsonResolver resolver)
 {
     private const string _prefix = "rules.";
 
     public async Task<(EditionRules? Rules, ProblemHttpResult? Refusal)> ResolveAsync(
-        string variant, EditionRulesBody body, CancellationToken cancellationToken)
+        string variant, EditionRulesBody body, CancellationToken cancellationToken, string? onlyField = null)
     {
         ArgumentNullException.ThrowIfNull(body);
         var requested = body.Template ?? throw new InvalidOperationException("Validate the body first.");
@@ -32,12 +33,13 @@ public sealed class EditionRulesResolver(IRulesetTemplates templates, IRulesetJs
         {
             var onlyTheVersion = requested.Version is not null && await templates.GetAsync(code, null, cancellationToken) is not null;
             return (null, new FieldRefusal(
-                CompetitionsErrors.EditionTemplateNotFound, onlyTheVersion ? "rules.template.version" : "rules.template.code").ToProblem());
+                CompetitionsErrors.EditionTemplateNotFound,
+                onlyField ?? (onlyTheVersion ? "rules.template.version" : "rules.template.code")).ToProblem());
         }
 
         if (!string.Equals(template.Sport.Variant, variant, StringComparison.Ordinal))
         {
-            return (null, new FieldRefusal(CompetitionsErrors.EditionTemplateVariantMismatch, "rules.template.code").ToProblem());
+            return (null, new FieldRefusal(CompetitionsErrors.EditionTemplateVariantMismatch, onlyField ?? "rules.template.code").ToProblem());
         }
 
         var resolution = await resolver.ResolveAsync(
@@ -45,7 +47,9 @@ public sealed class EditionRulesResolver(IRulesetTemplates templates, IRulesetJs
             cancellationToken);
         if (resolution.Snapshot is not { } snapshot)
         {
-            return (null, ToProblem(resolution.Problems, _prefix));
+            return (null, onlyField is null
+                ? ToProblem(resolution.Problems, _prefix)
+                : new FieldRefusal(resolution.Problems[0].Error, onlyField, resolution.Problems[0].Message + ".").ToProblem());
         }
 
         return (new EditionRules(

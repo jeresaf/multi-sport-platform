@@ -454,6 +454,9 @@ variant, logo and whether it is archived; any status) and `ListArchivedIdsAsync(
 public reads to leave out). A pairing's entrant side gives its team, a removed entrant's too. Contracts event
 `EditionCancelled.V1`, published by `edition.cancel` after a draft's `EditionRulesFrozen.V1` (consumed by
 Match Operations' `operations.edition_cancelled`, S10-T3b2).
+**S10-T4a:** `POST …/{competitionId}/editions/single-contest` adds the edition of one contest in one transaction under
+`competition.editions:<tenantId>`: direct entry, both teams entered, drawn home and away as sent, published and started,
+through the domain methods of those steps, so with their histories and events.
 **Absorbs:** pack specs 16, 18–22. Owner's system: **Competition Management System** (+ roster data).
 
 ## 8. Match Operations

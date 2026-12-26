@@ -328,7 +328,8 @@ public sealed class Edition : AggregateRoot, ITenantOwned
     /// <summary>
     /// Reopens the published structure, with a reason (S09 D13): <c>PUBLISHED → DRAFT</c>, keeping its draw, so it can be
     /// drawn again; the rules stay frozen. A cancelled edition is <c>EDITION_STATUS_INVALID</c>; a structure that isn't
-    /// published is <c>STAGE_STRUCTURE_STATUS_INVALID</c>. S10/S12 add "while no contest has started".
+    /// published is <c>STAGE_STRUCTURE_STATUS_INVALID</c>. The use case
+    /// refuses it while a published fixture stands (S10 D15).
     /// </summary>
     public Result ReopenStructure(string reason, ICurrentActor actor, DateTimeOffset now)
     {

@@ -96,6 +96,17 @@ public static class CompetitionsActions
         entitlement: "MAX_ACTIVE_EDITIONS",
         grantedWith: ["edition.read"]);
 
+    public static readonly ActionDefinition EditionQuickCreate = new(
+        "edition.quick_create",
+        "Add a started edition of one contest to an active competition: its day, the two teams, entered and drawn home and " +
+        "away, and a ruleset template of the competition's sport.",
+        ActionScope.Tenant,
+        AuditRequirement.Required,
+        since: "S10",
+        scopableBy: _competitionScopes,
+        entitlement: "MAX_ACTIVE_EDITIONS",
+        grantedWith: ["edition.read"]);
+
     public static readonly ActionDefinition EditionUpdate = new(
         "edition.update",
         "Change an edition's label, dates and registration days, and while it is a draft its entry mode and rules (resolved " +

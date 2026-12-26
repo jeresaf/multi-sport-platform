@@ -16482,6 +16482,147 @@
         }
       }
     },
+    "/api/admin/v1/competitions/{competitionId}/editions/single-contest": {
+      "post": {
+        "tags": [
+          "Competitions"
+        ],
+        "summary": "Add an edition of one contest, ready for its fixture",
+        "description": "In one step, for the competition, which must be ACTIVE (else 409 COMPETITION_UNAVAILABLE): a DIRECT edition that starts and ends on `date` (a past day too), with the latest version of the ruleset template `template.code`, its SINGLE_CONTEST format and its defaults; `homeTeamId` and `awayTeamId` entered; the contest drawn in that order and published; and the edition started. POST …/fixtures/generate then makes its fixture. A refusal leaves nothing behind.\n\nThe template is of the competition's sport (422 EDITION_TEMPLATE_NOT_FOUND or EDITION_TEMPLATE_VARIANT_MISMATCH) and allows a single contest (422 RULESET_INCOMPATIBLE_FORMAT), each on `template.code`. Each team is one of the organisation's (422 REGISTRATION_TEAM_NOT_FOUND), of the competition's sport (422 REGISTRATION_TEAM_VARIANT_MISMATCH), active or inactive (409 REGISTRATION_TEAM_UNAVAILABLE), each on its field.\n\nWithout `label` (up to 50 characters) it is the teams' short names (or names) and the day, the names cut to fit. Another edition of the competition that isn't cancelled with the same label is 409 EDITION_LABEL_TAKEN with that edition in `heldBy`: send a label for a second contest of the same teams on one day. The edition counts toward MAX_ACTIVE_EDITIONS (403 ENTITLEMENT_QUOTA_EXCEEDED at the limit). Answers the edition as GET …/editions/{editionId} does.",
+        "operationId": "CreateSingleContestEdition",
+        "parameters": [
+          {
+            "name": "competitionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSingleContestEditionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "headers": {
+              "ETag": {
+                "description": "The resource's `version`, quoted (a strong entity tag). Send it back as `If-Match`.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EditionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem Details; `code`: `VALIDATION_INVALID_REQUEST`, `VALIDATION_MALFORMED_REQUEST`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "VALIDATION_INVALID_REQUEST",
+              "VALIDATION_MALFORMED_REQUEST"
+            ]
+          },
+          "404": {
+            "description": "Problem Details; `code`: `COMPETITION_NOT_FOUND`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "COMPETITION_NOT_FOUND"
+            ]
+          },
+          "422": {
+            "description": "Problem Details; `code`: `EDITION_TEMPLATE_NOT_FOUND`, `EDITION_TEMPLATE_VARIANT_MISMATCH`, `REGISTRATION_TEAM_NOT_FOUND`, `REGISTRATION_TEAM_VARIANT_MISMATCH`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "EDITION_TEMPLATE_NOT_FOUND",
+              "EDITION_TEMPLATE_VARIANT_MISMATCH",
+              "REGISTRATION_TEAM_NOT_FOUND",
+              "REGISTRATION_TEAM_VARIANT_MISMATCH"
+            ]
+          },
+          "409": {
+            "description": "Problem Details; `code`: `COMPETITION_UNAVAILABLE`, `EDITION_LABEL_TAKEN`, `REGISTRATION_TEAM_UNAVAILABLE`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EditionConflictProblem"
+                }
+              }
+            },
+            "x-error-codes": [
+              "COMPETITION_UNAVAILABLE",
+              "EDITION_LABEL_TAKEN",
+              "REGISTRATION_TEAM_UNAVAILABLE"
+            ]
+          },
+          "401": {
+            "description": "Problem Details; `code`: `AUTH_UNAUTHENTICATED`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_UNAUTHENTICATED"
+            ]
+          },
+          "403": {
+            "description": "Problem Details; `code`: `AUTH_CSRF_REQUIRED`, `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `ENTITLEMENT_QUOTA_EXCEEDED`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`, `TENANT_READ_ONLY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_CSRF_REQUIRED",
+              "AUTH_FORBIDDEN",
+              "AUTH_TENANT_FORBIDDEN",
+              "ENTITLEMENT_QUOTA_EXCEEDED",
+              "TENANT_BLOCKED",
+              "TENANT_PROVISIONING",
+              "TENANT_READ_ONLY"
+            ]
+          }
+        }
+      }
+    },
     "/api/admin/v1/competitions/{competitionId}/editions/{editionId}": {
       "get": {
         "tags": [
@@ -31073,6 +31214,56 @@
         "additionalProperties": false,
         "description": "A new membership of the route's team (S08 D2–D8): the person, the first day (`startDate`, the tenant's today\nwhen left out), and the optional position, shirt number and loan flag. A past membership also sends\n`endDate` and `endReason` (and `endNote`, needed for `OTHER`). After a conflict,\n`endCurrent` ends the membership it named the day before this one starts (a move, D6). Under the tenant's\n`WARN` rule, `shirtNumberReviewed` confirms a number another member wears (D7)."
       },
+      "CreateSingleContestEditionRequest": {
+        "required": [
+          "date",
+          "homeTeamId",
+          "awayTeamId",
+          "template"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "homeTeamId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "awayTeamId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "template": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SingleContestTemplateRequest"
+              }
+            ]
+          },
+          "label": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "description": "The edition of one contest (S10 D20): its day, the two teams, a ruleset template of the competition's sport (its latest\nversion is used) and a label (made from the teams' names and the day when left out)."
+      },
       "CreateStaffAssignmentRequest": {
         "required": [
           "personId",
@@ -40421,6 +40612,21 @@
           }
         },
         "description": "The member who wears a number a create or an update asked for (S08 D7)."
+      },
+      "SingleContestTemplateRequest": {
+        "required": [
+          "code"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
       },
       "SiteResponse": {
         "required": [
