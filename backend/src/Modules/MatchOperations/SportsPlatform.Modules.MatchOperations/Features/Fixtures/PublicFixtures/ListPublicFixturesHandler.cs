@@ -37,8 +37,11 @@ public sealed class ListPublicFixturesHandler(
 
     private async Task<ListPublicFixturesResponse> ByDayAsync(IQueryable<PublishedFixture> fixtures, DateOnly date, CancellationToken cancellationToken)
     {
-        var previous = await fixtures.Where(f => f.Version.LocalDate < date).MaxAsync(f => (DateOnly?)f.Version.LocalDate, cancellationToken);
-        var next = await fixtures.Where(f => f.Version.LocalDate > date).MinAsync(f => (DateOnly?)f.Version.LocalDate, cancellationToken);
+        // First in order rather than a maximum or minimum, so the index by day stops at the first match.
+        var previous = await fixtures.Where(f => f.Version.LocalDate < date).OrderByDescending(f => f.Version.LocalDate)
+            .Select(f => (DateOnly?)f.Version.LocalDate).FirstOrDefaultAsync(cancellationToken);
+        var next = await fixtures.Where(f => f.Version.LocalDate > date).OrderBy(f => f.Version.LocalDate)
+            .Select(f => (DateOnly?)f.Version.LocalDate).FirstOrDefaultAsync(cancellationToken);
         var rows = await RowsAsync(InOrder(fixtures.Where(f => f.Version.LocalDate == date)), cancellationToken);
         return new ListPublicFixturesResponse(
             new PublicFixtureDayResponse(date, previous, next), await DescribeAsync(rows, cancellationToken), new PublicPageInfo(null, HasMore: false));
@@ -108,8 +111,11 @@ public sealed class ListPublicFixturesHandler(
     private static IQueryable<PublishedFixture> InOrder(IQueryable<PublishedFixture> fixtures) =>
         fixtures.OrderBy(f => f.Version.LocalDate).ThenBy(f => f.Version.StartsAt).ThenBy(f => f.Contest.Id);
 
+    // One statement, so a move committed meanwhile can't show a fixture with another version's changes.
     private static async Task<List<Row>> RowsAsync(IQueryable<PublishedFixture> fixtures, CancellationToken cancellationToken) =>
-        await fixtures.Select(f => new Row(f.Contest, f.Contest.Participants.ToList(), f.Version)).ToListAsync(cancellationToken);
+        await fixtures.AsSingleQuery()
+            .Select(f => new Row(f.Contest, f.Contest.Participants.ToList(), f.Version, f.Contest.ScheduleVersions.ToList(), f.Contest.StatusChanges.ToList()))
+            .ToListAsync(cancellationToken);
 
     private async Task<IReadOnlyList<PublicFixtureResponse>> DescribeAsync(List<Row> rows, CancellationToken cancellationToken)
     {
@@ -131,7 +137,6 @@ public sealed class ListPublicFixturesHandler(
         var places = venueIds.Count == 0
             ? []
             : (await venues.GetSummariesAsync(venueIds, cancellationToken)).ToDictionary(v => v.Id);
-        var changes = await ChangesAsync([.. rows.Select(r => r.Contest.Id)], cancellationToken);
         return [.. rows.Select(ToResponse)];
 
         PublicFixtureResponse ToResponse(Row row)
@@ -139,7 +144,6 @@ public sealed class ListPublicFixturesHandler(
             var (contest, version) = (row.Contest, row.Version);
             var edition = editions[contest.EditionId];
             var competition = edition.Competition;
-            var (starts, note) = changes[contest.Id];
             return new PublicFixtureResponse(
                 contest.Id,
                 new PublicFixtureCompetitionResponse(competition.Id, competition.Name, competition.ShortName, competition.Slug, competition.Variant),
@@ -156,8 +160,8 @@ public sealed class ListPublicFixturesHandler(
                     : null,
                 contest.Status,
                 version.Version > 1,
-                contest.StartsAt is null ? version.StartsAt : starts.Where(s => s != version.StartsAt).Select(s => (DateTimeOffset?)s).FirstOrDefault(),
-                note);
+                PreviousStartOf(row),
+                NoteOf(row));
         }
 
         PublicFixtureSideResponse SideOf(Row row, ContestSide side)
@@ -179,32 +183,18 @@ public sealed class ListPublicFixturesHandler(
             ? new PublicFixtureBadgeResponse(media.GetPublicPath(badge, MediaVariant.Thumbnail), media.GetPublicPath(badge, MediaVariant.Medium))
             : null);
 
-    /// <summary>
-    /// Each contest's published starts, newest first, and the public note of its latest change: a later change without a note
-    /// clears it, since the older note no longer describes the fixture.
-    /// </summary>
-    private async Task<Dictionary<Guid, (IReadOnlyList<DateTimeOffset> Starts, string? Note)>> ChangesAsync(
-        List<Guid> contestIds, CancellationToken cancellationToken)
-    {
-        var versions = (await context.Set<ContestScheduleVersion>().AsNoTracking()
-            .Where(v => contestIds.Contains(v.ContestId))
-            .Select(v => new { v.Id, v.ContestId, v.Version, v.StartsAt, v.PublicNote, v.OccurredAt })
-            .ToListAsync(cancellationToken)).ToLookup(v => v.ContestId);
-        var moves = (await context.Set<ContestStatusChange>().AsNoTracking()
-            .Where(s => contestIds.Contains(s.ContestId))
-            .Select(s => new { s.Id, s.ContestId, s.PublicNote, s.OccurredAt })
-            .ToListAsync(cancellationToken)).ToLookup(s => s.ContestId);
-        return contestIds.ToDictionary(id => id, id =>
-        {
-            var ordered = versions[id].OrderByDescending(v => v.Version).ToList();
+    /// <summary>When it was to start: the last start of one that has none now, else the latest earlier one that differs.</summary>
+    private static DateTimeOffset? PreviousStartOf(Row row) => row.Contest.StartsAt is not { } startsAt
+        ? row.Version.StartsAt
+        : row.Versions.Where(v => v.StartsAt != startsAt).MaxBy(v => v.Version)?.StartsAt;
 
-            // Putting a postponed fixture back on writes a version and a status change at one instant, with the same note.
-            var note = ordered.Select(v => (v.OccurredAt, v.Id, v.PublicNote))
-                .Concat(moves[id].Select(s => (s.OccurredAt, s.Id, s.PublicNote)))
-                .MaxBy(change => (change.OccurredAt, change.Id)).PublicNote;
-            return ((IReadOnlyList<DateTimeOffset>)[.. ordered.Select(v => v.StartsAt)], note);
-        });
-    }
+    /// <summary>
+    /// The public note of its latest change: a later change without a note clears it, since the older note no longer describes
+    /// the fixture. Putting a postponed fixture back on writes a version and a status change at one instant, with the same note.
+    /// </summary>
+    private static string? NoteOf(Row row) => row.Versions.Select(v => (v.OccurredAt, v.Id, v.PublicNote))
+        .Concat(row.StatusChanges.Select(s => (s.OccurredAt, s.Id, s.PublicNote)))
+        .MaxBy(change => (change.OccurredAt, change.Id)).PublicNote;
 
     private async Task<DateOnly> TodayAsync(CancellationToken cancellationToken)
     {
@@ -221,5 +211,10 @@ public sealed class ListPublicFixturesHandler(
         public required ContestScheduleVersion Version { get; init; }
     }
 
-    private sealed record Row(Contest Contest, IReadOnlyList<ContestParticipant> Participants, ContestScheduleVersion Version);
+    private sealed record Row(
+        Contest Contest,
+        IReadOnlyList<ContestParticipant> Participants,
+        ContestScheduleVersion Version,
+        IReadOnlyList<ContestScheduleVersion> Versions,
+        IReadOnlyList<ContestStatusChange> StatusChanges);
 }

@@ -181,8 +181,13 @@ public sealed class PublicFixtureTests(PostgresFixture fixture) : FixturesTest(f
     public async Task An_edition_s_and_a_team_s_fixtures_come_in_pages_by_day()
     {
         var setup = await PublicAsync(await PublishedAsync(entrants: 4));
+
+        // The first fixture of the first day starts later than the other, so a day's order is its starts', not its IDs'.
+        var opening = (await ContestsAsync(setup.Tenant)).Where(c => c.LocalDate == new DateOnly(2027, 2, 6)).MinBy(c => c.Id)!;
+        await MoveAsync(setup, opening.Id, "reschedule", new { date = "2027-02-06", time = "16:00", reason = _reason });
         var contests = await ContestsAsync(setup.Tenant);
-        var expected = contests.OrderBy(c => c.LocalDate).ThenBy(c => c.Id).Select(c => c.Id).ToList();
+        var expected = contests.OrderBy(c => c.LocalDate).ThenBy(c => c.StartsAt).ThenBy(c => c.Id).Select(c => c.Id).ToList();
+        expected[1].ShouldBe(opening.Id);
         var team = setup.Teams[0];
         var teams = contests.Where(c => c.Participants.Any(p => p.TeamId == team)).OrderBy(c => c.LocalDate).Select(c => c.Id).ToList();
 
@@ -190,7 +195,7 @@ public sealed class PublicFixtureTests(PostgresFixture fixture) : FixturesTest(f
         string? cursor = null;
         do
         {
-            var page = (await GetAsync($"?editionId={setup.Edition}&limit=5{(cursor is null ? null : $"&cursor={cursor}")}")).Json;
+            var page = (await GetAsync($"?editionId={setup.Edition}&limit=1{(cursor is null ? null : $"&cursor={cursor}")}")).Json;
             page.GetProperty("day").ValueKind.ShouldBe(JsonValueKind.Null);
             read.AddRange(Ids(page));
             cursor = Text(page.GetProperty("page"), "nextCursor");
