@@ -456,7 +456,8 @@ public reads to leave out). A pairing's entrant side gives its team, a removed e
 Match Operations' `operations.edition_cancelled`, S10-T3b2).
 **S10-T4a:** `POST …/{competitionId}/editions/single-contest` adds the edition of one contest in one transaction under
 `competition.editions:<tenantId>`: direct entry, both teams entered, drawn home and away as sent, published and started,
-through the domain methods of those steps, so with their histories and events.
+through the domain methods of those steps, so with their histories and events. **S10-T4b:** `GET
+…/{competitionId}/team-candidates?q=&limit=` is `entrant-candidates` without an edition.
 **Absorbs:** pack specs 16, 18–22. Owner's system: **Competition Management System** (+ roster data).
 
 ## 8. Match Operations

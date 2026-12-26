@@ -21,6 +21,7 @@ using SportsPlatform.Modules.Competitions.Features.Competitions.GetCompetition;
 using SportsPlatform.Modules.Competitions.Features.Competitions.ListCompetitions;
 using SportsPlatform.Modules.Competitions.Features.Competitions.ListCompetitionStatusChanges;
 using SportsPlatform.Modules.Competitions.Features.Competitions.Logo;
+using SportsPlatform.Modules.Competitions.Features.Competitions.TeamCandidates;
 using SportsPlatform.Modules.Competitions.Features.Competitions.UpdateCompetition;
 using SportsPlatform.Modules.Competitions.Features.Draws;
 using SportsPlatform.Modules.Competitions.Features.Editions;
@@ -115,6 +116,7 @@ public sealed class CompetitionsModule : IModule
         services.AddSingleton<IValidator<RegistrationReasonRequest>, RegistrationReasonRequestValidator>();
         services.AddScoped<EntrantCandidatesHandler>();
         services.AddSingleton<IValidator<EntrantCandidatesRequest>, EntrantCandidatesRequestValidator>();
+        services.AddScoped<TeamCandidatesHandler>();
         services.AddScoped<TeamRegistrationHandler>();
         services.AddScoped<TeamReadsHandler>();
         services.AddSingleton<IValidator<ApplyForTeamRequest>, ApplyForTeamRequestValidator>();
@@ -167,6 +169,7 @@ public sealed class CompetitionsModule : IModule
         ChangeCompetitionStatusEndpoint.Map(competitions);
         ListCompetitionStatusChangesEndpoint.Map(competitions);
         CompetitionLogoEndpoints.Map(competitions);
+        TeamCandidatesEndpoint.Map(competitions);
 
         var editions = EditionsEndpoints.Group(competitions);
         CreateEditionEndpoint.Map(editions);

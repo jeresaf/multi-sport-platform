@@ -2510,6 +2510,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/v1/competitions/{competitionId}/team-candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search teams for a contest of a competition
+         * @description The organisation's teams of the competition's sport that aren't archived, matching `q` (required, at most 100 characters) as the Teams directory does, in its order: at most `limit` (1–50, default 20), with `hasMore`. Each has its current name, category and status. It needs no edition: use it to pick the two teams of POST …/editions/single-contest, which takes active and inactive teams only.
+         */
+        get: operations["ListTeamCandidates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/v1/competitions/{competitionId}/editions": {
         parameters: {
             query?: never;
@@ -8815,6 +8835,23 @@ export interface components {
             id: string;
             name: string;
             kind: components["schemas"]["AliasKind"];
+        };
+        /** @description A team of the competition's sport (S10 D20): the fields of an entrant candidate, without an edition's registration. */
+        TeamCandidateResponse: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            shortName: null | string;
+            code: null | string;
+            genderCategory: components["schemas"]["GenderCategory"];
+            ageGroup: components["schemas"]["AgeGroup"];
+            level: components["schemas"]["TeamLevel"];
+            status: components["schemas"]["TeamStatus"];
+        };
+        /** @description `GET …/team-candidates`: at most `limit` teams, and whether more matched. */
+        TeamCandidatesResponse: {
+            items: components["schemas"]["TeamCandidateResponse"][];
+            hasMore: boolean;
         };
         /** @description A competition as the team's reads name it: what the public pages may show (S09 D19). */
         TeamDoorCompetitionResponse: {
@@ -19118,6 +19155,67 @@ export interface operations {
             };
             /** @description Problem Details; `code`: `COMPETITION_CONCURRENCY_CONFLICT` */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ListTeamCandidates: {
+        parameters: {
+            query?: {
+                q?: string;
+                limit?: string;
+            };
+            header?: never;
+            path: {
+                competitionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamCandidatesResponse"];
+                };
+            };
+            /** @description Problem Details; `code`: `VALIDATION_INVALID_QUERY` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`, `TENANT_READ_ONLY` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `COMPETITION_NOT_FOUND` */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

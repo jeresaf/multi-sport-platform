@@ -115,7 +115,8 @@ public interface ITeamDirectory
     /// At most <paramref name="limit"/> (1 or more) of the scope's tenant's teams of <paramref name="variant"/> that aren't
     /// archived, matching <paramref name="text"/> as the Teams directory's <c>q</c> does (a name, short name or alias by
     /// prefix or similarity, an external identifier exactly), with their current names, sorted as the directory (name,
-    /// category, ID), and whether more matched (S09 D16: a competition's entrant candidates).
+    /// category, ID), and whether more matched (S09 D16: a competition's entrant candidates; S10 D20:
+    /// a quick match's teams).
     /// </summary>
     Task<TeamSearchResult> SearchAsync(string text, string variant, int limit, CancellationToken cancellationToken);
 }

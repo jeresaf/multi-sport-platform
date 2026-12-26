@@ -235,8 +235,8 @@ structure), formats.md (Instantiation), rulesets.md (the snapshot), docs/product
   refusal is checked before the first, so that a refusal keeps its audit entry (events-and-jobs.md). Without a label
   it is the two short names (or names) and the day, cut to 50 characters.
   - `GET /api/admin/v1/competitions/{competitionId}/team-candidates?q=` (`edition.team_candidates`, audit `NONE`, the
-    same roles, scoped by `COMPETITION`): the active teams of the competition's sport, with `registration.candidates`'
-    fields. That one needs an edition, and a manager of one competition holds no `team.read`.
+    same roles, scoped by `COMPETITION`): the teams of the competition's sport that aren't archived, with
+    `registration.candidates`' fields, the status among them (owner, plan). That one needs an edition, and a manager of one competition holds no `team.read`.
   - **Quick match** on the Competitions list picks a competition, or creates one first through `competition.create` (for
     example "Friendlies"); then the edition; then generates, schedules and publishes its fixture. A failure part-way says
     what exists and opens the edition's Fixtures tab to finish there, as S09 D21's wizard. The edition counts as active
@@ -351,7 +351,7 @@ Acceptance:
 - [x] One request gives a started edition with two entrants and a published single contest, ready to generate; a refusal
       (another sport's team, the quota, a taken label, an inactive competition) leaves nothing behind but its audit entry
       (tests).
-- [ ] A manager of one competition finds its sport's teams, and gets `403` for another competition (authorization test).
+- [x] A manager of one competition finds its sport's teams, and gets `403` for another competition (authorization test).
 
 ### T5 — Public reads and the team's fixtures (~2 PRs, about 900 lines)
 Deliver:
@@ -490,3 +490,6 @@ The rest of S09's tech debt keeps its trigger in PROGRESS.md.
   `awayTeamId` differ (`400`). Every template refusal is on `template.code`. A past day is allowed. The automatic label cuts the
   names to fit 50 characters, never the day, with the names the teams had that day; the same teams twice on one day, or
   other teams whose names give the same label, are `EDITION_LABEL_TAKEN` unless a label is sent (owner, plan). The audit entry names the teams and the draw.
+- **S10-T4b:** `edition.team_candidates` (D20). It lists every team that isn't archived, with its status, as
+  `registration.candidates` does, instead of active teams only (owner, plan); suspended and disbanded ones are refused by the
+  create.
