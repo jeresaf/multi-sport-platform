@@ -294,7 +294,9 @@ scopable by `TENANT` and `COMPETITION` and scoped by the route's `competitionId`
 `edition.rules.amend` (`REQUIRED_WITH_REASON`) for the same roles, scopes and `grantedWith`; `edition.read` also reads
 the rules versions (`GET …/editions/{editionId}/rules`). S10-T4a adds `edition.quick_create`, as `edition.create` (audit,
 entitlement, roles, scopes and `grantedWith`): the quick match's edition, whose teams it enters and whose contest it draws,
-publishes and starts, without those steps' own actions.
+publishes and starts, without those steps' own actions. S10-T4b: `edition.team_candidates` (audit `NONE`, the same roles and
+scopes, granted with `edition.quick_create`) searches the teams of the competition's sport, since a competition-scoped manager
+holds no `team.read` for the directory.
 Registrations (S09-T3a): `registration.read` (audit `NONE`, available while read-only) for every role holding
 `competition.read`; `registration.enter`, `.approve`, `.waitlist`, `.withdraw` (audit `REQUIRED`) and `.reject`,
 `.disqualify` (`REQUIRED_WITH_REASON`) for `TENANT_OWNER`, `TENANT_ADMIN` and `COMPETITION_MANAGER`, `grantedWith:

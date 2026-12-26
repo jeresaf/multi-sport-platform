@@ -351,7 +351,7 @@ Acceptance:
 - [x] One request gives a started edition with two entrants and a published single contest, ready to generate; a refusal
       (another sport's team, the quota, a taken label, an inactive competition) leaves nothing behind but its audit entry
       (tests).
-- [ ] A manager of one competition finds its sport's teams, and gets `403` for another competition (authorization test).
+- [x] A manager of one competition finds its sport's teams, and gets `403` for another competition (authorization test).
 
 ### T5 — Public reads and the team's fixtures (~2 PRs, about 900 lines)
 Deliver:
@@ -490,3 +490,6 @@ The rest of S09's tech debt keeps its trigger in PROGRESS.md.
   `awayTeamId` differ (`400`). Every template refusal is on `template.code`. A past day is allowed. The automatic label cuts the
   names to fit 50 characters, never the day, with the names the teams had that day; the same teams twice on one day, or
   other teams whose names give the same label, are `EDITION_LABEL_TAKEN` unless a label is sent (owner, plan). The audit entry names the teams and the draw.
+- **S10-T4b:** `edition.team_candidates` (D20). It lists every team that isn't archived, with its status, as
+  `registration.candidates` does, instead of active teams only (owner, plan); suspended and disbanded ones are refused by the
+  create.

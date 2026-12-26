@@ -447,6 +447,24 @@
       "since": "S09"
     },
     {
+      "code": "edition.team_candidates",
+      "module": "Competitions",
+      "description": "Search the organisation's teams of a competition's sport, before there is an edition to enter them in.",
+      "scope": "TENANT",
+      "scopableBy": [
+        "TENANT",
+        "COMPETITION"
+      ],
+      "audit": "NONE",
+      "entitlement": null,
+      "idempotent": false,
+      "allowsAnonymous": false,
+      "availableWhenBlocked": false,
+      "availableWhenReadOnly": false,
+      "grantedToEveryMember": false,
+      "since": "S10"
+    },
+    {
       "code": "edition.update",
       "module": "Competitions",
       "description": "Change an edition's label, dates and registration days, and while it is a draft its entry mode and rules (resolved again); a cancelled edition takes no change.",

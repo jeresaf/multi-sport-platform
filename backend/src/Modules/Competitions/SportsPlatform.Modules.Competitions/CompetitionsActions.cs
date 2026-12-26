@@ -105,7 +105,16 @@ public static class CompetitionsActions
         since: "S10",
         scopableBy: _competitionScopes,
         entitlement: "MAX_ACTIVE_EDITIONS",
-        grantedWith: ["edition.read"]);
+        grantedWith: ["edition.read", "edition.team_candidates"]);
+
+    /// <summary>The quick match's team search (S10 D20): granted with <c>edition.quick_create</c>.</summary>
+    public static readonly ActionDefinition EditionTeamCandidates = new(
+        "edition.team_candidates",
+        "Search the organisation's teams of a competition's sport, before there is an edition to enter them in.",
+        ActionScope.Tenant,
+        AuditRequirement.None,
+        since: "S10",
+        scopableBy: _competitionScopes);
 
     public static readonly ActionDefinition EditionUpdate = new(
         "edition.update",
