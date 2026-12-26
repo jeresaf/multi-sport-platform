@@ -82,7 +82,46 @@ public sealed class EditionCancelledTests(PostgresFixture fixture) : FixturesTes
         (await StatusEventsAsync(setup.Tenant)).ShouldBe(changes.Count);
     }
 
-    // A publish that read the edition before it was cancelled holds the lock the consumer waits for; a later one is refused.
+    // A publish that read the edition before it was cancelled holds the lock: the consumer waits, then sees what it published.
+    [Fact]
+    public async Task The_consumer_waits_for_a_publish_in_progress_and_cancels_what_it_published()
+    {
+        var setup = await GeneratedAsync(entrants: 2);
+        await StartAsync(setup);
+        await PlanAsync(setup, await ContestsAsync(setup.Tenant));
+
+        await ExecuteAsync(setup.Tenant, async publishing =>
+        {
+            await using var transaction = await publishing.Database.BeginTransactionAsync(Ct);
+            var key = $"operations.fixtures:{setup.Tenant}";
+            await publishing.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtextextended({key}, 0))", Ct);
+
+            await CancelEditionAsync(setup.Owner, setup.League, setup.Edition, "Not held this year");
+            var delivery = AccountTestData.DeliverOutboxAsync(App.Services, Ct);
+            var deadline = DateTimeOffset.UtcNow.AddSeconds(30);
+            while (await WaitingOnAdvisoryLocksAsync(publishing) == 0)
+            {
+                delivery.IsCompleted.ShouldBeFalse("The consumer finished without waiting for the lock.");
+                DateTimeOffset.UtcNow.ShouldBeLessThan(deadline, "The consumer never waited for the lock.");
+                await Task.Delay(TimeSpan.FromMilliseconds(20), Ct);
+            }
+
+            foreach (var contest in await publishing.Set<Contest>().ToListAsync(Ct))
+            {
+                contest.Publish(SystemActor.Instance, _longAgo);
+            }
+
+            await publishing.SaveChangesAsync(Ct);
+            await transaction.CommitAsync(Ct);
+            await delivery;
+        });
+
+        var left = await ContestsAsync(setup.Tenant);
+        left.Count.ShouldBe(2);
+        left.ShouldAllBe(c => c.Status == ContestStatus.Cancelled);
+    }
+
+    // Through the API, whichever comes first: a publish after the cancellation is refused.
     [Fact]
     public async Task A_publish_at_the_same_time_leaves_no_fixture_standing()
     {
@@ -126,6 +165,11 @@ public sealed class EditionCancelledTests(PostgresFixture fixture) : FixturesTes
         left.Count.ShouldBe(2);
         left.ShouldAllBe(c => c.Status == ContestStatus.Cancelled);
     }
+
+    private static Task<int> WaitingOnAdvisoryLocksAsync(DbContext context) =>
+        context.Database
+            .SqlQuery<int>($"SELECT count(*)::int AS \"Value\" FROM pg_locks WHERE locktype = 'advisory' AND NOT granted AND database = (SELECT oid FROM pg_database WHERE datname = current_database())")
+            .SingleAsync(Ct);
 
     private Task ResendAsync() => SetEventAsync("PENDING", processedAt: null);
 

@@ -14,8 +14,7 @@ namespace SportsPlatform.Modules.MatchOperations.Features.Fixtures.RescheduleFix
 /// <summary>
 /// <c>fixture.reschedule</c> (S10 D13), under <c>operations.fixtures:&lt;tenantId&gt;</c>: a published fixture that hasn't
 /// started, or is postponed, gets its next schedule version, once its conflicts there allow it. The planned end follows the edition's
-/// current rules. The structure isn't looked at: it can't be reopened under a
-/// fixture that stands (D15).
+/// current rules. The structure isn't looked at: it can't be reopened under a fixture that stands (D15).
 /// </summary>
 public sealed class RescheduleFixtureHandler(
     MatchOperationsDbContext context,

@@ -38,14 +38,14 @@ public sealed class ReopenStructureRequestValidator : AbstractValidator<ReopenSt
 }
 
 /// <summary>
-/// <c>stage.publish</c> and <c>stage.reopen</c> (S09 D13, D22): under <c>competition.structure:&lt;tenantId&gt;</c>, a share
-/// lock on the competition (an archived one's structure doesn't move) and the edition locked for update, as the draw.
+/// <c>stage.publish</c> and <c>stage.reopen</c> (S09 D13, D22): each under its advisory lock, then a share lock
+/// on the competition (an archived one's structure doesn't move) and the edition locked for update, as the draw: the
+/// edition's row serialises its structure's moves. Publish takes <c>competition.structure:&lt;tenantId&gt;</c>; reopen takes the
+/// lock of <see cref="IStructureUsage"/> (S10 D15), so nothing is published from the structure meanwhile. No command holds both.
 /// Publish reads the approved registrations under a share lock, so a registration change waits for it and the staleness it
 /// checked holds when it commits. Publishing a draft's rules freezes them as version 1 (D6), which publishes
-/// <c>EditionRulesFrozen.V1</c> before <c>StageStructurePublished.V1</c>. Neither takes a version: the lock serialises
-/// structure moves, and publish's <c>drawId</c> names what was read. Reopen takes the lock of
-/// <see cref="IStructureUsage"/> instead (S10 D15), so nothing is published from the structure meanwhile; the edition's row
-/// queues it behind draws and publishes, and no command holds two of these keys.
+/// <c>EditionRulesFrozen.V1</c> before <c>StageStructurePublished.V1</c>. Neither takes a version:
+/// publish's <c>drawId</c> names what was read.
 /// </summary>
 public sealed class PublishStructureHandler(
     CompetitionsDbContext context,
