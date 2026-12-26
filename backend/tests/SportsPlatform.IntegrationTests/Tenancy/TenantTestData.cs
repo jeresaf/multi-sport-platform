@@ -132,6 +132,17 @@ internal static class TenantTestData
         await context.SaveChangesAsync(cancellationToken);
     }
 
+    /// <summary>Shows a tenant's public site (the test's starting point), under that tenant.</summary>
+    public static async Task EnablePublicSiteAsync(IServiceProvider services, Guid tenantId, CancellationToken cancellationToken)
+    {
+        await using var scope = services.CreateAsyncScope();
+        scope.ServiceProvider.GetRequiredService<TenantContext>().Set(tenantId);
+        var context = scope.ServiceProvider.GetRequiredService<TenancyDbContext>();
+        var settings = await context.Set<TenantSettings>().SingleAsync(s => s.TenantId == tenantId, cancellationToken);
+        settings.Update(settings.Values with { PublicEnabled = true });
+        await context.SaveChangesAsync(cancellationToken);
+    }
+
     /// <summary>A tenant's settings, read under that tenant (they are tenant-owned).</summary>
     public static async Task<TenantSettings> SettingsAsync(IServiceProvider services, Guid tenantId, CancellationToken cancellationToken)
     {

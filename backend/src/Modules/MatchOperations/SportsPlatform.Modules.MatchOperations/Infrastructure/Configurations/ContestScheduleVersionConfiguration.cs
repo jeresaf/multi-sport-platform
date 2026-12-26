@@ -38,5 +38,8 @@ internal sealed class ContestScheduleVersionConfiguration : IEntityTypeConfigura
         builder.Property(v => v.OccurredAt).IsPersonalData(PersonalDataClass.Internal);
 
         builder.HasIndex(v => new { v.TenantId, v.ContestId, v.Version }).IsUnique();
+
+        // For the public day (D21): what is on that day, and the nearest days with fixtures.
+        builder.HasIndex(v => new { v.TenantId, v.LocalDate });
     }
 }

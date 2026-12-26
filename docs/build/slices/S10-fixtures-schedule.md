@@ -497,3 +497,9 @@ The rest of S09's tech debt keeps its trigger in PROGRESS.md.
   the team's door in T5c. The list gives no editions; one competition gives its public
   ones, each with ID, label, slug, dates and status. An inactive competition stays public. One whose only editions are drafts,
   or were cancelled as drafts, is `COMPETITION_NOT_FOUND` like an archived one (owner, plan 2026-12-26).
+- **S10-T5b (owner, plan 2026-12-26):** public fixtures. A postponed fixture, and one cancelled while postponed, stays on
+  the last day it had, without a start and with the one it had as the previous start. `rescheduled` is more than one
+  schedule version; the previous start is the latest earlier one that differs, if any. `publicNote` is the latest change's, so
+  a change without a note clears it. An archived team or venue keeps its name without a slug, and an archived team's list is
+  empty. Builder: each fixture also gives its day (`localDate`), so a list by edition or team can be grouped by day, and its
+  competition's `variant`; `editionId` and `teamId` can be combined.

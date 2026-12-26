@@ -521,6 +521,10 @@ date until it is rescheduled. `POST …/fixtures { pairingId }` replaces a pairi
 **As built (S10-T3b2):** `IStructureUsage` (Competitions' Contracts, implemented here) stops `stage.reopen` while the edition has
 a published contest that isn't cancelled (`STAGE_STRUCTURE_IN_USE`). `operations.edition_cancelled` consumes
 `EditionCancelled.V1`: it cancels the edition's published contests as the system, each audited, and deletes its drafts.
+**As built (S10-T5b):** the module's public read, `GET /api/public/v1/fixtures`, under the request host's tenant: published
+contests, without archived competitions' (left out in the query by `ICompetitionDirectory.ListArchivedIdsAsync`). By day,
+whole, with the nearest days that have fixtures; or by edition or team, paged. A contest's day is its current schedule
+version's, which a postponed one keeps. Badges are linked by `IMediaAssets.GetPublicPath`.
 **Does not own:** standings/brackets (Progression), statistics (Insights), sport definitions (Config).
 **First slice:** S10 (fixtures), S11 (match day), S12 (live), S13 (results).
 **Absorbs:** pack specs 23–28. Owner's systems: **Schedule Management System** and **Score (Live Score)

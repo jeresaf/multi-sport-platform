@@ -540,6 +540,9 @@ namespace SportsPlatform.Modules.MatchOperations.Infrastructure.Migrations
                     b.HasKey("Id")
                         .HasName("pk_contest_schedule_versions");
 
+                    b.HasIndex("TenantId", "LocalDate")
+                        .HasDatabaseName("ix_contest_schedule_versions_tenant_id_local_date");
+
                     b.HasIndex("TenantId", "ContestId", "Version")
                         .IsUnique()
                         .HasDatabaseName("ix_contest_schedule_versions_tenant_id_contest_id_version");

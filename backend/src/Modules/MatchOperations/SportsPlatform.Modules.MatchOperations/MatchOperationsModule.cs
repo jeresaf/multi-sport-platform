@@ -19,6 +19,7 @@ using SportsPlatform.Modules.MatchOperations.Features.Fixtures.GetFixture;
 using SportsPlatform.Modules.MatchOperations.Features.Fixtures.ListFixtureRounds;
 using SportsPlatform.Modules.MatchOperations.Features.Fixtures.ListFixtures;
 using SportsPlatform.Modules.MatchOperations.Features.Fixtures.ListVenueCandidates;
+using SportsPlatform.Modules.MatchOperations.Features.Fixtures.PublicFixtures;
 using SportsPlatform.Modules.MatchOperations.Features.Fixtures.PublishFixtures;
 using SportsPlatform.Modules.MatchOperations.Features.Fixtures.RescheduleFixture;
 using SportsPlatform.Modules.MatchOperations.Features.Fixtures.ScheduleFixture;
@@ -33,6 +34,7 @@ namespace SportsPlatform.Modules.MatchOperations;
 /// S10-T1b2: the fixtures' admin reads. S10-T2: schedules, extra fixtures and the tenant's fixture policy.
 /// S10-T3a1: publishing with conflicts checked, and schedule versions. S10-T3a2: rescheduling. S10-T3b1: postponing,
 /// cancelling and replacing. S10-T3b2: what a published fixture stops in Competitions, and a cancelled edition's fixtures.
+/// S10-T5b: the public read.
 /// </summary>
 public sealed class MatchOperationsModule : IModule
 {
@@ -75,6 +77,8 @@ public sealed class MatchOperationsModule : IModule
         services.AddScoped<IStructureUsage, StructureUsage>();
         services.AddIntegrationEventConsumer<EditionCancelled.V1, EditionCancelledConsumer, MatchOperationsDbContext>(
             EditionCancelledConsumer.Name);
+        services.AddSingleton<IValidator<ListPublicFixturesRequest>, ListPublicFixturesRequestValidator>();
+        services.AddScoped<ListPublicFixturesHandler>();
         services.AddScoped<GetFixturePolicyHandler>();
         services.AddSingleton<IValidator<UpdateFixturePolicyRequest>, UpdateFixturePolicyRequestValidator>();
         services.AddScoped<UpdateFixturePolicyHandler>();
@@ -101,5 +105,7 @@ public sealed class MatchOperationsModule : IModule
         var policies = FixturePoliciesEndpoints.Group(groups.Admin);
         GetFixturePolicyEndpoint.Map(policies);
         UpdateFixturePolicyEndpoint.Map(policies);
+
+        PublicFixtureEndpoints.Map(groups.Public);
     }
 }

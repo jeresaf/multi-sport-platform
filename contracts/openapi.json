@@ -1201,6 +1201,133 @@
         }
       }
     },
+    "/api/public/v1/fixtures": {
+      "get": {
+        "tags": [
+          "Public fixtures"
+        ],
+        "summary": "List fixtures on the public site",
+        "description": "The published fixtures of the tenant whose site this host serves, but for archived competitions', by day, start and ID. Two ways to ask, which don't mix. By day: `date` (YYYY-MM-DD, the tenant's today without it) answers every fixture of that day, each on the day of its own time zone, with the nearest days that have fixtures in `day`. By `editionId`, `teamId` or both: a page of `limit` (1–100, 50), between the days `from` and `to` (both included). `variant` keeps fixtures of that sport variant either way. An unknown edition or team, or an archived team, has none. A side is a team, named as on the fixture's day, or the pairing whose winner or loser takes the place. A postponed fixture has no `startsAt` and stays on the last day it had, with that start in `previousStartsAt`. `rescheduled` marks one moved since it was published, with its earlier start in `previousStartsAt` when that changed. `publicNote` is the note of its latest change. An archived team or venue keeps its name but has no `slug`. Cacheable for a minute.",
+        "operationId": "ListPublicFixtures",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "editionId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "teamId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "variant",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer",
+              "default": 50
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListPublicFixturesResponse"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not Modified"
+          },
+          "400": {
+            "description": "Problem Details; `code`: `VALIDATION_INVALID_QUERY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "VALIDATION_INVALID_QUERY"
+            ]
+          },
+          "404": {
+            "description": "Problem Details; `code`: `TENANT_NOT_FOUND`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "TENANT_NOT_FOUND"
+            ]
+          },
+          "403": {
+            "description": "Problem Details; `code`: `TENANT_UNAVAILABLE`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "TENANT_UNAVAILABLE"
+            ]
+          }
+        }
+      }
+    },
     "/api/admin/v1/tenant/settings": {
       "get": {
         "tags": [
@@ -35008,6 +35135,36 @@
           }
         }
       },
+      "ListPublicFixturesResponse": {
+        "required": [
+          "day",
+          "items",
+          "page"
+        ],
+        "type": "object",
+        "properties": {
+          "day": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PublicFixtureDayResponse"
+              }
+            ]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicFixtureResponse"
+            }
+          },
+          "page": {
+            "$ref": "#/components/schemas/PublicPageInfo"
+          }
+        },
+        "description": "Published fixtures (S10 D21). Asked for by day, `day` says which one and the page holds all of it; asked for by\nedition or team, `day` is null and `page` leads to the rest."
+      },
       "ListPublicOrganisationsResponse": {
         "required": [
           "items",
@@ -37929,6 +38086,290 @@
           }
         },
         "description": "A public edition of a competition: never one that is, or was only ever, a draft."
+      },
+      "PublicFixtureBadgeResponse": {
+        "required": [
+          "thumbnailUrl",
+          "mediumUrl"
+        ],
+        "type": "object",
+        "properties": {
+          "thumbnailUrl": {
+            "type": "string"
+          },
+          "mediumUrl": {
+            "type": "string"
+          }
+        },
+        "description": "A team's badge: the paths of its two variants on the public asset route."
+      },
+      "PublicFixtureCompetitionResponse": {
+        "required": [
+          "id",
+          "name",
+          "shortName",
+          "slug",
+          "variant"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "shortName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "slug": {
+            "type": "string"
+          },
+          "variant": {
+            "type": "string"
+          }
+        }
+      },
+      "PublicFixtureDayResponse": {
+        "required": [
+          "date",
+          "previousDate",
+          "nextDate"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "previousDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "nextDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          }
+        },
+        "description": "The day read, and the nearest days before and after it that have fixtures (null without one)."
+      },
+      "PublicFixtureEditionResponse": {
+        "required": [
+          "id",
+          "label",
+          "slug"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "label": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          }
+        }
+      },
+      "PublicFixtureResponse": {
+        "required": [
+          "id",
+          "competition",
+          "edition",
+          "stageCode",
+          "roundCode",
+          "home",
+          "away",
+          "localDate",
+          "startsAt",
+          "timeZone",
+          "venue",
+          "status",
+          "rescheduled",
+          "previousStartsAt",
+          "publicNote"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "competition": {
+            "$ref": "#/components/schemas/PublicFixtureCompetitionResponse"
+          },
+          "edition": {
+            "$ref": "#/components/schemas/PublicFixtureEditionResponse"
+          },
+          "stageCode": {
+            "type": "string"
+          },
+          "roundCode": {
+            "type": "string"
+          },
+          "home": {
+            "$ref": "#/components/schemas/PublicFixtureSideResponse"
+          },
+          "away": {
+            "$ref": "#/components/schemas/PublicFixtureSideResponse"
+          },
+          "localDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "startsAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "timeZone": {
+            "type": "string"
+          },
+          "venue": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PublicFixtureVenueResponse"
+              }
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/ContestStatus"
+          },
+          "rescheduled": {
+            "type": "boolean"
+          },
+          "previousStartsAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "publicNote": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "description": "A published fixture: its `PUBLIC` fields only (D22). `localDate` is its day in `timeZone`. A postponed one\nhas no `startsAt`; it stays on the last day it had, and `previousStartsAt` is when it was to start.\n`rescheduled` says it was moved since it was published, with `previousStartsAt` when its time changed."
+      },
+      "PublicFixtureSideResponse": {
+        "required": [
+          "kind",
+          "team",
+          "sourcePairingCode"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/ParticipantKind"
+          },
+          "team": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PublicFixtureTeamResponse"
+              }
+            ]
+          },
+          "sourcePairingCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "description": "A side: a team, or the pairing whose winner or loser takes the place."
+      },
+      "PublicFixtureTeamResponse": {
+        "required": [
+          "id",
+          "name",
+          "shortName",
+          "slug",
+          "badge"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "shortName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "slug": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "badge": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PublicFixtureBadgeResponse"
+              }
+            ]
+          }
+        },
+        "description": "A team, named as on the fixture's day. `slug` is null once it is archived: it has no public page."
+      },
+      "PublicFixtureVenueResponse": {
+        "required": [
+          "id",
+          "name",
+          "slug",
+          "city"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "city": {
+            "type": "string"
+          }
+        },
+        "description": "The venue as it is now. `slug` is null once it is archived: it has no public page."
       },
       "PublicImageResponse": {
         "required": [
@@ -45498,6 +45939,9 @@
     },
     {
       "name": "Public competitions"
+    },
+    {
+      "name": "Public fixtures"
     },
     {
       "name": "Tenant settings"
