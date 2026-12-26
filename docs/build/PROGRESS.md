@@ -7,13 +7,19 @@ at the start of every review.
 
 - **Current slice:** S10 — Fixtures and schedule (docs/build/slices/S10-fixtures-schedule.md, written by the S09 slice
   review). S00–S09 are done
-- **Current task:** S10-T4b — the quick match's team search (in review)
-- **Next:** S10-T5a — public competitions
-- **Blocked on:** S10-T4b's merge
+- **Current task:** S10-T5a — public competitions (in review)
+- **Next:** S10-T5b — public fixtures
+- **Blocked on:** S10-T5a's merge
 
 ## Next up
 
-1. S10-T5 — public competitions (T5a), public fixtures (T5b), the team's door (T5c) (S10 D19, D21, D22; plan approved)
+1. S10-T5b and T5c — public fixtures, then the team's door (S10 D19, D21, D22; plan approved)
+2. S10-T6 — the admin screens (S10 D20, D23; plan approved 2026-12-26), in six PRs: T6a1 the Fixtures tab, generate and
+   checklist; T6a2 dates and venues; T6b1 publish; T6b2 reschedule, postpone, cancel, replacements and history, with
+   `pairingId` added to the admin fixture reads; T6c1 the team's tab and fixture rules; T6c2 quick match. Owner's choices:
+   quick match also on a competition's own page; its venue is the home team's or to be confirmed, or any for those who
+   read the venues; its conflicts are reviewed as Publish's; the checklist's order is draw, generate, dates, start, publish;
+   the history shows no names
 
 ## Log
 
@@ -221,6 +227,7 @@ at the start of every review.
 | 2026-12-26 | S10-T3b2 | #209 | `stage.reopen` refused while a published fixture isn't cancelled (`409 STAGE_STRUCTURE_IN_USE`) through `IStructureUsage`, under `operations.fixtures:<tenantId>` instead of `competition.structure:<tenantId>`; consumer `operations.edition_cancelled` cancels a cancelled edition's published fixtures as the system and deletes its drafts. Tests: `StructureGuardTests`, `EditionCancelledTests` | Migration `ResendEditionCancelled` changes data only: the events of editions cancelled before the consumer are delivered again. A reschedule test no longer reopens the structure under a published fixture, which is refused now. No new action, seed or dependency |
 | 2026-12-26 | S10-T4a | #210 | `POST …/competitions/{competitionId}/editions/single-contest` (`edition.quick_create`): a started direct edition of one day with both teams entered and its contest drawn and published, ready to generate; an automatic label. Tests: `SingleContestEditionTests`, `SingleContestTests` | Two saves in one transaction, with every refusal before the first. No migration, new event, error code, seed or dependency |
 | 2026-12-26 | S10-T4b | #211 | `GET …/competitions/{competitionId}/team-candidates` (`edition.team_candidates`, granted with `edition.quick_create`): the organisation's teams of the competition's sport, without an edition; T4 complete. Tests: `TeamCandidatesTests` | No migration, event, error code, seed or dependency |
+| 2026-12-26 | S10-T5a | #212 | `GET /api/public/v1/competitions` and `…/{idOrSlug}`: competitions that aren't archived and have an edition that has left draft, with those editions; `PUBLIC` fields only, cacheable for a minute. Tests: `PublicCompetitionTests` | No migration, action, event, error code, seed or dependency |
 
 ## Deviations from spec (agreed)
 

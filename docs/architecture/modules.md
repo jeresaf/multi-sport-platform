@@ -458,6 +458,10 @@ Match Operations' `operations.edition_cancelled`, S10-T3b2).
 `competition.editions:<tenantId>`: direct entry, both teams entered, drawn home and away as sent, published and started,
 through the domain methods of those steps, so with their histories and events. **S10-T4b:** `GET
 …/{competitionId}/team-candidates?q=&limit=` is `entrant-candidates` without an edition.
+**S10-T5a:** the module's first public reads, under the request host's tenant: `GET /api/public/v1/competitions` (by
+name, paged, `variant`) and `…/{idOrSlug}` with its public editions, the latest start first. A competition is public
+while it isn't archived and has a public edition; an edition once it has left `DRAFT`, so never one cancelled from there
+(its status history tells). `PUBLIC` fields only, the logo by its public paths, cacheable for a minute.
 **Absorbs:** pack specs 16, 18–22. Owner's system: **Competition Management System** (+ roster data).
 
 ## 8. Match Operations
