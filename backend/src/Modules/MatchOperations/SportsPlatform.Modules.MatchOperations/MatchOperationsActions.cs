@@ -10,7 +10,7 @@ public static class MatchOperationsActions
 {
     private static readonly AssignmentScope[] _competitionScopes = [AssignmentScope.Tenant, AssignmentScope.Competition];
 
-    // Scopable by TEAM as well: a team manager reads their team's fixtures through the team's door (T5b).
+    // Scopable by TEAM as well: a team manager reads their team's fixtures through the team's door (S10-T5c).
     public static readonly ActionDefinition FixtureRead = new(
         "fixture.read",
         "View an edition's fixtures: each contest's place in the structure, sides, schedule, venue, publication and status, and the " +

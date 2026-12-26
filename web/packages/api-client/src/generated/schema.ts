@@ -304,6 +304,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/public/v1/competitions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List competitions on the public site
+         * @description The competitions of the tenant whose site this host serves, sorted by name (ignoring case, accents and punctuation), then ID: those that aren't archived and have an edition that has left draft. `variant` keeps competitions of that sport variant. `limit` is 1–100 (25). `logo` holds the public asset route's paths (null without one). Cacheable for a minute.
+         */
+        get: operations["ListPublicCompetitions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/public/v1/competitions/{idOrSlug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a competition on the public site
+         * @description A competition of the tenant whose site this host serves, by ID or slug, with its public editions, the latest start first. An edition is public once it has left draft; one cancelled as a draft never was. An archived competition, or one without a public edition, is COMPETITION_NOT_FOUND. Cacheable for a minute; send the `ETag` back as `If-None-Match` to get 304.
+         */
+        get: operations["GetPublicCompetition"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/v1/tenant/settings": {
         parameters: {
             query?: never;
@@ -5067,7 +5107,7 @@ export interface components {
         };
         /**
          * @description A logo as the admin reads it (S09 D20, as a team's, S07 D15): signed URLs of its two variants, valid until
-         *     `expiresAt`. `INTERNAL`: the URLs are signed for the admin; public reads link the public asset route (S14).
+         *     `expiresAt`. `INTERNAL`: the URLs are signed for the admin; public reads link the public asset route (S10-T5a).
          */
         CompetitionImageResponse: {
             thumbnailUrl: string;
@@ -6508,6 +6548,10 @@ export interface components {
         ListPlayerMembershipsResponse: {
             items: components["schemas"]["PlayerMembershipSummaryResponse"][];
         };
+        ListPublicCompetitionsResponse: {
+            items: components["schemas"]["PublicCompetitionListItem"][];
+            page: components["schemas"]["PublicPageInfo"];
+        };
         ListPublicOrganisationsResponse: {
             items: components["schemas"]["PublicOrganisationListItem"][];
             page: components["schemas"]["PublicPageInfo"];
@@ -7350,6 +7394,44 @@ export interface components {
             variant: string;
             position: null | string;
             publicName: null | string;
+        };
+        /** @description A competition in the public list (S10 D21): its `PUBLIC` fields only (S09 D19). */
+        PublicCompetitionListItem: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            shortName: null | string;
+            slug: string;
+            variant: string;
+            logo: null | components["schemas"]["PublicCompetitionLogoResponse"];
+        };
+        /** @description A competition's logo as the public reads link it: the paths of its two variants on the public asset route. */
+        PublicCompetitionLogoResponse: {
+            thumbnailUrl: string;
+            mediumUrl: string;
+        };
+        /** @description A competition on the public site, with its public editions, the latest start first. */
+        PublicCompetitionResponse: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            shortName: null | string;
+            slug: string;
+            variant: string;
+            logo: null | components["schemas"]["PublicCompetitionLogoResponse"];
+            editions: components["schemas"]["PublicEditionResponse"][];
+        };
+        /** @description A public edition of a competition: never one that is, or was only ever, a draft. */
+        PublicEditionResponse: {
+            /** Format: uuid */
+            id: string;
+            label: string;
+            slug: string;
+            /** Format: date */
+            startDate: string;
+            /** Format: date */
+            endDate: string;
+            status: components["schemas"]["EditionStatus"];
         };
         /**
          * @description A logo or badge as the public reads link it (S07 D15; owner, plan 2026-11-25): the paths of its two variants on the
@@ -10331,6 +10413,111 @@ export interface operations {
                 };
             };
             /** @description Problem Details; `code`: `TEAM_NOT_FOUND`, `TENANT_NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ListPublicCompetitions: {
+        parameters: {
+            query?: {
+                variant?: string;
+                limit?: number;
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListPublicCompetitionsResponse"];
+                };
+            };
+            /** @description Not Modified */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Problem Details; `code`: `VALIDATION_INVALID_QUERY` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `TENANT_UNAVAILABLE` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `TENANT_NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetPublicCompetition: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                idOrSlug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicCompetitionResponse"];
+                };
+            };
+            /** @description Not Modified */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Problem Details; `code`: `TENANT_UNAVAILABLE` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `COMPETITION_NOT_FOUND`, `TENANT_NOT_FOUND` */
             404: {
                 headers: {
                     [name: string]: unknown;

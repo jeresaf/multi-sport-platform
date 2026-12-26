@@ -1049,6 +1049,158 @@
         }
       }
     },
+    "/api/public/v1/competitions": {
+      "get": {
+        "tags": [
+          "Public competitions"
+        ],
+        "summary": "List competitions on the public site",
+        "description": "The competitions of the tenant whose site this host serves, sorted by name (ignoring case, accents and punctuation), then ID: those that aren't archived and have an edition that has left draft. `variant` keeps competitions of that sport variant. `limit` is 1–100 (25). `logo` holds the public asset route's paths (null without one). Cacheable for a minute.",
+        "operationId": "ListPublicCompetitions",
+        "parameters": [
+          {
+            "name": "variant",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer",
+              "default": 25
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListPublicCompetitionsResponse"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not Modified"
+          },
+          "400": {
+            "description": "Problem Details; `code`: `VALIDATION_INVALID_QUERY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "VALIDATION_INVALID_QUERY"
+            ]
+          },
+          "404": {
+            "description": "Problem Details; `code`: `TENANT_NOT_FOUND`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "TENANT_NOT_FOUND"
+            ]
+          },
+          "403": {
+            "description": "Problem Details; `code`: `TENANT_UNAVAILABLE`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "TENANT_UNAVAILABLE"
+            ]
+          }
+        }
+      }
+    },
+    "/api/public/v1/competitions/{idOrSlug}": {
+      "get": {
+        "tags": [
+          "Public competitions"
+        ],
+        "summary": "Get a competition on the public site",
+        "description": "A competition of the tenant whose site this host serves, by ID or slug, with its public editions, the latest start first. An edition is public once it has left draft; one cancelled as a draft never was. An archived competition, or one without a public edition, is COMPETITION_NOT_FOUND. Cacheable for a minute; send the `ETag` back as `If-None-Match` to get 304.",
+        "operationId": "GetPublicCompetition",
+        "parameters": [
+          {
+            "name": "idOrSlug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicCompetitionResponse"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not Modified"
+          },
+          "404": {
+            "description": "Problem Details; `code`: `COMPETITION_NOT_FOUND`, `TENANT_NOT_FOUND`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "COMPETITION_NOT_FOUND",
+              "TENANT_NOT_FOUND"
+            ]
+          },
+          "403": {
+            "description": "Problem Details; `code`: `TENANT_UNAVAILABLE`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "TENANT_UNAVAILABLE"
+            ]
+          }
+        }
+      }
+    },
     "/api/admin/v1/tenant/settings": {
       "get": {
         "tags": [
@@ -30230,7 +30382,7 @@
             "format": "date-time"
           }
         },
-        "description": "A logo as the admin reads it (S09 D20, as a team's, S07 D15): signed URLs of its two variants, valid until\n`expiresAt`. `INTERNAL`: the URLs are signed for the admin; public reads link the public asset route (S14)."
+        "description": "A logo as the admin reads it (S09 D20, as a team's, S07 D15): signed URLs of its two variants, valid until\n`expiresAt`. `INTERNAL`: the URLs are signed for the admin; public reads link the public asset route (S10-T5a)."
       },
       "CompetitionListEdition": {
         "required": [
@@ -34838,6 +34990,24 @@
           }
         }
       },
+      "ListPublicCompetitionsResponse": {
+        "required": [
+          "items",
+          "page"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicCompetitionListItem"
+            }
+          },
+          "page": {
+            "$ref": "#/components/schemas/PublicPageInfo"
+          }
+        }
+      },
       "ListPublicOrganisationsResponse": {
         "required": [
           "items",
@@ -37615,6 +37785,150 @@
           }
         },
         "description": "An active athlete profile: the definition's codes (labels from `GET /sports/{variant}`, AR-29)."
+      },
+      "PublicCompetitionListItem": {
+        "required": [
+          "id",
+          "name",
+          "shortName",
+          "slug",
+          "variant",
+          "logo"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "shortName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "slug": {
+            "type": "string"
+          },
+          "variant": {
+            "type": "string"
+          },
+          "logo": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PublicCompetitionLogoResponse"
+              }
+            ]
+          }
+        },
+        "description": "A competition in the public list (S10 D21): its `PUBLIC` fields only (S09 D19)."
+      },
+      "PublicCompetitionLogoResponse": {
+        "required": [
+          "thumbnailUrl",
+          "mediumUrl"
+        ],
+        "type": "object",
+        "properties": {
+          "thumbnailUrl": {
+            "type": "string"
+          },
+          "mediumUrl": {
+            "type": "string"
+          }
+        },
+        "description": "A competition's logo as the public reads link it: the paths of its two variants on the public asset route."
+      },
+      "PublicCompetitionResponse": {
+        "required": [
+          "id",
+          "name",
+          "shortName",
+          "slug",
+          "variant",
+          "logo",
+          "editions"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "shortName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "slug": {
+            "type": "string"
+          },
+          "variant": {
+            "type": "string"
+          },
+          "logo": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PublicCompetitionLogoResponse"
+              }
+            ]
+          },
+          "editions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicEditionResponse"
+            }
+          }
+        },
+        "description": "A competition on the public site, with its public editions, the latest start first."
+      },
+      "PublicEditionResponse": {
+        "required": [
+          "id",
+          "label",
+          "slug",
+          "startDate",
+          "endDate",
+          "status"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "label": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "endDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "status": {
+            "$ref": "#/components/schemas/EditionStatus"
+          }
+        },
+        "description": "A public edition of a competition: never one that is, or was only ever, a draft."
       },
       "PublicImageResponse": {
         "required": [
@@ -45181,6 +45495,9 @@
     },
     {
       "name": "Public teams"
+    },
+    {
+      "name": "Public competitions"
     },
     {
       "name": "Tenant settings"

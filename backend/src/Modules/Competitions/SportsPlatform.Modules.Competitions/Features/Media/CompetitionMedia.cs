@@ -9,7 +9,7 @@ namespace SportsPlatform.Modules.Competitions.Features.Media;
 
 /// <summary>
 /// A logo as the admin reads it (S09 D20, as a team's, S07 D15): signed URLs of its two variants, valid until
-/// <c>expiresAt</c>. <c>INTERNAL</c>: the URLs are signed for the admin; public reads link the public asset route (S14).
+/// <c>expiresAt</c>. <c>INTERNAL</c>: the URLs are signed for the admin; public reads link the public asset route (S10-T5a).
 /// </summary>
 public sealed record CompetitionImageResponse(
     [property: PersonalData(PersonalDataClass.Internal)] string ThumbnailUrl,
