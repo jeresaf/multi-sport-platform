@@ -167,6 +167,7 @@ public static class TableAccessPolicies
         // Contests and their sides (S10-T1b1, RLS): a draft may be deleted, a published one never; the generation runs are kept for ever.
         ["operations.contests"] = TableAccess.ReadWrite,
         ["operations.contest_participants"] = TableAccess.ReadWrite,
+        ["operations.contest_schedule_versions"] = TableAccess.AppendOnly,
         ["operations.fixture_policies"] = TableAccess.ReadWrite,
         ["operations.fixture_generation_runs"] = TableAccess.AppendOnly,
 

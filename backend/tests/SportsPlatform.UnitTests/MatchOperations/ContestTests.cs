@@ -1,3 +1,4 @@
+using SportsPlatform.BuildingBlocks.Actors;
 using SportsPlatform.Modules.MatchOperations.Domain;
 
 namespace SportsPlatform.UnitTests.MatchOperations;
@@ -32,6 +33,24 @@ public sealed class ContestTests
     public void A_generated_contest_needs_a_pairing() =>
         Should.Throw<ArgumentException>(() => Contest.Generate(
             Guid.CreateVersion7(), Guid.CreateVersion7(), "FOOTBALL_11", Guid.CreateVersion7(), Planned(null, _swifts, _kestrels)));
+
+    [Fact]
+    public void Publishing_keeps_the_draft_s_schedule_as_version_1_and_happens_once()
+    {
+        var (contest, venue, now) = (Add(Planned(null, _swifts, _kestrels)), Guid.CreateVersion7(), new DateTimeOffset(2027, 1, 10, 9, 0, 0, TimeSpan.Zero));
+        Should.Throw<InvalidOperationException>(() => contest.Publish(SystemActor.Instance, now));
+
+        contest.ScheduleDraft(ContestSchedule.At(new DateOnly(2027, 2, 6), new TimeOnly(14, 0), "Africa/Kampala", TimeSpan.FromMinutes(105)), venue);
+        contest.Publish(SystemActor.Instance, now);
+
+        (contest.Publication, contest.Status, contest.PublishedAt, contest.ScheduleVersion)
+            .ShouldBe((FixturePublication.Published, ContestStatus.NotStarted, now, 1));
+        var version = contest.ScheduleVersions.ShouldHaveSingleItem();
+        (version.ContestId, version.Version, version.StartsAt, version.PlannedEndAt, version.LocalDate, version.TimeZone, version.VenueId)
+            .ShouldBe((contest.Id, 1, contest.StartsAt!.Value, contest.PlannedEndAt!.Value, new DateOnly(2027, 2, 6), "Africa/Kampala", venue));
+        (version.Reason, version.PublicNote, version.ActorKind, version.OccurredAt).ShouldBe((null, null, ActorKind.System, now));
+        Should.Throw<InvalidOperationException>(() => contest.Publish(SystemActor.Instance, now));
+    }
 
     private static Contest Add(PlannedContest planned) =>
         Contest.AddByHand(Guid.CreateVersion7(), Guid.CreateVersion7(), "FOOTBALL_11", Guid.CreateVersion7(), planned);

@@ -337,6 +337,18 @@
       "owner": "Match Operations"
     },
     {
+      "code": "FIXTURE_CONFLICT",
+      "status": 409,
+      "message": "Some fixtures clash, and the organisation's fixture rules don't allow it.",
+      "owner": "Match Operations"
+    },
+    {
+      "code": "FIXTURE_CONFLICT_REVIEW_REQUIRED",
+      "status": 422,
+      "message": "Some fixtures have conflicts. Review them and confirm.",
+      "owner": "Match Operations"
+    },
+    {
       "code": "FIXTURE_EDITION_NOT_FOUND",
       "status": 404,
       "message": "The edition was not found in this competition.",
@@ -361,6 +373,12 @@
       "owner": "Match Operations"
     },
     {
+      "code": "FIXTURE_NOT_SCHEDULED",
+      "status": 422,
+      "message": "Some fixtures have no date and time yet.",
+      "owner": "Match Operations"
+    },
+    {
       "code": "FIXTURE_POLICY_CONCURRENCY_CONFLICT",
       "status": 409,
       "message": "The fixture rules were changed by someone else. Reload and try again.",
@@ -382,6 +400,12 @@
       "code": "FIXTURE_STAGE_INVALID",
       "status": 422,
       "message": "Extra fixtures can only be added to a league stage.",
+      "owner": "Match Operations"
+    },
+    {
+      "code": "FIXTURE_STRUCTURE_CHANGED",
+      "status": 409,
+      "message": "The edition's published structure isn't the one its fixtures came from. Publish it if it is open, then generate the fixtures again.",
       "owner": "Match Operations"
     },
     {

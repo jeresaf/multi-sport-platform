@@ -48,6 +48,15 @@ public static class MatchOperationsActions
         scopableBy: _competitionScopes,
         grantedWith: ["fixture.read"]);
 
+    public static readonly ActionDefinition FixturePublish = new(
+        "fixture.publish",
+        "Publish an edition's draft fixtures: from then on they are never deleted and change only by a reschedule, a postponement or a cancellation.",
+        ActionScope.Tenant,
+        AuditRequirement.Required,
+        since: "S10",
+        scopableBy: _competitionScopes,
+        grantedWith: ["fixture.read"]);
+
     public static readonly ActionDefinition FixturePolicyRead = new(
         "fixture_policy.read",
         "View the tenant's fixture rules: whether two fixtures of one team, or at one venue, that are too close together are refused or allowed once confirmed, and how close that is.",

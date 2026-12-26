@@ -1,6 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Encodings.Web;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SportsPlatform.BuildingBlocks.Tenancy;
@@ -22,6 +24,8 @@ namespace SportsPlatform.IntegrationTests.MatchOperations;
 /// </summary>
 public abstract class FixturesTest(PostgresFixture fixture) : EditionsTest(fixture)
 {
+    private static readonly JsonSerializerOptions _unescaped = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+
     protected static IReadOnlyList<string> TeamNames { get; } =
     [
         "Ntinda Swifts FC", "Kisaasi Kestrels FC", "Bukoto Comets FC", "Kansanga Harriers FC", "Nakawa Nomads FC",
@@ -115,6 +119,14 @@ public abstract class FixturesTest(PostgresFixture fixture) : EditionsTest(fixtu
 
     protected static Guid Id(JsonElement fixture) => fixture.GetProperty("id").GetGuid();
 
+    /// <summary>A fixture's own read as the list gives it: without its schedule versions.</summary>
+    protected static string AsListed(JsonElement detail)
+    {
+        var listed = JsonObject.Create(detail)!;
+        listed.Remove("scheduleVersions").ShouldBeTrue();
+        return listed.ToJsonString(_unescaped);
+    }
+
     protected static string? Text(JsonElement element, string name) => element.GetProperty(name).GetString();
 
     protected async Task<Setup> GeneratedAsync(int entrants, Func<Guid, Task<IReadOnlyList<Guid?>>>? homeVenues = null)
@@ -155,6 +167,37 @@ public abstract class FixturesTest(PostgresFixture fixture) : EditionsTest(fixtu
         response.StatusCode.ShouldBe(HttpStatusCode.Created, await response.Content.ReadAsStringAsync(Ct));
         return await response.Content.ReadFromJsonAsync<JsonElement>(Ct);
     }
+
+    protected static List<(string?, string?, Guid?)> Conflicts(JsonElement fixture) =>
+    [
+        .. Items(fixture, "conflicts").Select(c =>
+            (Text(c, "code"), Text(c, "severity"), c.GetProperty("other") is { ValueKind: JsonValueKind.Object } other ? Id(other) : (Guid?)null)),
+    ];
+
+    protected async Task<Guid> GroundAsync(Setup setup, string name) =>
+        (await VenueRequests.SaveVenueAsync(App.Services, setup.Tenant, name, supportedVariants: [Football])).Id;
+
+    /// <summary>Another competition of the tenant with the same teams and generated drafts.</summary>
+    protected static async Task<Setup> SecondEditionAsync(Setup setup)
+    {
+        var league = await LeagueAsync(setup.Owner, "Kampala Metro Cup");
+        var edition = IdOf(await CreateEditionAsync(setup.Owner, league, Edition2027()));
+        var registrations = new List<Guid>();
+        foreach (var team in setup.Teams)
+        {
+            registrations.Add(IdOf(await EnterTeamAsync(setup.Owner, league, edition, team)));
+        }
+
+        var second = setup with { League = league, Edition = edition, Registrations = registrations };
+        await PublishAsync(second);
+        await GenerateAsync(second);
+        return second;
+    }
+
+    /// <summary>Starts the edition, so its fixtures can be published.</summary>
+    protected static Task StartAsync(Setup setup) => PostOkAsync(setup.Owner, $"{EditionPath(setup.League, setup.Edition)}/start", new { });
+
+    protected static string PublishPath(Setup setup) => $"{FixturesPath(setup)}/publish";
 
     protected sealed record Setup(Guid Tenant, HttpClient Owner, Guid League, Guid Edition, List<Guid> Teams, List<Guid> Registrations);
 }

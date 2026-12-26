@@ -74,7 +74,7 @@ public sealed class FixtureConflictsTests
     public void A_venue_that_can_t_be_used_or_doesn_t_list_the_sport_is_flagged(VenueStatus status, string? supported, FixtureConflictCode? expected)
     {
         var venue = Venue(status, supported);
-        var undated = new FixtureToCheck(Guid.CreateVersion7(), _draw, null, null, null, null, venue.Id, [_swifts], []);
+        var undated = new FixtureToCheck(Guid.CreateVersion7(), false, _draw, null, null, null, null, venue.Id, [_swifts], []);
 
         Find([undated], [undated], venue: venue)
             .ShouldBe(expected is { } code ? [new(code, ConflictHandling.Warn)] : []);
@@ -106,6 +106,21 @@ public sealed class FixtureConflictsTests
             .ShouldBe(flagged ? [new(FixtureConflictCode.BeforeFeeder, ConflictHandling.Warn, feeder.ContestId)] : []);
     }
 
+    // A published contest is never checked again, so the draft that fills its slot is flagged instead.
+    [Theory]
+    [InlineData(89, true, true)]
+    [InlineData(90, true, false)]
+    [InlineData(89, false, false)]
+    public void A_draft_can_t_end_after_the_published_contest_it_fills_a_slot_of_starts(int startsAfter, bool published, bool flagged)
+    {
+        var feeder = At(0, null, _swifts, _kestrels) with { PairingCode = "SEMI_FINALS_1" };
+        var final = At(startsAfter, null) with { PairingCode = "FINAL_1", FeederCodes = ["SEMI_FINALS_1", "SEMI_FINALS_2"], IsPublished = published };
+        var ofAnotherDraw = final with { ContestId = Guid.CreateVersion7(), DrawId = Guid.CreateVersion7() };
+
+        Find([feeder], [feeder, final, ofAnotherDraw])
+            .ShouldBe(flagged ? [new(FixtureConflictCode.BeforeFeeder, ConflictHandling.Warn, final.ContestId)] : []);
+    }
+
     private static IReadOnlyList<FixtureConflict> Find(
         FixtureToCheck[] fixtures, FixtureToCheck[] others, FixtureRules? rules = null, VenueSummary? venue = null)
     {
@@ -119,7 +134,7 @@ public sealed class FixtureConflictsTests
     private static FixtureToCheck At(int minutes, Guid? venueId, params Guid[] teams)
     {
         var startsAt = _kickOff.AddMinutes(minutes);
-        return new(Guid.CreateVersion7(), _draw, null, startsAt, startsAt.AddMinutes(90), _start, venueId, teams, []);
+        return new(Guid.CreateVersion7(), false, _draw, null, startsAt, startsAt.AddMinutes(90), _start, venueId, teams, []);
     }
 
     private static VenueSummary Venue(VenueStatus status, string? variant) => new(

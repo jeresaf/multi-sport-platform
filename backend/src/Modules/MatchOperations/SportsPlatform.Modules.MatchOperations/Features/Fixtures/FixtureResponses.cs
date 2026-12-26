@@ -1,4 +1,7 @@
+using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using SportsPlatform.BuildingBlocks.Actors;
 using SportsPlatform.BuildingBlocks.Api;
 using SportsPlatform.BuildingBlocks.Privacy;
 using SportsPlatform.Modules.MatchOperations.Domain;
@@ -11,7 +14,7 @@ namespace SportsPlatform.Modules.MatchOperations.Features.Fixtures;
 /// (another draw since, or none published now). <c>entrantRemoved</c>: a side's entrant is no longer one.
 /// <c>conflicts</c>: a draft's (D10); a published fixture has none.
 /// </summary>
-public sealed record FixtureResponse(
+public record FixtureResponse(
     [property: PersonalData(PersonalDataClass.Internal)] Guid Id,
     [property: PersonalData(PersonalDataClass.Internal)] ContestSource Source,
     [property: PersonalData(PersonalDataClass.Internal)] FixtureStageResponse Stage,
@@ -36,9 +39,58 @@ public sealed record FixtureResponse(
     }
 }
 
+/// <summary>A fixture as its own read shows it: as the list, with every version of its schedule, newest first (none for a draft).
+/// Every field is a parameter, so OpenAPI lists them all as required.</summary>
+public sealed record FixtureDetailResponse(
+    Guid Id,
+    ContestSource Source,
+    FixtureStageResponse Stage,
+    FixtureRoundResponse Round,
+    string? PairingCode,
+    int Sequence,
+    FixturePublication Publication,
+    ContestStatus Status,
+    FixtureSideResponse Home,
+    FixtureSideResponse Away,
+    FixtureScheduleResponse? Schedule,
+    FixtureVenueResponse? Venue,
+    bool StructureChanged,
+    bool EntrantRemoved,
+    IReadOnlyList<FixtureConflictResponse> Conflicts,
+    uint Version,
+    [property: JsonPropertyOrder(1)]
+    [property: PersonalData(PersonalDataClass.Internal)] IReadOnlyList<FixtureScheduleVersionResponse> ScheduleVersions)
+    : FixtureResponse(
+        Id, Source, Stage, Round, PairingCode, Sequence, Publication, Status,
+        Home, Away, Schedule, Venue, StructureChanged, EntrantRemoved, Conflicts, Version)
+{
+    public static FixtureDetailResponse Of(FixtureResponse fixture, IReadOnlyList<FixtureScheduleVersionResponse> scheduleVersions)
+    {
+        ArgumentNullException.ThrowIfNull(fixture);
+        return new(
+            fixture.Id, fixture.Source, fixture.Stage, fixture.Round, fixture.PairingCode, fixture.Sequence,
+            fixture.Publication, fixture.Status, fixture.Home, fixture.Away, fixture.Schedule, fixture.Venue,
+            fixture.StructureChanged, fixture.EntrantRemoved, fixture.Conflicts, fixture.Version, scheduleVersions);
+    }
+}
+
 /// <summary>
-/// What is wrong with a draft's schedule (S10 D10): <c>severity</c> is whether it will stop its publication, and
-/// <c>other</c> the contest it clashes with, or that fills its slot, where there is one.
+/// A version of a published fixture's schedule (S10 D13): version 1 from its publication, then one for each reschedule with
+/// its <c>reason</c> (never public) and the <c>publicNote</c> fans may read.
+/// </summary>
+public sealed record FixtureScheduleVersionResponse(
+    [property: PersonalData(PersonalDataClass.Internal)] int Version,
+    [property: PersonalData(PersonalDataClass.Internal)] FixtureScheduleResponse Schedule,
+    [property: PersonalData(PersonalDataClass.Internal)] FixtureVenueResponse? Venue,
+    [property: PersonalData(PersonalDataClass.Internal)] string? Reason,
+    [property: PersonalData(PersonalDataClass.Internal)] string? PublicNote,
+    [property: PersonalData(PersonalDataClass.Internal)] ActorKind ActorKind,
+    [property: PersonalData(PersonalDataClass.Internal)] Guid ActorId,
+    [property: PersonalData(PersonalDataClass.Internal)] DateTimeOffset OccurredAt);
+
+/// <summary>
+/// What is wrong with a draft's schedule (S10 D10): <c>severity</c> is whether it stops its publication, and
+/// <c>other</c> the contest it clashes with, that fills its slot or whose slot it fills, where there is one.
 /// </summary>
 public sealed record FixtureConflictResponse(
     [property: PersonalData(PersonalDataClass.Internal)] FixtureConflictCode Code,
@@ -58,6 +110,32 @@ public sealed record ConflictingFixtureResponse(
     [property: PersonalData(PersonalDataClass.Internal)] ConflictingSideResponse Home,
     [property: PersonalData(PersonalDataClass.Internal)] ConflictingSideResponse Away,
     [property: PersonalData(PersonalDataClass.Internal)] FixtureScheduleResponse Schedule);
+
+/// <summary>A fixture that can't be published as asked, with its conflicts.</summary>
+public sealed record ConflictedFixtureResponse(
+    [property: PersonalData(PersonalDataClass.Internal)] Guid Id,
+    [property: PersonalData(PersonalDataClass.Internal)] IReadOnlyList<FixtureConflictResponse> Conflicts);
+
+/// <summary><c>FIXTURE_CONFLICT</c> and <c>FIXTURE_CONFLICT_REVIEW_REQUIRED</c> (S10 D11): every conflict found, the ones that only warn too.</summary>
+public sealed class FixtureConflictProblem : ProblemDetails
+{
+    public const string ConflictsExtension = "conflicts";
+
+    [PersonalData(PersonalDataClass.Internal)]
+    public IReadOnlyList<ConflictedFixtureResponse>? Conflicts { get; init; }
+}
+
+/// <summary>The 422s of a publish: <c>FIXTURE_NOT_SCHEDULED</c> with the undated fixtures, or <c>FIXTURE_CONFLICT_REVIEW_REQUIRED</c>.</summary>
+public sealed class PublishFixturesUnprocessableProblem : ProblemDetails
+{
+    public const string FixturesExtension = "fixtures";
+
+    [PersonalData(PersonalDataClass.Internal)]
+    public IReadOnlyList<Guid>? Fixtures { get; init; }
+
+    [PersonalData(PersonalDataClass.Internal)]
+    public IReadOnlyList<ConflictedFixtureResponse>? Conflicts { get; init; }
+}
 
 /// <summary>A side of the other contest of a conflict.</summary>
 public sealed record ConflictingSideResponse(

@@ -62,14 +62,18 @@ the message is the default title and may change.
 | `ENTITLEMENT_QUOTA_EXCEEDED` | 403 | The tenant has reached a limit of its plan. | Tenancy |
 | `ENTITLEMENT_REQUIRED` | 403 | The tenant's plan doesn't include this feature. | Tenancy |
 | `FIXTURE_COMPETITION_ARCHIVED` | 409 | The competition is archived: unarchive it before changing its fixtures. | Match Operations |
+| `FIXTURE_CONFLICT` | 409 | Some fixtures clash, and the organisation's fixture rules don't allow it. | Match Operations |
+| `FIXTURE_CONFLICT_REVIEW_REQUIRED` | 422 | Some fixtures have conflicts. Review them and confirm. | Match Operations |
 | `FIXTURE_EDITION_NOT_FOUND` | 404 | The edition was not found in this competition. | Match Operations |
 | `FIXTURE_EDITION_STATUS_INVALID` | 409 | The edition's status doesn't allow this change to its fixtures. | Match Operations |
 | `FIXTURE_ENTRANT_INVALID` | 422 | A fixture needs two different approved entrants of this edition. | Match Operations |
 | `FIXTURE_NOT_MANUAL` | 409 | Only a fixture added by hand can be deleted. | Match Operations |
+| `FIXTURE_NOT_SCHEDULED` | 422 | Some fixtures have no date and time yet. | Match Operations |
 | `FIXTURE_POLICY_CONCURRENCY_CONFLICT` | 409 | The fixture rules were changed by someone else. Reload and try again. | Match Operations |
 | `FIXTURE_PUBLICATION_INVALID` | 409 | The fixture is published: only a draft can be changed this way. | Match Operations |
 | `FIXTURE_ROUND_NOT_FOUND` | 422 | The edition's published structure has no such stage or round. | Match Operations |
 | `FIXTURE_STAGE_INVALID` | 422 | Extra fixtures can only be added to a league stage. | Match Operations |
+| `FIXTURE_STRUCTURE_CHANGED` | 409 | The edition's published structure isn't the one its fixtures came from. Publish it if it is open, then generate the fixtures again. | Match Operations |
 | `FIXTURE_STRUCTURE_NOT_PUBLISHED` | 409 | The edition has no published structure: publish it first. | Match Operations |
 | `FIXTURE_TIME_INVALID` | 422 | That time doesn't exist on that day in the fixture's time zone. | Match Operations |
 | `FIXTURE_VENUE_NOT_FOUND` | 422 | The venue was not found. | Match Operations |

@@ -77,8 +77,18 @@ internal sealed class ContestConfiguration : IEntityTypeConfiguration<Contest>
             .OnDelete(DeleteBehavior.Cascade);
         builder.Navigation(c => c.Participants).HasField("_participants").UsePropertyAccessMode(PropertyAccessMode.Field);
 
+        builder.HasMany(c => c.ScheduleVersions).WithOne()
+            .HasForeignKey(v => new { v.TenantId, v.ContestId })
+            .HasPrincipalKey(c => new { c.TenantId, c.Id })
+            .HasConstraintName("fk_contest_schedule_versions_contests")
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.Navigation(c => c.ScheduleVersions).HasField("_scheduleVersions").UsePropertyAccessMode(PropertyAccessMode.Field);
+
         builder.HasIndex(c => new { c.TenantId, c.PairingId }).IsUnique().HasFilter("status <> 'CANCELLED'").HasDatabaseName(PairingIndex);
         builder.HasIndex(c => new { c.TenantId, c.EditionId, c.StagePosition, c.RoundNumber });
+
+        // For conflicts (D10), which look at the days around a fixture across the tenant's editions.
+        builder.HasIndex(c => new { c.TenantId, c.StartsAt, c.PlannedEndAt });
     }
 }
 

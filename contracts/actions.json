@@ -495,6 +495,24 @@
       "since": "S10"
     },
     {
+      "code": "fixture.publish",
+      "module": "Match Operations",
+      "description": "Publish an edition's draft fixtures: from then on they are never deleted and change only by a reschedule, a postponement or a cancellation.",
+      "scope": "TENANT",
+      "scopableBy": [
+        "TENANT",
+        "COMPETITION"
+      ],
+      "audit": "REQUIRED",
+      "entitlement": null,
+      "idempotent": false,
+      "allowsAnonymous": false,
+      "availableWhenBlocked": false,
+      "availableWhenReadOnly": false,
+      "grantedToEveryMember": false,
+      "since": "S10"
+    },
+    {
       "code": "fixture.read",
       "module": "Match Operations",
       "description": "View an edition's fixtures: each contest's place in the structure, sides, schedule, venue, publication and status, and the rounds with their counts, days and byes.",

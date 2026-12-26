@@ -7,13 +7,13 @@ at the start of every review.
 
 - **Current slice:** S10 — Fixtures and schedule (docs/build/slices/S10-fixtures-schedule.md, written by the S09 slice
   review). S00–S09 are done
-- **Current task:** S10-T2b2 — conflicts (in review)
-- **Next:** S10-T3a1 — publishing fixtures
-- **Blocked on:** S10-T2b2's merge
+- **Current task:** S10-T3a1 — publishing fixtures (in review)
+- **Next:** S10-T3a2 — rescheduling fixtures
+- **Blocked on:** S10-T3a1's merge
 
 ## Next up
 
-1. S10-T3a — publishing (T3a1), then rescheduling with schedule versions (T3a2), and their events (S10 D12, D13)
+1. S10-T3a2 — rescheduling with schedule versions and its event (S10 D13)
 2. S10-T3b — postponing, cancelling and replacements (T3b1), then the reopen guard and cancelled editions (T3b2) (S10 D7, D14–D16)
 3. S10-T4 — the quick match's edition (T4a), then its team search (T4b) (S10 D20)
 
@@ -217,6 +217,7 @@ at the start of every review.
 | 2026-12-25 | S10-T2a2 | #203 | The bulk plan: `POST …/fixtures/schedule` (`fixture.schedule`) dates the drafts of rounds `fromRound`–`toRound` of a stage, at the home venues, the ones they have or one venue, with kick-offs in turn per venue (`RoundSchedulePlan`, pure); all or nothing. Tests: `RoundSchedulePlanTests`, `ScheduleRoundsTests` | Error `FIXTURE_ROUND_NOT_FOUND`. One venue is `venue: VENUE` with `venueId` beside it, not an object (spec note). Also fixes the admin shell being rebuilt when the capabilities arrive, which closed an open menu (seen as an E2E failure). No migration, events, seeds or dependencies |
 | 2026-12-25 | S10-T2b1 | #204 | The tenant's fixture rules, `GET`/`PUT /api/admin/v1/fixture-policies` (`fixture_policy.read`, `fixture_policy.update`; version 0 is the defaults), and extra fixtures: `POST …/fixtures` (`fixture.create`) adds a manual draft between two approved entrants to a league round, `DELETE …/fixtures/{contestId}` (`fixture.discard`) deletes one. Tests: `FixturePolicyTests`, `ManualFixtureTests`, `ContestTests`, `GenerateFixturesTests`, isolation sample | Migration: `operations.fixture_policies` (RLS). Errors `FIXTURE_ENTRANT_INVALID`, `FIXTURE_NOT_MANUAL`, `FIXTURE_STAGE_INVALID`, `FIXTURE_POLICY_CONCURRENCY_CONFLICT`. Nothing reads the rules until T2b2. No events, seeds or dependencies |
 | 2026-12-25 | S10-T2b2 | #205 | Conflicts on the fixtures' reads: `conflicts` on each draft (`ENTRANT_OVERLAP`, `VENUE_OVERLAP` with the policy's severity; `VENUE_UNAVAILABLE`, `VENUE_VARIANT_UNLISTED`, `OUTSIDE_EDITION`, `BEFORE_FEEDER` as `WARN`) with the other fixture, `conflicts=true` on the list, a count per round. Compared with the edition's own fixtures and the tenant's published ones, never another edition's drafts. Tests: `FixtureConflictsTests` (unit), `FixtureConflictTests` | Flags only: refusals come with T3a1. No migration, actions, errors, events, seeds or dependencies |
+| 2026-12-25 | S10-T3a1 | #206 | `POST …/fixtures/publish` (`fixture.publish`): all drafts, or those of a stage, rounds or `contestIds`; all or nothing apart from drafts naming a removed entrant, which the answer lists. Conflicts found again under the lock: `409 FIXTURE_CONFLICT`, `422 FIXTURE_CONFLICT_REVIEW_REQUIRED` until `conflictsReviewed`, both listing them; `FIXTURE_NOT_SCHEDULED`, `FIXTURE_STRUCTURE_CHANGED`. Append-only `contest_schedule_versions` (RLS) with version 1, shown on the detail read; `FixturesPublished.V1`, the module's first event; an index for the conflicts' query. Tests: `PublishFixturesTests` | `BEFORE_FEEDER` is checked both ways: also on a draft that ends after a published fixture whose slot it fills starts. Until T3b2 a structure can be reopened, or an edition cancelled, under published fixtures (owner, plan). No consumers, seeds or dependencies |
 
 ## Deviations from spec (agreed)
 
@@ -903,8 +904,13 @@ docs/build/slices/S10-fixtures-schedule.md, "Carried over from S09")
 - An edition cancelled before S10-T3b keeps its draft fixtures: nothing consumes `EditionCancelled.V1` yet, and
   generating refuses a cancelled edition. They are private. T3b, which adds the consumer (D16), decides whether to clear
   them (S10-T1b1 pre-review).
-- `operations.contests` has no index for conflicts' tenant-wide query (venue, times): add one with S10-T3a1's migration,
-  which runs it under the lock (S10-T2b2 pre-review).
+- An edition cancelled between S10-T3a1 and S10-T3b2 keeps its published fixtures, which go on conflicting with other
+  editions' and can't be cancelled. T3b2 also handles editions already cancelled when it ships (S10-T3a1 pre-review).
+- A publish refused for conflicts lists every one, each from both sides with the other fixture in full, without a limit:
+  several MB when a long league puts a whole round at one venue and time. A limit needs the owner's agreement (D11 lists
+  them all). Decide with the publish screen, S10-T6 (S10-T3a1 pre-review).
+- ~~`operations.contests` has no index for conflicts' tenant-wide query (venue, times): add one with S10-T3a1's migration,
+  which runs it under the lock (S10-T2b2 pre-review).~~ Done in S10-T3a1: tenant, start and planned end.
 
 **From S09** (each names its trigger; the S08 carry-overs struck through are done)
 - The edition's Entrants section shows how many entrants it has, not the format's limit (S09-T6c2): add the limit

@@ -69,7 +69,7 @@ public sealed class EntitlementErrorDocumentationTests
 
         public void MapEndpoints(ApiEndpointGroups groups)
         {
-            groups.Admin.MapPost("/fixtures/publish", () => TypedResults.Ok()).RequireAction(Action("fixture.publish", _publishing));
+            groups.Admin.MapPost("/fixtures/publish", () => TypedResults.Ok()).RequireAction(Action("fixture.announce", _publishing));
             groups.Admin.MapPost("/fixtures/report", () => TypedResults.Ok()).RequireAction(Action("fixture.report", _reports));
             groups.Admin.MapPost("/fixtures", () => TypedResults.Ok()).RequireAction(Action("fixture.create", _slots));
             groups.Admin.MapPost("/fixtures/unnamed", () => TypedResults.Ok()).RequireAction(Action("fixture.rename", entitlement: null));

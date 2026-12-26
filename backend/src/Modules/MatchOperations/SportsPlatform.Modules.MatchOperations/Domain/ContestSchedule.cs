@@ -22,6 +22,10 @@ public sealed record ContestSchedule
 
     public DateTimeOffset PlannedEndAt { get; }
 
+    /// <summary>A schedule <see cref="At"/> gave, as a contest keeps it.</summary>
+    internal static ContestSchedule Stored(DateTimeOffset startsAt, string timeZone, DateOnly localDate, DateTimeOffset plannedEndAt) =>
+        new(startsAt, timeZone, localDate, plannedEndAt);
+
     /// <summary>
     /// The schedule of a contest starting on <paramref name="date"/> at <paramref name="time"/> by the clocks of
     /// <paramref name="timeZone"/>, or null when they skip that time that day (or no instant can be stored for it). A time

@@ -39,27 +39,17 @@ public sealed class FixtureReader(
         var conflicts = draftIds.Count == 0
             ? new Dictionary<Guid, IReadOnlyList<FixtureConflict>>()
             : await finder.FindAsync(edition, draftIds, cancellationToken);
-        var others = await OthersAsync(conflicts, cancellationToken);
-        var editionsById = others.Count == 0
-            ? []
-            : (await competitions.GetEditionsAsync([.. others.Values.Select(o => o.EditionId).Distinct()], cancellationToken))
-                .ToDictionary(e => e.Id);
+        var described = await DescribeAsync(conflicts, cancellationToken);
 
         // As on its day (D19): a side of a dated fixture is looked up by team and day, of an undated one by team.
-        var sides = rows.SelectMany(row => row.Participants, (row, side) => (row.Contest.LocalDate, side.TeamId))
-            .Concat(others.Values.SelectMany(other => other.Participants, (other, side) => (other.LocalDate, side.TeamId)))
-            .ToList();
+        var sides = rows.SelectMany(row => row.Participants, (row, side) => (row.Contest.LocalDate, side.TeamId)).ToList();
         var names = await TeamsAsync(sides.Where(s => s.LocalDate is null).Select(s => s.TeamId), cancellationToken);
         var dated = sides.Where(s => s is { LocalDate: not null, TeamId: not null })
             .Select(s => new TeamOnDate(s.TeamId!.Value, s.LocalDate!.Value)).Distinct().ToList();
         var namesOnDays = dated.Count == 0
             ? new Dictionary<TeamOnDate, TeamSummary>()
             : await teams.GetSummariesOnDatesAsync(dated, cancellationToken);
-        var venueIds = rows.Select(row => row.Contest.VenueId).OfType<Guid>().Distinct().ToList();
-        var places = venueIds.Count == 0
-            ? []
-            : (await venues.GetSummariesAsync(venueIds, cancellationToken))
-                .ToDictionary(v => v.Id, v => new FixtureVenueResponse(v.Id, v.Name, v.ShortName, v.City, v.Status));
+        var places = await VenuesAsync(rows.Select(row => row.Contest.VenueId), cancellationToken);
         var entrants = EntrantsOf(edition);
         return
         [
@@ -83,12 +73,7 @@ public sealed class FixtureReader(
                     contest.VenueId is { } venue ? places.GetValueOrDefault(venue) : null,
                     contest.DrawId != edition.Structure?.DrawId,
                     home.Removed || away.Removed,
-                    [
-                        .. conflicts.GetValueOrDefault(contest.Id, []).Where(IsStillThere).Select(conflict => new FixtureConflictResponse(
-                            conflict.Code,
-                            conflict.Severity,
-                            conflict.OtherContestId is { } other ? OtherOf(others[other]) : null)),
-                    ],
+                    described.GetValueOrDefault(contest.Id, []),
                     row.Version);
             }),
         ];
@@ -100,36 +85,96 @@ public sealed class FixtureReader(
             side.RegistrationId is { } registration && !entrants.Contains(registration),
             side.SourcePairingCode);
 
-        // The reads take no lock, so a draft can change between them. One deleted or without its date now clashes with nothing.
-        bool IsStillThere(FixtureConflict conflict) => conflict.OtherContestId is not { } other || others.ContainsKey(other);
-
-        ConflictingFixtureResponse OtherOf(Contest other)
-        {
-            var otherEdition = editionsById[other.EditionId];
-            return new(
-                other.Id,
-                other.CompetitionId,
-                otherEdition.Competition.Name,
-                other.EditionId,
-                otherEdition.Label,
-                OtherSideOf(other, ContestSide.Home),
-                OtherSideOf(other, ContestSide.Away),
-                ScheduleOf(other) ?? throw new InvalidOperationException("Only a dated contest clashes with another."));
-        }
-
-        ConflictingSideResponse OtherSideOf(Contest other, ContestSide side)
-        {
-            var participant = other.Participants.Single(p => p.Side == side);
-            return new(
-                participant.Kind,
-                participant.TeamId is { } team ? TeamOf(team, other.LocalDate) : null,
-                participant.SourcePairingCode);
-        }
-
         FixtureTeamResponse? TeamOf(Guid team, DateOnly? day) =>
             day is null ? names.GetValueOrDefault(team)
             : namesOnDays.TryGetValue(new TeamOnDate(team, day.Value), out var summary) ? ToResponse(summary)
             : null;
+    }
+
+    /// <summary>
+    /// The conflicts by contest, each with the other contest it names. The reads take no lock, so a draft can change between
+    /// them: one deleted or without its date now clashes with nothing.
+    /// </summary>
+    public async Task<IReadOnlyDictionary<Guid, IReadOnlyList<FixtureConflictResponse>>> DescribeAsync(
+        IReadOnlyDictionary<Guid, IReadOnlyList<FixtureConflict>> conflicts, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(conflicts);
+        var others = await OthersAsync(conflicts, cancellationToken);
+        var editions = others.Count == 0
+            ? []
+            : (await competitions.GetEditionsAsync([.. others.Values.Select(o => o.EditionId).Distinct()], cancellationToken))
+                .ToDictionary(e => e.Id);
+        var sides = others.Values
+            .SelectMany(o => o.Participants, (o, side) => (o.LocalDate, side.TeamId))
+            .Where(s => s.TeamId is not null)
+            .Select(s => new TeamOnDate(s.TeamId!.Value, s.LocalDate!.Value))
+            .Distinct().ToList();
+        var names = sides.Count == 0
+            ? new Dictionary<TeamOnDate, TeamSummary>()
+            : await teams.GetSummariesOnDatesAsync(sides, cancellationToken);
+        return conflicts.ToDictionary(
+            pair => pair.Key,
+            pair => (IReadOnlyList<FixtureConflictResponse>)
+            [
+                .. pair.Value.Where(c => c.OtherContestId is not { } id || others.ContainsKey(id))
+                    .Select(c => new FixtureConflictResponse(c.Code, c.Severity, c.OtherContestId is { } id ? OtherOf(others[id]) : null)),
+            ]);
+
+        ConflictingFixtureResponse OtherOf(Contest other)
+        {
+            var edition = editions[other.EditionId];
+            return new(
+                other.Id,
+                other.CompetitionId,
+                edition.Competition.Name,
+                other.EditionId,
+                edition.Label,
+                SideOf(other, ContestSide.Home),
+                SideOf(other, ContestSide.Away),
+                ScheduleOf(other) ?? throw new InvalidOperationException("Only a dated contest clashes with another."));
+        }
+
+        ConflictingSideResponse SideOf(Contest other, ContestSide side)
+        {
+            var participant = other.Participants.Single(p => p.Side == side);
+            return new(
+                participant.Kind,
+                participant.TeamId is { } team && names.TryGetValue(new TeamOnDate(team, other.LocalDate!.Value), out var summary)
+                    ? ToResponse(summary)
+                    : null,
+                participant.SourcePairingCode);
+        }
+    }
+
+    /// <summary>The fixture's schedule versions, newest first, with their venues as they are now.</summary>
+    public async Task<IReadOnlyList<FixtureScheduleVersionResponse>> VersionsAsync(Guid contestId, CancellationToken cancellationToken)
+    {
+        var versions = await context.Set<ContestScheduleVersion>().AsNoTracking()
+            .Where(v => v.ContestId == contestId)
+            .OrderByDescending(v => v.Version)
+            .ToListAsync(cancellationToken);
+        var places = await VenuesAsync(versions.Select(v => v.VenueId), cancellationToken);
+        return
+        [
+            .. versions.Select(v => new FixtureScheduleVersionResponse(
+                v.Version,
+                ScheduleOf(v.StartsAt, v.LocalDate, v.TimeZone, v.PlannedEndAt),
+                v.VenueId is { } venue ? places.GetValueOrDefault(venue) : null,
+                v.Reason,
+                v.PublicNote,
+                v.ActorKind,
+                v.ActorId,
+                v.OccurredAt)),
+        ];
+    }
+
+    private async Task<Dictionary<Guid, FixtureVenueResponse>> VenuesAsync(IEnumerable<Guid?> venueIds, CancellationToken cancellationToken)
+    {
+        var ids = venueIds.OfType<Guid>().Distinct().ToList();
+        return ids.Count == 0
+            ? []
+            : (await venues.GetSummariesAsync(ids, cancellationToken))
+                .ToDictionary(v => v.Id, v => new FixtureVenueResponse(v.Id, v.Name, v.ShortName, v.City, v.Status));
     }
 
     /// <summary>The other contests the conflicts name, by ID, those that still have a date.</summary>
@@ -146,13 +191,15 @@ public sealed class FixtureReader(
 
     private static FixtureScheduleResponse? ScheduleOf(Contest contest) =>
         contest is { StartsAt: { } startsAt, LocalDate: { } localDate, TimeZone: { } timeZone, PlannedEndAt: { } plannedEndAt }
-            ? new FixtureScheduleResponse(
-                startsAt,
-                localDate,
-                ContestSchedule.LocalTimeOf(startsAt, timeZone).ToString("HH:mm", CultureInfo.InvariantCulture),
-                timeZone,
-                plannedEndAt)
+            ? ScheduleOf(startsAt, localDate, timeZone, plannedEndAt)
             : null;
+
+    private static FixtureScheduleResponse ScheduleOf(DateTimeOffset startsAt, DateOnly localDate, string timeZone, DateTimeOffset plannedEndAt) => new(
+        startsAt,
+        localDate,
+        ContestSchedule.LocalTimeOf(startsAt, timeZone).ToString("HH:mm", CultureInfo.InvariantCulture),
+        timeZone,
+        plannedEndAt);
 
     private static FixtureTeamResponse ToResponse(TeamSummary team) => new(team.Id, team.Name, team.ShortName, team.Code);
 

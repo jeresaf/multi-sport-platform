@@ -478,7 +478,7 @@ entrant's registration and team, or a slot naming the pairing whose winner or lo
 Admin API `/api/admin/v1/competitions/{competitionId}/editions/{editionId}/fixtures`: `POST /generate`
 (`fixture.generate`) reads `ICompetitionDirectory` and `ICompetitionStructure`, deletes the drafts of an earlier draw and
 creates a draft for each pairing that isn't a bye and has no contest. It stores a run with the output's hash when it
-changed anything. The Contracts are empty and there are no events until S10-T3a.
+changed anything. The Contracts are empty and there are no events until S10-T3a1.
 **As built (S10-T1b2):** the admin reads (`fixture.read`), which take no lock: `GET` (cursor, by stage, round and
 sequence; filters `stageId`, `roundId`, `publication`, `status`, `teamId`), `GET /rounds` (each round's counts, with its
 byes from the structure) and `GET /{contestId}` (`ETag`). Teams come from `ITeamDirectory`, named as today. A fixture is
@@ -498,7 +498,11 @@ draft. `fixture_policies` holds the tenant's fixture rules (`FixtureRules`): `GE
 (`fixture_policy.read`, `fixture_policy.update`), version 0 while the tenant has the defaults. All three changes take the
 lock `operations.fixtures:<tenantId>`.
 **As built (S10-T2b2):** the reads list each draft's conflicts (`FixtureConflicts`), found against the edition's own fixtures
-and the tenant's published ones; the list filters by them and the rounds count them. They only flag until S10-T3a.
+and the tenant's published ones; the list filters by them and the rounds count them.
+**As built (S10-T3a1):** `POST …/fixtures/publish` (`fixture.publish`) publishes the drafts asked for, all or nothing apart
+from those that name a removed entrant. Under the lock `operations.fixtures:<tenantId>` it finds the conflicts again, among
+those drafts and with the tenant's published fixtures. Each contest gets version 1 in `contest_schedule_versions`
+(append-only), which the detail read lists. `FixturesPublished.V1` is the module's first event (no consumer yet).
 **Does not own:** standings/brackets (Progression), statistics (Insights), sport definitions (Config).
 **First slice:** S10 (fixtures), S11 (match day), S12 (live), S13 (results).
 **Absorbs:** pack specs 23–28. Owner's systems: **Schedule Management System** and **Score (Live Score)
