@@ -151,6 +151,7 @@ public sealed class SingleContestEditionTests(PostgresFixture fixture) : Fixture
         FieldsOf(problem).ShouldBe(["label"]);
         IdOf(problem.GetProperty("heldBy")).ShouldBe(IdOf(first));
         (await CountsAsync(tenant)).ShouldBe(before);
+        await ShouldHaveOneRefusalAsync(AuditOutcome.Failure, "EDITION_LABEL_TAKEN");
         Text(await CreatedAsync(owner, league, Body(home, away, label: " Return match ")), "label").ShouldBe("Return match");
     }
 
@@ -196,7 +197,36 @@ public sealed class SingleContestEditionTests(PostgresFixture fixture) : Fixture
         await answers.Single(a => a.StatusCode == HttpStatusCode.Forbidden)
             .ShouldBeProblemAsync(HttpStatusCode.Forbidden, "ENTITLEMENT_QUOTA_EXCEEDED");
         (await CountsAsync(tenant)).ShouldBe((8, 2, 1));
+        await ShouldHaveOneRefusalAsync(AuditOutcome.Denied, "ENTITLEMENT_QUOTA_EXCEEDED");
         Array.ForEach(answers, a => a.Dispose());
+    }
+
+    // The competition is read again once the editions' lock is held.
+    [Fact]
+    public async Task A_competition_that_stops_being_active_meanwhile_takes_no_edition()
+    {
+        var (tenant, owner, league, home, away) = await FriendliesAsync();
+        await using var scope = ScopeFor(App.Services, tenant, out var holding);
+        await using var held = await holding.Database.BeginTransactionAsync(Ct);
+        var key = $"competition.editions:{tenant}";
+        await holding.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtextextended({key}, 0))", Ct);
+
+        var request = PostAsync(owner, league, Body(home, away));
+        var deadline = DateTimeOffset.UtcNow.AddSeconds(30);
+        while (await holding.Database.SqlQuery<int>($"SELECT count(*)::int AS \"Value\" FROM pg_locks WHERE locktype = 'advisory' AND NOT granted AND database = (SELECT oid FROM pg_database WHERE datname = current_database())").SingleAsync(Ct) == 0)
+        {
+            request.IsCompleted.ShouldBeFalse("The request finished without waiting for the lock.");
+            DateTimeOffset.UtcNow.ShouldBeLessThan(deadline, "The request never waited for the lock.");
+            await Task.Delay(TimeSpan.FromMilliseconds(20), Ct);
+        }
+
+        await MoveCompetitionAsync(owner, league, "INACTIVE", "No friendlies this month");
+        await held.CommitAsync(Ct);
+
+        using var refused = await request;
+        await refused.ShouldBeProblemAsync(HttpStatusCode.Conflict, "COMPETITION_UNAVAILABLE");
+        (await CountsAsync(tenant)).ShouldBe((0, 0, 0));
+        await ShouldHaveOneRefusalAsync(AuditOutcome.Failure, "COMPETITION_UNAVAILABLE");
     }
 
     [Fact]
@@ -257,6 +287,14 @@ public sealed class SingleContestEditionTests(PostgresFixture fixture) : Fixture
 
     private async Task<Guid> TeamAsync(Guid tenant, string name, RegistryTeamStatus status = RegistryTeamStatus.Active) =>
         (await TeamRequests.SaveTeamAsync(App.Services, tenant, name, Football, status: status)).Id;
+
+    private async Task ShouldHaveOneRefusalAsync(AuditOutcome outcome, string code)
+    {
+        await AccountTestData.DeliverOutboxAsync(App.Services, Ct);
+        var refused = (await AuditTestData.EntriesAsync(App.Services, Ct))
+            .Single(e => e.ActionCode == "edition.quick_create" && e.Outcome != AuditOutcome.Success);
+        (refused.Outcome, refused.ErrorCode).ShouldBe((outcome, code));
+    }
 
     private async Task<(int Editions, int Registrations, int Draws)> CountsAsync(Guid tenant)
     {

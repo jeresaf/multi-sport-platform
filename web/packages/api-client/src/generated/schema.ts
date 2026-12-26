@@ -2549,7 +2549,7 @@ export interface paths {
          *
          *     The template is of the competition's sport (422 EDITION_TEMPLATE_NOT_FOUND or EDITION_TEMPLATE_VARIANT_MISMATCH) and allows a single contest (422 RULESET_INCOMPATIBLE_FORMAT), each on `template.code`. Each team is one of the organisation's (422 REGISTRATION_TEAM_NOT_FOUND), of the competition's sport (422 REGISTRATION_TEAM_VARIANT_MISMATCH), active or inactive (409 REGISTRATION_TEAM_UNAVAILABLE), each on its field.
          *
-         *     Without `label` (up to 50 characters) it is the teams' short names (or names) and the day, the names cut to fit. Another edition of the competition that isn't cancelled with the same label is 409 EDITION_LABEL_TAKEN with that edition in `heldBy`: send a label for a second contest of the same teams on one day. The edition counts toward MAX_ACTIVE_EDITIONS (403 ENTITLEMENT_QUOTA_EXCEEDED at the limit). Answers the edition as GET …/editions/{editionId} does.
+         *     Without `label` (up to 50 characters) it is the teams' short names (or names) and the day, the names cut to fit. Another edition of the competition that isn't cancelled with the same label is 409 EDITION_LABEL_TAKEN with that edition in `heldBy`: send a label for a second contest on one day of teams with the same names (the same teams, or two sides of one club). The edition counts toward MAX_ACTIVE_EDITIONS (403 ENTITLEMENT_QUOTA_EXCEEDED at the limit). Answers the edition as GET …/editions/{editionId} does.
          */
         post: operations["CreateSingleContestEdition"];
         delete?: never;

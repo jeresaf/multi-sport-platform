@@ -488,5 +488,5 @@ The rest of S09's tech debt keeps its trigger in PROGRESS.md.
   them processed again without a consumer.
 - **S10-T4a:** `edition.quick_create` (D20). Teams are checked as a direct entry's (active or inactive), and `homeTeamId` and
   `awayTeamId` differ (`400`). Every template refusal is on `template.code`. A past day is allowed. The automatic label cuts the
-  names to fit 50 characters, never the day, with the names the teams had that day; the same teams twice on one day are
-  `EDITION_LABEL_TAKEN` unless a label is sent (owner, plan). The audit entry names the teams and the draw.
+  names to fit 50 characters, never the day, with the names the teams had that day; the same teams twice on one day, or
+  other teams whose names give the same label, are `EDITION_LABEL_TAKEN` unless a label is sent (owner, plan). The audit entry names the teams and the draw.

@@ -27,11 +27,9 @@ public sealed class SingleContestTests
     [Fact]
     public void A_character_stored_as_two_is_never_cut_in_half()
     {
-        var label = SingleContestLabel.Of(string.Concat(Enumerable.Repeat("⚽🏉", 20)), "Swifts", _day);
-
-        label.EnumerateRunes().ShouldNotContain(System.Text.Rune.ReplacementChar);
-        label.ShouldEndWith(" – Swifts 2027-02-06");
-        label.Length.ShouldBeLessThanOrEqualTo(EditionDetails.LabelMaxLength);
+        // 30 places for the first name: an odd letter, then characters of two, so the 30th would be a first half.
+        SingleContestLabel.Of("A" + string.Concat(Enumerable.Repeat("🏉", 20)), "Swifts", _day)
+            .ShouldBe("A" + string.Concat(Enumerable.Repeat("🏉", 14)) + " – Swifts 2027-02-06");
     }
 
     // Every seeded template allows a single contest, so the refusal is tested on the resolver's answer.

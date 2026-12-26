@@ -40,7 +40,8 @@ internal static class RegistrationsEndpoints
 /// What the changes to a tenant's registrations share (S09 D8, D22): the lock, the competition, edition and team checks,
 /// the entrant limit, loading, saving and answering. Every change runs in one transaction under
 /// <c>competition.registrations:&lt;tenantId&gt;</c>, with share locks on the competition's and the edition's rows, so an
-/// archive or an edition move that starts meanwhile waits for it.
+/// archive or an edition move that starts meanwhile waits for it. A single-contest edition's two entrants come with the
+/// edition itself, which nothing else sees yet, so without that lock (S10 D20).
 /// </summary>
 internal static class RegistrationChanges
 {
