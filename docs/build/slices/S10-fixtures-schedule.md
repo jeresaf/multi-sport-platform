@@ -235,8 +235,8 @@ structure), formats.md (Instantiation), rulesets.md (the snapshot), docs/product
   refusal is checked before the first, so that a refusal keeps its audit entry (events-and-jobs.md). Without a label
   it is the two short names (or names) and the day, cut to 50 characters.
   - `GET /api/admin/v1/competitions/{competitionId}/team-candidates?q=` (`edition.team_candidates`, audit `NONE`, the
-    same roles, scoped by `COMPETITION`): the active teams of the competition's sport, with `registration.candidates`'
-    fields. That one needs an edition, and a manager of one competition holds no `team.read`.
+    same roles, scoped by `COMPETITION`): the teams of the competition's sport that aren't archived, with
+    `registration.candidates`' fields, the status among them (owner, plan). That one needs an edition, and a manager of one competition holds no `team.read`.
   - **Quick match** on the Competitions list picks a competition, or creates one first through `competition.create` (for
     example "Friendlies"); then the edition; then generates, schedules and publishes its fixture. A failure part-way says
     what exists and opens the edition's Fixtures tab to finish there, as S09 D21's wizard. The edition counts as active
