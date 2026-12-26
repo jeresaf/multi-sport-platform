@@ -1,3 +1,5 @@
+using System.Net;
+using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.AspNetCore.Http;
 using SportsPlatform.IntegrationTests.Identity;
@@ -99,6 +101,31 @@ public sealed class PublicCompetitionTests(PostgresFixture fixture) : RegistryIm
         Ids((await App.Server.GetAsync(_competitions, _elsscHost)).Json).ShouldBeEmpty();
         (await App.Server.GetAsync($"{_competitions}/{league.Id}", _elsscHost)).ShouldBeProblem(StatusCodes.Status404NotFound, "COMPETITION_NOT_FOUND");
         (await App.Server.GetAsync($"{_competitions}/{league.Slug}", _elsscHost)).ShouldBeProblem(StatusCodes.Status404NotFound, "COMPETITION_NOT_FOUND");
+    }
+
+    // A direct edition goes from draft straight to in progress, so it was public before it was cancelled.
+    [Fact]
+    public async Task A_quick_match_stays_public_when_its_edition_is_cancelled()
+    {
+        var (kmsa, owner) = await PublicTenantAsync("kmsa");
+        await TenantTestData.EnableSportAsync(App.Services, kmsa, Football, Ct);
+        var friendlies = await SaveCompetitionAsync(App.Services, kmsa, "Friendlies", Football);
+        var home = await TeamRequests.SaveTeamAsync(App.Services, kmsa, "Ntinda Swifts FC", Football);
+        var away = await TeamRequests.SaveTeamAsync(App.Services, kmsa, "Kisaasi Kestrels FC", Football);
+        using var created = await owner.PostAsJsonAsync(
+            $"{EditionsPath(friendlies.Id)}/single-contest",
+            new { date = "2027-02-06", homeTeamId = home.Id, awayTeamId = away.Id, template = new { code = "FOOTBALL_CUP" } },
+            Ct);
+        created.StatusCode.ShouldBe(HttpStatusCode.Created);
+        var match = await created.Content.ReadFromJsonAsync<JsonElement>(Ct);
+        (await StatusAsync()).ShouldBe("IN_PROGRESS");
+
+        await CancelEditionAsync(owner, friendlies.Id, match.GetProperty("id").GetGuid(), "The ground flooded");
+
+        (await StatusAsync()).ShouldBe("CANCELLED");
+
+        async Task<string?> StatusAsync() => (await PublicAsync($"{_competitions}/{friendlies.Slug}")).Json.GetProperty("editions")
+            .EnumerateArray().ShouldHaveSingleItem().GetProperty("status").GetString();
     }
 
     [Fact]

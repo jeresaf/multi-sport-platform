@@ -438,7 +438,7 @@ The rest of S09's tech debt keeps its trigger in PROGRESS.md.
   redrawn while a generate runs leaves drafts of the old draw: the next generate deletes them (owner, plan 2026-12-24). Until T3b2: a reopen now waits for it.
 - **S10-T1b2:** `fixture.read` and D19's list, rounds and detail, without what later tasks bring: dates, venues, the
   `from`/`to` filters, the undated count and the rounds' days (T2a), conflicts (T2b), schedule versions (T3a), status
-  changes (T3b) and the team's door (T5b). `structureChanged` is also true while the structure is reopened: nothing is published to
+  changes (T3b) and the team's door (T5c). `structureChanged` is also true while the structure is reopened: nothing is published to
   match. The rounds list an earlier draw's rounds, flagged, while they still have fixtures. A round's fixtures count once
   each: draft, published, postponed or cancelled.
 - **S10-T2a1:** one draft's schedule, venue candidates and the reads' dates (D8, D9, D19). `time` is `HH:mm`. A venue may be
@@ -493,6 +493,7 @@ The rest of S09's tech debt keeps its trigger in PROGRESS.md.
 - **S10-T4b:** `edition.team_candidates` (D20). It lists every team that isn't archived, with its status, as
   `registration.candidates` does, instead of active teams only (owner, plan); suspended and disbanded ones are refused by the
   create.
-- **S10-T5a:** Competitions' public reads (D21), without fixtures. The list gives no editions; one competition gives its public
+- **S10-T5a:** Competitions' public reads (D21); T5 is three PRs, with public fixtures in T5b and
+  the team's door in T5c. The list gives no editions; one competition gives its public
   ones, each with ID, label, slug, dates and status. An inactive competition stays public. One whose only editions are drafts,
   or were cancelled as drafts, is `COMPETITION_NOT_FOUND` like an archived one (owner, plan 2026-12-26).
