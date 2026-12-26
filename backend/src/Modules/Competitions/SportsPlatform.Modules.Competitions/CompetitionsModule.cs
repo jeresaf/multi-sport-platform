@@ -21,6 +21,7 @@ using SportsPlatform.Modules.Competitions.Features.Competitions.GetCompetition;
 using SportsPlatform.Modules.Competitions.Features.Competitions.ListCompetitions;
 using SportsPlatform.Modules.Competitions.Features.Competitions.ListCompetitionStatusChanges;
 using SportsPlatform.Modules.Competitions.Features.Competitions.Logo;
+using SportsPlatform.Modules.Competitions.Features.Competitions.PublicCompetitions;
 using SportsPlatform.Modules.Competitions.Features.Competitions.TeamCandidates;
 using SportsPlatform.Modules.Competitions.Features.Competitions.UpdateCompetition;
 using SportsPlatform.Modules.Competitions.Features.Draws;
@@ -57,7 +58,7 @@ namespace SportsPlatform.Modules.Competitions;
 /// logo, the directory, one competition and its history); S09-T1b: the <c>COMPETITION</c> scope chain; S09-T2b:
 /// editions with draft rules and <c>MAX_ACTIVE_EDITIONS</c>; S09-T2c: the edition's lifecycle, frozen and amended rules
 /// and their events; S09-T3a: direct entry, the competition's decisions on registrations, their reads and events; S09-T5a: draws and
-/// the structure they make, with its reads.
+/// the structure they make, with its reads; S10-T5a: the public reads of competitions and their editions.
 /// </summary>
 public sealed class CompetitionsModule : IModule
 {
@@ -79,6 +80,8 @@ public sealed class CompetitionsModule : IModule
         services.AddScoped<GetCompetitionHandler>();
         services.AddScoped<ListCompetitionsHandler>();
         services.AddScoped<ListCompetitionStatusChangesHandler>();
+        services.AddScoped<PublicCompetitionsHandler>();
+        services.AddSingleton<IValidator<ListPublicCompetitionsRequest>, ListPublicCompetitionsRequestValidator>();
         services.AddScoped<SetCompetitionLogoHandler>();
         services.AddScoped<RemoveCompetitionLogoHandler>();
         services.AddSingleton<IValidator<CreateCompetitionRequest>, CreateCompetitionRequestValidator>();
@@ -170,6 +173,7 @@ public sealed class CompetitionsModule : IModule
         ListCompetitionStatusChangesEndpoint.Map(competitions);
         CompetitionLogoEndpoints.Map(competitions);
         TeamCandidatesEndpoint.Map(competitions);
+        PublicCompetitionEndpoints.Map(groups.Public);
 
         var editions = EditionsEndpoints.Group(competitions);
         CreateEditionEndpoint.Map(editions);

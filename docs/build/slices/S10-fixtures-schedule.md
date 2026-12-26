@@ -493,3 +493,6 @@ The rest of S09's tech debt keeps its trigger in PROGRESS.md.
 - **S10-T4b:** `edition.team_candidates` (D20). It lists every team that isn't archived, with its status, as
   `registration.candidates` does, instead of active teams only (owner, plan); suspended and disbanded ones are refused by the
   create.
+- **S10-T5a:** Competitions' public reads (D21), without fixtures. The list gives no editions; one competition gives its public
+  ones, each with ID, label, slug, dates and status. An inactive competition stays public. One whose only editions are drafts,
+  or were cancelled as drafts, is `COMPETITION_NOT_FOUND` like an archived one (owner, plan 2026-12-26).

@@ -64,7 +64,7 @@ Modules call each other in-process through Contracts, never over HTTP.
 
 - IDs are UUIDv7 strings. Public URLs may use tenant-unique slugs for competitions, editions (season label),
   teams, athletes and venues; APIs accept either where documented.
-- As built (S07-T5): the public reads of organisations, teams and venues take `{idOrSlug}`: a UUID in its hyphenated
+- As built (S07-T5; competitions S10-T5a): the public reads of organisations, teams, venues and competitions take `{idOrSlug}`: a UUID in its hyphenated
   form is an ID; anything else is looked up as a slug (one that can't be a slug finds nothing, 404). A slug is unique
   per tenant and entity type across every status (an archived team keeps its own): lower-case letters, digits and
   single hyphens. One that parses as a UUID is refused when sent (`400 VALIDATION_INVALID_REQUEST` on `slug`), a taken
