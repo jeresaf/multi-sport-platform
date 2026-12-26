@@ -5192,7 +5192,7 @@ export interface components {
         ContestSource: "GENERATED" | "MANUAL";
         /**
          * @description A contest's status (docs/domain/state-machines.md, Contest status), never its sport phase or result. S11 and S12 add the
-         *     live ones.
+         *     live ones. The engines keep their own (`Engines.ContestStatus` in Sports Configuration), with every live status.
          * @enum {unknown}
          */
         ContestStatus: "NOT_STARTED" | "POSTPONED" | "CANCELLED";
