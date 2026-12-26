@@ -1,4 +1,5 @@
 using SportsPlatform.BuildingBlocks.Actors;
+using SportsPlatform.Modules.MatchOperations.Contracts.Fixtures;
 using SportsPlatform.Modules.MatchOperations.Domain;
 
 namespace SportsPlatform.UnitTests.MatchOperations;
@@ -69,6 +70,35 @@ public sealed class ContestTests
             [(1, new DateOnly(2027, 2, 6), null, null, null), (2, new DateOnly(2027, 2, 7), venue, "Rain", null)]);
         contest.DomainEvents.ShouldHaveSingleItem().ShouldBe(
             new ContestMoved(contest.Id, contest.CompetitionId, contest.EditionId, 2, On(6).StartsAt, null, On(7).StartsAt, venue, now));
+    }
+
+    [Fact]
+    public void A_contest_is_postponed_put_back_on_from_its_last_version_and_cancelled_for_good()
+    {
+        var schedule = ContestSchedule.At(new DateOnly(2027, 2, 6), new TimeOnly(14, 0), "Africa/Kampala", TimeSpan.FromMinutes(105))!;
+        var (contest, venue, now) = (Add(Planned(null, _swifts, _kestrels)), Guid.CreateVersion7(), new DateTimeOffset(2027, 1, 10, 9, 0, 0, TimeSpan.Zero));
+        contest.ScheduleDraft(schedule, venue);
+        Should.Throw<InvalidOperationException>(() => contest.Postpone("Rain", null, SystemActor.Instance, now));
+        Should.Throw<InvalidOperationException>(() => contest.Cancel("Rain", null, SystemActor.Instance, now));
+        contest.Publish(SystemActor.Instance, now);
+
+        contest.Postpone(" Rain ", " ", SystemActor.Instance, now);
+        (contest.Status, contest.StartsAt, contest.LocalDate, contest.VenueId, contest.ScheduleVersion).ShouldBe((ContestStatus.Postponed, null, null, venue, 1));
+        Should.Throw<InvalidOperationException>(() => contest.Postpone("Rain", null, SystemActor.Instance, now));
+
+        contest.Reschedule(schedule, venue, "Dry", null, SystemActor.Instance, now);
+        (contest.Status, contest.StartsAt, contest.ScheduleVersion).ShouldBe((ContestStatus.NotStarted, schedule.StartsAt, 2));
+
+        contest.Cancel("Agreed", "Off", SystemActor.Instance, now);
+        Should.Throw<InvalidOperationException>(() => contest.Reschedule(schedule, null, "Dry", null, SystemActor.Instance, now));
+        contest.StatusChanges.Select(c => (c.FromStatus, c.ToStatus, c.Reason, c.PublicNote)).ShouldBe(
+        [
+            (ContestStatus.NotStarted, ContestStatus.Postponed, "Rain", null),
+            (ContestStatus.Postponed, ContestStatus.NotStarted, "Dry", null),
+            (ContestStatus.NotStarted, ContestStatus.Cancelled, "Agreed", "Off"),
+        ]);
+        contest.DomainEvents.OfType<ContestStatusMoved>().Count().ShouldBe(3);
+        contest.DomainEvents.OfType<ContestMoved>().ShouldHaveSingleItem().OldStartsAt.ShouldBe(schedule.StartsAt);
     }
 
     private static Contest Add(PlannedContest planned) =>

@@ -4,6 +4,7 @@ using System.Text;
 using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
 using SportsPlatform.BuildingBlocks.Persistence.Messaging;
+using SportsPlatform.Modules.MatchOperations.Contracts.Fixtures;
 using SportsPlatform.Modules.MatchOperations.Domain;
 
 namespace SportsPlatform.Modules.MatchOperations.Features.Fixtures.ListFixtures;

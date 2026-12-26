@@ -139,6 +139,49 @@
       "consumers": []
     },
     {
+      "name": "ContestStatusChanged",
+      "version": 1,
+      "module": "Match Operations",
+      "payload": [
+        {
+          "name": "tenantId",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "competitionId",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "editionId",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "contestId",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "from",
+          "type": "string (enum ContestStatus: NOT_STARTED | POSTPONED | CANCELLED)",
+          "nullable": false
+        },
+        {
+          "name": "to",
+          "type": "string (enum ContestStatus: NOT_STARTED | POSTPONED | CANCELLED)",
+          "nullable": false
+        },
+        {
+          "name": "changedAt",
+          "type": "instant",
+          "nullable": false
+        }
+      ],
+      "consumers": []
+    },
+    {
       "name": "EditionCancelled",
       "version": 1,
       "module": "Competitions",

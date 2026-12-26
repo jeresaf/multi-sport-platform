@@ -65,7 +65,8 @@ public sealed class FixtureConflictTests(PostgresFixture fixture) : FixturesTest
 
         // The published one lists none itself, and one that is off clashes with nothing.
         Conflicts(await ReadAsync(cup, $"/{theirs}")).ShouldBeEmpty();
-        foreach (var status in new[] { "POSTPONED", "CANCELLED" })
+        // The cancelled one still has its date; postponed last, since that takes it away.
+        foreach (var status in new[] { "CANCELLED", "POSTPONED" })
         {
             await PublishInPlaceAsync(setup, theirs, status);
             Conflicts(await ReadAsync(setup, $"/{mine}")).ShouldBeEmpty();
@@ -170,7 +171,11 @@ public sealed class FixtureConflictTests(PostgresFixture fixture) : FixturesTest
     private Task PublishInPlaceAsync(Setup setup, Guid contestId, string status) =>
         ExecuteAsync(setup.Tenant, context => context.Database.ExecuteSqlAsync(
             $"""
-             UPDATE operations.contests SET publication = 'PUBLISHED', status = {status}, published_at = now(), schedule_version = 1
+             UPDATE operations.contests SET publication = 'PUBLISHED', status = {status}, published_at = now(), schedule_version = 1,
+               starts_at = CASE WHEN {status} = 'POSTPONED' THEN NULL ELSE starts_at END,
+               planned_end_at = CASE WHEN {status} = 'POSTPONED' THEN NULL ELSE planned_end_at END,
+               time_zone = CASE WHEN {status} = 'POSTPONED' THEN NULL ELSE time_zone END,
+               local_date = CASE WHEN {status} = 'POSTPONED' THEN NULL ELSE local_date END
              WHERE id = {contestId}
              """,
             Ct));

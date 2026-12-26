@@ -506,6 +506,9 @@ those drafts and with the tenant's published fixtures. Each contest gets version
 **As built (S10-T3a2):** `POST …/fixtures/{contestId}/reschedule` (`fixture.reschedule`) moves a published fixture that hasn't
 started, under the same lock and conflict rules, and adds the next schedule version with its reason. `Contest.Reschedule`
 raises `ContestMoved`, published as `ContestRescheduled.V1` (no consumer yet).
+**As built (S10-T3b1):** `POST …/fixtures/{contestId}/postpone` and `…/cancel` (`contest.postpone`, `contest.cancel`), under the
+same lock, each with a row in `contest_status_changes` (append-only) and `ContestStatusChanged.V1`. A postponed contest has no
+date until it is rescheduled. `POST …/fixtures { pairingId }` replaces a pairing's cancelled contests.
 **Does not own:** standings/brackets (Progression), statistics (Insights), sport definitions (Config).
 **First slice:** S10 (fixtures), S11 (match day), S12 (live), S13 (results).
 **Absorbs:** pack specs 23–28. Owner's systems: **Schedule Management System** and **Score (Live Score)

@@ -15,10 +15,12 @@ internal static class CreateFixtureEndpoint
     public static void Map(IEndpointRouteBuilder fixtures) => fixtures
         .MapPost("", HandleAsync)
         .WithName("CreateFixture")
-        .WithSummary("Add an extra fixture")
+        .WithSummary("Add a replacement or an extra fixture")
         .WithDescription(
-            "Adds an undated draft (`source` MANUAL, no `pairingCode`), last in the round `roundId`, between two different " +
-            "approved entrants. It counts in the table like any other fixture. The structure must be published (409 " +
+            "Adds an undated draft (`source` MANUAL). With `pairingId` alone it replaces that pairing's cancelled fixture, with the " +
+            "same sides and place: 409 FIXTURE_PAIRING_IN_USE unless the pairing has had fixtures and all are cancelled, 422 " +
+            "FIXTURE_ROUND_NOT_FOUND for one that isn't of the published structure or is a bye. Otherwise it is an extra fixture " +
+            "(no `pairingCode`), last in the round `roundId`, between two different approved entrants. It counts in the table like any other fixture. The structure must be published (409 " +
             "FIXTURE_STRUCTURE_NOT_PUBLISHED) and have the round (422 FIXTURE_ROUND_NOT_FOUND), in a LEAGUE stage (422 " +
             "FIXTURE_STAGE_INVALID: another stage's fixtures are its bracket's). One entrant twice, or a registration that isn't " +
             "approved in this edition, is 422 FIXTURE_ENTRANT_INVALID. An archived competition (FIXTURE_COMPETITION_ARCHIVED) and " +
@@ -33,7 +35,7 @@ internal static class CreateFixtureEndpoint
             MatchOperationsErrors.FixtureCompetitionArchived, MatchOperationsErrors.FixtureEditionStatusInvalid,
             MatchOperationsErrors.FixtureStructureNotPublished, MatchOperationsErrors.ContestConcurrencyConflict,
             MatchOperationsErrors.FixtureRoundNotFound, MatchOperationsErrors.FixtureStageInvalid,
-            MatchOperationsErrors.FixtureEntrantInvalid);
+            MatchOperationsErrors.FixtureEntrantInvalid, MatchOperationsErrors.FixturePairingInUse);
 
     private static async Task<Results<Created<FixtureDetailResponse>, ProblemHttpResult>> HandleAsync(
         Guid competitionId,

@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using SportsPlatform.BuildingBlocks.Persistence;
 using SportsPlatform.BuildingBlocks.Privacy;
+using SportsPlatform.Modules.MatchOperations.Contracts.Fixtures;
 using SportsPlatform.Modules.MatchOperations.Domain;
 using SportsPlatform.Modules.SportsConfiguration.Contracts.Sports;
 
@@ -32,11 +33,13 @@ internal sealed class ContestConfiguration : IEntityTypeConfiguration<Contest>
                 "ck_contests_schedule",
                 "num_nulls(starts_at, time_zone, local_date, planned_end_at) IN (0, 4) AND planned_end_at >= starts_at");
 
-            // A draft hasn't started, has no versions and was never published; a published one has a schedule.
+            // A draft hasn't started, has no versions and was never published. A published one has a schedule, except while
+            // postponed or when cancelled since: its versions keep the last one (D14).
             table.HasCheckConstraint(
                 "ck_contests_published",
                 "(publication = 'DRAFT' AND status = 'NOT_STARTED' AND published_at IS NULL AND schedule_version IS NULL) " +
-                "OR (publication = 'PUBLISHED' AND published_at IS NOT NULL AND starts_at IS NOT NULL AND schedule_version IS NOT NULL AND schedule_version >= 1)");
+                "OR (publication = 'PUBLISHED' AND published_at IS NOT NULL AND schedule_version IS NOT NULL AND schedule_version >= 1 " +
+                "AND ((status = 'POSTPONED' AND starts_at IS NULL) OR status = 'CANCELLED' OR (status <> 'POSTPONED' AND starts_at IS NOT NULL)))");
         });
         builder.HasAlternateKey(c => new { c.TenantId, c.Id }).HasName("ak_contests_tenant_id_id");
 
@@ -83,6 +86,13 @@ internal sealed class ContestConfiguration : IEntityTypeConfiguration<Contest>
             .HasConstraintName("fk_contest_schedule_versions_contests")
             .OnDelete(DeleteBehavior.Restrict);
         builder.Navigation(c => c.ScheduleVersions).HasField("_scheduleVersions").UsePropertyAccessMode(PropertyAccessMode.Field);
+
+        builder.HasMany(c => c.StatusChanges).WithOne()
+            .HasForeignKey(s => new { s.TenantId, s.ContestId })
+            .HasPrincipalKey(c => new { c.TenantId, c.Id })
+            .HasConstraintName("fk_contest_status_changes_contests")
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.Navigation(c => c.StatusChanges).HasField("_statusChanges").UsePropertyAccessMode(PropertyAccessMode.Field);
 
         builder.HasIndex(c => new { c.TenantId, c.PairingId }).IsUnique().HasFilter("status <> 'CANCELLED'").HasDatabaseName(PairingIndex);
         builder.HasIndex(c => new { c.TenantId, c.EditionId, c.StagePosition, c.RoundNumber });

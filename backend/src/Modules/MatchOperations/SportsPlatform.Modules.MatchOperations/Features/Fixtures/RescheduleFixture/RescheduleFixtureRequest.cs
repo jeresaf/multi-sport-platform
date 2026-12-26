@@ -1,7 +1,5 @@
 using System.Text.Json.Serialization;
 using FluentValidation;
-using SportsPlatform.BuildingBlocks.Results;
-using SportsPlatform.Modules.MatchOperations.Domain;
 using SportsPlatform.Modules.MatchOperations.Features.Fixtures.ScheduleFixture;
 
 namespace SportsPlatform.Modules.MatchOperations.Features.Fixtures.RescheduleFixture;
@@ -29,12 +27,7 @@ public sealed class RescheduleFixtureRequestValidator : AbstractValidator<Resche
         RuleFor(request => request.Time)
             .Must(time => time is not null && ScheduleFixtureRequest.TryParseTime(time, out _))
             .WithMessage("'time' must be a time of day (HH:mm).");
-        RuleFor(request => request.Reason)
-            .Must(reason => reason?.Trim() is { Length: >= 1 and <= ContestScheduleVersion.ReasonMaxLength })
-            .WithMessage($"'reason' must have 1–{ContestScheduleVersion.ReasonMaxLength} characters.")
-            .WithErrorCode(CommonErrors.ReasonRequired.Code);
-        RuleFor(request => request.PublicNote)
-            .Must(note => note is null || note.Trim().Length <= ContestScheduleVersion.PublicNoteMaxLength)
-            .WithMessage($"'publicNote' must be at most {ContestScheduleVersion.PublicNoteMaxLength} characters.");
+        RuleFor(request => request.Reason).ChangeReason();
+        RuleFor(request => request.PublicNote).ChangeNote();
     }
 }

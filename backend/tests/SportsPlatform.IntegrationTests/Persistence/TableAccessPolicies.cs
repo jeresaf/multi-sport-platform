@@ -168,6 +168,7 @@ public static class TableAccessPolicies
         ["operations.contests"] = TableAccess.ReadWrite,
         ["operations.contest_participants"] = TableAccess.ReadWrite,
         ["operations.contest_schedule_versions"] = TableAccess.AppendOnly,
+        ["operations.contest_status_changes"] = TableAccess.AppendOnly,
         ["operations.fixture_policies"] = TableAccess.ReadWrite,
         ["operations.fixture_generation_runs"] = TableAccess.AppendOnly,
 

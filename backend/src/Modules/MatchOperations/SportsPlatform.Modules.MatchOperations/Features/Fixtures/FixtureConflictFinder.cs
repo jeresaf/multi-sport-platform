@@ -1,6 +1,7 @@
 using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using SportsPlatform.Modules.Competitions.Contracts.Stages;
+using SportsPlatform.Modules.MatchOperations.Contracts.Fixtures;
 using SportsPlatform.Modules.MatchOperations.Domain;
 using SportsPlatform.Modules.MatchOperations.Infrastructure;
 using SportsPlatform.Modules.Registry.Contracts.Venues;

@@ -337,7 +337,7 @@ Acceptance:
       unchanged (tests, including the row's bytes).
 - [x] `REFUSE` conflicts stop a publish and a reschedule; `WARN` ones pass only once reviewed; conflicts are
       found across editions; two publishes at once can't book one team twice (tests).
-- [ ] An invalid status move is refused; every move has its reason, history row, audit entry and event (tests).
+- [x] An invalid status move is refused; every move has its reason, history row, audit entry and event (tests).
 - [ ] Reopening is `STAGE_STRUCTURE_IN_USE` with a published fixture and allowed once all are cancelled; a publish and a
       reopen at once can't both succeed (test).
 - [ ] Cancelling an edition cancels its published fixtures through the outbox, once, also when a publish runs at the
@@ -473,3 +473,10 @@ The rest of S09's tech debt keeps its trigger in PROGRESS.md.
   FIXTURE_PUBLICATION_INVALID`. The fixture can keep its own venue when that has closed or been archived since: that is D10's
   `VENUE_UNAVAILABLE` warning; another closed venue is refused (D8). It works while the structure is reopened: the fixture stands. A missing reason is `400
   VALIDATION_INVALID_REQUEST` with `VALIDATION_REASON_REQUIRED` on the field, as elsewhere when there are other fields.
+- **S10-T3b1:** postponing, cancelling (D14) and replacements (D7). A postponed contest's row has no date but keeps its venue;
+  its versions keep the last schedule, so one cancelled from there has no date either. Rescheduling it adds a version and a
+  status change with the same reason and note, may repeat the last time, and sends `ContestStatusChanged.V1` and
+  `ContestRescheduled.V1`, whose old start is the last version's. The detail read lists `statusChanges`; the rounds' `undated`
+  counts drafts only, as postponed fixtures have their own count. `{ pairingId }` is sent alone: `409
+  FIXTURE_PAIRING_IN_USE` also when the pairing has no fixture yet (generating makes it), `422 FIXTURE_ROUND_NOT_FOUND` for one
+  that isn't of the published structure or is a bye.

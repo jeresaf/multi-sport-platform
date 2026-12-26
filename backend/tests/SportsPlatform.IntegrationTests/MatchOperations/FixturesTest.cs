@@ -119,11 +119,12 @@ public abstract class FixturesTest(PostgresFixture fixture) : EditionsTest(fixtu
 
     protected static Guid Id(JsonElement fixture) => fixture.GetProperty("id").GetGuid();
 
-    /// <summary>A fixture's own read as the list gives it: without its schedule versions.</summary>
+    /// <summary>A fixture's own read as the list gives it: without its schedule versions and status changes.</summary>
     protected static string AsListed(JsonElement detail)
     {
         var listed = JsonObject.Create(detail)!;
         listed.Remove("scheduleVersions").ShouldBeTrue();
+        listed.Remove("statusChanges").ShouldBeTrue();
         return listed.ToJsonString(_unescaped);
     }
 
@@ -137,12 +138,15 @@ public abstract class FixturesTest(PostgresFixture fixture) : EditionsTest(fixtu
         return setup;
     }
 
-    /// <summary>Publishes a contest with <paramref name="status"/>, as T3 will do it.</summary>
+    /// <summary>Publishes a contest with <paramref name="status"/> without its history; a postponed one has no date.</summary>
     protected Task PublishContestAsync(Setup setup, Guid contestId, string status) =>
         ExecuteAsync(setup.Tenant, context => context.Database.ExecuteSqlAsync(
             $"""
-             UPDATE operations.contests SET publication = 'PUBLISHED', status = {status}, published_at = now(), starts_at = now(),
-               planned_end_at = now(), time_zone = 'Africa/Kampala', local_date = '2027-02-06', schedule_version = 1
+             UPDATE operations.contests SET publication = 'PUBLISHED', status = {status}, published_at = now(), schedule_version = 1,
+               starts_at = CASE WHEN {status} = 'POSTPONED' THEN NULL ELSE now() END,
+               planned_end_at = CASE WHEN {status} = 'POSTPONED' THEN NULL ELSE now() END,
+               time_zone = CASE WHEN {status} = 'POSTPONED' THEN NULL ELSE 'Africa/Kampala' END,
+               local_date = CASE WHEN {status} = 'POSTPONED' THEN NULL ELSE date '2027-02-06' END
              WHERE id = {contestId}
              """,
             Ct));
@@ -207,6 +211,17 @@ public abstract class FixturesTest(PostgresFixture fixture) : EditionsTest(fixtu
             var day = new DateOnly(2027, 2, 6).AddDays(7 * (contest.RoundNumber - 1));
             await ScheduleAsync(setup, contest.Id, day.ToString("O", System.Globalization.CultureInfo.InvariantCulture), "14:00");
         }
+    }
+
+    /// <summary>A round robin's fixtures published, a round a week from 6 February 2027 at 14:00, at no venue.</summary>
+    protected async Task<Setup> PublishedAsync(int entrants, Func<Setup, Task>? prepare = null)
+    {
+        var setup = await GeneratedAsync(entrants);
+        await StartAsync(setup);
+        await PlanAsync(setup, await ContestsAsync(setup.Tenant));
+        await PostOkAsync(setup.Owner, PublishPath(setup), new { });
+        await (prepare?.Invoke(setup) ?? Task.CompletedTask);
+        return setup;
     }
 
     protected sealed record Setup(Guid Tenant, HttpClient Owner, Guid League, Guid Edition, List<Guid> Teams, List<Guid> Registrations);

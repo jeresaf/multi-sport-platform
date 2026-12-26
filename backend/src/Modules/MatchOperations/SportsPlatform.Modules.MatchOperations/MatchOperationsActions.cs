@@ -32,7 +32,7 @@ public static class MatchOperationsActions
 
     public static readonly ActionDefinition FixtureCreate = new(
         "fixture.create",
-        "Add an extra draft fixture between two entrants to a round of a league stage.",
+        "Add a draft fixture by hand: an extra one between two entrants in a round of a league stage, or a replacement for a cancelled one.",
         ActionScope.Tenant,
         AuditRequirement.Required,
         since: "S10",
@@ -57,10 +57,28 @@ public static class MatchOperationsActions
         scopableBy: _competitionScopes,
         grantedWith: ["fixture.read"]);
 
+    public static readonly ActionDefinition ContestPostpone = new(
+        "contest.postpone",
+        "Postpone a published fixture that hasn't started, with a reason: it has no date until it is rescheduled.",
+        ActionScope.Tenant,
+        AuditRequirement.RequiredWithReason,
+        since: "S10",
+        scopableBy: _competitionScopes,
+        grantedWith: ["fixture.read"]);
+
+    public static readonly ActionDefinition ContestCancel = new(
+        "contest.cancel",
+        "Cancel a published fixture that hasn't started or is postponed, with a reason; it can't be undone, only replaced.",
+        ActionScope.Tenant,
+        AuditRequirement.RequiredWithReason,
+        since: "S10",
+        scopableBy: _competitionScopes,
+        grantedWith: ["fixture.read"]);
+
     /// <summary>The new venue is picked from the candidates, as a draft's is.</summary>
     public static readonly ActionDefinition FixtureReschedule = new(
         "fixture.reschedule",
-        "Move a published fixture to another time or venue, with a reason; its earlier schedules are kept.",
+        "Move a published fixture to another time or venue, or put a postponed one back on, with a reason; its earlier schedules are kept.",
         ActionScope.Tenant,
         AuditRequirement.RequiredWithReason,
         since: "S10",

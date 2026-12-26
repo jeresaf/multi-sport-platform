@@ -338,7 +338,8 @@ roles of `fixture.generate`. S10-T2a2's bulk plan is `fixture.schedule` too. S10
 `fixture.generate`); `fixture_policy.read` (`NONE`, available while read-only) for the roles holding `team_policy.read`, and
 `fixture_policy.update` (`REQUIRED`, granted with the read) for `TENANT_OWNER` and `TENANT_ADMIN`, both tenant-wide only.
 S10-T3a1: `fixture.publish` (as `fixture.generate`). S10-T3a2: `fixture.reschedule` (`REQUIRED_WITH_REASON`, granted with
-`fixture.read` and `fixture.venue_candidates`; the same roles and scopes).
+`fixture.read` and `fixture.venue_candidates`; the same roles and scopes). S10-T3b1: `contest.postpone` and `contest.cancel`
+(`REQUIRED_WITH_REASON`, granted with `fixture.read`; the same roles and scopes).
 
 Team operations (S08 D11, D13): `player_membership.read` and `staff_assignment.read` (audit `NONE`, available while
 read-only) for every role holding `team.read`; `player_membership.create`, `.update`, `.reinstate`, `.end` and

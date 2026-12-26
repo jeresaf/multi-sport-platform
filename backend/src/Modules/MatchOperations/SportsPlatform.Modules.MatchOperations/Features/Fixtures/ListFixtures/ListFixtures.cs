@@ -122,7 +122,7 @@ internal static class ListFixturesEndpoint
         .WithDescription(
             "The edition's fixtures by stage and round, then start (undated last) and sequence. Filters, combined with AND: `stageId`, `roundId`, " +
             "`publication`, `status`, `teamId` (either side), and `from` and `to` (days as YYYY-MM-DD, both included, of the " +
-            "fixture's own time zone; undated fixtures are left out), and `conflicts=true` (only drafts with a conflict). `schedule` is null without a date, `venue` without a venue. " +
+            "fixture's own time zone; undated fixtures are left out), and `conflicts=true` (only drafts with a conflict). `schedule` is null without a date, as a postponed fixture is, `venue` without a venue. " +
             "A side is an entrant with its team, named as on the fixture's day (as today without one), or " +
             "names the pairing whose winner or loser takes it. `structureChanged` marks a fixture that isn't of the published " +
             "structure (a new draw since, or none published now); `entrantRemoved`, and `removed` on the side, one whose " +
