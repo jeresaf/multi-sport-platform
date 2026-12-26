@@ -46,6 +46,7 @@ the message is the default title and may change.
 | `COMPETITION_UNAVAILABLE` | 409 | The competition is inactive or archived: make it active before adding an edition. | Competitions |
 | `CONTEST_CONCURRENCY_CONFLICT` | 409 | The fixture was changed by someone else. Reload and try again. | Match Operations |
 | `CONTEST_NOT_FOUND` | 404 | The fixture was not found in this edition. | Match Operations |
+| `CONTEST_STATUS_INVALID` | 409 | The fixture's status doesn't allow this change. | Match Operations |
 | `EDITION_CONCURRENCY_CONFLICT` | 409 | The edition was changed by someone else. Reload and try again. | Competitions |
 | `EDITION_DATES_INVALID` | 422 | The edition ends before it starts, a registration day is after the edition's end, or registration closes before it opens. | Competitions |
 | `EDITION_ENTRANTS_FULL` | 409 | The edition already has as many entrants as its format takes. | Competitions |
@@ -70,8 +71,9 @@ the message is the default title and may change.
 | `FIXTURE_NOT_MANUAL` | 409 | Only a fixture added by hand can be deleted. | Match Operations |
 | `FIXTURE_NOT_SCHEDULED` | 422 | Some fixtures have no date and time yet. | Match Operations |
 | `FIXTURE_POLICY_CONCURRENCY_CONFLICT` | 409 | The fixture rules were changed by someone else. Reload and try again. | Match Operations |
-| `FIXTURE_PUBLICATION_INVALID` | 409 | The fixture is published: only a draft can be changed this way. | Match Operations |
+| `FIXTURE_PUBLICATION_INVALID` | 409 | Whether the fixture is a draft or published doesn't allow this change. | Match Operations |
 | `FIXTURE_ROUND_NOT_FOUND` | 422 | The edition's published structure has no such stage or round. | Match Operations |
+| `FIXTURE_SCHEDULE_UNCHANGED` | 422 | The fixture already has this time and venue. | Match Operations |
 | `FIXTURE_STAGE_INVALID` | 422 | Extra fixtures can only be added to a league stage. | Match Operations |
 | `FIXTURE_STRUCTURE_CHANGED` | 409 | The edition's published structure isn't the one its fixtures came from. Publish it if it is open, then generate the fixtures again. | Match Operations |
 | `FIXTURE_STRUCTURE_NOT_PUBLISHED` | 409 | The edition has no published structure: publish it first. | Match Operations |

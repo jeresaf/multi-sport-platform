@@ -59,7 +59,7 @@ public static class FixtureConflicts
         var byVenue = dated.Where(o => o.VenueId is not null).ToLookup(o => o.VenueId!.Value);
         var byPairing = dated.Where(o => o.PairingCode is not null).ToLookup(o => (o.DrawId, o.PairingCode!));
 
-        // Its slot's side reads better on a draft; a published one is never checked again, so the one that fills it is flagged.
+        // Its slot's side reads better on a draft; a published one is checked again only when it is rescheduled, so the one that fills it is flagged.
         var waiting = dated.Where(o => o.IsPublished).SelectMany(o => o.FeederCodes, (Other, Code) => (Other, Code))
             .ToLookup(x => (x.Other.DrawId, x.Code), x => x.Other);
 

@@ -3650,6 +3650,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/v1/competitions/{competitionId}/editions/{editionId}/fixtures/{contestId}/reschedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reschedule a published fixture
+         * @description Moves a published fixture that hasn't started to `date` and `time` (`HH:mm`), local to the venue's time zone, or the organisation's without a venue; the past is allowed, as a correction. Send the whole schedule: without `venueId` the venue is to be confirmed. It adds a schedule version with `reason` (1–500 characters, never public, no personal data) and `publicNote` (up to 200, what fans may read); earlier versions stay. The same time and venue is 422 FIXTURE_SCHEDULE_UNCHANGED. Conflicts with the tenant's published fixtures: any REFUSE is 409 FIXTURE_CONFLICT, WARN ones are 422 FIXTURE_CONFLICT_REVIEW_REQUIRED until `conflictsReviewed` is true; both list them in `conflicts`. Times and venues are checked as for a draft (FIXTURE_TIME_INVALID, FIXTURE_VENUE_NOT_FOUND, FIXTURE_VENUE_UNAVAILABLE), but a fixture can keep a venue closed since: that is a WARN. A draft is 409 FIXTURE_PUBLICATION_INVALID: change it directly. An archived competition (FIXTURE_COMPETITION_ARCHIVED) and a cancelled edition (FIXTURE_EDITION_STATUS_INVALID) take no change. Send `If-Match` from the last read to get 409 CONTEST_CONCURRENCY_CONFLICT if the fixture changed since. Answers the fixture as GET …/fixtures/{contestId} does.
+         */
+        post: operations["RescheduleFixture"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/v1/fixture-policies": {
         parameters: {
             query?: never;
@@ -5026,7 +5046,7 @@ export interface components {
             /** Format: date-time */
             occurredAt: string;
         };
-        /** @description A fixture that can't be published as asked, with its conflicts. */
+        /** @description A fixture that can't be published or rescheduled as asked, with its conflicts. */
         ConflictedFixtureResponse: {
             /** Format: uuid */
             id: string;
@@ -7656,6 +7676,21 @@ export interface components {
         /** @description Why a published structure is reopened (`stage.reopen`, audit `REQUIRED_WITH_REASON`): kept permanently. */
         ReopenStructureRequest: {
             reason: null | string;
+        };
+        /**
+         * @description A published fixture's whole new schedule (S10 D13): `time` is `HH:mm`, and without `venueId` the venue is
+         *     to be confirmed. The reason is kept permanently and must not contain personal data; `publicNote` is what fans may
+         *     read. `conflictsReviewed` confirms the conflicts that only warn.
+         */
+        RescheduleFixtureRequest: {
+            /** Format: date */
+            date?: null | string;
+            time?: null | string;
+            /** Format: uuid */
+            venueId?: null | string;
+            reason?: null | string;
+            publicNote?: null | string;
+            conflictsReviewed?: null | boolean;
         };
         /** @description Set a new password with the token from a reset email's link. */
         ResetPasswordRequest: {
@@ -23217,6 +23252,93 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["PublishFixturesUnprocessableProblem"];
+                };
+            };
+        };
+    };
+    RescheduleFixture: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The `ETag` of the last read (or `*`). If the resource changed since, the change fails with 409 `*_CONCURRENCY_CONFLICT`; a body `version`, if also sent, must match too. */
+                "If-Match"?: string;
+            };
+            path: {
+                competitionId: string;
+                editionId: string;
+                contestId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RescheduleFixtureRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    /** @description The resource's `version`, quoted (a strong entity tag). Send it back as `If-Match`. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FixtureDetailResponse"];
+                };
+            };
+            /** @description Problem Details; `code`: `VALIDATION_INVALID_REQUEST`, `VALIDATION_MALFORMED_REQUEST`, `VALIDATION_REASON_REQUIRED` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_CSRF_REQUIRED`, `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`, `TENANT_READ_ONLY` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `CONTEST_NOT_FOUND`, `FIXTURE_EDITION_NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `CONTEST_CONCURRENCY_CONFLICT`, `CONTEST_STATUS_INVALID`, `FIXTURE_COMPETITION_ARCHIVED`, `FIXTURE_CONFLICT`, `FIXTURE_EDITION_STATUS_INVALID`, `FIXTURE_PUBLICATION_INVALID`, `FIXTURE_VENUE_UNAVAILABLE` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["FixtureConflictProblem"];
+                };
+            };
+            /** @description Problem Details; `code`: `FIXTURE_CONFLICT_REVIEW_REQUIRED`, `FIXTURE_SCHEDULE_UNCHANGED`, `FIXTURE_TIME_INVALID`, `FIXTURE_VENUE_NOT_FOUND` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["FixtureConflictProblem"];
                 };
             };
         };

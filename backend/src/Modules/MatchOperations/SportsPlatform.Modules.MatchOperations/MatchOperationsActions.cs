@@ -57,6 +57,16 @@ public static class MatchOperationsActions
         scopableBy: _competitionScopes,
         grantedWith: ["fixture.read"]);
 
+    /// <summary>The new venue is picked from the candidates, as a draft's is.</summary>
+    public static readonly ActionDefinition FixtureReschedule = new(
+        "fixture.reschedule",
+        "Move a published fixture to another time or venue, with a reason; its earlier schedules are kept.",
+        ActionScope.Tenant,
+        AuditRequirement.RequiredWithReason,
+        since: "S10",
+        scopableBy: _competitionScopes,
+        grantedWith: ["fixture.read", "fixture.venue_candidates"]);
+
     public static readonly ActionDefinition FixturePolicyRead = new(
         "fixture_policy.read",
         "View the tenant's fixture rules: whether two fixtures of one team, or at one venue, that are too close together are refused or allowed once confirmed, and how close that is.",

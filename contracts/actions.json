@@ -532,6 +532,24 @@
       "since": "S10"
     },
     {
+      "code": "fixture.reschedule",
+      "module": "Match Operations",
+      "description": "Move a published fixture to another time or venue, with a reason; its earlier schedules are kept.",
+      "scope": "TENANT",
+      "scopableBy": [
+        "TENANT",
+        "COMPETITION"
+      ],
+      "audit": "REQUIRED_WITH_REASON",
+      "entitlement": null,
+      "idempotent": false,
+      "allowsAnonymous": false,
+      "availableWhenBlocked": false,
+      "availableWhenReadOnly": false,
+      "grantedToEveryMember": false,
+      "since": "S10"
+    },
+    {
       "code": "fixture.schedule",
       "module": "Match Operations",
       "description": "Set or clear a draft fixture's date, time and venue, or set those of many rounds' drafts at once.",

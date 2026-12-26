@@ -11,6 +11,12 @@ public static class MatchOperationsErrors
     public static readonly Error ContestNotFound = new(
         "CONTEST_NOT_FOUND", "The fixture was not found in this edition.", ErrorKind.NotFound);
 
+    public static readonly Error ContestStatusInvalid = new(
+        "CONTEST_STATUS_INVALID", "The fixture's status doesn't allow this change.", ErrorKind.Conflict);
+
+    public static readonly Error FixtureScheduleUnchanged = new(
+        "FIXTURE_SCHEDULE_UNCHANGED", "The fixture already has this time and venue.", ErrorKind.Unprocessable);
+
     public static readonly Error FixtureConflict = new(
         "FIXTURE_CONFLICT", "Some fixtures clash, and the organisation's fixture rules don't allow it.", ErrorKind.Conflict);
 
@@ -48,7 +54,7 @@ public static class MatchOperationsErrors
         "FIXTURE_STRUCTURE_NOT_PUBLISHED", "The edition has no published structure: publish it first.", ErrorKind.Conflict);
 
     public static readonly Error FixturePublicationInvalid = new(
-        "FIXTURE_PUBLICATION_INVALID", "The fixture is published: only a draft can be changed this way.", ErrorKind.Conflict);
+        "FIXTURE_PUBLICATION_INVALID", "Whether the fixture is a draft or published doesn't allow this change.", ErrorKind.Conflict);
 
     public static readonly Error FixtureRoundNotFound = new(
         "FIXTURE_ROUND_NOT_FOUND", "The edition's published structure has no such stage or round.", ErrorKind.Unprocessable);

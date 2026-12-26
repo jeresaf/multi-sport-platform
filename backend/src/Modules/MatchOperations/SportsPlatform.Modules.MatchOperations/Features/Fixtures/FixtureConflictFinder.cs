@@ -8,8 +8,9 @@ using SportsPlatform.Modules.Registry.Contracts.Venues;
 namespace SportsPlatform.Modules.MatchOperations.Features.Fixtures;
 
 /// <summary>
-/// The conflicts of an edition's drafts (S10 D10), on read and again at publish: against fixtures of the edition and the
-/// tenant's published ones of any edition, never another edition's drafts. Takes no lock: a publish holds its own.
+/// The conflicts of an edition's drafts (S10 D10), on read and again at publish, and of a published contest at the
+/// schedule it would move to: against fixtures of the edition and the tenant's published ones of any edition, never another
+/// edition's drafts. Takes no lock: a publish and a reschedule hold their own.
 /// </summary>
 public sealed class FixtureConflictFinder(MatchOperationsDbContext context, IVenueDirectory venues)
 {
@@ -41,6 +42,30 @@ public sealed class FixtureConflictFinder(MatchOperationsDbContext context, IVen
         EditionStructureView edition, IReadOnlyCollection<Guid> contestIds, CancellationToken cancellationToken) =>
         FindAsync(edition, contestIds, withEveryDraft: false, cancellationToken);
 
+    /// <summary>The conflicts <paramref name="contest"/> (its sides loaded) would have at <paramref name="schedule"/> and the venue, with published fixtures only.</summary>
+    public Task<IReadOnlyDictionary<Guid, IReadOnlyList<FixtureConflict>>> FindToRescheduleAsync(
+        EditionStructureView edition, Contest contest, ContestSchedule schedule, Guid? venueId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(contest);
+        ArgumentNullException.ThrowIfNull(schedule);
+        var moved = new FixtureToCheck(
+            contest.Id,
+            IsPublished: true,
+            contest.DrawId,
+            contest.PairingCode,
+            schedule.StartsAt,
+            schedule.PlannedEndAt,
+            schedule.LocalDate,
+            venueId,
+            [.. contest.Participants.Select(p => p.TeamId).OfType<Guid>()],
+            [.. contest.Participants.Select(p => p.SourcePairingCode).OfType<string>()]);
+        return CompareAsync(
+            edition,
+            [moved],
+            context.Set<Contest>().AsNoTracking().Where(c => c.Publication == FixturePublication.Published && c.Id != contest.Id),
+            cancellationToken);
+    }
+
     private async Task<IReadOnlyDictionary<Guid, IReadOnlyList<FixtureConflict>>> FindAsync(
         EditionStructureView edition, IReadOnlyCollection<Guid>? contestIds, bool withEveryDraft, CancellationToken cancellationToken)
     {
@@ -53,35 +78,44 @@ public sealed class FixtureConflictFinder(MatchOperationsDbContext context, IVen
             chosen = chosen.Where(c => contestIds.Contains(c.Id));
         }
 
-        var drafts = await chosen.Select(_toCheck).ToListAsync(cancellationToken);
-        if (drafts.Count == 0)
+        return await CompareAsync(
+            edition,
+            await chosen.Select(_toCheck).ToListAsync(cancellationToken),
+            withEveryDraft
+                ? contests.Where(c => c.EditionId == edition.EditionId || c.Publication == FixturePublication.Published)
+                : contests.Where(c => c.Publication == FixturePublication.Published || contestIds!.Contains(c.Id)),
+            cancellationToken);
+    }
+
+    /// <summary>The conflicts of <paramref name="fixtures"/>, all of the edition, with those of <paramref name="compared"/> that are on.</summary>
+    private async Task<IReadOnlyDictionary<Guid, IReadOnlyList<FixtureConflict>>> CompareAsync(
+        EditionStructureView edition, List<FixtureToCheck> fixtures, IQueryable<Contest> compared, CancellationToken cancellationToken)
+    {
+        if (fixtures.Count == 0)
         {
             return new Dictionary<Guid, IReadOnlyList<FixtureConflict>>();
         }
 
         var rules = (await context.Set<FixturePolicy>().AsNoTracking().SingleOrDefaultAsync(cancellationToken))?.ToRules() ?? FixtureRules.Default;
-        var venueIds = drafts.Select(d => d.VenueId).OfType<Guid>().Distinct().ToList();
+        var venueIds = fixtures.Select(d => d.VenueId).OfType<Guid>().Distinct().ToList();
         var places = venueIds.Count == 0 ? [] : (await venues.GetSummariesAsync(venueIds, cancellationToken)).ToDictionary(v => v.Id);
 
         return FixtureConflicts.Find(
-            drafts, await OthersAsync(), rules, edition.Variant, edition.StartDate, edition.EndDate, places);
+            fixtures, await OthersAsync(), rules, edition.Variant, edition.StartDate, edition.EndDate, places);
 
-        // Everything that can clash with a draft: near the drafts' days, with a team or venue of theirs, or next to them in a bracket.
+        // Everything that can clash with them: near their days, with a team or venue of theirs, or next to them in a bracket.
         async Task<IReadOnlyCollection<FixtureToCheck>> OthersAsync()
         {
-            if (drafts.Min(d => d.StartsAt) is not { } first || drafts.Max(d => d.PlannedEndAt) is not { } last)
+            if (fixtures.Min(d => d.StartsAt) is not { } first || fixtures.Max(d => d.PlannedEndAt) is not { } last)
             {
                 return [];
             }
 
             var gap = TimeSpan.FromMinutes(Math.Max(rules.EntrantGapMinutes, rules.VenueBufferMinutes));
             var (from, to) = (first - gap, last + gap);
-            var teamIds = drafts.SelectMany(d => d.TeamIds).Distinct().ToList();
-            var feeders = drafts.SelectMany(d => d.FeederCodes).Distinct().ToList();
-            var filled = drafts.Select(d => d.PairingCode).OfType<string>().Distinct().ToList();
-            var compared = withEveryDraft
-                ? contests.Where(c => c.EditionId == edition.EditionId || c.Publication == FixturePublication.Published)
-                : contests.Where(c => c.Publication == FixturePublication.Published || contestIds!.Contains(c.Id));
+            var teamIds = fixtures.SelectMany(d => d.TeamIds).Distinct().ToList();
+            var feeders = fixtures.SelectMany(d => d.FeederCodes).Distinct().ToList();
+            var filled = fixtures.Select(d => d.PairingCode).OfType<string>().Distinct().ToList();
             return await compared
                 .Where(c => c.Status != ContestStatus.Postponed && c.Status != ContestStatus.Cancelled && c.StartsAt != null)
                 .Where(c =>

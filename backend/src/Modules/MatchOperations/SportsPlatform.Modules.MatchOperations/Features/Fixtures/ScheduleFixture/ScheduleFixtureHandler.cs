@@ -5,8 +5,6 @@ using SportsPlatform.BuildingBlocks.Persistence;
 using SportsPlatform.BuildingBlocks.Tenancy;
 using SportsPlatform.Modules.MatchOperations.Domain;
 using SportsPlatform.Modules.MatchOperations.Infrastructure;
-using SportsPlatform.Modules.Registry.Contracts.Venues;
-using SportsPlatform.Modules.Tenancy.Contracts.Access;
 
 namespace SportsPlatform.Modules.MatchOperations.Features.Fixtures.ScheduleFixture;
 
@@ -18,8 +16,7 @@ namespace SportsPlatform.Modules.MatchOperations.Features.Fixtures.ScheduleFixtu
 public sealed class ScheduleFixtureHandler(
     MatchOperationsDbContext context,
     FixtureEditions editions,
-    IVenueDirectory venues,
-    ITenantAccess tenantAccess,
+    FixtureSchedules schedules,
     ITenantContext tenantContext,
     AuditScope audit)
 {
@@ -60,33 +57,14 @@ public sealed class ScheduleFixtureHandler(
             return new(MatchOperationsErrors.FixturePublicationInvalid);
         }
 
-        VenueSummary? venue = null;
-        if (request.VenueId is { } venueId)
+        var (schedule, refusal) = await schedules.ResolveAsync(
+            edition.Value, request.Date, request.Time, request.VenueId, keptVenueId: null, cancellationToken);
+        if (refusal is not null)
         {
-            venue = (await venues.GetSummariesAsync([venueId], cancellationToken)).SingleOrDefault();
-            if (FixtureChanges.CheckVenue(venue) is { } refusal)
-            {
-                return refusal;
-            }
+            return refusal;
         }
 
-        ContestSchedule? schedule = null;
-        if (request.Date is { } date)
-        {
-            if (!ScheduleFixtureRequest.TryParseTime(request.Time ?? string.Empty, out var time))
-            {
-                throw new InvalidOperationException("Validate the request first.");
-            }
-
-            var timeZone = venue?.TimeZone ?? await tenantAccess.GetTimeZoneAsync(tenantId, cancellationToken);
-            schedule = ContestSchedule.At(date, time, timeZone, FixtureEditions.DurationOf(edition.Value));
-            if (schedule is null)
-            {
-                return new(MatchOperationsErrors.FixtureTimeInvalid, "time");
-            }
-        }
-
-        contest.ScheduleDraft(schedule, venue?.Id);
+        contest.ScheduleDraft(schedule, request.VenueId);
         var saved = await context.SaveChangesResultAsync(cancellationToken);
         if (saved.IsFailure)
         {

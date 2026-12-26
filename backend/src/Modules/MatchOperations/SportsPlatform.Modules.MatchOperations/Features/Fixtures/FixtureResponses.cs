@@ -111,7 +111,7 @@ public sealed record ConflictingFixtureResponse(
     [property: PersonalData(PersonalDataClass.Internal)] ConflictingSideResponse Away,
     [property: PersonalData(PersonalDataClass.Internal)] FixtureScheduleResponse Schedule);
 
-/// <summary>A fixture that can't be published as asked, with its conflicts.</summary>
+/// <summary>A fixture that can't be published or rescheduled as asked, with its conflicts.</summary>
 public sealed record ConflictedFixtureResponse(
     [property: PersonalData(PersonalDataClass.Internal)] Guid Id,
     [property: PersonalData(PersonalDataClass.Internal)] IReadOnlyList<FixtureConflictResponse> Conflicts);

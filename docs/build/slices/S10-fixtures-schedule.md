@@ -333,9 +333,9 @@ Deliver:
   reopen guard).
 
 Acceptance:
-- [ ] A published fixture refuses a direct edit; a reschedule stores version 2 with its reason and keeps version 1
+- [x] A published fixture refuses a direct edit; a reschedule stores version 2 with its reason and keeps version 1
       unchanged (tests, including the row's bytes).
-- [ ] `REFUSE` conflicts stop a publish and a reschedule; `WARN` ones pass only once reviewed; conflicts are
+- [x] `REFUSE` conflicts stop a publish and a reschedule; `WARN` ones pass only once reviewed; conflicts are
       found across editions; two publishes at once can't book one team twice (tests).
 - [ ] An invalid status move is refused; every move has its reason, history row, audit entry and event (tests).
 - [ ] Reopening is `STAGE_STRUCTURE_IN_USE` with a published fixture and allowed once all are cancelled; a publish and a
@@ -467,3 +467,9 @@ The rest of S09's tech debt keeps its trigger in PROGRESS.md.
   `BEFORE_FEEDER` is now also on a draft that ends after a published fixture whose slot it fills starts, because a
   published fixture isn't checked again. The detail read lists `scheduleVersions`. Until T3b2, a structure can be reopened and an
   edition cancelled with its fixtures still published (owner, plan 2026-12-25).
+- **S10-T3a2:** rescheduling (D13), for a `NOT_STARTED` fixture until T3b1 adds postponed ones; any other status is `409
+  CONTEST_STATUS_INVALID`. The body is the whole new schedule: without `venueId` the venue is to be confirmed. The planned
+  end follows the edition's current rules. Conflicts are those a publish finds, with published fixtures only. A draft is `409
+  FIXTURE_PUBLICATION_INVALID`. The fixture can keep its own venue when that has closed or been archived since: that is D10's
+  `VENUE_UNAVAILABLE` warning; another closed venue is refused (D8). It works while the structure is reopened: the fixture stands. A missing reason is `400
+  VALIDATION_INVALID_REQUEST` with `VALIDATION_REASON_REQUIRED` on the field, as elsewhere when there are other fields.

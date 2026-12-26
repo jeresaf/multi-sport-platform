@@ -106,7 +106,7 @@ public sealed class FixtureConflictsTests
             .ShouldBe(flagged ? [new(FixtureConflictCode.BeforeFeeder, ConflictHandling.Warn, feeder.ContestId)] : []);
     }
 
-    // A published contest is never checked again, so the draft that fills its slot is flagged instead.
+    // A published contest is checked again only when it is rescheduled, so the draft that fills its slot is flagged instead.
     [Theory]
     [InlineData(89, true, true)]
     [InlineData(90, true, false)]

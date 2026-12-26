@@ -52,6 +52,25 @@ public sealed class ContestTests
         Should.Throw<InvalidOperationException>(() => contest.Publish(SystemActor.Instance, now));
     }
 
+    [Fact]
+    public void Rescheduling_adds_the_next_version_and_needs_a_published_contest_and_a_change()
+    {
+        static ContestSchedule On(int day) => ContestSchedule.At(new DateOnly(2027, 2, day), new TimeOnly(14, 0), "Africa/Kampala", TimeSpan.FromMinutes(105))!;
+        var (contest, venue, now) = (Add(Planned(null, _swifts, _kestrels)), Guid.CreateVersion7(), new DateTimeOffset(2027, 1, 10, 9, 0, 0, TimeSpan.Zero));
+        contest.ScheduleDraft(On(6), null);
+        Should.Throw<InvalidOperationException>(() => contest.Reschedule(On(7), null, "Rain", null, SystemActor.Instance, now));
+        contest.Publish(SystemActor.Instance, now);
+        Should.Throw<ArgumentException>(() => contest.Reschedule(On(6), null, "Rain", null, SystemActor.Instance, now));
+
+        contest.Reschedule(On(7), venue, " Rain ", " ", SystemActor.Instance, now);
+
+        (contest.ScheduleVersion, contest.VenueId, contest.LocalDate, contest.Status).ShouldBe((2, venue, new DateOnly(2027, 2, 7), ContestStatus.NotStarted));
+        contest.ScheduleVersions.Select(v => (v.Version, v.LocalDate, v.VenueId, v.Reason, v.PublicNote)).ShouldBe(
+            [(1, new DateOnly(2027, 2, 6), null, null, null), (2, new DateOnly(2027, 2, 7), venue, "Rain", null)]);
+        contest.DomainEvents.ShouldHaveSingleItem().ShouldBe(
+            new ContestMoved(contest.Id, contest.CompetitionId, contest.EditionId, 2, On(6).StartsAt, null, On(7).StartsAt, venue, now));
+    }
+
     private static Contest Add(PlannedContest planned) =>
         Contest.AddByHand(Guid.CreateVersion7(), Guid.CreateVersion7(), "FOOTBALL_11", Guid.CreateVersion7(), planned);
 
