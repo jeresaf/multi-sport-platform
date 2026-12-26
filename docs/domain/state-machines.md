@@ -422,8 +422,9 @@ makes the structure `DRAFT` with that draw as current, in every edition status b
 `PUBLISHED` structure. Staleness (`ENTRANTS_CHANGED`, `RULES_CHANGED`) is derived on read, not a status. S09-T5b:
 `DRAFT → PUBLISHED` (`stage.publish`; refused while stale, `409 STAGE_DRAW_STALE` with `staleReasons`; freezes a
 draft's rules first; publishes `StageStructurePublished.V1`) and `PUBLISHED → DRAFT` (`stage.reopen`, reason; the draw
-stays current until the next one; the rules stay frozen), both in every edition status but `CANCELLED`. S10/S12 add
-"while no contest has started". Once published, a change to the entrants leaves the structure as it is. Every move
+stays current until the next one; the rules stay frozen), both in every edition status but `CANCELLED`. S10-T3b2:
+reopening is refused while the edition has a published contest that isn't cancelled (`409 STAGE_STRUCTURE_IN_USE`), which
+is stricter than "no contest has started". Once published, a change to the entrants leaves the structure as it is. Every move
 (draw, publish, reopen) adds a row to `competition.structure_status_changes` naming its draw.
 
 ---
@@ -441,6 +442,7 @@ S10-T3a1: `fixture.publish` moves dated drafts to `PUBLISHED` with schedule vers
 `fixture.reschedule` adds the next version to a published `NOT_STARTED` contest. S10-T3b1:
 `contest.postpone` and `contest.cancel` move published contests as below, and a reschedule puts a postponed one back to
 `NOT_STARTED`. The database refuses a postponed contest with a date and one not yet played without one.
+S10-T3b2: cancelling an edition cancels its published contests, as the system, and deletes its drafts.
 
 ### Contest status (stored) — sport phase is separate
 

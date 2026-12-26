@@ -452,7 +452,8 @@ stage and pairing kinds.
 `FindEditionAsync(competitionSlug, editionSlug)` (label, slug, dates and status, with the competition's names, slug,
 variant, logo and whether it is archived; any status) and `ListArchivedIdsAsync()` (the archived competitions, for
 public reads to leave out). A pairing's entrant side gives its team, a removed entrant's too. Contracts event
-`EditionCancelled.V1`, published by `edition.cancel` after a draft's `EditionRulesFrozen.V1` (no consumer until S10-T3b).
+`EditionCancelled.V1`, published by `edition.cancel` after a draft's `EditionRulesFrozen.V1` (consumed by
+Match Operations' `operations.edition_cancelled`, S10-T3b2).
 **Absorbs:** pack specs 16, 18–22. Owner's system: **Competition Management System** (+ roster data).
 
 ## 8. Match Operations
@@ -509,6 +510,9 @@ raises `ContestMoved`, published as `ContestRescheduled.V1` (no consumer yet).
 **As built (S10-T3b1):** `POST …/fixtures/{contestId}/postpone` and `…/cancel` (`contest.postpone`, `contest.cancel`), under the
 same lock, each with a row in `contest_status_changes` (append-only) and `ContestStatusChanged.V1`. A postponed contest has no
 date until it is rescheduled. `POST …/fixtures { pairingId }` replaces a pairing's cancelled contests.
+**As built (S10-T3b2):** `IStructureUsage` (Competitions' Contracts, implemented here) stops `stage.reopen` while the edition has
+a published contest that isn't cancelled (`STAGE_STRUCTURE_IN_USE`). `operations.edition_cancelled` consumes
+`EditionCancelled.V1`: it cancels the edition's published contests as the system, each audited, and deletes its drafts.
 **Does not own:** standings/brackets (Progression), statistics (Insights), sport definitions (Config).
 **First slice:** S10 (fixtures), S11 (match day), S12 (live), S13 (results).
 **Absorbs:** pack specs 23–28. Owner's systems: **Schedule Management System** and **Score (Live Score)

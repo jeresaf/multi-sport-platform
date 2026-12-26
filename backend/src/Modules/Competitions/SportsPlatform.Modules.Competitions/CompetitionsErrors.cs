@@ -188,6 +188,12 @@ public static class CompetitionsErrors
     public static readonly Error StageStructureStatusInvalid = new(
         "STAGE_STRUCTURE_STATUS_INVALID", "The edition's structure can't do that in its current status.", ErrorKind.Conflict);
 
+    /// <summary>Reopen (S10 D15): a new draw would leave published fixtures that match nothing.</summary>
+    public static readonly Error StageStructureInUse = new(
+        "STAGE_STRUCTURE_IN_USE",
+        "The structure has published fixtures: cancel them before reopening it.",
+        ErrorKind.Conflict);
+
     /// <summary>Publish (S09 D13): the draft structure's draw no longer matches the edition (<c>staleReasons</c> says why).</summary>
     public static readonly Error StageDrawStale = new(
         "STAGE_DRAW_STALE", "The entrants or the format's rules changed since the draw: run the draw again.", ErrorKind.Conflict);

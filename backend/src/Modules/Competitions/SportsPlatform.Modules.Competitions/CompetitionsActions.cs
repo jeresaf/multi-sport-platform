@@ -413,7 +413,8 @@ public static class CompetitionsActions
 
     public static readonly ActionDefinition StageReopen = new(
         "stage.reopen",
-        "Reopen an edition's published structure, with a reason, so it can be drawn again; the rules stay frozen.",
+        "Reopen an edition's published structure, with a reason, so it can be drawn again; the rules stay frozen. Not while a " +
+        "published fixture isn't cancelled.",
         ActionScope.Tenant,
         AuditRequirement.RequiredWithReason,
         since: "S09",

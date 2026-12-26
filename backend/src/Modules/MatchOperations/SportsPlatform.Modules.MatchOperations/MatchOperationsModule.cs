@@ -4,6 +4,8 @@ using Microsoft.Extensions.DependencyInjection;
 using SportsPlatform.BuildingBlocks.Modules;
 using SportsPlatform.BuildingBlocks.Persistence;
 using SportsPlatform.BuildingBlocks.Persistence.Messaging;
+using SportsPlatform.Modules.Competitions.Contracts.Editions;
+using SportsPlatform.Modules.Competitions.Contracts.Stages;
 using SportsPlatform.Modules.MatchOperations.Domain;
 using SportsPlatform.Modules.MatchOperations.Features.FixturePolicies;
 using SportsPlatform.Modules.MatchOperations.Features.FixturePolicies.GetFixturePolicy;
@@ -30,7 +32,7 @@ namespace SportsPlatform.Modules.MatchOperations;
 /// is tenant-owned. S10-T1b1: contests and their participants, and generating draft fixtures from a published structure.
 /// S10-T1b2: the fixtures' admin reads. S10-T2: schedules, extra fixtures and the tenant's fixture policy.
 /// S10-T3a1: publishing with conflicts checked, and schedule versions. S10-T3a2: rescheduling. S10-T3b1: postponing,
-/// cancelling and replacing.
+/// cancelling and replacing. S10-T3b2: what a published fixture stops in Competitions, and a cancelled edition's fixtures.
 /// </summary>
 public sealed class MatchOperationsModule : IModule
 {
@@ -70,6 +72,9 @@ public sealed class MatchOperationsModule : IModule
         services.AddSingleton<IValidator<ChangeContestStatusRequest>, ChangeContestStatusRequestValidator>();
         services.AddScoped<ChangeContestStatusHandler>();
         services.AddDomainEventSubscriber<ContestStatusMoved, PublishContestStatusChanged>();
+        services.AddScoped<IStructureUsage, StructureUsage>();
+        services.AddIntegrationEventConsumer<EditionCancelled.V1, EditionCancelledConsumer, MatchOperationsDbContext>(
+            EditionCancelledConsumer.Name);
         services.AddScoped<GetFixturePolicyHandler>();
         services.AddSingleton<IValidator<UpdateFixturePolicyRequest>, UpdateFixturePolicyRequestValidator>();
         services.AddScoped<UpdateFixturePolicyHandler>();

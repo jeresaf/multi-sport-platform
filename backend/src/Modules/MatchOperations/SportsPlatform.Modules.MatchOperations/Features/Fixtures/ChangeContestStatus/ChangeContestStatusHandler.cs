@@ -12,8 +12,8 @@ using SportsPlatform.Modules.MatchOperations.Infrastructure;
 namespace SportsPlatform.Modules.MatchOperations.Features.Fixtures.ChangeContestStatus;
 
 /// <summary>
-/// <c>contest.postpone</c> and <c>contest.cancel</c> (S10 D14), under <c>operations.fixtures:&lt;tenantId&gt;</c>. A
-/// reopened or redrawn structure doesn't matter: the fixture stands until it is cancelled.
+/// <c>contest.postpone</c> and <c>contest.cancel</c> (S10 D14), under <c>operations.fixtures:&lt;tenantId&gt;</c>. The
+/// structure isn't looked at: it can't be reopened under a fixture that stands (D15).
 /// </summary>
 public sealed class ChangeContestStatusHandler(
     MatchOperationsDbContext context,

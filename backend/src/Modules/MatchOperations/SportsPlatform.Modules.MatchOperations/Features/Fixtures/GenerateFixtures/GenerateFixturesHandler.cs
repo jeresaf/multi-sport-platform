@@ -19,7 +19,7 @@ public sealed record GenerateFixturesResponse(
 /// <summary>
 /// <c>fixture.generate</c> (S10 D4, D5): under <c>operations.fixtures:&lt;tenantId&gt;</c>, a draft for each pairing of the
 /// published structure that isn't a bye and has no contest yet, whatever that contest's status. Drafts of an earlier draw are
-/// deleted first. A structure reopened while this runs leaves drafts of a replaced draw, which the next run deletes.
+/// deleted first. The structure can't be reopened while this runs (D15).
 /// </summary>
 public sealed class GenerateFixturesHandler(
     MatchOperationsDbContext context,

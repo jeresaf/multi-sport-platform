@@ -180,6 +180,9 @@ public sealed class ScheduleFixtureTests(PostgresFixture fixture) : FixturesTest
         await PublishContestAsync(setup, contests[1].Id, "NOT_STARTED");
         var body = new { date = "2027-02-06", time = "14:00" };
         await RefusedAsync(setup, contests[1].Id, body, HttpStatusCode.Conflict, "FIXTURE_PUBLICATION_INVALID");
+
+        // Only a cancelled one lets the structure be reopened (D15).
+        await PublishContestAsync(setup, contests[1].Id, "CANCELLED");
         await PostOkAsync(setup.Owner, $"{StructurePath(setup)}/reopen", new { reason = "Board decision" });
         (await ScheduleAsync(setup, contests[0].Id, "2027-02-06", "14:00")).GetProperty("structureChanged").GetBoolean().ShouldBeTrue();
 

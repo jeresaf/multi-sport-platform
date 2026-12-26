@@ -338,9 +338,9 @@ Acceptance:
 - [x] `REFUSE` conflicts stop a publish and a reschedule; `WARN` ones pass only once reviewed; conflicts are
       found across editions; two publishes at once can't book one team twice (tests).
 - [x] An invalid status move is refused; every move has its reason, history row, audit entry and event (tests).
-- [ ] Reopening is `STAGE_STRUCTURE_IN_USE` with a published fixture and allowed once all are cancelled; a publish and a
+- [x] Reopening is `STAGE_STRUCTURE_IN_USE` with a published fixture and allowed once all are cancelled; a publish and a
       reopen at once can't both succeed (test).
-- [ ] Cancelling an edition cancels its published fixtures through the outbox, once, also when a publish runs at the
+- [x] Cancelling an edition cancels its published fixtures through the outbox, once, also when a publish runs at the
       same time (tests).
 
 ### T4 — The quick match's edition (1 PR, about 500 lines)
@@ -435,7 +435,7 @@ The rest of S09's tech debt keeps its trigger in PROGRESS.md.
   empty until T2a. `contest_schedule_versions` comes with T3a, `contest_status_changes` with T3b and `fixture_policies`
   with T2b, the tasks that first write them. `CanonicalJson` moved to Sports Configuration's Contracts, so the generation
   run and the draw hash the same way. The answer counts the manual drafts it deleted apart. A structure reopened and
-  redrawn while a generate runs leaves drafts of the old draw: the next generate deletes them (owner, plan 2026-12-24).
+  redrawn while a generate runs leaves drafts of the old draw: the next generate deletes them (owner, plan 2026-12-24). Until T3b2: a reopen now waits for it.
 - **S10-T1b2:** `fixture.read` and D19's list, rounds and detail, without what later tasks bring: dates, venues, the
   `from`/`to` filters, the undated count and the rounds' days (T2a), conflicts (T2b), schedule versions (T3a), status
   changes (T3b) and the team's door (T5b). `structureChanged` is also true while the structure is reopened: nothing is published to
@@ -471,7 +471,7 @@ The rest of S09's tech debt keeps its trigger in PROGRESS.md.
   CONTEST_STATUS_INVALID`. The body is the whole new schedule: without `venueId` the venue is to be confirmed. The planned
   end follows the edition's current rules. Conflicts are those a publish finds, with published fixtures only. A draft is `409
   FIXTURE_PUBLICATION_INVALID`. The fixture can keep its own venue when that has closed or been archived since: that is D10's
-  `VENUE_UNAVAILABLE` warning; another closed venue is refused (D8). It works while the structure is reopened: the fixture stands. A missing reason is `400
+  `VENUE_UNAVAILABLE` warning; another closed venue is refused (D8). Until T3b2 it worked while the structure was reopened. A missing reason is `400
   VALIDATION_INVALID_REQUEST` with `VALIDATION_REASON_REQUIRED` on the field, as elsewhere when there are other fields.
 - **S10-T3b1:** postponing, cancelling (D14) and replacements (D7). A postponed contest's row has no date but keeps its venue;
   its versions keep the last schedule, so one cancelled from there has no date either. Rescheduling it adds a version and a
@@ -480,3 +480,9 @@ The rest of S09's tech debt keeps its trigger in PROGRESS.md.
   counts drafts only, as postponed fixtures have their own count. `{ pairingId }` is sent alone: `409
   FIXTURE_PAIRING_IN_USE` also when the pairing has no fixture yet (generating makes it), `422 FIXTURE_ROUND_NOT_FOUND` for one
   that isn't of the published structure or is a bye.
+- **S10-T3b2:** the reopen guard (D15) and the cancelled edition's fixtures (D16). `IStructureUsage` answers the lock key and
+  whether a published contest that isn't cancelled stands; a cancelled edition or an unpublished structure is refused for that
+  first. The consumer also clears an archived competition's edition, writes "The edition was cancelled." without a public
+  note, and reads what is left to do, so a second delivery changes nothing. Editions cancelled before it are cleared too: the
+  migration `ResendEditionCancelled` puts their processed `EditionCancelled.V1` back in the outbox. Stop an API older than T3b2 before migrating: it would mark
+  them processed again without a consumer.

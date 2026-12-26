@@ -37,9 +37,11 @@ internal static class FixtureChanges
     /// </summary>
     public static async Task LockAsync(MatchOperationsDbContext context, Guid tenantId, CancellationToken cancellationToken)
     {
-        var key = $"operations.fixtures:{tenantId}";
+        var key = LockKeyOf(tenantId);
         await context.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtextextended({key}, 0))", cancellationToken);
     }
+
+    public static string LockKeyOf(Guid tenantId) => $"operations.fixtures:{tenantId}";
 
     /// <summary>Why a fixture can't be put at <paramref name="venue"/> (null when it is unknown), or null when it can (D8).</summary>
     public static FieldRefusal? CheckVenue(VenueSummary? venue) => venue?.Status switch
