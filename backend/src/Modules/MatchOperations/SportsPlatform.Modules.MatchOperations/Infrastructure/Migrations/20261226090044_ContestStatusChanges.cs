@@ -68,6 +68,7 @@ namespace SportsPlatform.Modules.MatchOperations.Infrastructure.Migrations
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
+            // Local rollback only: it fails while a published contest has no date, because it was postponed.
             migrationBuilder.DropTable(
                 name: "contest_status_changes",
                 schema: "operations");

@@ -30445,7 +30445,7 @@
           "POSTPONED",
           "CANCELLED"
         ],
-        "description": "A contest's status (docs/domain/state-machines.md, Contest status), never its sport phase or result. S11 and S12 add the\nlive ones."
+        "description": "A contest's status (docs/domain/state-machines.md, Contest status), never its sport phase or result. S11 and S12 add the\nlive ones. The engines keep their own (`Engines.ContestStatus` in Sports Configuration), with every live status."
       },
       "CountRangeResponse": {
         "required": [

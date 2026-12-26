@@ -82,7 +82,12 @@ public sealed class PostponeCancelFixtureTests(PostgresFixture fixture) : Fixtur
         (rescheduled[1].OldStartsAt, rescheduled[1].OldVenueId).ShouldBe((rescheduled[0].NewStartsAt, ground));
 
         (await AuditEntriesAsync()).Select(e => (e.ActionCode, e.EntityId, e.Outcome, e.Reason)).ShouldBe(
-            [("contest.postpone", contest.Id, AuditOutcome.Success, _reason), ("contest.cancel", contest.Id, AuditOutcome.Success, "Both clubs agreed")],
+            [
+                ("fixture.reschedule", contest.Id, AuditOutcome.Success, "Later kick-off"),
+                ("contest.postpone", contest.Id, AuditOutcome.Success, _reason),
+                ("fixture.reschedule", contest.Id, AuditOutcome.Success, "It has dried out"),
+                ("contest.cancel", contest.Id, AuditOutcome.Success, "Both clubs agreed"),
+            ],
             ignoreOrder: true);
     }
 
@@ -158,6 +163,11 @@ public sealed class PostponeCancelFixtureTests(PostgresFixture fixture) : Fixtur
         made.GetProperty("structureChanged").GetBoolean().ShouldBeFalse();
         _sides.Select(side => made.GetProperty(side).GetProperty("registrationId").GetGuid())
             .ShouldBe(contest.Participants.OrderBy(p => p.Side).Select(p => p.RegistrationId!.Value));
+
+        var entries = (await AuditEntriesAsync()).Where(e => e.ActionCode == "fixture.create").ToList();
+        entries.ShouldAllBe(e => e.Metadata!.Contains("pairingId"));
+        entries.Where(e => e.Outcome == AuditOutcome.Success).Select(e => (e.EntityType, e.EntityId)).ShouldBe([("Contest", Id(made))]);
+        entries.Count(e => e.Outcome != AuditOutcome.Success && e.EntityId == setup.Edition).ShouldBe(4);
 
         // Generating brings none back, deleting it allows another, and that one is published as any draft.
         (await setup.Owner.DeleteAsync($"{FixturesPath(setup)}/{Id(made)}", Ct)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
@@ -270,7 +280,7 @@ public sealed class PostponeCancelFixtureTests(PostgresFixture fixture) : Fixtur
     private async Task<List<AuditEntry>> AuditEntriesAsync()
     {
         await AccountTestData.DeliverOutboxAsync(App.Services, Ct);
-        return [.. (await AuditTestData.EntriesAsync(App.Services, Ct)).Where(e => e.ActionCode is "contest.postpone" or "contest.cancel")];
+        return [.. (await AuditTestData.EntriesAsync(App.Services, Ct)).Where(e => e.ActionCode is "contest.postpone" or "contest.cancel" or "fixture.reschedule" or "fixture.create")];
     }
 
     private async Task<List<OutboxMessage>> EventsAsync(Guid tenantId)

@@ -1292,3 +1292,5 @@ docs/build/slices/S08-team-operations.md, "Carried over from S07")
   keep licence history (e.g. a history table) before an assignment checks a licence (owner, review #103 Q1).
 - `licenceValidUntil` has no plausibility range (a mistyped year like 0207 is stored and shows as expired): the T7
   official-profile screens, or a later task, add one if needed (owner, review #103 Q2).
+- There are two `ContestStatus` enums: Match Operations' in its Contracts (S10-T3b1) and the engines' in Sports
+  Configuration's Contracts, with every live status. S11 merges or maps them when it adds those (S10-T3b1 pre-review).
