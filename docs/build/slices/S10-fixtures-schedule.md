@@ -391,7 +391,7 @@ Deliver:
   (D26); the slice acceptance with its evidence.
 
 Acceptance:
-- [ ] `seed --category DEMO` twice gives KMSA's league its fixtures, with no change on the second run (test).
+- [x] `seed --category DEMO` twice gives KMSA's league its fixtures, with no change on the second run (test).
 - [ ] The slice demo runs in CI.
 
 ## Carried over from S09 (slice review 2026-12-24)
@@ -526,3 +526,6 @@ The rest of S09's tech debt keeps its trigger in PROGRESS.md.
   T7b (builder): the edition switcher is a form with a list, not links, as quick matches can give a competition dozens of
   editions; an unknown edition in the address isn't found. Of several editions running today, the
   one that started last opens. The team category words moved to the shared web package.
+- **S10-T8 (owner, plan 2026-12-27):** T8a (builder): Bunga Breakers' home fixtures move to Seeta Hill once the rounds are dated,
+  each by its own command, as the bulk plan knows only home venues. A complete run leaves what a user
+  changed after it. The demo seeders' shared helpers are `DemoSeed`; Registry keeps its own refusal message, which lists duplicates.

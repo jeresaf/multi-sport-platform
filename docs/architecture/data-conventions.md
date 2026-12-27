@@ -404,6 +404,16 @@ creates (never TRUNCATE). Each table gets one policy, set in the migration that 
   and a complete one changes nothing (owner, S09-T7 plan); what a user changed since (a team withdrawn, a player
   removed) is left as it is. A draft draw gone stale since is refused at publish, which stops the run. It never
   deactivates; a tenant that isn't `ACTIVE` is skipped.
+  Seeded fixtures (S10 D25): `operations.demo.fixtures` (60, after `competition.demo.competitions`) from Match Operations'
+  embedded `demo-fixtures.json` runs the module's own commands (generate, schedule the rounds, schedule a home ground,
+  publish, reschedule, postpone). The edition is named by its competition's and its own slug, teams by slug, venues by name
+  (exactly one open venue, or the run stops before writing). Generated when the edition has no fixture; while nothing is
+  published, fixtures without a date are dated, home grounds set and rounds published; then a fixture is moved or postponed
+  only while it stands as it was published. A publish with any conflict, a warning too, stops the run. Never deactivates; a tenant that
+  isn't `ACTIVE` is skipped.
+  What these seeders share (reading the embedded file, the checksum, request validation, the refusal's message) is `DemoSeed`
+  in `BuildingBlocks.Persistence/Seeding`; the active demo tenant is found by `FindActiveDemoTenantAsync` (Tenancy's
+  Contracts).
 
 ## CI checks (automate as they become relevant)
 

@@ -11,6 +11,7 @@ using SportsPlatform.Modules.Registry.Features.Teams.CreateTeam;
 using SportsPlatform.Modules.Registry.Features.Teams.Images;
 using SportsPlatform.Modules.Registry.Features.Teams.RenameTeam;
 using SportsPlatform.Modules.Registry.Infrastructure;
+using SportsPlatform.Modules.Tenancy.Contracts.Tenants;
 
 namespace SportsPlatform.Modules.Registry.Seed.Demo;
 
@@ -46,16 +47,17 @@ public sealed class DemoTeamSeeder : ISeeder
     /// <summary>After the organisations (31).</summary>
     public int Order => 32;
 
-    public string Checksum { get; } = DemoRegistryData.Checksum(_version, _file);
+    public string Checksum { get; } = DemoSeed.Checksum(_version, DemoSeed.Read<DemoTeamSeeder>(_file));
 
     public async Task<SeedOutcome> RunAsync(SeedContext context, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);
 
         int inserted = 0, updated = 0;
+        var tenants = context.Services.GetRequiredService<ITenantDirectory>();
         foreach (var demo in Tenants)
         {
-            if (await DemoRegistryData.ActiveTenantAsync(context, demo.Slug, cancellationToken) is not { } tenantId)
+            if (await tenants.FindActiveDemoTenantAsync(demo.Slug, cancellationToken) is not { } tenantId)
             {
                 continue;
             }
@@ -76,7 +78,7 @@ public sealed class DemoTeamSeeder : ISeeder
                             async (services, ct) =>
                             {
                                 var request = await CreateRequestAsync(services, demo.Variant, club, team, what, ct);
-                                await DemoRegistryData.ValidateAsync(services, request, what, ct);
+                                await DemoSeed.ValidateAsync(services, request, what, ct);
                                 var (_, refusal) = await services.GetRequiredService<CreateTeamHandler>().HandleAsync(request, ct);
                                 DemoRegistryData.ThrowIfRefused(refusal, what);
                                 return true;
@@ -122,7 +124,7 @@ public sealed class DemoTeamSeeder : ISeeder
             await RunAsync(RegistryActions.TeamRename, async (services, ct) =>
             {
                 var request = new RenameTeamRequest(club.Name, club.NameSince) { ShortName = club.ShortName, Code = club.Code };
-                await DemoRegistryData.ValidateAsync(services, request, what, ct);
+                await DemoSeed.ValidateAsync(services, request, what, ct);
                 DemoRegistryData.ThrowIfRefused(
                     await services.GetRequiredService<RenameTeamHandler>().HandleAsync(id, request, IfMatch.None, ct), $"the rename of {what}");
             });
@@ -144,7 +146,7 @@ public sealed class DemoTeamSeeder : ISeeder
             await RunAsync(RegistryActions.TeamStatusChange, async (services, ct) =>
             {
                 var request = new ChangeTeamStatusRequest(TeamStatus.Archived, reason);
-                await DemoRegistryData.ValidateAsync(services, request, what, ct);
+                await DemoSeed.ValidateAsync(services, request, what, ct);
                 DemoRegistryData.ThrowIfRefused(
                     await services.GetRequiredService<ChangeTeamStatusHandler>().HandleAsync(id, request, IfMatch.None, ct), $"archiving {what}");
             });
@@ -206,7 +208,7 @@ public sealed class DemoTeamSeeder : ISeeder
 
     private static IReadOnlyList<DemoTenantTeams> Load()
     {
-        var tenants = DemoRegistryData.Load<DemoTeamsFile>(_file).Tenants;
+        var tenants = DemoSeed.Parse<DemoTeamsFile>(DemoSeed.Read<DemoTeamSeeder>(_file), _file).Tenants;
         var renamed = tenants.SelectMany(t => t.Clubs).FirstOrDefault(c => c.FirstName is not null && c.NameSince is null);
         return renamed is null
             ? tenants

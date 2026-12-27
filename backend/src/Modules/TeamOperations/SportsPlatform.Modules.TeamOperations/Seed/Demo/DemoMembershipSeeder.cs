@@ -1,11 +1,6 @@
-using System.Security.Cryptography;
-using System.Text.Json;
 using System.Text.Json.Serialization;
-using FluentValidation;
-using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using SportsPlatform.BuildingBlocks.Api;
 using SportsPlatform.BuildingBlocks.Persistence.Seeding;
 using SportsPlatform.Modules.Registry.Contracts.People;
 using SportsPlatform.Modules.Registry.Contracts.Teams;
@@ -42,27 +37,18 @@ public sealed class DemoMembershipSeeder : ISeeder
     /// <summary>More than any demo name matches, so an exact match is never cut off.</summary>
     private const int _searchLimit = 50;
 
-    private static readonly JsonSerializerOptions _options = new(JsonSerializerDefaults.Web)
-    {
-        RespectNullableAnnotations = true,
-        RespectRequiredConstructorParameters = true,
-        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
-        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.SnakeCaseUpper, allowIntegerValues: false) },
-    };
-
     private readonly IReadOnlyList<DemoTenantMemberships> _tenants;
 
     /// <summary>The embedded file (the module's registration).</summary>
     public DemoMembershipSeeder()
-        : this(Read(_file))
+        : this(DemoSeed.Read<DemoMembershipSeeder>(_file))
     {
     }
 
     private DemoMembershipSeeder(byte[] data)
     {
-        _tenants = JsonSerializer.Deserialize<DemoMembershipsFile>(data, _options)?.Tenants
-            ?? throw new InvalidOperationException($"Demo data file {_file} is empty.");
-        Checksum = $"v{_version}:{Convert.ToHexStringLower(SHA256.HashData(data))}";
+        _tenants = DemoSeed.Parse<DemoMembershipsFile>(data, _file).Tenants;
+        Checksum = DemoSeed.Checksum(_version, data);
     }
 
     /// <summary>The seeder over another data file of the same shape (tests: a slug or a name the tenant doesn't hold).</summary>
@@ -81,10 +67,11 @@ public sealed class DemoMembershipSeeder : ISeeder
     {
         ArgumentNullException.ThrowIfNull(context);
 
+        var tenants = context.Services.GetRequiredService<ITenantDirectory>();
         var inserted = 0;
         foreach (var demo in _tenants)
         {
-            if (await ActiveTenantAsync(context, demo.Slug, cancellationToken) is not { } tenantId)
+            if (await tenants.FindActiveDemoTenantAsync(demo.Slug, cancellationToken) is not { } tenantId)
             {
                 continue;
             }
@@ -105,10 +92,10 @@ public sealed class DemoMembershipSeeder : ISeeder
                             EndReason: player.Entry.EndReason,
                             Position: player.Position,
                             ShirtNumber: player.Entry.ShirtNumber);
-                        await ValidateAsync(services, request, what, ct);
+                        await DemoSeed.ValidateAsync(services, request, what, ct);
                         var (_, refusal) = await services.GetRequiredService<CreatePlayerMembershipHandler>()
                             .HandleAsync(player.TeamId, request, ct);
-                        ThrowIfRefused(refusal, what);
+                        DemoSeed.ThrowIfRefused(refusal, what);
                         return true;
                     },
                     cancellationToken);
@@ -125,10 +112,10 @@ public sealed class DemoMembershipSeeder : ISeeder
                     {
                         var request = new CreateStaffAssignmentRequest(
                             staff.PersonId, staff.Entry.Role, StartDate: plan.Today.AddDays(-staff.Entry.StartDaysAgo));
-                        await ValidateAsync(services, request, what, ct);
+                        await DemoSeed.ValidateAsync(services, request, what, ct);
                         var (_, refusal) = await services.GetRequiredService<CreateStaffAssignmentHandler>()
                             .HandleAsync(staff.TeamId, request, ct);
-                        ThrowIfRefused(refusal, what);
+                        DemoSeed.ThrowIfRefused(refusal, what);
                         return true;
                     },
                     cancellationToken);
@@ -215,58 +202,6 @@ public sealed class DemoMembershipSeeder : ISeeder
         throw new InvalidOperationException(
             $"Demo person '{name}' of {_file} matches {matches.Count} people with the profile it needs in tenant '{tenantSlug}'{cutOff} " +
             "(exactly one is expected): registry.demo.people runs first, or fix the name.");
-    }
-
-    /// <summary>
-    /// The demo tenant's ID while it is <c>ACTIVE</c>; null otherwise (skipped until the seeder next runs, as Registry's
-    /// demo seeders). A missing tenant stops the run: <c>tenancy.demo.tenants</c> runs first.
-    /// </summary>
-    private static async Task<Guid?> ActiveTenantAsync(SeedContext context, string slug, CancellationToken cancellationToken)
-    {
-        var found = await context.Services.GetRequiredService<ITenantDirectory>().GetBySlugAsync(slug, cancellationToken);
-        if (found.IsFailure)
-        {
-            throw new InvalidOperationException(
-                $"Demo tenant '{slug}' doesn't exist: tenancy.demo.tenants runs first and creates it ({found.Error.Code}).");
-        }
-
-        return found.Value.Status == TenantStatus.Active ? found.Value.Id : null;
-    }
-
-    /// <summary>Validates the request as the endpoint would (handlers expect a validated request).</summary>
-    private static async Task ValidateAsync<T>(IServiceProvider services, T request, string what, CancellationToken cancellationToken)
-    {
-        var validation = await services.GetRequiredService<IValidator<T>>().ValidateAsync(request, cancellationToken);
-        if (!validation.IsValid)
-        {
-            var errors = string.Join(", ", validation.Errors.Select(e => $"{e.PropertyName} {e.ErrorCode}"));
-            throw new InvalidOperationException($"Demo data of {what} is invalid for {typeof(T).Name}: {errors}");
-        }
-    }
-
-    /// <summary>
-    /// Stops the run when a command refused, with the refusal's code and field errors (not its other members, such as
-    /// <c>current</c> or <c>heldBy</c>: they may name people).
-    /// </summary>
-    private static void ThrowIfRefused(ProblemHttpResult? refusal, string what)
-    {
-        if (refusal is not null)
-        {
-            var extensions = refusal.ProblemDetails.Extensions;
-            var code = extensions.TryGetValue(ProblemFields.Code, out var value) ? value : refusal.StatusCode;
-            var errors = extensions.TryGetValue(ProblemFields.Errors, out var fields) ? $" {JsonSerializer.Serialize(fields)}" : string.Empty;
-            throw new InvalidOperationException($"Seeding {what} failed: {code}{errors}.");
-        }
-    }
-
-    private static byte[] Read(string file)
-    {
-        using var stream = typeof(DemoMembershipSeeder).Assembly.GetManifestResourceStream(
-            $"SportsPlatform.Modules.TeamOperations.Seed.Demo.Data.{file}")
-            ?? throw new InvalidOperationException($"Demo data file {file} is not embedded.");
-        using var copy = new MemoryStream();
-        stream.CopyTo(copy);
-        return copy.ToArray();
     }
 
     private sealed record TenantPlan(DateOnly Today, IReadOnlyList<PlannedPlayer> Players, IReadOnlyList<PlannedStaff> Staff);

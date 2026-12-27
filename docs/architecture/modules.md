@@ -528,6 +528,9 @@ version's, which a postponed one keeps. Badges are linked by `IMediaAssets.GetPu
 **As built (S10-T5c):** the team's door, `GET /api/admin/v1/teams/{teamId}/fixtures` (`fixture.read` at the team): the
 team's published contests in every competition, archived ones included, paged by day (`from`, `to`), with what the public read
 shows and the planned end. Both lists read through `PublishedFixtureReader`.
+**DEMO seed (S10-T8a):** `operations.demo.fixtures` (order 60, after Competitions' editions) from the embedded
+`Seed/Demo/Data/demo-fixtures.json`, through the module's own commands as the system (docs/product/pilot-customer.md,
+"Demo fixtures").
 **Does not own:** standings/brackets (Progression), statistics (Insights), sport definitions (Config).
 **First slice:** S10 (fixtures), S11 (match day), S12 (live), S13 (results).
 **Absorbs:** pack specs 23–28. Owner's systems: **Schedule Management System** and **Score (Live Score)

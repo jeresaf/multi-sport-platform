@@ -1,7 +1,4 @@
-using System.Security.Cryptography;
-using System.Text.Json;
 using System.Text.Json.Serialization;
-using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SportsPlatform.BuildingBlocks.Actions;
@@ -47,14 +44,6 @@ public sealed class DemoPeopleSeeder : ISeeder
 
     private const int _photoSize = 480;
 
-    private static readonly JsonSerializerOptions _options = new(JsonSerializerDefaults.Web)
-    {
-        RespectNullableAnnotations = true,
-        RespectRequiredConstructorParameters = true,
-        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
-        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.SnakeCaseUpper, allowIntegerValues: false) },
-    };
-
     internal static IReadOnlyList<DemoTenantPeople> Tenants { get; } = Load();
 
     public string Key => "registry.demo.people";
@@ -64,7 +53,7 @@ public sealed class DemoPeopleSeeder : ISeeder
     /// <summary>After the tenants (0), their plans (5) and sports (6) and the invitations (10).</summary>
     public int Order => 20;
 
-    public string Checksum { get; } = $"v{_version}:{Convert.ToHexStringLower(SHA256.HashData(Read()))}";
+    public string Checksum { get; } = DemoSeed.Checksum(_version, DemoSeed.Read<DemoPeopleSeeder>(_file));
 
     public async Task<SeedOutcome> RunAsync(SeedContext context, CancellationToken cancellationToken)
     {
@@ -74,19 +63,11 @@ public sealed class DemoPeopleSeeder : ISeeder
         int inserted = 0, updated = 0;
         foreach (var demo in Tenants)
         {
-            var found = await tenants.GetBySlugAsync(demo.Slug, cancellationToken);
-            if (found.IsFailure)
-            {
-                throw new InvalidOperationException(
-                    $"Demo tenant '{demo.Slug}' doesn't exist: tenancy.demo.tenants runs first and creates it ({found.Error.Code}).");
-            }
-
-            if (found.Value.Status != TenantStatus.Active)
+            if (await tenants.FindActiveDemoTenantAsync(demo.Slug, cancellationToken) is not { } tenantId)
             {
                 continue;
             }
 
-            var tenantId = found.Value.Id;
             for (var index = 0; index < demo.People.Count; index++)
             {
                 var person = demo.People[index];
@@ -142,7 +123,7 @@ public sealed class DemoPeopleSeeder : ISeeder
                 RegistryActions.AthleteProfileCreate,
                 async (services, ct) =>
                 {
-                    await ValidateAsync(services, request, person, ct);
+                    await DemoSeed.ValidateAsync(services, request, person.Name, ct);
                     return await services.GetRequiredService<CreateAthleteProfileHandler>().HandleAsync(id, request, IfMatch.None, ct);
                 },
                 "athlete profile");
@@ -155,7 +136,7 @@ public sealed class DemoPeopleSeeder : ISeeder
                 RegistryActions.StaffProfileCreate,
                 async (services, ct) =>
                 {
-                    await ValidateAsync(services, request, person, ct);
+                    await DemoSeed.ValidateAsync(services, request, person.Name, ct);
                     return await services.GetRequiredService<CreateStaffProfileHandler>().HandleAsync(id, request, IfMatch.None, ct);
                 },
                 "staff profile");
@@ -169,7 +150,7 @@ public sealed class DemoPeopleSeeder : ISeeder
                 RegistryActions.OfficialProfileCreate,
                 async (services, ct) =>
                 {
-                    await ValidateAsync(services, request, person, ct);
+                    await DemoSeed.ValidateAsync(services, request, person.Name, ct);
                     return await services.GetRequiredService<CreateOfficialProfileHandler>().HandleAsync(id, request, IfMatch.None, ct);
                 },
                 "official profile");
@@ -185,7 +166,7 @@ public sealed class DemoPeopleSeeder : ISeeder
                     var today = await services.GetRequiredService<TenantToday>().GetAsync(ct);
                     var request = new RecordConsentRequest(
                         consent.GuardianName, consent.Relationship, consent.Contact, consent.Scopes, today.AddDays(-consent.GivenDaysAgo));
-                    await ValidateAsync(services, request, person, ct);
+                    await DemoSeed.ValidateAsync(services, request, person.Name, ct);
                     return await services.GetRequiredService<RecordConsentHandler>().HandleAsync(id, request, IfMatch.None, ct);
                 },
                 "consent");
@@ -222,7 +203,7 @@ public sealed class DemoPeopleSeeder : ISeeder
                 RegistryActions.PersonArchive,
                 async (services, ct) =>
                 {
-                    await ValidateAsync(services, new ChangePersonStatusWithReasonRequest(reason), person, ct);
+                    await DemoSeed.ValidateAsync(services, new ChangePersonStatusWithReasonRequest(reason), person.Name, ct);
                     var archived = await services.GetRequiredService<ChangePersonStatusHandler>().HandleAsync(
                         id, PersonTransition.Archive, reason, version: null, IfMatch.None, ct);
                     return archived.IsFailure ? new FieldRefusal(archived.Error) : null;
@@ -242,7 +223,7 @@ public sealed class DemoPeopleSeeder : ISeeder
         var dateOfBirth = await DateOfBirthAsync(services, person, cancellationToken);
         var check = new CheckDuplicatesRequest(
             person.FirstName, person.LastName, person.MiddleName, person.OtherNames, dateOfBirth, person.Nationality);
-        await ValidateAsync(services, check, person, cancellationToken);
+        await DemoSeed.ValidateAsync(services, check, person.Name, cancellationToken);
         var (answer, refused) = await services.GetRequiredService<CheckDuplicatesHandler>().HandleAsync(check, cancellationToken);
         if (answer is null)
         {
@@ -268,7 +249,7 @@ public sealed class DemoPeopleSeeder : ISeeder
             DisplayName: person.DisplayName,
             CheckToken: answer.CheckToken,
             OverrideReason: person.OverrideReason);
-        await ValidateAsync(services, create, person, cancellationToken);
+        await DemoSeed.ValidateAsync(services, create, person.Name, cancellationToken);
         var (personId, refusal) = await services.GetRequiredService<CreatePersonHandler>().HandleAsync(create, cancellationToken);
         if (personId is null)
         {
@@ -332,36 +313,14 @@ public sealed class DemoPeopleSeeder : ISeeder
             found.Id, found.Status, found.HasPhoto, variants.ToHashSet(StringComparer.Ordinal), hasStaff, hasOfficial, consent?.Id, consent?.HasEvidence ?? false);
     }
 
-    private static async Task ValidateAsync<T>(IServiceProvider services, T request, DemoPerson person, CancellationToken cancellationToken)
-    {
-        // As the endpoint does: handlers expect a validated request.
-        var validation = await services.GetRequiredService<IValidator<T>>().ValidateAsync(request, cancellationToken);
-        if (!validation.IsValid)
-        {
-            // Property names and codes only: a message may repeat a value, e.g. a guardian's contact (PRIVATE).
-            var errors = string.Join(", ", validation.Errors.Select(e => $"{e.PropertyName} {e.ErrorCode}"));
-            throw new InvalidOperationException($"Demo data of {person.Name} is invalid for {typeof(T).Name}: {errors}");
-        }
-    }
-
     private static IReadOnlyList<DemoTenantPeople> Load()
     {
-        var tenants = JsonSerializer.Deserialize<DemoPeopleFile>(Read(), _options)?.Tenants
-            ?? throw new InvalidOperationException($"Demo data file {_file} is empty.");
+        var tenants = DemoSeed.Parse<DemoPeopleFile>(DemoSeed.Read<DemoPeopleSeeder>(_file), _file).Tenants;
         var invalid = tenants.SelectMany(t => t.People).FirstOrDefault(p => !p.HasOneBirthDate);
         return invalid is null
             ? tenants
             : throw new InvalidOperationException(
                 $"Demo person {invalid.Name} in {_file} needs either ageYears and ageDays or sameBirthDateAs.");
-    }
-
-    private static byte[] Read()
-    {
-        using var stream = typeof(DemoPeopleSeeder).Assembly.GetManifestResourceStream($"SportsPlatform.Modules.Registry.Seed.Demo.Data.{_file}")
-            ?? throw new InvalidOperationException($"Demo data file {_file} is not embedded.");
-        using var copy = new MemoryStream();
-        stream.CopyTo(copy);
-        return copy.ToArray();
     }
 
     private sealed record PersonState(

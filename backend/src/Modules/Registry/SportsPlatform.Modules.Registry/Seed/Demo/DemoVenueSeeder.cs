@@ -5,6 +5,7 @@ using SportsPlatform.BuildingBlocks.Persistence.Seeding;
 using SportsPlatform.Modules.Registry.Domain.Venues;
 using SportsPlatform.Modules.Registry.Features.Venues.CreateVenue;
 using SportsPlatform.Modules.Registry.Infrastructure;
+using SportsPlatform.Modules.Tenancy.Contracts.Tenants;
 
 namespace SportsPlatform.Modules.Registry.Seed.Demo;
 
@@ -22,7 +23,7 @@ public sealed class DemoVenueSeeder : ISeeder
 
     private const string _file = "demo-venues.json";
 
-    internal static IReadOnlyList<DemoTenantVenues> Tenants { get; } = DemoRegistryData.Load<DemoVenuesFile>(_file).Tenants;
+    internal static IReadOnlyList<DemoTenantVenues> Tenants { get; } = DemoSeed.Parse<DemoVenuesFile>(DemoSeed.Read<DemoVenueSeeder>(_file), _file).Tenants;
 
     public string Key => "registry.demo.venues";
 
@@ -31,16 +32,17 @@ public sealed class DemoVenueSeeder : ISeeder
     /// <summary>After the tenants' sports (6) and people (20).</summary>
     public int Order => 30;
 
-    public string Checksum { get; } = DemoRegistryData.Checksum(_version, _file);
+    public string Checksum { get; } = DemoSeed.Checksum(_version, DemoSeed.Read<DemoVenueSeeder>(_file));
 
     public async Task<SeedOutcome> RunAsync(SeedContext context, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);
 
         var inserted = 0;
+        var tenants = context.Services.GetRequiredService<ITenantDirectory>();
         foreach (var demo in Tenants)
         {
-            if (await DemoRegistryData.ActiveTenantAsync(context, demo.Slug, cancellationToken) is not { } tenantId)
+            if (await tenants.FindActiveDemoTenantAsync(demo.Slug, cancellationToken) is not { } tenantId)
             {
                 continue;
             }
@@ -58,7 +60,7 @@ public sealed class DemoVenueSeeder : ISeeder
                     async (services, ct) =>
                     {
                         var request = venue.ToRequest();
-                        await DemoRegistryData.ValidateAsync(services, request, $"demo venue {venue.Name}", ct);
+                        await DemoSeed.ValidateAsync(services, request, $"demo venue {venue.Name}", ct);
                         var (_, refusal) = await services.GetRequiredService<CreateVenueHandler>().HandleAsync(request, ct);
                         DemoRegistryData.ThrowIfRefused(refusal, $"demo venue {venue.Name}");
                         return true;

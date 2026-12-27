@@ -203,6 +203,17 @@ when its state is missing, so a run that stopped partway resumes and a second ru
 - **ELSSC:** **Inter-Schools Football Festival** (`inter-schools-football-festival`) 2027, 17–18 April 2027, knockout,
   `max_age` 15, direct entry, in `DRAFT` (its event pass allows one active edition).
 
+**Demo fixtures (S10 D25).** The DEMO seed (`operations.demo.fixtures`, from `Seed/Demo/Data/demo-fixtures.json` in Match
+Operations) gives Metro Football League 2027 its fixtures through Match Operations' commands as the system, after the
+competitions. Each step runs only when its result is missing, so a run that stopped partway resumes, a second run changes
+nothing and what a user changed after it stays.
+
+- **KMSA:** 90 fixtures in 18 rounds, every Saturday from 6 February to 5 June 2027, at 09:00, 11:30, 14:00 or 16:30 at the
+  home team's ground, without a conflict. Bunga Breakers FC has no home venue, so its nine home fixtures are at Seeta Hill
+  Sports Field. Rounds 1–9 are published; 10–18 are dated drafts, which the public site doesn't show. In round 2, Bukoto
+  Comets v Ntinda Swifts moved to Sunday 14 February at 14:00 (ground waterlogged) and Kyebando Ravens v Kansanga Harriers is
+  postponed, both with a public note.
+
 ## Second tenant (isolation and multi-tenant demos)
 
 **Eastern Lakes Schools Sports Council (ELSSC)** — slug `elssc`, fictional. Twelve secondary schools (for

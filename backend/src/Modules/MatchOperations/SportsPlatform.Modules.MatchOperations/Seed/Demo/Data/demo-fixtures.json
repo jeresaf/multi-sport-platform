@@ -1,0 +1,37 @@
+{
+  "_comment": "Demo fixtures (S10 D25; docs/product/pilot-customer.md). Each edition is named by its competition's and its own slug. Its published structure's fixtures are generated; 'schedule' dates every round ('firstDate', then every 'intervalDays') at the home grounds; 'homeGrounds' gives a team (by slug) without a home venue of its own a ground (a venue of demo-venues.json, by name) for its home fixtures; rounds 1 to 'publishedRounds' are published, the rest stay dated drafts; then 'rescheduled' and 'postponed' name published fixtures by round, home and away team. KMSA: Metro Football League 2027, on Saturdays from 6 February to 5 June 2027.",
+  "tenants": [
+    {
+      "slug": "kmsa",
+      "editions": [
+        {
+          "competition": "metro-football-league",
+          "edition": "2027",
+          "schedule": { "firstDate": "2027-02-06", "intervalDays": 7, "kickOffs": ["09:00", "11:30", "14:00", "16:30"] },
+          "homeGrounds": [{ "team": "bunga-breakers-fc-senior-men", "venue": "Seeta Hill Sports Field" }],
+          "publishedRounds": 9,
+          "rescheduled": [
+            {
+              "round": 2,
+              "home": "bukoto-comets-fc-senior-men",
+              "away": "ntinda-swifts-fc-senior-men",
+              "date": "2027-02-14",
+              "time": "14:00",
+              "reason": "Ground waterlogged",
+              "publicNote": "Moved to Sunday: the ground is waterlogged."
+            }
+          ],
+          "postponed": [
+            {
+              "round": 2,
+              "home": "kyebando-ravens-fc-senior-men",
+              "away": "kansanga-harriers-fc-senior-men",
+              "reason": "Ground booked for a community event",
+              "publicNote": "Postponed: the ground is in use for a community event. A new date will follow."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

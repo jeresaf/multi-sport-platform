@@ -7,18 +7,14 @@ at the start of every review.
 
 - **Current slice:** S10 — Fixtures and schedule (docs/build/slices/S10-fixtures-schedule.md, written by the S09 slice
   review). S00–S09 are done
-- **Current task:** S10-T7b — competition and team pages (in review)
-- **Next:** S10-T8a — the demo fixtures
-- **Blocked on:** S10-T7b's merge
+- **Current task:** S10-T8a — the demo fixtures (in review)
+- **Next:** S10-T8b — the slice demo e2e and slice close
+- **Blocked on:** S10-T8a's merge
 
 ## Next up
 
-1. S10-T8 — demo data and slice close (S10 D25, D26; plan approved 2026-12-27), after T7b, in two PRs:
-   - T8a `operations.demo.fixtures` (order 60): Metro Football League 2027 generated, dated, rounds 1–9 published; Bunga Breakers
-     FC's nine home fixtures at Seeta Hill Sports Field; in round 2 Bukoto Comets v Ntinda Swifts moved to the Sunday and
-     Kyebando Ravens v Kansanga Harriers postponed, both with a public note. Each step runs only when its result is missing. The
-     demo seeders' shared helpers move to one place (Tech debt, S08-T6a pre-review N4)
-   - T8b the slice demo e2e `admin-fixtures-demo` (Cisticola, Tinkerbird), docs, slice acceptance. Its draw is `SEEDED`; Kisaasi
+1. S10-T8b — slice close (S10 D26; plan approved 2026-12-27), after T8a:
+   - The slice demo e2e `admin-fixtures-demo` (Cisticola, Tinkerbird), docs, slice acceptance. Its draw is `SEEDED`; Kisaasi
      Kestrels, Kansanga Harriers and Kireka Kingfishers share a ground, so with two kick-offs only round 1 has a conflict. Its
      dates are relative to the day it runs, as the public pages start from today
 
@@ -240,6 +236,7 @@ at the start of every review.
 | 2026-12-27 | S10-T7a1 | #221 | What the public pages need: the organisation's `timeZone` on `/site`; sport names at `GET /api/public/v1/sports` (any host, cached an hour); logos and badges on the site's own address; an unknown page keeps the site's header and links home | No migrations, action or error codes |
 | 2026-12-27 | S10-T7a2 | #222 | The public home page by day: the day before and after, any day by a plain form, fixtures by sport, competition and round, changes in words; an empty day links to the nearest with fixtures. Works without JavaScript | No API changes, migrations, codes or packages. The header's links come with T7b |
 | 2026-12-27 | S10-T7b | #223 | The public competitions list, a competition's fixtures by edition and a team's page with its fixtures; from today with a link to all, or all when none is coming. The site's header links Home and Competitions; fixtures link their competition and teams | No API changes, migrations, codes or packages. Team category words moved to `@msp/ui` |
+| 2026-12-27 | S10-T8a | #224 | DEMO fixtures (D25): `operations.demo.fixtures` (order 60) gives Metro Football League 2027 its 90 fixtures through Match Operations' commands: dated on Saturdays from 6 February, rounds 1–9 published, one moved and one postponed. Resumes where it stopped; what a user changed after a complete run stays | The demo seeders' shared helpers moved to `DemoSeed` and `FindActiveDemoTenantAsync` (tech debt S08-T6a N4 closed). No API changes, migrations, codes or packages |
 
 ## Deviations from spec (agreed)
 
@@ -997,9 +994,6 @@ docs/build/slices/S08-team-operations.md, "Carried over from S07")
   set `SEED` when the command runs for a seeder (for example an internal handler overload) in both modules together, or
   drop the `SEED` values and correct S06's wording. (Data Exchange's imports: the first reader of `source`, and a third
   source)
-- Demo seeders' helpers (S08-T6a pre-review N4): `DemoMembershipSeeder` copies `ActiveTenantAsync`, request
-  validation and embedded-file reading from Registry's internal `DemoRegistryData`. Move them to
-  `BuildingBlocks.Persistence/Seeding` if a third module needs them. (The next module with a DEMO seeder from a data file)
 - Add staff's **Add capability** (S08-T5b2, review #160 R7): the dialog's added row keeps its sport and role editable,
   so a user can save another role and the assignment's save that follows is refused again (the capability section comes
   back). Lock the added row's sport and role (`CapabilityDialog`'s `addRole`) if users trip on it. (Owner feedback, or

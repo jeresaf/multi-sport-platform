@@ -1,7 +1,4 @@
-using System.Security.Cryptography;
-using System.Text.Json;
 using System.Text.Json.Serialization;
-using FluentValidation;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -50,26 +47,17 @@ public sealed class DemoCompetitionSeeder : ISeeder
 
     private const string _file = "demo-competitions.json";
 
-    private static readonly JsonSerializerOptions _options = new(JsonSerializerDefaults.Web)
-    {
-        RespectNullableAnnotations = true,
-        RespectRequiredConstructorParameters = true,
-        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
-        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.SnakeCaseUpper, allowIntegerValues: false) },
-    };
-
     private readonly IReadOnlyList<DemoTenantCompetitions> _tenants;
 
     /// <summary>The embedded file (the module's registration).</summary>
     public DemoCompetitionSeeder()
-        : this(Read(_file))
+        : this(DemoSeed.Read<DemoCompetitionSeeder>(_file))
     {
     }
 
     private DemoCompetitionSeeder(byte[] data)
     {
-        _tenants = JsonSerializer.Deserialize<DemoCompetitionsFile>(data, _options)?.Tenants
-            ?? throw new InvalidOperationException($"Demo data file {_file} is empty.");
+        _tenants = DemoSeed.Parse<DemoCompetitionsFile>(data, _file).Tenants;
         var unknown = _tenants.SelectMany(t => t.Competitions)
             .FirstOrDefault(c => c.Edition.Structure is not (null or StructureStatus.Draft or StructureStatus.Published));
         if (unknown is not null)
@@ -77,7 +65,7 @@ public sealed class DemoCompetitionSeeder : ISeeder
             throw new InvalidOperationException(
                 $"Demo competition '{unknown.Name}' of {_file}: 'structure' is DRAFT (drawn) or PUBLISHED, or left out.");
         }
-        Checksum = $"v{_version}:{Convert.ToHexStringLower(SHA256.HashData(data))}";
+        Checksum = DemoSeed.Checksum(_version, data);
     }
 
     /// <summary>The seeder over another data file of the same shape (tests).</summary>
@@ -97,9 +85,10 @@ public sealed class DemoCompetitionSeeder : ISeeder
         ArgumentNullException.ThrowIfNull(context);
 
         var counts = new Counts();
+        var tenants = context.Services.GetRequiredService<ITenantDirectory>();
         foreach (var demo in _tenants)
         {
-            if (await ActiveTenantAsync(context, demo.Slug, cancellationToken) is not { } tenantId)
+            if (await tenants.FindActiveDemoTenantAsync(demo.Slug, cancellationToken) is not { } tenantId)
             {
                 continue;
             }
@@ -131,32 +120,6 @@ public sealed class DemoCompetitionSeeder : ISeeder
             ? found
             : throw new InvalidOperationException(
                 $"Demo team '{missing}' of {_file} isn't in tenant '{demo.Slug}': registry.demo.teams runs first, or fix the slug.");
-    }
-
-    /// <summary>
-    /// The demo tenant's ID while it is <c>ACTIVE</c>; null otherwise (skipped until the seeder next runs, as the other
-    /// demo seeders). A missing tenant stops the run: <c>tenancy.demo.tenants</c> runs first.
-    /// </summary>
-    private static async Task<Guid?> ActiveTenantAsync(SeedContext context, string slug, CancellationToken cancellationToken)
-    {
-        var found = await context.Services.GetRequiredService<ITenantDirectory>().GetBySlugAsync(slug, cancellationToken);
-        if (found.IsFailure)
-        {
-            throw new InvalidOperationException(
-                $"Demo tenant '{slug}' doesn't exist: tenancy.demo.tenants runs first and creates it ({found.Error.Code}).");
-        }
-
-        return found.Value.Status == TenantStatus.Active ? found.Value.Id : null;
-    }
-
-    private static byte[] Read(string file)
-    {
-        using var stream = typeof(DemoCompetitionSeeder).Assembly.GetManifestResourceStream(
-            $"SportsPlatform.Modules.Competitions.Seed.Demo.Data.{file}")
-            ?? throw new InvalidOperationException($"Demo data file {file} is not embedded.");
-        using var copy = new MemoryStream();
-        stream.CopyTo(copy);
-        return copy.ToArray();
     }
 
     private sealed class Counts
@@ -470,29 +433,11 @@ public sealed class DemoCompetitionSeeder : ISeeder
             counts.Updated++;
         }
 
-        /// <summary>Validates the request as the endpoint would (handlers expect a validated request).</summary>
-        private async Task ValidateAsync<T>(IServiceProvider services, T request, CancellationToken cancellationToken)
-        {
-            var validation = await services.GetRequiredService<IValidator<T>>().ValidateAsync(request, cancellationToken);
-            if (!validation.IsValid)
-            {
-                var errors = string.Join(", ", validation.Errors.Select(e => $"{e.PropertyName} {e.ErrorCode}"));
-                throw new InvalidOperationException(
-                    $"Demo data of {competition.Name} in {_file} is invalid for {typeof(T).Name}: {errors}");
-            }
-        }
+        private Task ValidateAsync<T>(IServiceProvider services, T request, CancellationToken cancellationToken) =>
+            DemoSeed.ValidateAsync(services, request, $"{competition.Name} in {_file}", cancellationToken);
 
-        /// <summary>Stops the run with the refusal's code and field errors (not its other members: they may name people).</summary>
-        private void ThrowIfRefused(ProblemHttpResult? refusal, string what)
-        {
-            if (refusal is not null)
-            {
-                var extensions = refusal.ProblemDetails.Extensions;
-                var code = extensions.TryGetValue(ProblemFields.Code, out var value) ? value : refusal.StatusCode;
-                var errors = extensions.TryGetValue(ProblemFields.Errors, out var fields) ? $" {JsonSerializer.Serialize(fields)}" : string.Empty;
-                throw new InvalidOperationException($"Seeding demo competition {competition.Name} failed {what}: {code}{errors}.");
-            }
-        }
+        private void ThrowIfRefused(ProblemHttpResult? refusal, string what) =>
+            DemoSeed.ThrowIfRefused(refusal, $"demo competition {competition.Name}, {what},");
     }
 }
 
