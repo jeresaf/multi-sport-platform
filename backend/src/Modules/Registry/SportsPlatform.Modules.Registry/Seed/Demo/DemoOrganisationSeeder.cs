@@ -7,6 +7,7 @@ using SportsPlatform.Modules.Registry.Domain.Organisations;
 using SportsPlatform.Modules.Registry.Features.Organisations.CreateOrganisation;
 using SportsPlatform.Modules.Registry.Features.Organisations.Logo;
 using SportsPlatform.Modules.Registry.Infrastructure;
+using SportsPlatform.Modules.Tenancy.Contracts.Tenants;
 
 namespace SportsPlatform.Modules.Registry.Seed.Demo;
 
@@ -28,7 +29,7 @@ public sealed class DemoOrganisationSeeder : ISeeder
 
     private const int _logoSize = 256;
 
-    internal static IReadOnlyList<DemoTenantOrganisations> Tenants { get; } = DemoRegistryData.Load<DemoOrganisationsFile>(_file).Tenants;
+    internal static IReadOnlyList<DemoTenantOrganisations> Tenants { get; } = DemoSeed.Parse<DemoOrganisationsFile>(DemoSeed.Read<DemoOrganisationSeeder>(_file), _file).Tenants;
 
     public string Key => "registry.demo.organisations";
 
@@ -37,16 +38,17 @@ public sealed class DemoOrganisationSeeder : ISeeder
     /// <summary>After the venues (30).</summary>
     public int Order => 31;
 
-    public string Checksum { get; } = DemoRegistryData.Checksum(_version, _file);
+    public string Checksum { get; } = DemoSeed.Checksum(_version, DemoSeed.Read<DemoOrganisationSeeder>(_file));
 
     public async Task<SeedOutcome> RunAsync(SeedContext context, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);
 
         int inserted = 0, updated = 0;
+        var tenants = context.Services.GetRequiredService<ITenantDirectory>();
         foreach (var demo in Tenants)
         {
-            if (await DemoRegistryData.ActiveTenantAsync(context, demo.Slug, cancellationToken) is not { } tenantId)
+            if (await tenants.FindActiveDemoTenantAsync(demo.Slug, cancellationToken) is not { } tenantId)
             {
                 continue;
             }
@@ -69,7 +71,7 @@ public sealed class DemoOrganisationSeeder : ISeeder
                                     ?? throw new InvalidOperationException($"The primary venue of {what}, {venue}, isn't seeded: list it in demo-venues.json.")
                                 : (Guid?)null;
                             var request = organisation.ToRequest(venueId);
-                            await DemoRegistryData.ValidateAsync(services, request, what, ct);
+                            await DemoSeed.ValidateAsync(services, request, what, ct);
                             var (_, refusal) = await services.GetRequiredService<CreateOrganisationHandler>().HandleAsync(request, ct);
                             DemoRegistryData.ThrowIfRefused(refusal, what);
                             return true;

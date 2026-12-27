@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using SportsPlatform.BuildingBlocks.Modules;
 using SportsPlatform.BuildingBlocks.Persistence;
 using SportsPlatform.BuildingBlocks.Persistence.Messaging;
+using SportsPlatform.BuildingBlocks.Persistence.Seeding;
 using SportsPlatform.Modules.Competitions.Contracts.Editions;
 using SportsPlatform.Modules.Competitions.Contracts.Stages;
 using SportsPlatform.Modules.MatchOperations.Domain;
@@ -26,6 +27,7 @@ using SportsPlatform.Modules.MatchOperations.Features.Fixtures.ScheduleFixture;
 using SportsPlatform.Modules.MatchOperations.Features.Fixtures.ScheduleRounds;
 using SportsPlatform.Modules.MatchOperations.Features.Fixtures.TeamFixtures;
 using SportsPlatform.Modules.MatchOperations.Infrastructure;
+using SportsPlatform.Modules.MatchOperations.Seed.Demo;
 
 namespace SportsPlatform.Modules.MatchOperations;
 
@@ -35,7 +37,7 @@ namespace SportsPlatform.Modules.MatchOperations;
 /// S10-T1b2: the fixtures' admin reads. S10-T2: schedules, extra fixtures and the tenant's fixture policy.
 /// S10-T3a1: publishing with conflicts checked, and schedule versions. S10-T3a2: rescheduling. S10-T3b1: postponing,
 /// cancelling and replacing. S10-T3b2: what a published fixture stops in Competitions, and a cancelled edition's fixtures.
-/// S10-T5b: the public read. S10-T5c: the team's door.
+/// S10-T5b: the public read. S10-T5c: the team's door. S10-T8a: the DEMO fixtures.
 /// </summary>
 public sealed class MatchOperationsModule : IModule
 {
@@ -86,6 +88,7 @@ public sealed class MatchOperationsModule : IModule
         services.AddScoped<GetFixturePolicyHandler>();
         services.AddSingleton<IValidator<UpdateFixturePolicyRequest>, UpdateFixturePolicyRequestValidator>();
         services.AddScoped<UpdateFixturePolicyHandler>();
+        services.AddSeeder<DemoFixtureSeeder>();
     }
 
     public void MapEndpoints(ApiEndpointGroups groups)

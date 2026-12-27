@@ -1,5 +1,3 @@
-using System.Security.Cryptography;
-using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using SportsPlatform.BuildingBlocks.Persistence.Seeding;
 using SportsPlatform.Modules.Tenancy.Contracts.Sports;
@@ -22,16 +20,8 @@ public sealed class DemoSportSeeder : ISeeder
 
     private const string _file = "demo-sports.json";
 
-    private static readonly JsonSerializerOptions _options = new(JsonSerializerDefaults.Web)
-    {
-        RespectNullableAnnotations = true,
-        RespectRequiredConstructorParameters = true,
-        UnmappedMemberHandling = System.Text.Json.Serialization.JsonUnmappedMemberHandling.Disallow,
-    };
-
     internal static IReadOnlyList<DemoTenantSports> Tenants { get; } =
-        JsonSerializer.Deserialize<DemoSportsFile>(Read(), _options)?.Tenants
-            ?? throw new InvalidOperationException($"Demo data file {_file} is empty.");
+        DemoSeed.Parse<DemoSportsFile>(DemoSeed.Read<DemoSportSeeder>(_file), _file).Tenants;
 
     public string Key => "tenancy.demo.sports";
 
@@ -43,7 +33,7 @@ public sealed class DemoSportSeeder : ISeeder
     /// </summary>
     public int Order => 6;
 
-    public string Checksum { get; } = $"v{_version}:{Convert.ToHexStringLower(SHA256.HashData(Read()))}";
+    public string Checksum { get; } = DemoSeed.Checksum(_version, DemoSeed.Read<DemoSportSeeder>(_file));
 
     public async Task<SeedOutcome> RunAsync(SeedContext context, CancellationToken cancellationToken)
     {
@@ -53,19 +43,11 @@ public sealed class DemoSportSeeder : ISeeder
         var inserted = 0;
         foreach (var demo in Tenants)
         {
-            var found = await tenants.GetBySlugAsync(demo.Slug, cancellationToken);
-            if (found.IsFailure)
-            {
-                throw new InvalidOperationException(
-                    $"Demo tenant '{demo.Slug}' doesn't exist: tenancy.demo.tenants runs first and creates it ({found.Error.Code}).");
-            }
-
-            if (found.Value.Status != TenantStatus.Active)
+            if (await tenants.FindActiveDemoTenantAsync(demo.Slug, cancellationToken) is not { } tenantId)
             {
                 continue;
             }
 
-            var tenantId = found.Value.Id;
             foreach (var variant in demo.Variants)
             {
                 var enabled = await context.QueryAsTenantAsync(
@@ -90,15 +72,6 @@ public sealed class DemoSportSeeder : ISeeder
         }
 
         return new SeedOutcome(inserted, Updated: 0, Deactivated: 0);
-    }
-
-    private static byte[] Read()
-    {
-        using var stream = typeof(DemoSportSeeder).Assembly.GetManifestResourceStream($"SportsPlatform.Modules.Tenancy.Seed.Demo.Data.{_file}")
-            ?? throw new InvalidOperationException($"Demo data file {_file} is not embedded.");
-        using var copy = new MemoryStream();
-        stream.CopyTo(copy);
-        return copy.ToArray();
     }
 }
 

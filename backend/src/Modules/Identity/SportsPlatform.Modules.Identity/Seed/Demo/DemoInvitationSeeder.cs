@@ -57,29 +57,21 @@ public sealed class DemoInvitationSeeder : ISeeder
         var inserted = 0;
         foreach (var slug in Invitees.Select(i => i.TenantSlug).Distinct(StringComparer.Ordinal))
         {
-            var found = await tenants.GetBySlugAsync(slug, cancellationToken);
-            if (found.IsFailure)
+            // As tenancy.demo.tenants keeps a status someone chose, the people of a suspended or archived tenant wait.
+            if (await tenants.FindActiveDemoTenantAsync(slug, cancellationToken) is not { } tenantId)
             {
-                throw new InvalidOperationException(
-                    $"Demo tenant '{slug}' doesn't exist: tenancy.demo.tenants runs first and creates it ({found.Error.Code}).");
-            }
-
-            var tenant = found.Value;
-            if (tenant.Status != TenantStatus.Active)
-            {
-                // As tenancy.demo.tenants keeps a status someone chose, the people of a suspended or archived tenant wait.
                 continue;
             }
 
             foreach (var invitee in Invitees.Where(i => i.TenantSlug == slug))
             {
-                if (await context.QueryAsTenantAsync(tenant.Id, (services, ct) => IsSettledAsync(services, invitee, ct), cancellationToken))
+                if (await context.QueryAsTenantAsync(tenantId, (services, ct) => IsSettledAsync(services, invitee, ct), cancellationToken))
                 {
                     continue;
                 }
 
                 await context.RunCommandAsync(
-                    IdentityActions.MembershipInvite, tenant.Id, (services, ct) => InviteAsync(services, invitee, ct), cancellationToken);
+                    IdentityActions.MembershipInvite, tenantId, (services, ct) => InviteAsync(services, invitee, ct), cancellationToken);
                 inserted++;
             }
         }

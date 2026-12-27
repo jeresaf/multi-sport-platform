@@ -15,4 +15,9 @@
     <ProjectReference Include="..\..\Tenancy\SportsPlatform.Modules.Tenancy.Contracts\SportsPlatform.Modules.Tenancy.Contracts.csproj" />
   </ItemGroup>
 
+  <!-- The DEMO fixtures (S10 D25). -->
+  <ItemGroup>
+    <EmbeddedResource Include="Seed/Demo/Data/*.json" LogicalName="SportsPlatform.Modules.MatchOperations.Seed.Demo.Data.%(Filename)%(Extension)" />
+  </ItemGroup>
+
 </Project>
