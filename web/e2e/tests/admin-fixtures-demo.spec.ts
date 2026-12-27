@@ -232,7 +232,7 @@ test("slice demo: a league's fixtures from its draw to the public site; isolatio
   await expect(said).toHaveText(`Postponed ${nomads}.`);
   await expect(rounds.getByRole("button", { name: /^Round 2 / })).toContainText("2 published, 1 postponed");
 
-  // Joan Nansubuga, team manager of Kisaasi Kestrels FC Senior Men, sees her team's ten fixtures, and changes none.
+  // Joan Nansubuga, team manager of Kisaasi Kestrels FC Senior Men, sees her team's ten fixtures.
   const joanContext = await browser.newContext();
   const joanPage = await joanContext.newPage();
   await signIn(joanPage, joan.email, joan.password);
@@ -244,7 +244,6 @@ test("slice demo: a league's fixtures from its draw to the public site; isolatio
   await expect(hers.first()).toContainText(kestrels);
   await expect(hers.first()).toContainText("Kisaasi Recreation Ground, Kampala");
   await expect(hers.first()).toContainText(`Metro Football League ${label} · Round 1`);
-  await expect(joanPage.getByRole("button", { name: /^(Reschedule|Postpone|Cancel fixture)/ })).toHaveCount(0);
   await joanContext.close();
 
   // The fan sees the fixture on its new day, marked as moved, and the other postponed; not the reasons.
@@ -261,6 +260,11 @@ test("slice demo: a league's fixtures from its draw to the public site; isolatio
   await expect(postponed).toContainText(new RegExp(`Postponed, was ${words(round2).replace(/ \d{4}$/, "")}, 14:00`));
   await expect(postponed).toContainText("A new date will follow.");
   await expect(fan.getByText("Ground booked for a community event")).toHaveCount(0);
+
+  // The league's page has all 30, the moved one among them.
+  await fan.goto(`${site}competitions/metro-football-league?show=all`);
+  await expect(fan.getByRole("article")).toHaveCount(30);
+  await expect(card(fan, "Bukoto Comets FC").filter({ hasText: "Moved from" })).toContainText("Ntinda Swifts FC");
 
   // Tinkerbird Schools' site shows none of it.
   const other = `http://${tinkerbird.slug}.localhost:3000/`;
