@@ -2,12 +2,36 @@
 // first team — "Senior Men", "Under-17 Boys", "Senior Women · Reserve". `MEN` and `WOMEN` read "Boys" and "Girls" in
 // the age groups U6 to U17. Codes only: no sport word. Registry's `TeamCategoryWords` words a team's name the same way
 // for other modules (the invitation lookup's `scopeName`, S08-T5d3): change both together.
-import type { components } from "@msp/api-client";
+/** The category codes in the filters' and the form's order (D7). */
+export const genderCategories = ["MEN", "WOMEN", "MIXED"] as const;
+export const ageGroups = [
+  "SENIOR",
+  "U6",
+  "U7",
+  "U8",
+  "U9",
+  "U10",
+  "U11",
+  "U12",
+  "U13",
+  "U14",
+  "U15",
+  "U16",
+  "U17",
+  "U18",
+  "U19",
+  "U20",
+  "U21",
+  "U22",
+  "U23",
+  "VETERANS",
+] as const;
+export const teamLevels = ["FIRST", "RESERVE", "DEVELOPMENT", "ACADEMY"] as const;
 
-type Schemas = components["schemas"];
-export type GenderCategory = Schemas["GenderCategory"];
-export type AgeGroup = Schemas["AgeGroup"];
-export type TeamLevel = Schemas["TeamLevel"];
+// The API's codes: a call with one that isn't here doesn't compile.
+export type GenderCategory = (typeof genderCategories)[number];
+export type AgeGroup = (typeof ageGroups)[number];
+export type TeamLevel = (typeof teamLevels)[number];
 
 const youthGroups = new Set(["U6", "U7", "U8", "U9", "U10", "U11", "U12", "U13", "U14", "U15", "U16", "U17"]);
 
@@ -51,32 +75,6 @@ export function teamCategoryLabel(team: { genderCategory: GenderCategory; ageGro
   const category = `${ageGroupLabel(team.ageGroup)} ${genderCategoryLabel(team.genderCategory, team.ageGroup)}`;
   return team.level === "FIRST" ? category : `${category} · ${teamLevelLabel(team.level)}`;
 }
-
-/** The category codes in the filters' and the form's order (D7). */
-export const genderCategories = ["MEN", "WOMEN", "MIXED"] as const satisfies readonly GenderCategory[];
-export const ageGroups = [
-  "SENIOR",
-  "U6",
-  "U7",
-  "U8",
-  "U9",
-  "U10",
-  "U11",
-  "U12",
-  "U13",
-  "U14",
-  "U15",
-  "U16",
-  "U17",
-  "U18",
-  "U19",
-  "U20",
-  "U21",
-  "U22",
-  "U23",
-  "VETERANS",
-] as const satisfies readonly AgeGroup[];
-export const teamLevels = ["FIRST", "RESERVE", "DEVELOPMENT", "ACADEMY"] as const satisfies readonly TeamLevel[];
 
 /**
  * A gender category on its own (a filter, without an age group): "Men / Boys", "Women / Girls", "Mixed". Both words,

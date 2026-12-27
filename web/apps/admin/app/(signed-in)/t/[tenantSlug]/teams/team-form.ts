@@ -12,7 +12,7 @@ import {
   type AgeGroup,
   type GenderCategory,
   type TeamLevel,
-} from "@/lib/team-category";
+} from "@msp/ui/lib/team-category";
 import { slugSchema } from "../venues/venue-form";
 import type {
   CheckTeamDuplicatesRequest,

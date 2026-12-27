@@ -11,7 +11,7 @@ import { ForbiddenView, NotFoundView } from "@/components/status-page";
 import { BackLink } from "@/components/viewer/facts";
 import { isApiProblem } from "@/lib/api";
 import { humanizeCode } from "@/lib/codes";
-import { teamCategoryLabel } from "@/lib/team-category";
+import { teamCategoryLabel } from "@msp/ui/lib/team-category";
 import { useTenantWorkspace } from "@/lib/tenant-workspace";
 import { tenantPath } from "@/lib/workspace";
 import { fixtureReadAction } from "../../competitions/[competitionId]/editions/fixture-data";

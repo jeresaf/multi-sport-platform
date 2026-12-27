@@ -1,21 +1,17 @@
 import type { Metadata } from "next";
-import { headers } from "next/headers";
 import { cache } from "react";
 import { DayNav } from "@/components/day-nav";
 import { FixtureList } from "@/components/fixture-list";
 import { NoFixtures } from "@/components/no-fixtures";
-import { apiClient, requestHost } from "@/lib/api";
-import { getCurrentSite } from "@/lib/current-site";
+import { apiClient } from "@/lib/api";
+import { getCurrentSite, getSiteHost } from "@/lib/current-site";
 import { dayIn, longDay, parseDay, relativeDay, shortDay } from "@/lib/dates";
 import { fetchFixtureDay, fetchSports } from "@/lib/fixtures";
-import { hostName } from "@/lib/site";
 
 type Props = { searchParams: Promise<{ date?: string | string[] }> };
 
-const siteHost = async () => hostName(requestHost(await headers())) ?? "";
-
 /** One read for the page and its metadata. */
-const getFixtureDay = cache(async (date: string | null) => fetchFixtureDay(apiClient(), await siteHost(), date));
+const getFixtureDay = cache(async (date: string | null) => fetchFixtureDay(apiClient(), await getSiteHost(), date));
 
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
   const date = parseDay((await searchParams).date);
@@ -26,6 +22,7 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
 
   const { fixtures } = await getFixtureDay(date);
   return {
+    // In full: the layout's template covers only the pages below its own.
     title: `Fixtures, ${shortDay(date)} · ${site.site.displayName}`,
     // There is a page for every day there is: search engines need only those with something on them.
     ...(fixtures.length === 0 ? { robots: { index: false } } : {}),
@@ -42,7 +39,7 @@ export default async function HomePage({ searchParams }: Props) {
   }
 
   const { timeZone } = site.site;
-  const [day, sports] = await Promise.all([getFixtureDay(date), siteHost().then((host) => fetchSports(apiClient(), host))]);
+  const [day, sports] = await Promise.all([getFixtureDay(date), getSiteHost().then((host) => fetchSports(apiClient(), host))]);
   const today = dayIn(timeZone, new Date());
   const relative = relativeDay(day.date, today);
   return (

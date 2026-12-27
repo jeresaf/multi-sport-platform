@@ -8,7 +8,7 @@ import { ProblemAlert } from "@/components/problem-alert";
 import { StatusBadge } from "@/components/status-badge";
 import { RowName, wide } from "@/components/viewer/facts";
 import { humanizeCode } from "@/lib/codes";
-import { teamCategoryLabel } from "@/lib/team-category";
+import { teamCategoryLabel } from "@msp/ui/lib/team-category";
 import { useTenantWorkspace } from "@/lib/tenant-workspace";
 import { tenantPath } from "@/lib/workspace";
 import { useSportVariants } from "../../sports/sports-data";

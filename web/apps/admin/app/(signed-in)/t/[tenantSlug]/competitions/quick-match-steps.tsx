@@ -11,7 +11,7 @@ import { RecordSearchField } from "@/components/registry/record-search-field";
 import { RuleChoices, type RuleChoice } from "@/components/rule-choices";
 import { SelectField } from "@/components/select-field";
 import type { RulesetTemplate } from "@/lib/rulesets";
-import { teamCategoryLabel } from "@/lib/team-category";
+import { teamCategoryLabel } from "@msp/ui/lib/team-category";
 import { useTenantWorkspace } from "@/lib/tenant-workspace";
 import { useVenueChoices } from "../organisations/organisations-data";
 import { choosableVenue } from "../organisations/primary-venue-field";

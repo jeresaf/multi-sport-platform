@@ -8,7 +8,8 @@ const title = "Page not found";
 
 export async function generateMetadata(): Promise<Metadata> {
   const result = await getCurrentSite();
-  return { title: result.kind === "found" ? `${title} · ${result.site.displayName}` : title, robots: { index: false } };
+  // Absolute: a page of the site that calls notFound() would add the site's name again.
+  return { title: { absolute: result.kind === "found" ? `${title} · ${result.site.displayName}` : title }, robots: { index: false } };
 }
 
 // An unknown page of a known site, inside the site's frame with a way back; or an unknown host, which has no site to show.

@@ -17,6 +17,12 @@ describe("FixtureCard", () => {
     expect(html).toContain('src="/api/public/v1/assets/b1/thumbnail" alt=""');
   });
 
+  it("links each team that has a page", () => {
+    expect(linksOf(card({ home: team("Bukoto Comets FC"), away: { ...team("Ntinda Swifts FC"), team: { ...team("Ntinda Swifts FC").team!, slug: null } } }))).toEqual([
+      "/teams/a-team",
+    ]);
+  });
+
   it("strikes the time of a postponed or cancelled one, and says why in words", () => {
     const postponed = card({
       status: "POSTPONED",

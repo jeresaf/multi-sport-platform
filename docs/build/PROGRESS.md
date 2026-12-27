@@ -7,17 +7,13 @@ at the start of every review.
 
 - **Current slice:** S10 — Fixtures and schedule (docs/build/slices/S10-fixtures-schedule.md, written by the S09 slice
   review). S00–S09 are done
-- **Current task:** S10-T7a2 — the home page by day (in review)
-- **Next:** S10-T7b — competition and team pages
-- **Blocked on:** S10-T7a2's merge
+- **Current task:** S10-T7b — competition and team pages (in review)
+- **Next:** S10-T8a — the demo fixtures
+- **Blocked on:** S10-T7b's merge
 
 ## Next up
 
-1. S10-T7 — the public pages (S10 D24; plan approved 2026-12-27), T7a2 in review; T7b competitions and teams
-   left. Owner's choices: competition and team pages show fixtures from today with an "All fixtures" link, or all when
-   none is coming; the edition running today opens first, then the next to start, then the latest; the header has Home and
-   Competitions until S14
-2. S10-T8 — demo data and slice close (S10 D25, D26; plan approved 2026-12-27), after T7b, in two PRs:
+1. S10-T8 — demo data and slice close (S10 D25, D26; plan approved 2026-12-27), after T7b, in two PRs:
    - T8a `operations.demo.fixtures` (order 60): Metro Football League 2027 generated, dated, rounds 1–9 published; Bunga Breakers
      FC's nine home fixtures at Seeta Hill Sports Field; in round 2 Bukoto Comets v Ntinda Swifts moved to the Sunday and
      Kyebando Ravens v Kansanga Harriers postponed, both with a public note. Each step runs only when its result is missing. The
@@ -243,6 +239,7 @@ at the start of every review.
 | 2026-12-27 | S10-T6c2 | #220 | Quick match on the Competitions list and on a competition's page: chooses or creates the competition, makes the edition of one contest, then generates, dates and publishes its fixture. A failure part-way says what exists and links to the Fixtures tab. This completes T6 | Web only |
 | 2026-12-27 | S10-T7a1 | #221 | What the public pages need: the organisation's `timeZone` on `/site`; sport names at `GET /api/public/v1/sports` (any host, cached an hour); logos and badges on the site's own address; an unknown page keeps the site's header and links home | No migrations, action or error codes |
 | 2026-12-27 | S10-T7a2 | #222 | The public home page by day: the day before and after, any day by a plain form, fixtures by sport, competition and round, changes in words; an empty day links to the nearest with fixtures. Works without JavaScript | No API changes, migrations, codes or packages. The header's links come with T7b |
+| 2026-12-27 | S10-T7b | #PRNUM | The public competitions list, a competition's fixtures by edition and a team's page with its fixtures; from today with a link to all, or all when none is coming. The site's header links Home and Competitions; fixtures link their competition and teams | No API changes, migrations, codes or packages. Team category words moved to `@msp/ui` |
 
 ## Deviations from spec (agreed)
 
@@ -1209,8 +1206,8 @@ docs/build/slices/S08-team-operations.md, "Carried over from S07")
 
 **First deployment (infrastructure task after M1, with Q10)**
 - Next.js draws a page that calls `notFound()` in the browser, so without JavaScript it is blank (still 404 and `noindex`):
-  today only `/` on an unknown host. An address that matches no route is drawn on the server. T7b's unknown competition or
-  team slug meets the same limit (S10-T7a1).
+  `/` on an unknown host, and an unknown competition, edition or team. An address that matches no route is drawn on the
+  server (S10-T7a1, T7b).
 - **Before the first public deployment (S02-T5b):** the public app forwards the `Host` header it receives to `/site`
   and the image route (both through `requestHost` in `web/apps/public/lib/api.ts`);
   behind a production proxy it must read that proxy's forwarded host instead (and the API must list the app's address

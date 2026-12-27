@@ -1,5 +1,7 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { groupFixtures, isOff, sideName, startWords, statusWords, type Fixture, type Side, type Sport } from "@/lib/fixtures";
+import { teamHref } from "@/lib/teams";
 
 /** Fixtures under their sport, competition and round. */
 export function FixtureList({ fixtures, sports, timeZone }: { fixtures: readonly Fixture[]; sports: readonly Sport[]; timeZone: string }) {
@@ -11,22 +13,30 @@ export function FixtureList({ fixtures, sports, timeZone }: { fixtures: readonly
       {sport.rounds.map((round) => (
         <section key={round.key} aria-label={`${round.competition}, ${round.edition}, ${round.round}`} className="flex flex-col gap-2">
           <h3 className="font-medium wrap-anywhere">
-            {round.competition}{" "}
+            <Link href={round.href} className="inline-flex min-h-11 items-center underline-offset-4 hover:underline">
+              {round.competition}
+            </Link>{" "}
             <span className="font-normal text-text-muted">
               · {round.edition} · {round.round}
             </span>
           </h3>
-          <ul className="grid gap-2 desktop:grid-cols-2">
-            {round.fixtures.map((fixture) => (
-              <li key={fixture.id} className="flex">
-                <FixtureCard fixture={fixture} timeZone={timeZone} />
-              </li>
-            ))}
-          </ul>
+          <FixtureCards fixtures={round.fixtures} timeZone={timeZone} />
         </section>
       ))}
     </section>
   ));
+}
+
+export function FixtureCards({ fixtures, timeZone }: { fixtures: readonly Fixture[]; timeZone: string }) {
+  return (
+    <ul className="grid gap-2 desktop:grid-cols-2">
+      {fixtures.map((fixture) => (
+        <li key={fixture.id} className="flex">
+          <FixtureCard fixture={fixture} timeZone={timeZone} />
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 /** One fixture: when, who, where, and in words what changed since it was announced. */
@@ -49,7 +59,7 @@ export function FixtureCard({ fixture, timeZone }: { fixture: Fixture; timeZone:
         )}
         {status ? <Status tone={off ? "danger" : "warning"}>{status}</Status> : null}
       </div>
-      <p className="flex flex-col gap-2">
+      <p className="flex flex-col">
         <SideLine side={fixture.home} />
         <span className="sr-only"> v </span>
         <SideLine side={fixture.away} />
@@ -69,7 +79,7 @@ function Status({ tone, children }: { tone: "danger" | "warning"; children: Reac
 function SideLine({ side }: { side: Side }) {
   const name = sideName(side);
   return (
-    <span className="flex items-center gap-3">
+    <span className="flex min-h-11 items-center gap-3">
       {side.team?.badge ? (
         // The API's own small WebP on the site's address: next/image would only resize it again.
         // eslint-disable-next-line @next/next/no-img-element
@@ -79,7 +89,16 @@ function SideLine({ side }: { side: Side }) {
           {side.team ? name.charAt(0) : "?"}
         </span>
       )}
-      <span className={`min-w-0 wrap-anywhere ${side.team ? "font-medium" : "text-text-muted"}`}>{name}</span>
+      {side.team?.slug ? (
+        <Link
+          href={teamHref(side.team.slug)}
+          className="flex min-h-11 min-w-0 items-center font-medium wrap-anywhere underline-offset-4 hover:underline"
+        >
+          {name}
+        </Link>
+      ) : (
+        <span className={`min-w-0 wrap-anywhere ${side.team ? "font-medium" : "text-text-muted"}`}>{name}</span>
+      )}
     </span>
   );
 }
