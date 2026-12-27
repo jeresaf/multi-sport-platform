@@ -299,8 +299,8 @@ Deliver:
 - D3: Registry's officials and Competitions' `CheckEligibilityAsync`, with their tests. No screens, no migration.
 
 Acceptance:
-- [ ] An official is found by variant and role with grade and licence day, never the licence number (tests).
-- [ ] An eligibility check sees a consent withdrawn and a membership ended since the roster was approved, honours
+- [x] An official is found by variant and role with grade and licence day, never the licence number (tests).
+- [x] An eligibility check sees a consent withdrawn and a membership ended since the roster was approved, honours
       overrides, and stores nothing (tests).
 
 ### T2 — Contests as a resource (~2 PRs, about 1,200 lines)
@@ -408,3 +408,15 @@ The rest of S10's tech debt keeps its trigger in PROGRESS.md.
 ## Implementation notes
 
 (Added by each task.)
+
+**S11-T1** (owner's choices on the plan, 2026-12-27)
+- `CheckEligibilityAsync` judges on the date it is given (the contest's local day), not the roster's day a recheck uses: a
+  player who turns 18 before the match needs no guardian's consent for it. A membership can't be ended ahead of time (S08),
+  and one that has ended no longer counts, on its last day either, as in a recheck.
+- It answers the result, not its reasons: a missing consent is private to the family. The roster shows them to those who
+  may read it.
+- The edition's current rules apply, as in a recheck, even when an amendment takes effect after that day.
+- It stores nothing, so an override it finds ended by a different result counts again if the facts change back. Only a
+  stored evaluation ends one for good.
+- A search answers an official's profile status, not the grade or licence: D5's candidates read those with
+  `GetRoleProfilesAsync` for the people found.
