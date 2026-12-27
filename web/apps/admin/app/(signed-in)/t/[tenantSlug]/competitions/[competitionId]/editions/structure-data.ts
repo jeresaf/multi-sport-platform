@@ -9,6 +9,7 @@ import { call } from "@/lib/api";
 import { useTenantWorkspace } from "@/lib/tenant-workspace";
 import { competitionQueryKey } from "../../competitions-data";
 import { editionQueryKey, type Edition } from "./edition-data";
+import { fixturesQueryKey } from "./fixture-data";
 import type { EditionRef } from "./registration-data";
 import { editionRulesQueryKey } from "./rules-data";
 
@@ -165,6 +166,8 @@ function useStructureSaved(edition: EditionRef) {
     void queryClient.invalidateQueries({
       queryKey: editionRulesQueryKey(tenant.tenantId, edition.competitionId, edition.id),
     });
+    // Which fixtures are of the published draw changes with it.
+    void queryClient.invalidateQueries({ queryKey: fixturesQueryKey(tenant.tenantId, edition.competitionId, edition.id) });
     void queryClient.invalidateQueries({ queryKey: competitionQueryKey(tenant.tenantId, edition.competitionId) });
   };
 }

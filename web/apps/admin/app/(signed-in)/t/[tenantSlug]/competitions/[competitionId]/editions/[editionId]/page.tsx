@@ -20,13 +20,15 @@ import { useRulesetTemplates } from "../../../../rules-templates/rules-templates
 import { useCompetition } from "../../../competitions-data";
 import { editionDates, entryModes } from "../../editions-tab";
 import { editionChecklist, useEdition, type ChecklistStep, type Edition } from "../edition-data";
+import { fixtureReadAction, fixtureSteps, useFixtureRounds } from "../fixture-data";
 import { EditionActions, editionStatusId } from "./edition-actions";
 import { EntrantsTab } from "./entrants-tab";
+import { FixturesTab } from "./fixtures-tab";
 import { RostersTab } from "./rosters-tab";
 import { RulesTab } from "./rules-tab";
 import { StructureTab } from "./structure-tab";
 
-type EditionTab = "overview" | "entrants" | "rosters" | "structure" | "rules";
+type EditionTab = "overview" | "entrants" | "rosters" | "structure" | "fixtures" | "rules";
 
 /** A tab's heading, focused when a checklist link opens the tab. */
 const tabHeadingId = (tab: EditionTab) => `edition-tab-${tab}`;
@@ -37,6 +39,9 @@ const stepTabs: Partial<Record<ChecklistStep["key"], EditionTab>> = {
   approve: "entrants",
   rosters: "rosters",
   structure: "structure",
+  generate: "fixtures",
+  schedule: "fixtures",
+  publishFixtures: "fixtures",
 };
 
 /**
@@ -44,7 +49,7 @@ const stepTabs: Partial<Record<ChecklistStep["key"], EditionTab>> = {
  * status, dates and how teams enter) with its status moves, the next-actions checklist and the edition's overview:
  * registration days and the rules it uses. Under the competition's layout, so a competition manager has it. Under the
  * checklist, the tabs Overview, Entrants & registrations (T6c2; for `registration.read`) and Rosters (T6d1; for
- * `roster.read`), Structure (T6e3; for `stage.read`) and Rules (T6e2; for everyone who reads the edition), the tab in
+ * `roster.read`), Structure (T6e3; for `stage.read`), Fixtures (S10-T6a1; for `fixture.read`) and Rules (T6e2; for everyone who reads the edition), the tab in
  * the address (`?tab=`).
  */
 export default function EditionPage() {
@@ -83,6 +88,7 @@ export default function EditionPage() {
     ...(can("registration.read") ? [{ value: "entrants" as const, label: "Entrants & registrations" }] : []),
     ...(can("roster.read") ? [{ value: "rosters" as const, label: "Rosters" }] : []),
     ...(can("stage.read") ? [{ value: "structure" as const, label: "Structure" }] : []),
+    ...(can(fixtureReadAction) ? [{ value: "fixtures" as const, label: "Fixtures" }] : []),
     { value: "rules", label: "Rules" },
   ];
   const tab: EditionTab = tabs.find((item) => item.value === searchParams.get("tab"))?.value ?? "overview";
@@ -168,6 +174,12 @@ export default function EditionPage() {
             <StructureTab edition={data} competition={competition.data} />
           </TabsContent>
         ) : null}
+        {tabs.some((item) => item.value === "fixtures") ? (
+          <TabsContent value="fixtures" className="grid grid-cols-[minmax(0,1fr)] gap-6">
+            <TabHeading tab="fixtures" label="Fixtures" followedRef={followedRef} />
+            <FixturesTab edition={data} competition={competition.data} />
+          </TabsContent>
+        ) : null}
         <TabsContent value="rules" className="grid grid-cols-[minmax(0,1fr)] gap-6">
           <TabHeading tab="rules" label="Rules" followedRef={followedRef} />
           <RulesTab edition={data} competition={competition.data} />
@@ -206,7 +218,12 @@ function Checklist({
   hrefOf: (step: ChecklistStep) => string | null;
   onFollow: (step: ChecklistStep) => void;
 }>) {
-  const steps = editionChecklist(edition);
+  const { can } = useTenantWorkspace();
+  const rounds = useFixtureRounds(edition);
+  const steps = editionChecklist(
+    edition,
+    can(fixtureReadAction) ? fixtureSteps(rounds.data ?? (rounds.isError ? undefined : null)) : [],
+  );
   if (steps.length === 0) {
     return null;
   }
@@ -253,6 +270,9 @@ const stepLinkWords: Partial<Record<ChecklistStep["key"], string>> = {
   approve: "entrants & registrations",
   rosters: "rosters",
   structure: "structure",
+  generate: "fixtures",
+  schedule: "fixtures",
+  publishFixtures: "fixtures",
 };
 
 function Overview({ edition }: Readonly<{ edition: Edition }>) {

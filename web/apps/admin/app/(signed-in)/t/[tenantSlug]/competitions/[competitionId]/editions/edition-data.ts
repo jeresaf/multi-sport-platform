@@ -194,7 +194,7 @@ export function notReadyDetail(error: unknown): string | null {
 }
 
 export type ChecklistStep = {
-  key: "registration" | "entry" | "approve" | "rosters" | "structure" | "start";
+  key: "registration" | "entry" | "approve" | "rosters" | "structure" | "generate" | "schedule" | "start" | "publishFixtures";
   label: string;
   done: boolean;
   /** The facts that say how far it is, such as "6 approved, 2 waiting". */
@@ -205,10 +205,11 @@ const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : 
 
 /**
  * The next-actions checklist (D21) from the edition's counts: open registration (or enter teams, for direct entry),
- * approve entrants, rosters approved, run the draw and publish, then start. The steps S10–S11 build (fixtures, dates
- * and venues, officials) aren't listed until they exist (AR-30). A cancelled edition has no checklist.
+ * approve entrants, rosters approved, run the draw and publish, then start. The fixtures' steps (S10 D23), for whoever
+ * reads them, stand around Start: generate and dates before it, publish after, since a draft edition publishes none.
+ * Officials (S11) aren't listed until they exist (AR-30). A cancelled edition has no checklist.
  */
-export function editionChecklist(edition: Edition): ChecklistStep[] {
+export function editionChecklist(edition: Edition, fixtures: readonly ChecklistStep[] = []): ChecklistStep[] {
   if (edition.status === "CANCELLED") {
     return [];
   }
@@ -265,6 +266,7 @@ export function editionChecklist(edition: Edition): ChecklistStep[] {
               : "Drawn, not published"
             : "Not drawn",
     },
+    ...fixtures.filter((step) => step.key !== "publishFixtures"),
     {
       key: "start",
       label: "Start",
@@ -275,5 +277,6 @@ export function editionChecklist(edition: Edition): ChecklistStep[] {
           ? "Not started: close registration first"
           : "Not started",
     },
+    ...fixtures.filter((step) => step.key === "publishFixtures"),
   ];
 }
