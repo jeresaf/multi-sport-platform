@@ -63,10 +63,14 @@ export function candidateRefusal(candidate: EntrantCandidate): string | null {
   if (candidate.registration) {
     return `Already registered: ${registrationStatusWords[candidate.registration.status].toLowerCase()}.`;
   }
-  if (candidate.status !== "ACTIVE" && candidate.status !== "INACTIVE") {
-    return `${statusWord(candidate.status)}: only an active or inactive team can be entered.`;
-  }
-  return null;
+  return teamStatusRefusal(candidate.status);
+}
+
+/** Why a team's status keeps it out of an edition, or null. */
+export function teamStatusRefusal(status: EntrantCandidate["status"]): string | null {
+  return status === "ACTIVE" || status === "INACTIVE"
+    ? null
+    : `${statusWord(status)}: only an active or inactive team can be entered.`;
 }
 
 const statusWord = (code: string) => code.charAt(0) + code.slice(1).toLowerCase();

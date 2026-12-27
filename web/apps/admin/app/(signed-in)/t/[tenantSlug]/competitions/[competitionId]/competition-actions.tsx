@@ -3,13 +3,15 @@
 // The competition header's status moves (S09 D2, D21; state-machines.md, Competition, as built). Every move needs a
 // reason (audit `REQUIRED_WITH_REASON`, owner, S09-T1a plan). Only the moves the machine allows from the competition's
 // status are offered; unarchiving always goes back to inactive and checks the name again, so a refusal names the
-// competition that holds it. Beside them, Edit details (T6b2) opens its own page in any status but archived.
+// competition that holds it. Beside them, Edit details (T6b2) opens its own page in any status but archived, and
+// Quick match (S10 D20) adds an edition of one contest to an active one.
 import { Button } from "@msp/ui/components/button";
 import { Pencil } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { ActionDialog } from "@/components/action-dialog";
 import { UnavailableNote } from "@/components/unavailable-note";
+import { actionAccess } from "@/lib/action-access";
 import { useTenantWorkspace } from "@/lib/tenant-workspace";
 import { tenantPath } from "@/lib/workspace";
 import {
@@ -17,12 +19,15 @@ import {
   editClosedNote,
   editCompetitionAction,
   nameHolder,
+  newEditionClosedNote,
   useChangeCompetitionStatus,
   useReloadCompetition,
   type Competition,
   type CompetitionStatus,
   type OpenedCompetition,
 } from "../competitions-data";
+import { quickMatchActions } from "../quick-match-data";
+import { QuickMatchButton } from "../quick-match-dialog";
 
 export const statusAction = "competition.status.change";
 
@@ -72,6 +77,7 @@ export function competitionMovesOffered(status: CompetitionStatus): CompetitionM
 
 const noteId = "competition-actions-note";
 const editNoteId = "competition-edit-note";
+const quickNoteId = "competition-quick-match-note";
 /** The header's status badge, focused after a move. */
 export const competitionStatusId = "competition-status";
 
@@ -86,18 +92,24 @@ export function CompetitionActions({ competition }: Readonly<{ competition: Comp
   const editRefusal = can(editCompetitionAction) ? null : unavailable(editCompetitionAction);
   const offersMoves = can(statusAction) || refusal !== null;
   const offersEdit = can(editCompetitionAction) || editRefusal !== null;
-  if (!offersMoves && !offersEdit) {
+  const quick = actionAccess(quickMatchActions, can, unavailable);
+  const offersQuick = quick.allowed || quick.reason !== null;
+  if (!offersMoves && !offersEdit && !offersQuick) {
     return null;
   }
-  // A read-only tenant's reason is the same for both: said once.
-  const note = refusal ?? editRefusal;
+  // A read-only tenant's reason is the same for all: said once.
+  const note = refusal ?? editRefusal ?? quick.reason;
   const disabled = refusal === null ? {} : { disabled: true, "aria-describedby": noteId };
   const editClosed = editRefusal === null ? editClosedNote(competition) : null;
+  const quickClosed = quick.allowed ? newEditionClosedNote(competition) : null;
   const editHref = `${tenantPath(tenant.slug)}/competitions/${competition.id}/edit`;
 
   return (
     <div className="grid gap-2">
       <div className="flex flex-wrap gap-2">
+        {offersQuick ? (
+          <QuickMatchButton competition={competition} disabledBy={!quick.allowed ? noteId : quickClosed ? quickNoteId : null} />
+        ) : null}
         {offersEdit ? (
           editRefusal === null && editClosed === null ? (
             <Button asChild variant="outline">
@@ -122,6 +134,11 @@ export function CompetitionActions({ competition }: Readonly<{ competition: Comp
           : null}
       </div>
       {note ? <UnavailableNote id={noteId} reason={note} /> : null}
+      {quickClosed ? (
+        <p id={quickNoteId} className="text-sm text-muted-foreground">
+          {quickClosed}
+        </p>
+      ) : null}
       {editClosed ? (
         <p id={editNoteId} className="text-sm text-muted-foreground">
           {editClosed}

@@ -370,9 +370,9 @@ Deliver:
   rules and quick match (T6c); Vitest; screenshots.
 
 Acceptance:
-- [ ] Conflicts are read in words and reviewed before publishing; a refusal names them (Vitest).
-- [ ] A quick match that fails part-way says what exists and leads to where it can be finished (Vitest).
-- [ ] No sport word in web code; phone, tablet and desktop, light and dark (ESLint rule, screenshots).
+- [x] Conflicts are read in words and reviewed before publishing; a refusal names them (Vitest).
+- [x] A quick match that fails part-way says what exists and leads to where it can be finished (Vitest).
+- [x] No sport word in web code; phone, tablet and desktop, light and dark (ESLint rule, screenshots).
 
 ### T7 — Public screens (~2 PRs, about 1,100 lines)
 Deliver:
@@ -516,5 +516,7 @@ The rest of S09's tech debt keeps its trigger in PROGRESS.md.
   **Add a replacement** shows only on the last cancelled fixture of a pairing that has no other.
   T6c1 (builder): the team's tab opens on today's fixtures and later, with a button for all, as the owner chose for the public
   team page (T7). The rules' gaps are in minutes, as the API's.
+  T6c2 (builder): a new competition is created before its teams are asked for, as the team search is by competition; closing
+  the dialog then leaves it without an edition. After a step fails on the way, the dialog goes on from that step.
 - **S10-T7 (owner, plan 2026-12-27):** three PRs instead of two, as the public API lacks the sport names and the organisation's
   time zone; the owner's choices are in PROGRESS.md.

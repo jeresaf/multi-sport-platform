@@ -7,14 +7,13 @@ import { ForbiddenView } from "@/components/status-page";
 import { UnavailableNote } from "@/components/unavailable-note";
 import { BackLink } from "@/components/viewer/facts";
 import { actionAccess } from "@/lib/action-access";
-import { humanizeCode } from "@/lib/codes";
 import { useTenantWorkspace } from "@/lib/tenant-workspace";
 import { tenantPath } from "@/lib/workspace";
 import { useFormats } from "../../formats/formats-data";
 import { useRulesetTemplates } from "../../rules-templates/rules-templates-data";
 import { useTenantSports } from "../../settings/sports/sports-settings-data";
 import { useSportVariants } from "../../sports/sports-data";
-import { newCompetitionActions } from "../competitions-data";
+import { enabledSports, newCompetitionActions } from "../competitions-data";
 import { NewCompetitionWizard } from "./wizard";
 
 /**
@@ -33,12 +32,7 @@ export default function NewCompetitionPage() {
   if (!allowed && !reason) {
     return <ForbiddenView />;
   }
-  const sports = (tenantSports.data?.variants ?? [])
-    .filter((variant) => variant.enabled)
-    .map(({ variant, name }) => ({
-      variant,
-      name: published.data?.items.find((item) => item.variant === variant)?.name ?? name ?? humanizeCode(variant),
-    }));
+  const sports = enabledSports(tenantSports.data?.variants ?? [], published.data?.items ?? []);
   const failed = [tenantSports, formats, templates].find((query) => query.isError);
   const waiting = tenantSports.isPending || formats.isPending || templates.isPending;
 

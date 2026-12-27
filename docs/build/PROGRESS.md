@@ -7,19 +7,13 @@ at the start of every review.
 
 - **Current slice:** S10 — Fixtures and schedule (docs/build/slices/S10-fixtures-schedule.md, written by the S09 slice
   review). S00–S09 are done
-- **Current task:** S10-T6c1 — the team's Fixtures tab and the fixture rules (in review)
-- **Next:** S10-T6c2 — quick match
-- **Blocked on:** S10-T6c1's merge
+- **Current task:** S10-T6c2 — quick match (in review)
+- **Next:** S10-T7a1 — what the public pages need
+- **Blocked on:** S10-T6c2's merge
 
 ## Next up
 
-1. S10-T6 — the admin screens (S10 D20, D23; plan approved 2026-12-26), in six PRs: T6a1 the Fixtures tab, generate and
-   checklist; T6a2 dates and venues; T6b1 publish; T6b2 reschedule, postpone, cancel, replacements and history, with
-   `pairingId` added to the admin fixture reads; T6c1 the team's tab and fixture rules; T6c2 quick match. Owner's choices:
-   quick match also on a competition's own page; its venue is the home team's or to be confirmed, or any for those who
-   read the venues; its conflicts are reviewed as Publish's; the checklist's order is draw, generate, dates, start, publish;
-   the history shows no names
-2. S10-T7 — the public pages (S10 D24; plan approved 2026-12-27), after T6, in three PRs: T7a1 what the pages need (the
+1. S10-T7 — the public pages (S10 D24; plan approved 2026-12-27), after T6, in three PRs: T7a1 what the pages need (the
    organisation's `timeZone` on `/site`, public sport names at `GET /api/public/v1/sports`, images on the site's own address, a
    not-found page inside the site); T7a2 the home page by day; T7b competitions and teams. Owner's choices: competition
    and team pages show fixtures from today with an "All fixtures" link, or all when none is coming; the edition running today
@@ -239,6 +233,7 @@ at the start of every review.
 | 2026-12-27 | S10-T6b1 | #217 | Publish fixtures on the Fixtures tab: a round or every draft, with what it leaves out and waits for; conflicts listed in words, those that only warn taking a tick; Reopen says why published fixtures stop it, with a link | Publish starts on the round shown. Web only |
 | 2026-12-27 | S10-T6b2 | #218 | On a published fixture: Reschedule (conflicts reviewed as in Publish), Postpone and Cancel, each with a reason and an optional public note; Add a replacement for a cancelled one; History, when and why | The admin fixture reads gain `pairingId`; the public ones don't |
 | 2026-12-27 | S10-T6c1 | #219 | A team's page lists its published fixtures by day, from today or all; Settings gets Fixture rules: refuse or warn, and the minutes needed between a team's or a venue's fixtures | None |
+| 2026-12-27 | S10-T6c2 | #220 | Quick match on the Competitions list and on a competition's page: chooses or creates the competition, makes the edition of one contest, then generates, dates and publishes its fixture. A failure part-way says what exists and links to the Fixtures tab. This completes T6 | Web only |
 
 ## Deviations from spec (agreed)
 
