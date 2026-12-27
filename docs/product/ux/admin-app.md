@@ -22,7 +22,7 @@ user's capabilities (docs/architecture/authorization.md); the server still enfor
   organisation yet.
 - **Navigation follows the capabilities.** Each entry names the action its screen needs (tenant workspace: People
   `person.read`, Organisation `tenant.settings.read`, Members & roles `membership.read`, Enabled sports
-  `tenant.sport.read`, Team rules `team_policy.read`, Subscription `tenant.subscription.read`; console: Tenants `tenant.read`, Plans `plan.read`,
+  `tenant.sport.read`, Team rules `team_policy.read`, Fixture rules `fixture_policy.read`, Subscription `tenant.subscription.read`; console: Tenants `tenant.read`, Plans `plan.read`,
   Sports, Formats and Rules templates `platform.sport.read`, Diagnostics `platform.outbox.read`, Audit
   `platform.audit.read`); entries the user's capabilities (`GET /api/admin/v1/me/capabilities`, `GET
   /api/platform/v1/me/capabilities`) don't allow are hidden, and their addresses answer "You can't open this page".
@@ -30,7 +30,7 @@ user's capabilities (docs/architecture/authorization.md); the server still enfor
   workspace's entries are grouped (S06-T7a): Overview, then **My teams** (S08-T5d1: the teams the user holds a role
   at), **My competitions** (S09-T6e1: the competitions the user holds a role at), **Competitions** (S09-T6a1:
   Competitions, `competition.read`), **Registry** (People), **Sports configuration** (Sports,
-  Formats, Rules templates) and **Settings** (Organisation, Members & roles, Enabled sports, Team rules, Subscription); a group with
+  Formats, Rules templates) and **Settings** (Organisation, Members & roles, Enabled sports, Team rules, Fixture rules, Subscription); a group with
   no entry the user may open isn't shown. On the tablet rail a group starts after a rule and its heading is for screen
   readers only. The console's entries aren't grouped.
 - **Widths.** Desktop (≥ 1200 px): a sidebar with labels. Tablet: an icon rail (the label is the tooltip and the
@@ -1211,6 +1211,17 @@ Members & roles (invite, assign roles with scopes) · Sports (enable within enti
   the reason and the public note. It doesn't say who (the owner's choice).
 - Changes go from the version the dialog opened on, and are disabled as the drafts' are, with the reason above the rounds.
 - Screenshots `edition-reschedule-dialog`, `edition-postpone-dialog`, `edition-fixtures-changed`, `edition-fixture-history-dialog`.
+
+#### As built (S10-T6c1, the team's fixtures and the fixture rules)
+
+- A team's page has **Fixtures** (`fixture.read` at the team, so its team manager's too): its published fixtures in every
+  competition, by day, from the organisation's today on; **All fixtures** shows the earlier ones as well. Each has its time and
+  planned end, venue, competition, round, a status other than waiting to start, what changed ("Moved from …", "Was to start
+  on …") and the public note. A postponed fixture stays on its last day. Nothing is changed here, and drafts aren't shown.
+- **Settings → Fixture rules** (`/t/{slug}/settings/fixture-rules`, `fixture_policy.read`; changed with `fixture_policy.update`):
+  for two fixtures of one team, and for two at one venue, **Refuse** or **Warn, then allow**, and the minutes needed between them
+  (0 to 10080, and 0 to 240). It works as Team rules does. A change doesn't touch fixtures already published.
+- Screenshots `fixture-rules`, `team-fixtures`.
 
 #### As built (S09-T7b, slice demo)
 - **e2e** `admin-competitions-demo`: the slice demo on two tenants of its own (Oxpecker Sports Association, Waxbill

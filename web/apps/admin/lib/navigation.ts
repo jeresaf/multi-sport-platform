@@ -7,6 +7,7 @@ import {
   Activity,
   BookOpen,
   Building2,
+  CalendarCog,
   ClipboardList,
   CreditCard,
   Landmark,
@@ -109,6 +110,13 @@ export function tenantNavigation(
       href: `${root}/settings/team-rules`,
       icon: ClipboardList,
       action: "team_policy.read",
+      group: settings,
+    },
+    {
+      label: "Fixture rules",
+      href: `${root}/settings/fixture-rules`,
+      icon: CalendarCog,
+      action: "fixture_policy.read",
       group: settings,
     },
     {

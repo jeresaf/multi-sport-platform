@@ -19,6 +19,7 @@ describe("tenant navigation", () => {
       "tenant.sport.read",
       "person.read",
       "team_policy.read",
+      "fixture_policy.read",
       "competition.read",
     ];
     expect(labels(visibleNavigation(items, owner))).toEqual([
@@ -32,6 +33,7 @@ describe("tenant navigation", () => {
       "Members & roles",
       "Enabled sports",
       "Team rules",
+      "Fixture rules",
       "Subscription",
     ]);
   });
@@ -45,6 +47,7 @@ describe("tenant navigation", () => {
     expect(labels(visibleNavigation(items, ["tenant.sport.read"]))).toEqual(["Overview", "Enabled sports"]);
     expect(labels(visibleNavigation(items, ["person.read"]))).toEqual(["Overview", "People"]);
     expect(labels(visibleNavigation(items, ["team_policy.read"]))).toEqual(["Overview", "Team rules"]);
+    expect(labels(visibleNavigation(items, ["fixture_policy.read"]))).toEqual(["Overview", "Fixture rules"]);
     expect(labels(visibleNavigation(items, ["competition.read"]))).toEqual(["Overview", "Competitions"]);
     expect(labels(visibleNavigation(items, []))).toEqual(["Overview"]);
   });

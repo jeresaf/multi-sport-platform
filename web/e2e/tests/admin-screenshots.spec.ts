@@ -191,6 +191,12 @@ test("screenshots of a tenant workspace", async ({ page, request }) => {
   await expect(loading(page)).toHaveCount(0);
   await shoot(page, "team-rules", [phone, ...widths]);
 
+  // Settings → Fixture rules (S10-T6c1, D11): the defaults.
+  await page.goto(`/t/${tenant.slug}/settings/fixture-rules`);
+  await expect(page.getByLabel("Minutes a venue needs between fixtures")).toHaveValue("15");
+  await expect(loading(page)).toHaveCount(0);
+  await shoot(page, "fixture-rules", [phone, ...widths]);
+
   await page.goto(`/t/${tenant.slug}/sports`);
   await expect(page.getByRole("heading", { level: 1, name: "Sports" })).toBeVisible();
   await expect(loading(page)).toHaveCount(0);
@@ -1545,6 +1551,7 @@ test("screenshots of the New competition wizard", async ({ browser, page, reques
   await expect(page.getByText(/^Postponed .*\.$/)).toBeVisible();
   await page.getByRole("button", { name: /^Cancel fixture: / }).click();
   await change.getByLabel("Reason").fill("No free day before the season ends");
+  await change.getByLabel("Public note (optional)").fill("No free day was left.");
   await change.getByRole("button", { name: "Cancel fixture" }).click();
   await expect(change).toHaveCount(0);
   await page.getByRole("button", { name: /^Add a replacement: / }).click();
@@ -1558,6 +1565,17 @@ test("screenshots of the New competition wizard", async ({ browser, page, reques
   await expect(change.getByRole("list", { name: "History" }).getByRole("listitem")).toHaveCount(4);
   await shoot(page, "edition-fixture-history-dialog", [phone, ...widths]);
   await change.getByRole("button", { name: "Close" }).first().click();
+
+  // T6c1: the team's own page tells the same: the cancelled fixture with its public words, never its replacement, a draft.
+  await page.goto(`/t/${tenant.slug}/teams/${kestrelsRoster.team.id}?tab=fixtures`);
+  // All of them: which ones are still to come depends on the day this runs.
+  await page.getByRole("button", { name: "All fixtures" }).click();
+  await expect(page.getByRole("heading", { level: 3, name: "All fixtures" })).toBeVisible();
+  await expect(page.getByRole("tabpanel").getByRole("listitem")).toHaveCount(2);
+  await expect(page.getByRole("tabpanel").getByText("Cancelled", { exact: true })).toBeVisible();
+  await expect(page.getByText("Public note: No free day was left.")).toBeVisible();
+  await expect(loading(page)).toHaveCount(0);
+  await shoot(page, "team-fixtures", [phone, ...widths]);
 
   // T6e1: Moses Okello, invited as Competition manager of Metro League only. Members & roles names his role with the
   // competition; signed in, he finds it under My competitions and opens its page, without the Competitions directory.
