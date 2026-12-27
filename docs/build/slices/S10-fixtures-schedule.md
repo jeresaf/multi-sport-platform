@@ -392,7 +392,7 @@ Deliver:
 
 Acceptance:
 - [x] `seed --category DEMO` twice gives KMSA's league its fixtures, with no change on the second run (test).
-- [ ] The slice demo runs in CI.
+- [x] The slice demo runs in CI (#225's E2E job on 6f887da).
 
 ## Carried over from S09 (slice review 2026-12-24)
 
@@ -424,7 +424,9 @@ The rest of S09's tech debt keeps its trigger in PROGRESS.md.
       allowed and denied authorization tests. Evidence: `IsolationSamples` (Contest, ContestParticipant,
       ContestScheduleVersion, ContestStatusChange, FixturePolicy, FixtureGenerationRun), `RlsCoverageTests` unchanged,
       `AuthorizationMatrixTests`.
-- [ ] No sport code in generic backend or web code; the DEMO seed and the slice demo run in CI.
+- [x] No sport code in generic backend or web code; the DEMO seed and the slice demo run in CI (#225's CI on 6f887da).
+      Evidence: `SportLiteralTests`, the web ESLint rule over identifiers and JSX text, `DemoFixtureSeederTests`, e2e
+      `admin-fixtures-demo`.
 - [x] Docs updated (D26); the S09 carry-overs above are done or moved, and PROGRESS.md says where. The reopen guard is
       done (T3b2), as are the stale descriptions (T1a); "none has started" is S12's, walkovers are S13's, and the Entrants
       limit keeps its trigger in PROGRESS.md.
