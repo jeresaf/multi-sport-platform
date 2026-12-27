@@ -233,7 +233,7 @@ at the start of every review.
 | 2026-12-27 | S10-T6b1 | #217 | Publish fixtures on the Fixtures tab: a round or every draft, with what it leaves out and waits for; conflicts listed in words, those that only warn taking a tick; Reopen says why published fixtures stop it, with a link | Publish starts on the round shown. Web only |
 | 2026-12-27 | S10-T6b2 | #218 | On a published fixture: Reschedule (conflicts reviewed as in Publish), Postpone and Cancel, each with a reason and an optional public note; Add a replacement for a cancelled one; History, when and why | The admin fixture reads gain `pairingId`; the public ones don't |
 | 2026-12-27 | S10-T6c1 | #219 | A team's page lists its published fixtures by day, from today or all; Settings gets Fixture rules: refuse or warn, and the minutes needed between a team's or a venue's fixtures | None |
-| 2026-12-27 | S10-T6c2 | #PRNUM | Quick match on the Competitions list and on a competition's page: chooses or creates the competition, makes the edition of one contest, then generates, dates and publishes its fixture. A failure part-way says what exists and links to the Fixtures tab. This completes T6 | Web only |
+| 2026-12-27 | S10-T6c2 | #220 | Quick match on the Competitions list and on a competition's page: chooses or creates the competition, makes the edition of one contest, then generates, dates and publishes its fixture. A failure part-way says what exists and links to the Fixtures tab. This completes T6 | Web only |
 
 ## Deviations from spec (agreed)
 
