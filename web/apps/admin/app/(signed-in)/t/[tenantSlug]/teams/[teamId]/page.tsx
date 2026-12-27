@@ -14,11 +14,13 @@ import { humanizeCode } from "@/lib/codes";
 import { teamCategoryLabel } from "@/lib/team-category";
 import { useTenantWorkspace } from "@/lib/tenant-workspace";
 import { tenantPath } from "@/lib/workspace";
+import { fixtureReadAction } from "../../competitions/[competitionId]/editions/fixture-data";
 import { useSportVariants } from "../../sports/sports-data";
 import { playerMembershipActions } from "../players-data";
 import { staffAssignmentActions } from "../staff-data";
 import { useTeam, type Team } from "../teams-data";
 import { CompetitionsTab } from "./competitions-tab";
+import { FixturesTab } from "./fixtures-tab";
 import { HistoryTab } from "./history-tab";
 import { TeamImageControls } from "./image-controls";
 import { NamesTab } from "./names-tab";
@@ -33,6 +35,7 @@ const teamTabs = [
   { value: "players", label: "Players", content: PlayersTab, action: playerMembershipActions.read },
   { value: "staff", label: "Staff", content: StaffTab, action: staffAssignmentActions.read },
   { value: "competitions", label: "Competitions & Rosters", content: CompetitionsTab, action: "registration.read" },
+  { value: "fixtures", label: "Fixtures", content: FixturesTab, action: fixtureReadAction },
   { value: "history", label: "History", content: HistoryTab },
   { value: "names", label: "Names & IDs", content: NamesTab },
 ] as const satisfies ReadonlyArray<{
@@ -48,7 +51,7 @@ type TeamTab = (typeof teamTabs)[number]["value"];
  * Registry → Teams → a team (S07 D23): the header (logo or initials, name, status, category and sport, the status
  * moves, the logo and badge controls), then the tabs Overview (category, organisation, home venue, colours, code,
  * motto, the badge), Players (S08 D20: current and past players), Staff (current and past staff), Competitions &
- * Rosters (S09 D21: open editions with Register, the team's registrations with their rosters), History (status
+ * Rosters (S09 D21: open editions with Register, the team's registrations with their rosters), Fixtures (S10 D23: its published ones), History (status
  * and former names) and Names & IDs (aliases, external identifiers). The tab is in the address (`?tab=`); a tab the
  * user can't read isn't shown. The capabilities are the team's (its layout's), so a team manager sees what their role
  * there allows (S08 D20).

@@ -514,5 +514,7 @@ The rest of S09's tech debt keeps its trigger in PROGRESS.md.
   instead of sending what would be refused.
   T6b2: the admin fixture reads gain `pairingId` (never the public ones), which a replacement is asked by (owner, plan). Builder:
   **Add a replacement** shows only on the last cancelled fixture of a pairing that has no other.
+  T6c1 (builder): the team's tab opens on today's fixtures and later, with a button for all, as the owner chose for the public
+  team page (T7). The rules' gaps are in minutes, as the API's.
 - **S10-T7 (owner, plan 2026-12-27):** three PRs instead of two, as the public API lacks the sport names and the organisation's
   time zone; the owner's choices are in PROGRESS.md.

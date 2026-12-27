@@ -2,9 +2,10 @@
 
 import { Button } from "@msp/ui/components/button";
 import { useEffect } from "react";
-import { useForm, type UseFormRegisterReturn } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { ConflictAlert } from "@/components/conflict-alert";
 import { ProblemAlert } from "@/components/problem-alert";
+import { RuleChoices, type RuleChoice } from "@/components/rule-choices";
 import { UnavailableNote } from "@/components/unavailable-note";
 import { isConcurrencyConflict } from "@/lib/concurrency";
 import { useHydrated } from "@/lib/hydrated";
@@ -17,9 +18,7 @@ import {
   type TeamRules,
 } from "./team-rules-data";
 
-type Choice<T extends string> = Readonly<{ value: T; label: string; detail: string }>;
-
-const concurrencyChoices: ReadonlyArray<Choice<MembershipConcurrency>> = [
+const concurrencyChoices: ReadonlyArray<RuleChoice<MembershipConcurrency>> = [
   {
     value: "ONE_PER_VARIANT",
     label: "One team at a time in each sport",
@@ -34,7 +33,7 @@ const concurrencyChoices: ReadonlyArray<Choice<MembershipConcurrency>> = [
   },
 ];
 
-const shirtNumberChoices: ReadonlyArray<Choice<ShirtNumberClash>> = [
+const shirtNumberChoices: ReadonlyArray<RuleChoice<ShirtNumberClash>> = [
   {
     value: "REFUSE",
     label: "Refuse a number already worn",
@@ -48,42 +47,6 @@ const shirtNumberChoices: ReadonlyArray<Choice<ShirtNumberClash>> = [
 ];
 
 const noteId = "team-rules-read-only";
-
-function RuleChoices<T extends string>({
-  name,
-  legend,
-  choices,
-  registration,
-}: Readonly<{ name: string; legend: string; choices: ReadonlyArray<Choice<T>>; registration: UseFormRegisterReturn }>) {
-  return (
-    <fieldset className="grid gap-3">
-      <legend className="mb-1 font-semibold">{legend}</legend>
-      {choices.map((choice) => {
-        const id = `${name}-${choice.value}`;
-        return (
-          <div key={choice.value} className="flex min-h-11 items-start gap-3">
-            <input
-              id={id}
-              type="radio"
-              value={choice.value}
-              aria-describedby={`${id}-detail`}
-              className="mt-1 size-5 accent-primary"
-              {...registration}
-            />
-            <span className="grid gap-0.5">
-              <label htmlFor={id} className="font-medium">
-                {choice.label}
-              </label>
-              <span id={`${id}-detail`} className="text-sm text-muted-foreground">
-                {choice.detail}
-              </span>
-            </span>
-          </div>
-        );
-      })}
-    </fieldset>
-  );
-}
 
 function toRules(policy: TeamPolicy): TeamRules {
   return { membershipConcurrency: policy.membershipConcurrency, shirtNumberClash: policy.shirtNumberClash };
