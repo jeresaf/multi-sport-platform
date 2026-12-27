@@ -93,6 +93,36 @@ public sealed class DemoFixtureSeederTests(PostgresFixture fixture) : DatabaseTe
                 step);
     }
 
+    // Nine commands set the home grounds, so a run can stop among them; a draft without a date is dated again.
+    [Fact]
+    public async Task Drafts_still_without_a_date_or_their_ground_are_completed()
+    {
+        await using (var stopping = WithSeeder(App, new OtherSeeder(Changed("\"publishedRounds\": 9", "\"publishedRounds\": 0"), order: 55)))
+        {
+            await Should.ThrowAsync<InvalidOperationException>(() => SeedDemoAsync(stopping));
+        }
+
+        var teams = await TeamSlugsAsync();
+        var breakers = (await ContestsAsync()).Where(c => HomeOf(c, teams) == _breakers).ToList();
+        await using (var scope = App.Services.CreateAsyncScope())
+        {
+            scope.ServiceProvider.GetRequiredService<TenantContext>().Set(_kmsaId);
+            var context = scope.ServiceProvider.GetRequiredService<MatchOperationsDbContext>();
+            var drafts = await context.Set<Contest>().Where(c => c.Id == breakers[7].Id || c.Id == breakers[8].Id).ToListAsync(Ct);
+            var dated = drafts.Single(c => c.Id == breakers[7].Id);
+            dated.ScheduleDraft(
+                ContestSchedule.Stored(dated.StartsAt!.Value, dated.TimeZone!, dated.LocalDate!.Value, dated.PlannedEndAt!.Value), venueId: null);
+            drafts.Single(c => c.Id == breakers[8].Id).ScheduleDraft(null, venueId: null);
+            await context.SaveChangesAsync(Ct);
+        }
+
+        var report = await SeedDemoAsync(App);
+
+        // The date, two grounds, the publication, the reschedule and the postponement.
+        report.Seeders.Single(s => s.Key == _seederKey).Outcome.ShouldBe(new SeedOutcome(0, 6, 0));
+        await ShouldBeSeededAsync();
+    }
+
     [Fact]
     public async Task Fixtures_a_user_changed_since_are_left_as_they_are()
     {
@@ -165,12 +195,15 @@ public sealed class DemoFixtureSeederTests(PostgresFixture fixture) : DatabaseTe
     {
         await SeedDemoAsync(App);
 
-        // Round 2: four of its five on the Saturday, the moved one on the Sunday, the postponed one without a date.
+        // Round 2: one moved to the Sunday; the postponed one stays listed on its Saturday, without a time.
         var saturday = await PublicDayAsync("2027-02-13");
         var sunday = (await PublicDayAsync("2027-02-14")).ShouldHaveSingleItem();
         (sunday.GetProperty("rescheduled").GetBoolean(), sunday.GetProperty("publicNote").GetString())
             .ShouldBe((true, "Moved to Sunday: the ground is waterlogged."));
-        saturday.Count(f => f.GetProperty("status").GetString() == "NOT_STARTED").ShouldBe(3);
+        saturday.Count.ShouldBe(4);
+        var postponed = saturday.Where(f => f.GetProperty("status").GetString() != "NOT_STARTED").ShouldHaveSingleItem();
+        (postponed.GetProperty("status").GetString(), postponed.GetProperty("startsAt").ValueKind).ShouldBe(("POSTPONED", JsonValueKind.Null));
+        postponed.GetProperty("publicNote").GetString()!.ShouldStartWith("Postponed: ");
         (await PublicDayAsync("2027-04-03")).Count.ShouldBe(5);
 
         // Round 10's day: dated drafts only.

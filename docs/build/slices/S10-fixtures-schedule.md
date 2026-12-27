@@ -527,5 +527,5 @@ The rest of S09's tech debt keeps its trigger in PROGRESS.md.
   editions; an unknown edition in the address isn't found. Of several editions running today, the
   one that started last opens. The team category words moved to the shared web package.
 - **S10-T8 (owner, plan 2026-12-27):** T8a (builder): Bunga Breakers' home fixtures move to Seeta Hill once the rounds are dated,
-  each by its own command, as the bulk plan knows only home venues. A step also doesn't run again over what a user changed
-  since. The demo seeders' shared helpers are `DemoSeed`; Registry keeps its own refusal message, which lists duplicates.
+  each by its own command, as the bulk plan knows only home venues. A complete run leaves what a user
+  changed after it. The demo seeders' shared helpers are `DemoSeed`; Registry keeps its own refusal message, which lists duplicates.

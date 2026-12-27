@@ -24,10 +24,10 @@ namespace SportsPlatform.Modules.MatchOperations.Seed.Demo;
 /// <summary>
 /// The demo tenants' fixtures (S10 D25; docs/product/pilot-customer.md), from <c>Seed/Demo/Data/demo-fixtures.json</c>,
 /// through Match Operations' own commands as the system. Each step reads the state it starts from and runs only when its
-/// result is missing: the edition's fixtures are generated when it has none, dated while none has a date, the home
-/// grounds set and the first rounds published while nothing is published, and a named fixture rescheduled or postponed
-/// while it stands as it was published. So a run that stopped partway resumes, a complete one changes nothing, and what a
-/// user changed since is left as it is. A refusal, or a name the tenant doesn't hold exactly once, stops the run; a tenant
+/// result is missing: the edition's fixtures are generated when it has none; while nothing is published, the ones without
+/// a date are dated, the home grounds set and the first rounds published; then a named fixture is rescheduled or
+/// postponed while it stands as it was published. So a run that stopped partway resumes, a complete one changes nothing,
+/// and what a user changed after it is left as it is. A refusal, or a name the tenant doesn't hold exactly once, stops the run; a tenant
 /// that isn't <c>ACTIVE</c> is skipped. After Competitions' editions (50).
 /// </summary>
 public sealed class DemoFixtureSeeder : ISeeder
@@ -147,7 +147,7 @@ public sealed class DemoFixtureSeeder : ISeeder
                     contests = await ContestsAsync(cancellationToken);
                 }
 
-                if (contests.All(c => c.StartsAt is null))
+                if (contests.Any(c => c.StartsAt is null))
                 {
                     await DateAsync(contests, cancellationToken);
                     contests = await ContestsAsync(cancellationToken);
@@ -194,7 +194,10 @@ public sealed class DemoFixtureSeeder : ISeeder
                 },
                 cancellationToken);
 
-        /// <summary>Every round of the edition's one stage, by the file's plan, each fixture at its home team's venue.</summary>
+        /// <summary>
+        /// Every round of the edition's one stage, by the file's plan, each fixture at its home team's venue; those that
+        /// have a date keep it.
+        /// </summary>
         private async Task DateAsync(IReadOnlyList<Contest> contests, CancellationToken cancellationToken)
         {
             var request = new ScheduleRoundsRequest(

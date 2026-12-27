@@ -206,7 +206,7 @@ when its state is missing, so a run that stopped partway resumes and a second ru
 **Demo fixtures (S10 D25).** The DEMO seed (`operations.demo.fixtures`, from `Seed/Demo/Data/demo-fixtures.json` in Match
 Operations) gives Metro Football League 2027 its fixtures through Match Operations' commands as the system, after the
 competitions. Each step runs only when its result is missing, so a run that stopped partway resumes, a second run changes
-nothing and what a user changed since stays.
+nothing and what a user changed after it stays.
 
 - **KMSA:** 90 fixtures in 18 rounds, every Saturday from 6 February to 5 June 2027, at 09:00, 11:30, 14:00 or 16:30 at the
   home team's ground, without a conflict. Bunga Breakers FC has no home venue, so its nine home fixtures are at Seeta Hill
