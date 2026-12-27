@@ -171,7 +171,14 @@ export default function EditionPage() {
         {tabs.some((item) => item.value === "structure") ? (
           <TabsContent value="structure" className="grid grid-cols-[minmax(0,1fr)] gap-6">
             <TabHeading tab="structure" label="Structure" followedRef={followedRef} />
-            <StructureTab edition={data} competition={competition.data} />
+            <StructureTab
+              edition={data}
+              competition={competition.data}
+              fixturesHref={can(fixtureReadAction) ? tabHref("fixtures") : null}
+              onFollow={() => {
+                followedRef.current = true;
+              }}
+            />
           </TabsContent>
         ) : null}
         {tabs.some((item) => item.value === "fixtures") ? (

@@ -1,8 +1,8 @@
 // The changes to an edition's draft fixtures (S10 D4, D7, D8, D23): generate, dates and venues for many rounds or for one draft, an
-// extra fixture, deleting one added by hand; the venue search; and what each did, in words.
+// extra fixture, deleting one added by hand, publishing (D12); the venue search; and what each did, in words.
 import type { components } from "@msp/api-client";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { call } from "@/lib/api";
+import { call, isApiProblem } from "@/lib/api";
 import { ifMatch } from "@/lib/concurrency";
 import { formatDay } from "@/lib/entitlements";
 import { useTenantWorkspace } from "@/lib/tenant-workspace";
@@ -13,6 +13,7 @@ import {
   fixtureName,
   fixturesQueryKey,
   formatWeekday,
+  readDrafts,
   startTime,
   useReloadFixtures,
   type Fixture,
@@ -24,12 +25,15 @@ type Schemas = components["schemas"];
 export type VenueCandidate = Schemas["VenueCandidateResponse"];
 export type VenueRule = "HOME" | "KEEP" | "VENUE";
 type FixtureDetail = Schemas["FixtureDetailResponse"];
+type PublishAnswer = Schemas["PublishFixturesResponse"];
+export type ConflictedFixture = Schemas["ConflictedFixtureResponse"];
 type PlanAnswer = Schemas["ScheduleRoundsResponse"];
 
 export const generateAction = "fixture.generate";
 export const scheduleAction = "fixture.schedule";
 export const createAction = "fixture.create";
 export const discardAction = "fixture.discard";
+export const publishAction = "fixture.publish";
 
 const fixturesPath = "/api/admin/v1/competitions/{competitionId}/editions/{editionId}/fixtures" as const;
 const pathOf = (edition: EditionRef) => ({ competitionId: edition.competitionId, editionId: edition.id });
@@ -80,23 +84,13 @@ export function useScheduleRounds(edition: EditionRef) {
     mutationFn: async (plan: SchedulePlan): Promise<PlanResult> => {
       const answer = await call(client.POST(`${fixturesPath}/schedule`, { params: { path: pathOf(edition) }, body: plan }));
       const missing = new Set(answer.withoutHomeVenue);
-      const withoutVenue: Fixture[] = [];
+      if (missing.size === 0) return { ...answer, withoutVenue: [] };
       try {
-        let cursor: string | undefined;
-        while (missing.size > withoutVenue.length) {
-          const page = await call(
-            client.GET(fixturesPath, {
-              params: { path: pathOf(edition), query: { stageId: plan.stageId, publication: "DRAFT", limit: 100, cursor } },
-            }),
-          );
-          withoutVenue.push(...page.items.filter((fixture) => missing.has(fixture.id)));
-          if (!page.page.hasMore || !page.page.nextCursor) break;
-          cursor = page.page.nextCursor;
-        }
-        return { ...answer, withoutVenue };
+        const drafts = await readDrafts(client, edition, plan.stageId);
+        return { ...answer, withoutVenue: drafts.filter((fixture) => missing.has(fixture.id)) };
       } catch {
         // The dates are set: failing here would say that they aren't.
-        return { ...answer, withoutVenue: missing.size === 0 ? [] : null };
+        return { ...answer, withoutVenue: null };
       }
     },
     ...settled,
@@ -147,6 +141,59 @@ export function useDiscardFixture(edition: EditionRef, opened: Pick<Fixture, "id
       ),
     ...useFixtureCommandSettled(edition),
   });
+}
+
+/** Publishes a round's drafts, or every draft when `roundId` is null; `conflictsReviewed` confirms the ones that only warn. */
+export function usePublishFixtures(edition: EditionRef) {
+  const { client } = useTenantWorkspace();
+  return useMutation({
+    mutationFn: ({ roundId, conflictsReviewed }: { roundId: string | null; conflictsReviewed: boolean }) =>
+      call(
+        client.POST(`${fixturesPath}/publish`, {
+          params: { path: pathOf(edition) },
+          body: { ...(roundId === null ? {} : { roundIds: [roundId] }), conflictsReviewed },
+        }),
+      ),
+    ...useFixtureCommandSettled(edition),
+  });
+}
+
+/** The conflicts a publish was refused for, and whether confirming them is enough (they only warn); null for another refusal. */
+export function publishConflicts(error: unknown): { confirmable: boolean; items: ConflictedFixture[] } | null {
+  const confirmable = isApiProblem(error, "FIXTURE_CONFLICT_REVIEW_REQUIRED");
+  if (!confirmable && !isApiProblem(error, "FIXTURE_CONFLICT")) return null;
+  return { confirmable, items: (error.problem as Schemas["FixtureConflictProblem"]).conflicts ?? [] };
+}
+
+/**
+ * What publishing a round's drafts, or every draft (null), comes to: those it publishes, those it leaves out for naming a
+ * removed entrant, and those that stop it: without a date, or of an earlier draw.
+ */
+export function publishPlan(drafts: readonly Fixture[], roundId: string | null) {
+  const chosen = drafts.filter((fixture) => roundId === null || fixture.round.id === roundId);
+  const publishes = chosen.filter((fixture) => !fixture.entrantRemoved);
+  return {
+    publishes,
+    leftOut: chosen.filter((fixture) => fixture.entrantRemoved),
+    undated: publishes.filter((fixture) => fixture.schedule === null),
+    earlier: chosen.filter((fixture) => fixture.structureChanged),
+  };
+}
+
+/** What a publish did, in words, naming the drafts left out where they are known. */
+export function publishedWords({ published, withRemovedEntrant }: PublishAnswer, drafts: readonly Fixture[]): string {
+  const left = withRemovedEntrant.length;
+  const names = drafts.filter((fixture) => withRemovedEntrant.includes(fixture.id)).map(fixtureName);
+  return [
+    published > 0 ? `Published ${count(published, "fixture", "fixtures")}.` : "No fixture was published.",
+    ...(left > 0
+      ? [
+          `${count(left, "draft was", "drafts were")} left out, with a team no longer in the edition${
+            names.length > 0 ? `: ${names.join("; ")}` : ""
+          }.`,
+        ]
+      : []),
+  ].join(" ");
 }
 
 /** How many venues a search lists: type more of the name to find others. */
