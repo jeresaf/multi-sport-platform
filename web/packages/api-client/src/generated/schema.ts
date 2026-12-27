@@ -344,6 +344,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/public/v1/fixtures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List fixtures on the public site
+         * @description The published fixtures of the tenant whose site this host serves, but for archived competitions', by day, start and ID. Two ways to ask, which don't mix. By day: `date` (YYYY-MM-DD, the tenant's today without it) answers every fixture of that day, each on the day of its own time zone, with the nearest days that have fixtures in `day`. By `editionId`, `teamId` or both: a page of `limit` (1–100, 50), between the days `from` and `to` (both included). `variant` keeps fixtures of that sport variant either way. An unknown edition or team, or an archived team, has none. A side is a team, named as on the fixture's day, or the pairing whose winner or loser takes the place. A postponed fixture has no `startsAt` and stays on the last day it had, with that start in `previousStartsAt`. `rescheduled` marks one moved since it was published, with its earlier start in `previousStartsAt` when that changed. `publicNote` is the note of its latest change. An archived team or venue keeps its name but has no `slug`. Cacheable for a minute.
+         */
+        get: operations["ListPublicFixtures"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/v1/tenant/settings": {
         parameters: {
             query?: never;
@@ -6552,6 +6572,15 @@ export interface components {
             items: components["schemas"]["PublicCompetitionListItem"][];
             page: components["schemas"]["PublicPageInfo"];
         };
+        /**
+         * @description Published fixtures (S10 D21). Asked for by day, `day` says which one and the page holds all of it; asked for by
+         *     edition or team, `day` is null and `page` leads to the rest.
+         */
+        ListPublicFixturesResponse: {
+            day: null | components["schemas"]["PublicFixtureDayResponse"];
+            items: components["schemas"]["PublicFixtureResponse"][];
+            page: components["schemas"]["PublicPageInfo"];
+        };
         ListPublicOrganisationsResponse: {
             items: components["schemas"]["PublicOrganisationListItem"][];
             page: components["schemas"]["PublicPageInfo"];
@@ -7432,6 +7461,83 @@ export interface components {
             /** Format: date */
             endDate: string;
             status: components["schemas"]["EditionStatus"];
+        };
+        /** @description A team's badge: the paths of its two variants on the public asset route. */
+        PublicFixtureBadgeResponse: {
+            thumbnailUrl: string;
+            mediumUrl: string;
+        };
+        PublicFixtureCompetitionResponse: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            shortName: null | string;
+            slug: string;
+            variant: string;
+        };
+        /** @description The day read, and the nearest days before and after it that have fixtures (null without one). */
+        PublicFixtureDayResponse: {
+            /** Format: date */
+            date: string;
+            /** Format: date */
+            previousDate: null | string;
+            /** Format: date */
+            nextDate: null | string;
+        };
+        PublicFixtureEditionResponse: {
+            /** Format: uuid */
+            id: string;
+            label: string;
+            slug: string;
+        };
+        /**
+         * @description A published fixture: its `PUBLIC` fields only (D22). `localDate` is its day in `timeZone`. A postponed one
+         *     has no `startsAt`; it stays on the last day it had, and `previousStartsAt` is when it was to start.
+         *     `rescheduled` says it was moved since it was published, with `previousStartsAt` when its time changed.
+         */
+        PublicFixtureResponse: {
+            /** Format: uuid */
+            id: string;
+            competition: components["schemas"]["PublicFixtureCompetitionResponse"];
+            edition: components["schemas"]["PublicFixtureEditionResponse"];
+            stageCode: string;
+            roundCode: string;
+            home: components["schemas"]["PublicFixtureSideResponse"];
+            away: components["schemas"]["PublicFixtureSideResponse"];
+            /** Format: date */
+            localDate: string;
+            /** Format: date-time */
+            startsAt: null | string;
+            timeZone: string;
+            venue: null | components["schemas"]["PublicFixtureVenueResponse"];
+            status: components["schemas"]["ContestStatus"];
+            rescheduled: boolean;
+            /** Format: date-time */
+            previousStartsAt: null | string;
+            publicNote: null | string;
+        };
+        /** @description A side: a team, or the pairing whose winner or loser takes the place. */
+        PublicFixtureSideResponse: {
+            kind: components["schemas"]["ParticipantKind"];
+            team: null | components["schemas"]["PublicFixtureTeamResponse"];
+            sourcePairingCode: null | string;
+        };
+        /** @description A team, named as on the fixture's day. `slug` is null once it is archived: it has no public page. */
+        PublicFixtureTeamResponse: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            shortName: null | string;
+            slug: null | string;
+            badge: null | components["schemas"]["PublicFixtureBadgeResponse"];
+        };
+        /** @description The venue as it is now. `slug` is null once it is archived: it has no public page. */
+        PublicFixtureVenueResponse: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            slug: null | string;
+            city: string;
         };
         /**
          * @description A logo or badge as the public reads link it (S07 D15; owner, plan 2026-11-25): the paths of its two variants on the
@@ -10518,6 +10624,69 @@ export interface operations {
                 };
             };
             /** @description Problem Details; `code`: `COMPETITION_NOT_FOUND`, `TENANT_NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ListPublicFixtures: {
+        parameters: {
+            query?: {
+                date?: string;
+                editionId?: string;
+                teamId?: string;
+                from?: string;
+                to?: string;
+                variant?: string;
+                limit?: number;
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListPublicFixturesResponse"];
+                };
+            };
+            /** @description Not Modified */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Problem Details; `code`: `VALIDATION_INVALID_QUERY` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `TENANT_UNAVAILABLE` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `TENANT_NOT_FOUND` */
             404: {
                 headers: {
                     [name: string]: unknown;

@@ -7,13 +7,13 @@ at the start of every review.
 
 - **Current slice:** S10 — Fixtures and schedule (docs/build/slices/S10-fixtures-schedule.md, written by the S09 slice
   review). S00–S09 are done
-- **Current task:** S10-T5a — public competitions (in review)
-- **Next:** S10-T5b — public fixtures
-- **Blocked on:** S10-T5a's merge
+- **Current task:** S10-T5b — public fixtures (in review)
+- **Next:** S10-T5c — the team's door
+- **Blocked on:** S10-T5b's merge
 
 ## Next up
 
-1. S10-T5b and T5c — public fixtures, then the team's door (S10 D19, D21, D22; plan approved)
+1. S10-T5c — the team's door (S10 D19; plan approved)
 2. S10-T6 — the admin screens (S10 D20, D23; plan approved 2026-12-26), in six PRs: T6a1 the Fixtures tab, generate and
    checklist; T6a2 dates and venues; T6b1 publish; T6b2 reschedule, postpone, cancel, replacements and history, with
    `pairingId` added to the admin fixture reads; T6c1 the team's tab and fixture rules; T6c2 quick match. Owner's choices:
@@ -228,6 +228,7 @@ at the start of every review.
 | 2026-12-26 | S10-T4a | #210 | `POST …/competitions/{competitionId}/editions/single-contest` (`edition.quick_create`): a started direct edition of one day with both teams entered and its contest drawn and published, ready to generate; an automatic label. Tests: `SingleContestEditionTests`, `SingleContestTests` | Two saves in one transaction, with every refusal before the first. No migration, new event, error code, seed or dependency |
 | 2026-12-26 | S10-T4b | #211 | `GET …/competitions/{competitionId}/team-candidates` (`edition.team_candidates`, granted with `edition.quick_create`): the organisation's teams of the competition's sport, without an edition; T4 complete. Tests: `TeamCandidatesTests` | No migration, event, error code, seed or dependency |
 | 2026-12-26 | S10-T5a | #212 | `GET /api/public/v1/competitions` and `…/{idOrSlug}`: competitions that aren't archived and have an edition that has left draft, with those editions; `PUBLIC` fields only, cacheable for a minute. Tests: `PublicCompetitionTests` | No migration, action, event, error code, seed or dependency |
+| 2026-12-27 | S10-T5b | #213 | `GET /api/public/v1/fixtures`: published fixtures, not of archived competitions, by day (`date`, the tenant's today without it) with the nearest days that have some, or by `editionId`/`teamId` in pages with `from`/`to`; `variant` either way; `PUBLIC` fields only, cacheable for a minute. A postponed fixture stays on its last day. Migration `PublicFixtureDays`: an index of schedule versions by day. Match Operations references Platform's Contracts (badge paths). Tests: `PublicFixtureTests` | No action, event, error code, seed or dependency |
 
 ## Deviations from spec (agreed)
 
