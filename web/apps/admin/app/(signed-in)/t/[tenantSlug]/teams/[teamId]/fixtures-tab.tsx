@@ -60,7 +60,9 @@ export function FixturesTab({ team }: Readonly<{ team: Team }>) {
 
 function TeamFixtureItem({ fixture, timeZone }: Readonly<{ fixture: TeamFixture; timeZone: string }>) {
   const { competition, edition, venue, publicNote } = fixture;
-  const changed = changeWords(fixture);
+  // No venue will be confirmed for a cancelled one.
+  const place = venue ? `${venue.name}, ${venue.city}` : fixture.status === "CANCELLED" ? null : "Venue to be confirmed";
+  const changed = changeWords(fixture, timeZone);
   return (
     <li className="grid min-w-0 gap-1 rounded-md border p-3">
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -68,7 +70,7 @@ function TeamFixtureItem({ fixture, timeZone }: Readonly<{ fixture: TeamFixture;
         {fixture.status === "NOT_STARTED" ? null : <StatusBadge status={fixture.status} />}
       </div>
       <p className="break-words text-sm text-muted-foreground">
-        {[plannedTime(fixture, timeZone), venue ? `${venue.name}, ${venue.city}` : "Venue to be confirmed"].join(" · ")}
+        {[plannedTime(fixture, timeZone), place].filter(Boolean).join(" · ")}
       </p>
       <p className="break-words text-sm text-muted-foreground">
         {`${competition.name} ${edition.label} · ${humanizeCode(fixture.roundCode)}`}

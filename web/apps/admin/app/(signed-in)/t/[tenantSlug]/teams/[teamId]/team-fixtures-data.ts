@@ -35,9 +35,13 @@ export function plannedTime({ schedule }: Pick<TeamFixture, "schedule">, tenantT
 }
 
 /** What changed since it was published: "Was to start on 6 Feb 2027, 15:00.", "Moved from …". Null when nothing did. */
-export function changeWords(fixture: Pick<TeamFixture, "schedule" | "rescheduled" | "previousStartsAt" | "timeZone">): string | null {
-  const previous = fixture.previousStartsAt ? formatDateTime(fixture.previousStartsAt, fixture.timeZone) : null;
-  if (!fixture.schedule) return previous && `Was to start on ${previous}.`;
-  if (!fixture.rescheduled) return null;
+export function changeWords(
+  { schedule, rescheduled, previousStartsAt, timeZone }: Pick<TeamFixture, "schedule" | "rescheduled" | "previousStartsAt" | "timeZone">,
+  tenantTimeZone: string,
+): string | null {
+  const zone = timeZone === tenantTimeZone ? "" : ` (${timeZone})`;
+  const previous = previousStartsAt ? `${formatDateTime(previousStartsAt, timeZone)}${zone}` : null;
+  if (!schedule) return previous && `Was to start on ${previous}.`;
+  if (!rescheduled) return null;
   return previous ? `Moved from ${previous}.` : "Rescheduled.";
 }

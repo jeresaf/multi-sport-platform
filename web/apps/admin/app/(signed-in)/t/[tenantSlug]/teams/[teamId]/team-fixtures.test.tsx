@@ -102,6 +102,12 @@ describe("a team's Fixtures", () => {
     );
   });
 
+  it("promises a cancelled fixture no venue", async () => {
+    render(listPage([teamFixture({ status: "CANCELLED", venue: null })]));
+    expect(await screen.findByText("Cancelled")).toBeTruthy();
+    expect(screen.getByText("15:00 to about 16:55")).toBeTruthy();
+  });
+
   it("asks from the organisation's today, then for all of them", async () => {
     vi.useFakeTimers({ toFake: ["Date"], now: new Date("2027-02-05T21:30:00Z") });
     const asked = render(({ search }) => listPage(new URLSearchParams(search).has("from") ? [] : [teamFixture()]));
@@ -147,7 +153,7 @@ it("names a zone that isn't the organisation's, and says what a reschedule chang
     previousStartsAt: "2027-02-05T13:00:00Z",
   });
   expect(plannedTime(kigali, "Africa/Kampala")).toBe("15:00 (Africa/Kigali) to about 16:55");
-  expect(changeWords(kigali)).toBe("Moved from 5 Feb 2027, 15:00.");
-  expect(changeWords({ ...kigali, previousStartsAt: null })).toBe("Rescheduled.");
-  expect(changeWords(teamFixture())).toBeNull();
+  expect(changeWords(kigali, "Africa/Kampala")).toBe("Moved from 5 Feb 2027, 15:00 (Africa/Kigali).");
+  expect(changeWords({ ...kigali, previousStartsAt: null }, "Africa/Kampala")).toBe("Rescheduled.");
+  expect(changeWords(teamFixture(), "Africa/Kampala")).toBeNull();
 });

@@ -17,20 +17,20 @@ import { useTenantWorkspace } from "@/lib/tenant-workspace";
 import { useSaveFixturePolicy, type ConflictHandling, type FixturePolicy } from "./fixture-rules-data";
 
 const teamChoices: ReadonlyArray<RuleChoice<ConflictHandling>> = [
-  { value: "REFUSE", label: "Refuse", detail: "Fixtures of one team that are too close together can't be published." },
+  { value: "REFUSE", label: "Refuse", detail: "Fixtures of one team can't be published, or rescheduled, too close together." },
   {
     value: "WARN",
     label: "Warn, then allow",
-    detail: "Publishing lists them, and the person publishing can go on once they've reviewed them.",
+    detail: "Whoever publishes or reschedules sees the fixtures that are too close, and can go on once they've reviewed them.",
   },
 ];
 
 const venueChoices: ReadonlyArray<RuleChoice<ConflictHandling>> = [
-  { value: "REFUSE", label: "Refuse", detail: "Fixtures at one venue that are too close together can't be published." },
+  { value: "REFUSE", label: "Refuse", detail: "Fixtures at one venue can't be published, or rescheduled, too close together." },
   {
     value: "WARN",
     label: "Warn, then allow",
-    detail: "For venues where more than one fixture can be played at once. The person publishing reviews them and can go on.",
+    detail: "For venues where more than one fixture can be played at once. Whoever publishes or reschedules reviews them and can go on.",
   },
 ];
 
