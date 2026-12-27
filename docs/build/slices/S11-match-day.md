@@ -7,6 +7,7 @@
 > join the lineup, since the engine lets cards be shown to them; late changes come before the lock, not after it (Q90);
 > an edition is started by hand, never by its first contest (Q101). Task sizes are estimated and the likely PR splits
 > named: S10 took 27 PRs where its spec named about 15, so the splits here are finer.
+> The owner accepted the defaults of Q79 and Q90–Q101 (2026-12-27, #226).
 
 **Goal:** everything needed before kick-off, then the contest's own state. Officials are assigned, both teams' lineups
 are in, the readiness checks pass or are overridden with a reason, and the match is started, interrupted, abandoned or
