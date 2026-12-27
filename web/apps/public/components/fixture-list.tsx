@@ -1,0 +1,85 @@
+import type { ReactNode } from "react";
+import { groupFixtures, isOff, sideName, startWords, statusWords, type Fixture, type Side, type Sport } from "@/lib/fixtures";
+
+/** Fixtures under their sport, competition and round. */
+export function FixtureList({ fixtures, sports, timeZone }: { fixtures: readonly Fixture[]; sports: readonly Sport[]; timeZone: string }) {
+  return groupFixtures(fixtures, sports).map((sport) => (
+    <section key={sport.variant} aria-labelledby={`sport-${sport.variant}`} className="flex flex-col gap-4">
+      <h2 id={`sport-${sport.variant}`} className="text-xl font-semibold">
+        {sport.name}
+      </h2>
+      {sport.rounds.map((round) => (
+        <section key={round.key} aria-label={`${round.competition}, ${round.edition}, ${round.round}`} className="flex flex-col gap-2">
+          <h3 className="font-medium wrap-anywhere">
+            {round.competition}{" "}
+            <span className="font-normal text-text-muted">
+              · {round.edition} · {round.round}
+            </span>
+          </h3>
+          <ul className="grid gap-2 desktop:grid-cols-2">
+            {round.fixtures.map((fixture) => (
+              <li key={fixture.id} className="flex">
+                <FixtureCard fixture={fixture} timeZone={timeZone} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </section>
+  ));
+}
+
+/** One fixture: when, who, where, and in words what changed since it was announced. */
+export function FixtureCard({ fixture, timeZone }: { fixture: Fixture; timeZone: string }) {
+  const start = startWords(fixture, timeZone);
+  const status = statusWords(fixture);
+  const off = isOff(fixture);
+  return (
+    <article className="flex w-full flex-col gap-3 rounded-lg border border-border bg-surface p-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm">
+        {start === null ? (
+          <span className="text-text-muted">Time to be confirmed</span>
+        ) : off ? (
+          // The status says so in words: a line through the time isn't read aloud.
+          <s className="text-text-muted">{start}</s>
+        ) : (
+          <time dateTime={fixture.startsAt ?? undefined} className="text-base font-semibold">
+            {start}
+          </time>
+        )}
+        {status ? <Status tone={off ? "danger" : "warning"}>{status}</Status> : null}
+      </div>
+      <p className="flex flex-col gap-2">
+        <SideLine side={fixture.home} />
+        <span className="sr-only"> v </span>
+        <SideLine side={fixture.away} />
+      </p>
+      <p className="text-sm text-text-muted">
+        {fixture.venue ? `${fixture.venue.name}, ${fixture.venue.city}` : "Venue to be confirmed"}
+      </p>
+      {fixture.publicNote ? <p className="border-t border-border pt-3 text-sm wrap-anywhere">{fixture.publicNote}</p> : null}
+    </article>
+  );
+}
+
+function Status({ tone, children }: { tone: "danger" | "warning"; children: ReactNode }) {
+  return <span className={`font-medium ${tone === "danger" ? "text-danger" : "text-warning"}`}>{children}</span>;
+}
+
+function SideLine({ side }: { side: Side }) {
+  const name = sideName(side);
+  return (
+    <span className="flex items-center gap-3">
+      {side.team?.badge ? (
+        // The API's own small WebP on the site's address: next/image would only resize it again.
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={side.team.badge.thumbnailUrl} alt="" width={28} height={28} loading="lazy" className="size-7 shrink-0 object-contain" />
+      ) : (
+        <span aria-hidden="true" className="flex size-7 shrink-0 items-center justify-center rounded-full bg-surface-muted text-xs text-text-muted">
+          {side.team ? name.charAt(0) : "?"}
+        </span>
+      )}
+      <span className={`min-w-0 wrap-anywhere ${side.team ? "font-medium" : "text-text-muted"}`}>{name}</span>
+    </span>
+  );
+}

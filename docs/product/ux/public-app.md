@@ -52,6 +52,14 @@ Rugby
 - Contest cards come from the contest card read model and update via SignalR (`tenant:{id}` group for the
   day's live contests).
 
+**As built in S10** (T7a2): `/` is one day's fixtures, today's in the organisation's time zone, and `/?date=2027-02-06` any
+other's; a `date` that isn't a day shows today. Links go to the day before and after and to today; a plain form with a date
+field goes to any day, so nothing needs JavaScript. Fixtures stand under sport, then competition, edition and round. A day
+without fixtures links to the nearest days that have some, and search engines are told not to index it. A card shows the
+time, both sides with badges, the venue and the public note, and says in words what changed: "Postponed, was Sat 6 Feb,
+15:00", "Cancelled", "Moved from Fri 5 Feb, 12:00". The time is the fixture's own; its zone is named when it isn't the
+organisation's. Sport chips and filters wait for live scoring and results (S12, S14).
+
 ## Contest card renderers
 
 Chosen by `(shape, scoring_family)` (docs/architecture/sport-engine.md §10) and fed by `ScoreSummary`:

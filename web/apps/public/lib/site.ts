@@ -1,7 +1,7 @@
 // Which tenant's site this request is for (S02 D7): the public app sends the request host to the API as
 // `X-Forwarded-Host` and the API answers with the tenant, `TENANT_NOT_FOUND` or `TENANT_UNAVAILABLE`.
 import { isProblemDetails, type ApiClient, type components } from "@msp/api-client";
-import { apiTimeoutMs } from "./api";
+import { publicRequest } from "./api";
 
 export type Site = components["schemas"]["SiteResponse"];
 
@@ -31,12 +31,7 @@ export async function fetchSite(client: ApiClient, hostHeader: string | null | u
   }
 
   try {
-    const { data, error, response } = await client.GET("/api/public/v1/site", {
-      headers: { "X-Forwarded-Host": host },
-      // Responses differ per host; the API caches the lookup, so the app doesn't keep its own copy.
-      cache: "no-store",
-      signal: AbortSignal.timeout(apiTimeoutMs),
-    });
+    const { data, error, response } = await client.GET("/api/public/v1/site", publicRequest(host));
 
     if (data) {
       return { kind: "found", site: data };
