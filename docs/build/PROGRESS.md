@@ -8,7 +8,7 @@ at the start of every review.
 - **Current slice:** S11 — Match day (docs/build/slices/S11-match-day.md, written by the S10 slice review). S00–S10 are done
 - **Current task:** — (the S10 slice review is in review)
 - **Next:** S11-T1 — what match day reads from Registry and Competitions
-- **Blocked on:** the S10 slice review's merge and the owner's answers to Q79 and Q90–Q100
+- **Blocked on:** the S10 slice review's merge and the owner's answers to Q79 and Q90–Q101
 
 ## Next up
 
@@ -236,7 +236,7 @@ at the start of every review.
 | 2026-12-27 | S10-T7b | #223 | The public competitions list, a competition's fixtures by edition and a team's page with its fixtures; from today with a link to all, or all when none is coming. The site's header links Home and Competitions; fixtures link their competition and teams | No API changes, migrations, codes or packages. Team category words moved to `@msp/ui` |
 | 2026-12-27 | S10-T8a | #224 | DEMO fixtures (D25): `operations.demo.fixtures` (order 60) gives Metro Football League 2027 its 90 fixtures through Match Operations' commands: dated on Saturdays from 6 February, rounds 1–9 published, one moved and one postponed. Resumes where it stopped; what a user changed after a complete run stays | The demo seeders' shared helpers moved to `DemoSeed` and `FindActiveDemoTenantAsync` (tech debt S08-T6a N4 closed). No API changes, migrations, codes or packages |
 | 2026-12-27 | S10-T8b | #225 | Slice demo e2e `admin-fixtures-demo` on two tenants of its own (Cisticola Sports Association, Tinkerbird Schools Sports Circle): Moses generates 30 fixtures, dates them, clears the one conflict, publishes round 1, then the rest, reschedules one and postpones another; Joan reads her team's ten; a fan sees no drafts and no reasons; the other organisation's site shows none. Slice acceptance with its evidence; glossary, admin-app.md, pilot-customer.md | Web e2e and docs only: no API changes, migrations, codes or packages. The scene goes through the API. The whole e2e suite passed locally (64) |
-| 2026-12-27 | S10 slice review | — | Docs only: S11 spec written by the slice review (D1–D26, T1–T7); S10 slice review note (acceptance confirmed with evidence); Q90–Q100 added with defaults, Q79 given a new one; tech debt regrouped; roadmap | All S10 acceptance items met on main (eca39b5, #225); CI on #225's head ran 5,379 backend, 1,328 admin web and 64 e2e tests, all passing; nothing run again for the review; the owner's manual demo is not recorded. Found: the edition-cancelled consumer must change before a contest can start (S11 D15). Run in the builder's session at the owner's request (the reviewer's role, as the S06–S09 slice reviews were) |
+| 2026-12-27 | S10 slice review | — | Docs only: S11 spec written by the slice review (D1–D26, T1–T7); S10 slice review note (acceptance confirmed with evidence); Q90–Q101 added with defaults, Q79 given a new one; tech debt regrouped; roadmap | All S10 acceptance items met on main (eca39b5, #225); CI on #225's head ran 5,379 backend, 1,328 admin web and 64 e2e tests, all passing; nothing run again for the review; the owner's manual demo is not recorded. Found: the edition-cancelled consumer must change before a contest can start (S11 D15). Run in the builder's session at the owner's request (the reviewer's role, as the S06–S09 slice reviews were) |
 
 ## Deviations from spec (agreed)
 
