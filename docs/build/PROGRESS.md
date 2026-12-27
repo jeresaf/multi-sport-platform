@@ -17,6 +17,14 @@ at the start of every review.
    and teams. Owner's choices: competition and team pages show fixtures from today with an "All fixtures" link, or all when
    none is coming; the edition running today opens first, then the next to start, then the latest; the header has Home and
    Competitions until S14
+2. S10-T8 — demo data and slice close (S10 D25, D26; plan approved 2026-12-27), after T7b, in two PRs:
+   - T8a `operations.demo.fixtures` (order 60): Metro Football League 2027 generated, dated, rounds 1–9 published; Bunga Breakers
+     FC's nine home fixtures at Seeta Hill Sports Field; in round 2 Bukoto Comets v Ntinda Swifts moved to the Sunday and
+     Kyebando Ravens v Kansanga Harriers postponed, both with a public note. Each step runs only when its result is missing. The
+     demo seeders' shared helpers move to one place (Tech debt, S08-T6a pre-review N4)
+   - T8b the slice demo e2e `admin-fixtures-demo` (Cisticola, Tinkerbird), docs, slice acceptance. Its draw is `SEEDED`; Kisaasi
+     Kestrels, Kansanga Harriers and Kireka Kingfishers share a ground, so with two kick-offs only round 1 has a conflict. Its
+     dates are relative to the day it runs, as the public pages start from today
 
 ## Log
 
