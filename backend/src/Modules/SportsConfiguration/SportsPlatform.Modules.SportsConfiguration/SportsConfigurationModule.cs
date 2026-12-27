@@ -21,6 +21,7 @@ using SportsPlatform.Modules.SportsConfiguration.Features.Rulesets.ListRulesetTe
 using SportsPlatform.Modules.SportsConfiguration.Features.Rulesets.PreviewRuleset;
 using SportsPlatform.Modules.SportsConfiguration.Features.Sports;
 using SportsPlatform.Modules.SportsConfiguration.Features.Sports.GetSport;
+using SportsPlatform.Modules.SportsConfiguration.Features.Sports.ListPublicSports;
 using SportsPlatform.Modules.SportsConfiguration.Features.Sports.ListSports;
 using SportsPlatform.Modules.SportsConfiguration.Generators;
 using SportsPlatform.Modules.SportsConfiguration.Infrastructure;
@@ -64,6 +65,7 @@ public sealed class SportsConfigurationModule : IModule
         services.AddSingleton<IScoringEngines, ScoringEngines>();
         services.AddSingleton<IFormatGenerators, FormatGenerators>();
         services.AddScoped<ListSportsHandler>();
+        services.AddScoped<ListPublicSportsHandler>();
         services.AddScoped<GetSportHandler>();
         services.AddScoped<ListFormatsHandler>();
         services.AddScoped<GetFormatHandler>();
@@ -83,6 +85,7 @@ public sealed class SportsConfigurationModule : IModule
         var platformSports = SportEndpoints.Group(groups.Platform);
         ListSportsEndpoint.MapPlatform(platformSports);
         GetSportEndpoint.MapPlatform(platformSports);
+        ListPublicSportsEndpoint.Map(groups.Public);
         var adminFormats = FormatEndpoints.Group(groups.Admin);
         ListFormatsEndpoint.MapAdmin(adminFormats);
         GetFormatEndpoint.MapAdmin(adminFormats);

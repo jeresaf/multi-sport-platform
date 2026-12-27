@@ -73,11 +73,17 @@ query filter and RLS show only that tenant's row, so the handlers never take a t
 **Public web as built (S02-T5b).** The public app (`web/apps/public`) reads the request's `Host`, drops the port and
 calls `GET /api/public/v1/site` with it as `X-Forwarded-Host` (server-side, `MSP_API_URL`, no caching in the app). The
 `(site)` layout renders the tenant's name and footer for a `200`; `TENANT_NOT_FOUND` (or no host) is the app's 404
-not-found page ("We can't find this page", also used for unknown paths); `TENANT_UNAVAILABLE` is a `200` page with
+not-found page ("We can't find this page"; an unknown path of a known site says the same inside the site's own header and
+footer, S10-T7a1); `TENANT_UNAVAILABLE` is a `200` page with
 `noindex` (owner); any other failure is a `500` "Something went wrong" page showing the Next.js error digest, logged
 with the API's correlation ID. The app forwards the `Host` it receives; behind a production proxy it must read that
 proxy's forwarded host instead (follow-up). Locally, `kmsa.localhost:3000` and `elssc.localhost:3000` work after
 `seed --category DEMO` (browsers resolve `*.localhost` to loopback).
+
+**Public images (S10-T7a1).** Public reads link logos and badges relative to the API's origin. The public app answers the same
+path on the site's own address (`app/api/public/v1/assets/[assetId]/[variant]/route.ts`): it asks the API with the site's
+host and passes on the image, its type and its `Cache-Control`. The API's 403 and 404 keep their status, any other failure is
+`502`; none is cached.
 
 The actor works the same way: `ActorContext` (scoped) is the system actor until the request's authenticated principal
 sets a user.

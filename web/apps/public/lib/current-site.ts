@@ -1,12 +1,7 @@
-import { createApiClient } from "@msp/api-client";
 import { headers } from "next/headers";
 import { cache } from "react";
+import { apiClient } from "./api";
 import { fetchSite, type SiteResult } from "./site";
-
-/** The API origin as the Next.js server sees it (server-side only; never sent to the browser). */
-function apiUrl(): string {
-  return process.env.MSP_API_URL || "http://localhost:5080";
-}
 
 /**
  * The site for the current request, looked up once per render (metadata, layout and page share it).
@@ -15,5 +10,5 @@ function apiUrl(): string {
  */
 export const getCurrentSite = cache(async (): Promise<SiteResult> => {
   const requestHeaders = await headers();
-  return fetchSite(createApiClient({ baseUrl: apiUrl() }), requestHeaders.get("host"));
+  return fetchSite(apiClient(), requestHeaders.get("host"));
 });

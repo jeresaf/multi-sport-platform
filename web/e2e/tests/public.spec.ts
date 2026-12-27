@@ -33,6 +33,17 @@ test("an unknown host shows the not-found page", async ({ page }) => {
   await expect(page.getByText("Kampala Metro Sports Association")).toHaveCount(0);
 });
 
+test("an unknown page of a site says so inside the site, with a way back", async ({ page }) => {
+  const response = await page.goto(`${siteUrl("kmsa")}no/such-page`);
+
+  expect(response?.status()).toBe(404);
+  await expect(page).toHaveTitle("Page not found · Kampala Metro Sports Association");
+  await expect(page.getByRole("banner")).toHaveText("Kampala Metro Sports Association");
+  await expect(page.getByRole("heading", { level: 1, name: "We can't find this page" })).toBeVisible();
+  await page.getByRole("link", { name: "Go to the home page" }).click();
+  await expectTenantHome(page, "Kampala Metro Sports Association");
+});
+
 // Screenshots for the PR (web.md: phone, tablet, desktop; light and dark). CI uploads e2e/screenshots as an artifact.
 const widths = [
   { name: "phone", width: 375, height: 812 },
@@ -54,9 +65,14 @@ for (const size of widths) {
         await page.screenshot({ path: `screenshots/${tenant.slug}-${suffix}.png`, fullPage: true });
       }
 
-      await page.goto(siteUrl("no-such-site"));
-      await expect(page.getByRole("heading", { level: 1, name: "We can't find this page" })).toBeVisible();
-      await page.screenshot({ path: `screenshots/not-found-${suffix}.png`, fullPage: true });
+      for (const [name, url] of [
+        ["not-found", siteUrl("no-such-site")],
+        ["site-not-found", `${siteUrl("kmsa")}no/such-page`],
+      ] as const) {
+        await page.goto(url);
+        await expect(page.getByRole("heading", { level: 1, name: "We can't find this page" })).toBeVisible();
+        await page.screenshot({ path: `screenshots/${name}-${suffix}.png`, fullPage: true });
+      }
     }
   });
 }

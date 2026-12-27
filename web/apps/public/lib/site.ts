@@ -1,6 +1,7 @@
 // Which tenant's site this request is for (S02 D7): the public app sends the request host to the API as
 // `X-Forwarded-Host` and the API answers with the tenant, `TENANT_NOT_FOUND` or `TENANT_UNAVAILABLE`.
 import { isProblemDetails, type ApiClient, type components } from "@msp/api-client";
+import { apiTimeoutMs } from "./api";
 
 export type Site = components["schemas"]["SiteResponse"];
 
@@ -10,8 +11,6 @@ export type SiteResult =
   | { kind: "unavailable" }
   /** The API failed or couldn't be reached; `correlationId` is set when the API answered with Problem Details. */
   | { kind: "error"; correlationId?: string };
-
-const timeoutMs = 5_000;
 
 /** The host name of a `Host` header value, lower case and without the port (`KMSA.localhost:3000` → `kmsa.localhost`). */
 export function hostName(hostHeader: string | null | undefined): string | undefined {
@@ -36,7 +35,7 @@ export async function fetchSite(client: ApiClient, hostHeader: string | null | u
       headers: { "X-Forwarded-Host": host },
       // Responses differ per host; the API caches the lookup, so the app doesn't keep its own copy.
       cache: "no-store",
-      signal: AbortSignal.timeout(timeoutMs),
+      signal: AbortSignal.timeout(apiTimeoutMs),
     });
 
     if (data) {

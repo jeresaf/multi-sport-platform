@@ -53,7 +53,7 @@ export interface paths {
         };
         /**
          * Get the public site
-         * @description The tenant whose site this host serves: slug, display name and primary domain. The tenant comes from the request host (`X-Forwarded-Host` from a trusted proxy). Responses differ per host. Cacheable for a minute; send the `ETag` back as `If-None-Match` to get 304.
+         * @description The tenant whose site this host serves: slug, display name, primary domain and IANA time zone. The tenant comes from the request host (`X-Forwarded-Host` from a trusted proxy). Responses differ per host. Cacheable for a minute; send the `ETag` back as `If-None-Match` to get 304.
          */
         get: operations["GetSite"];
         put?: never;
@@ -136,6 +136,26 @@ export interface paths {
          * @description Active IANA time zones, ordered by ID. `country` (ISO 3166-1 alpha-2, upper case) keeps only that country's zones; a country without zones gives an empty list. Cacheable for an hour; send the `ETag` back as `If-None-Match` to get 304.
          */
         get: operations["ListTimeZones"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/public/v1/sports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List sport names
+         * @description The code and name of every published sport variant, ordered by name, then code: the names of the variant codes in the other public reads. The same on every host; it doesn't say which sports an organisation uses. Cacheable for an hour; send the `ETag` back as `If-None-Match` to get 304.
+         */
+        get: operations["ListPublicSports"];
         put?: never;
         post?: never;
         delete?: never;
@@ -6610,6 +6630,9 @@ export interface components {
             items: components["schemas"]["PublicOrganisationListItem"][];
             page: components["schemas"]["PublicPageInfo"];
         };
+        ListPublicSportsResponse: {
+            items: components["schemas"]["PublicSportResponse"][];
+        };
         ListPublicTeamsResponse: {
             items: components["schemas"]["PublicTeamListItem"][];
             page: components["schemas"]["PublicPageInfo"];
@@ -7643,6 +7666,10 @@ export interface components {
             photo: null | components["schemas"]["PublicPersonPhotoResponse"];
             athleteProfiles: components["schemas"]["PublicAthleteProfileResponse"][];
         };
+        PublicSportResponse: {
+            variant: string;
+            name: string;
+        };
         /**
          * @description A team in the public directory (S07 D17): the admin directory's fields, its organisation null when archived, and the
          *     logo's and badge's paths.
@@ -8561,12 +8588,14 @@ export interface components {
         };
         /**
          * @description The public site's identity: `PUBLIC` fields only. PrimaryDomain is the host the site
-         *     prefers, which may differ from the host the request came in on.
+         *     prefers, which may differ from the host the request came in on. TimeZone is the tenant's IANA zone:
+         *     its days begin and end there.
          */
         SiteResponse: {
             slug: string;
             displayName: string;
             primaryDomain: string;
+            timeZone: string;
         };
         SportActorRoleResponse: {
             who: components["schemas"]["ActorPool"];
@@ -10176,6 +10205,33 @@ export interface operations {
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
+            };
+        };
+    };
+    ListPublicSports: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListPublicSportsResponse"];
+                };
+            };
+            /** @description Not Modified */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

@@ -24,7 +24,8 @@ public sealed class PublicTenantResolutionTests(PostgresFixture fixture) : Datab
         kmsa.ShouldBeSite("kmsa");
         kmsa.Json.GetProperty("displayName").GetString().ShouldBe("kmsa Sports");
         kmsa.Json.GetProperty("primaryDomain").GetString().ShouldBe("kmsa.localhost");
-        kmsa.Json.EnumerateObject().Select(p => p.Name).ShouldBe(["slug", "displayName", "primaryDomain"], ignoreOrder: true);
+        kmsa.Json.GetProperty("timeZone").GetString().ShouldBe("Africa/Kampala");
+        kmsa.Json.EnumerateObject().Select(p => p.Name).ShouldBe(["slug", "displayName", "primaryDomain", "timeZone"], ignoreOrder: true);
         kmsa.Headers.CacheControl.ToString().ShouldBe("public, max-age=60");
         kmsa.Headers.ETag.ToString().ShouldNotBeNullOrEmpty();
         kmsa.Headers.Vary.ToString().ShouldBe("X-Forwarded-Host");

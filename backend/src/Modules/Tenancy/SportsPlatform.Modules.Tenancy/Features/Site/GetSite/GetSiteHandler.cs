@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using SportsPlatform.BuildingBlocks.Tenancy;
 using SportsPlatform.Modules.Tenancy.Domain.Domains;
+using SportsPlatform.Modules.Tenancy.Domain.Settings;
 using SportsPlatform.Modules.Tenancy.Domain.Tenants;
 using SportsPlatform.Modules.Tenancy.Infrastructure;
 
@@ -24,6 +25,7 @@ public sealed class GetSiteHandler(TenancyDbContext context, ITenantContext tena
                     .Where(d => d.TenantId == t.Id && d.IsPrimary && d.Status == TenantDomainStatus.Active)
                     .Select(d => d.Host)
                     .FirstOrDefault(),
+                TimeZone = context.Set<TenantSettings>().Where(s => s.TenantId == t.Id).Select(s => s.TimeZone).FirstOrDefault(),
             })
             .SingleAsync(cancellationToken);
 
@@ -31,6 +33,7 @@ public sealed class GetSiteHandler(TenancyDbContext context, ITenantContext tena
         return new SiteResponse(
             site.Slug,
             site.DisplayName,
-            site.PrimaryDomain ?? throw new InvalidOperationException($"Tenant {tenantId} has no active primary domain."));
+            site.PrimaryDomain ?? throw new InvalidOperationException($"Tenant {tenantId} has no active primary domain."),
+            site.TimeZone ?? throw new InvalidOperationException($"Tenant {tenantId} has no settings."));
     }
 }
