@@ -17,8 +17,8 @@ namespace SportsPlatform.IntegrationTests.SportsConfiguration;
 
 /// <summary>
 /// <c>GET /api/admin/v1/sports</c>, <c>…/sports/{variant}</c> (<c>sport.read</c>) and the platform pair
-/// (<c>platform.sport.read</c>), and the public names (<c>GET /api/public/v1/sports</c>), over the seeded definitions (S05 D14, D16). Which roles may call them is
-/// <c>AuthorizationMatrixTests</c>'.
+/// (<c>platform.sport.read</c>), and the public names (<c>GET /api/public/v1/sports</c>), over the
+/// seeded definitions (S05 D14, D16). Which roles may call them is <c>AuthorizationMatrixTests</c>'.
 /// </summary>
 public sealed class SportEndpointsTests(PostgresFixture fixture) : DatabaseTest(fixture)
 {

@@ -17,8 +17,8 @@ internal static class GetSiteEndpoint
         .WithSummary("Get the public site")
         .WithDescription(
             "The tenant whose site this host serves: slug, display name, primary domain and " +
-            "IANA time zone. The tenant comes from the request host (`X-Forwarded-Host` from a trusted proxy). Responses differ per host. Cacheable for a minute; " +
-            "send the `ETag` back as `If-None-Match` to get 304.")
+            "IANA time zone. The tenant comes from the request host (`X-Forwarded-Host` from a trusted proxy). " +
+            "Responses differ per host. Cacheable for a minute; send the `ETag` back as `If-None-Match` to get 304.")
         .RequirePublicTenant();
 
     private static async Task<CacheableJson<SiteResponse>> HandleAsync(GetSiteHandler handler, CancellationToken cancellationToken) =>

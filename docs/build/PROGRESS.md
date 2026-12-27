@@ -1199,7 +1199,11 @@ docs/build/slices/S08-team-operations.md, "Carried over from S07")
   concurrent runs) (T1a pre-review M2). (Later)
 
 **First deployment (infrastructure task after M1, with Q10)**
-- **Before the first public deployment (S02-T5b):** the public app forwards the `Host` header it receives to `/site`;
+- Next.js draws a page that calls `notFound()` in the browser, so without JavaScript it is blank (still 404 and `noindex`):
+  today only `/` on an unknown host. An address that matches no route is drawn on the server. T7b's unknown competition or
+  team slug meets the same limit (S10-T7a1).
+- **Before the first public deployment (S02-T5b):** the public app forwards the `Host` header it receives to `/site`
+  and the image route (both through `requestHost` in `web/apps/public/lib/api.ts`);
   behind a production proxy it must read that proxy's forwarded host instead (and the API must list the app's address
   in `ForwardedHeaders`). Set `MSP_API_URL` for the public app (default `http://localhost:5080`); without it every
   public page is a 500. After `seed --category DEMO` against a running API, a demo host may stay "unknown" for up to

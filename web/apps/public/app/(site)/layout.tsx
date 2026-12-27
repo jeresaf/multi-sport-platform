@@ -10,7 +10,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const result = await getCurrentSite();
   switch (result.kind) {
     case "found":
-      return { title: { default: result.site.displayName, template: `%s · ${result.site.displayName}` } };
+      return { title: result.site.displayName };
     case "not-found":
       return { title: "Page not found", robots: { index: false } };
     case "unavailable":

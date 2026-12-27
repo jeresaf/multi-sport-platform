@@ -24,24 +24,32 @@ for (const tenant of tenants) {
   });
 }
 
-test("an unknown host shows the not-found page", async ({ page }) => {
-  const response = await page.goto(siteUrl("no-such-site"));
+for (const path of ["", "no/such-page"]) {
+  test(`an unknown host shows the not-found page at /${path}`, async ({ page }) => {
+    const response = await page.goto(`${siteUrl("no-such-site")}${path}`);
 
-  expect(response?.status()).toBe(404);
-  await expect(page).toHaveTitle("Page not found");
-  await expect(page.getByRole("heading", { level: 1, name: "We can't find this page" })).toBeVisible();
-  await expect(page.getByText("Kampala Metro Sports Association")).toHaveCount(0);
-});
+    expect(response?.status()).toBe(404);
+    await expect(page).toHaveTitle("Page not found");
+    await expect(page.getByRole("heading", { level: 1, name: "We can't find this page" })).toBeVisible();
+    await expect(page.getByRole("banner")).toHaveCount(0);
+    await expect(page.getByText("Kampala Metro Sports Association")).toHaveCount(0);
+  });
+}
 
-test("an unknown page of a site says so inside the site, with a way back", async ({ page }) => {
-  const response = await page.goto(`${siteUrl("kmsa")}no/such-page`);
+test.describe("without JavaScript", () => {
+  test.use({ javaScriptEnabled: false });
 
-  expect(response?.status()).toBe(404);
-  await expect(page).toHaveTitle("Page not found · Kampala Metro Sports Association");
-  await expect(page.getByRole("banner")).toHaveText("Kampala Metro Sports Association");
-  await expect(page.getByRole("heading", { level: 1, name: "We can't find this page" })).toBeVisible();
-  await page.getByRole("link", { name: "Go to the home page" }).click();
-  await expectTenantHome(page, "Kampala Metro Sports Association");
+  test("an unknown page of a site says so inside the site, with a way back", async ({ page }) => {
+    const response = await page.goto(`${siteUrl("kmsa")}no/such-page`);
+
+    expect(response?.status()).toBe(404);
+    await expect(page).toHaveTitle("Page not found · Kampala Metro Sports Association");
+    await expect(page.getByRole("banner")).toHaveText("Kampala Metro Sports Association");
+    await expect(page.getByRole("heading", { level: 1, name: "We can't find this page" })).toBeVisible();
+    await expect(page.getByRole("contentinfo")).toHaveText("Kampala Metro Sports Association · Runs on MSP");
+    await page.getByRole("link", { name: "Go to the home page" }).click();
+    await expectTenantHome(page, "Kampala Metro Sports Association");
+  });
 });
 
 // Screenshots for the PR (web.md: phone, tablet, desktop; light and dark). CI uploads e2e/screenshots as an artifact.

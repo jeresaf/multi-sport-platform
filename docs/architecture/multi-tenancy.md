@@ -74,7 +74,7 @@ query filter and RLS show only that tenant's row, so the handlers never take a t
 calls `GET /api/public/v1/site` with it as `X-Forwarded-Host` (server-side, `MSP_API_URL`, no caching in the app). The
 `(site)` layout renders the tenant's name and footer for a `200`; `TENANT_NOT_FOUND` (or no host) is the app's 404
 not-found page ("We can't find this page"; an unknown path of a known site says the same inside the site's own header and
-footer, S10-T7a1); `TENANT_UNAVAILABLE` is a `200` page with
+footer, `app/not-found.tsx`, S10-T7a1); `TENANT_UNAVAILABLE` is a `200` page with
 `noindex` (owner); any other failure is a `500` "Something went wrong" page showing the Next.js error digest, logged
 with the API's correlation ID. The app forwards the `Host` it receives; behind a production proxy it must read that
 proxy's forwarded host instead (follow-up). Locally, `kmsa.localhost:3000` and `elssc.localhost:3000` work after

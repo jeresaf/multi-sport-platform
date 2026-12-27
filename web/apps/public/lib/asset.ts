@@ -1,6 +1,6 @@
 // Logos and badges on the site's own address. Public reads link them as `/api/public/v1/assets/{id}/{variant}`, relative to
 // the API's origin, and the API needs the site's host to know the tenant: this app forwards both.
-import type { ApiClient } from "@msp/api-client";
+import { isProblemDetails, type ApiClient } from "@msp/api-client";
 import { apiTimeoutMs } from "./api";
 import { hostName } from "./site";
 
@@ -9,6 +9,12 @@ const uuid = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 /** An answer without an image. Never cached, so an image that comes back isn't missing for a day. */
 const refusal = (status: number) => new Response(null, { status, headers: { "Cache-Control": "no-store" } });
+
+/** The API failed: logged, as a broken image alone tells nobody why. */
+function failure(assetId: string, reason: string): Response {
+  console.error(`The image ${assetId} couldn't be fetched (${reason}).`);
+  return refusal(502);
+}
 
 export async function fetchAsset(
   client: ApiClient,
@@ -23,7 +29,7 @@ export async function fetchAsset(
   }
 
   try {
-    const { data, response } = await client.GET("/api/public/v1/assets/{assetId}/{variant}", {
+    const { data, error, response } = await client.GET("/api/public/v1/assets/{assetId}/{variant}", {
       params: { path: { assetId, variant } },
       headers: { "X-Forwarded-Host": host },
       cache: "no-store",
@@ -32,7 +38,10 @@ export async function fetchAsset(
       parseAs: "arrayBuffer",
     });
     if (!data) {
-      return refusal(response.status === 404 || response.status === 403 ? response.status : 502);
+      const correlationId = isProblemDetails(error) ? error.correlationId : undefined;
+      return response.status === 404 || response.status === 403
+        ? refusal(response.status)
+        : failure(assetId, `API status ${response.status}, correlation ID: ${correlationId ?? "none"}`);
     }
 
     return new Response(data, {
@@ -42,7 +51,7 @@ export async function fetchAsset(
         "X-Content-Type-Options": "nosniff",
       },
     });
-  } catch {
-    return refusal(502);
+  } catch (error) {
+    return failure(assetId, `no API response: ${error instanceof Error ? error.message : "unknown"}`);
   }
 }
