@@ -11,7 +11,7 @@ const siteUrl = (host: string) => `http://${host}.localhost:3000/`;
 async function expectTenantHome(page: Page, name: string) {
   await expect(page).toHaveTitle(name);
   await expect(page.getByRole("banner")).toHaveText(name);
-  await expect(page.getByRole("heading", { level: 1, name: "Coming soon" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /^Today, / })).toBeVisible();
   await expect(page.getByRole("contentinfo")).toHaveText(`${name} · Runs on MSP`);
 }
 

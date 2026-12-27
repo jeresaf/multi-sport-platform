@@ -7,16 +7,24 @@ at the start of every review.
 
 - **Current slice:** S10 — Fixtures and schedule (docs/build/slices/S10-fixtures-schedule.md, written by the S09 slice
   review). S00–S09 are done
-- **Current task:** S10-T7a1 — what the public pages need (in review)
-- **Next:** S10-T7a2 — the home page by day
-- **Blocked on:** S10-T7a1's merge
+- **Current task:** S10-T7a2 — the home page by day (in review)
+- **Next:** S10-T7b — competition and team pages
+- **Blocked on:** S10-T7a2's merge
 
 ## Next up
 
-1. S10-T7 — the public pages (S10 D24; plan approved 2026-12-27), two PRs left: T7a2 the home page by day; T7b competitions
-   and teams. Owner's choices: competition and team pages show fixtures from today with an "All fixtures" link, or all when
+1. S10-T7 — the public pages (S10 D24; plan approved 2026-12-27), T7a2 in review; T7b competitions and teams
+   left. Owner's choices: competition and team pages show fixtures from today with an "All fixtures" link, or all when
    none is coming; the edition running today opens first, then the next to start, then the latest; the header has Home and
    Competitions until S14
+2. S10-T8 — demo data and slice close (S10 D25, D26; plan approved 2026-12-27), after T7b, in two PRs:
+   - T8a `operations.demo.fixtures` (order 60): Metro Football League 2027 generated, dated, rounds 1–9 published; Bunga Breakers
+     FC's nine home fixtures at Seeta Hill Sports Field; in round 2 Bukoto Comets v Ntinda Swifts moved to the Sunday and
+     Kyebando Ravens v Kansanga Harriers postponed, both with a public note. Each step runs only when its result is missing. The
+     demo seeders' shared helpers move to one place (Tech debt, S08-T6a pre-review N4)
+   - T8b the slice demo e2e `admin-fixtures-demo` (Cisticola, Tinkerbird), docs, slice acceptance. Its draw is `SEEDED`; Kisaasi
+     Kestrels, Kansanga Harriers and Kireka Kingfishers share a ground, so with two kick-offs only round 1 has a conflict. Its
+     dates are relative to the day it runs, as the public pages start from today
 
 ## Log
 
@@ -234,6 +242,7 @@ at the start of every review.
 | 2026-12-27 | S10-T6c1 | #219 | A team's page lists its published fixtures by day, from today or all; Settings gets Fixture rules: refuse or warn, and the minutes needed between a team's or a venue's fixtures | None |
 | 2026-12-27 | S10-T6c2 | #220 | Quick match on the Competitions list and on a competition's page: chooses or creates the competition, makes the edition of one contest, then generates, dates and publishes its fixture. A failure part-way says what exists and links to the Fixtures tab. This completes T6 | Web only |
 | 2026-12-27 | S10-T7a1 | #221 | What the public pages need: the organisation's `timeZone` on `/site`; sport names at `GET /api/public/v1/sports` (any host, cached an hour); logos and badges on the site's own address; an unknown page keeps the site's header and links home | No migrations, action or error codes |
+| 2026-12-27 | S10-T7a2 | #222 | The public home page by day: the day before and after, any day by a plain form, fixtures by sport, competition and round, changes in words; an empty day links to the nearest with fixtures. Works without JavaScript | No API changes, migrations, codes or packages. The header's links come with T7b |
 
 ## Deviations from spec (agreed)
 

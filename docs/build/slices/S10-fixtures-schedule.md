@@ -520,4 +520,6 @@ The rest of S09's tech debt keeps its trigger in PROGRESS.md.
   the dialog then leaves it without an edition. After a step fails on the way, the dialog goes on from that step.
 - **S10-T7 (owner, plan 2026-12-27):** three PRs instead of two, as the public API lacks the sport names and the organisation's
   time zone; the owner's choices are in PROGRESS.md. T7a1 also serves images on the site's own address and keeps the site's
-  header on its not-found page.
+  header on its not-found page. T7a2 (builder): the header's links come with `/competitions` in T7b; an edition is named beside
+  its competition; an empty day's page isn't indexed; a failed fixtures read is a 500 with the error
+  page, not an empty day; as for a failed site lookup, that page is drawn in the browser, so it is blank without JavaScript.

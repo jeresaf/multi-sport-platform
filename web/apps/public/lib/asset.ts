@@ -1,7 +1,7 @@
 // Logos and badges on the site's own address. Public reads link them as `/api/public/v1/assets/{id}/{variant}`, relative to
 // the API's origin, and the API needs the site's host to know the tenant: this app forwards both.
 import { isProblemDetails, type ApiClient } from "@msp/api-client";
-import { apiTimeoutMs } from "./api";
+import { publicRequest } from "./api";
 import { hostName } from "./site";
 
 const variants = ["thumbnail", "medium"] as const;
@@ -30,10 +30,8 @@ export async function fetchAsset(
 
   try {
     const { data, error, response } = await client.GET("/api/public/v1/assets/{assetId}/{variant}", {
+      ...publicRequest(host),
       params: { path: { assetId, variant } },
-      headers: { "X-Forwarded-Host": host },
-      cache: "no-store",
-      signal: AbortSignal.timeout(apiTimeoutMs),
       // Read whole: at most 640 px, and a slow phone then can't hold the API's connection past the timeout.
       parseAs: "arrayBuffer",
     });

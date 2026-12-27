@@ -1,0 +1,112 @@
+// The published fixtures the site shows (S10 D21, D24), and the words for them.
+import { isProblemDetails, type ApiClient, type components } from "@msp/api-client";
+import { humanizeCode, slotWords } from "@msp/ui/lib/words";
+import { publicRequest, readFailure } from "./api";
+import { clockTime, dayAndTime } from "./dates";
+
+type Schemas = components["schemas"];
+export type Fixture = Schemas["PublicFixtureResponse"];
+export type Side = Schemas["PublicFixtureSideResponse"];
+export type Sport = Schemas["PublicSportResponse"];
+export type FixtureDay = { date: string; previousDate: string | null; nextDate: string | null; fixtures: Fixture[] };
+
+/** A day's fixtures (the organisation's today without `date`) with the nearest days that have any. Throws when the read fails. */
+export async function fetchFixtureDay(client: ApiClient, host: string, date: string | null): Promise<FixtureDay> {
+  const { data, error, response } = await client.GET("/api/public/v1/fixtures", {
+    ...publicRequest(host),
+    params: { query: date === null ? {} : { date } },
+  });
+  if (!data?.day) {
+    throw readFailure("fixtures", response, error);
+  }
+
+  return { ...data.day, fixtures: data.items };
+}
+
+/** The published sports by name. Without them the page still stands: a sport is then called by its code. */
+export async function fetchSports(client: ApiClient, host: string): Promise<Sport[]> {
+  try {
+    const { data, error, response } = await client.GET("/api/public/v1/sports", publicRequest(host));
+    if (data) {
+      return data.items;
+    }
+    console.error(readFailure("sports", response, isProblemDetails(error) ? error : undefined).message);
+  } catch (error) {
+    console.error(`The sports lookup failed (no API response: ${error instanceof Error ? error.message : "unknown"}).`);
+  }
+  return [];
+}
+
+/** A round of an edition's stage with its fixtures of the day. */
+export type RoundGroup = { key: string; competition: string; edition: string; round: string; fixtures: Fixture[] };
+export type SportGroup = { variant: string; name: string; rounds: RoundGroup[] };
+
+function groupBy<T>(items: readonly T[], keyOf: (item: T) => string): Map<string, T[]> {
+  const groups = new Map<string, T[]>();
+  for (const item of items) {
+    const key = keyOf(item);
+    groups.set(key, [...(groups.get(key) ?? []), item]);
+  }
+  return groups;
+}
+
+/** Fixtures by sport (in the sports' order), then competition and round (each where its first fixture stands). */
+export function groupFixtures(fixtures: readonly Fixture[], sports: readonly Sport[]): SportGroup[] {
+  const place = (variant: string) => {
+    const index = sports.findIndex((sport) => sport.variant === variant);
+    return index < 0 ? sports.length : index;
+  };
+  return [...groupBy(fixtures, (fixture) => fixture.competition.variant)]
+    .sort(([one], [other]) => place(one) - place(other))
+    .map(([variant, ofSport]) => ({
+      variant,
+      name: sports.find((sport) => sport.variant === variant)?.name ?? humanizeCode(variant),
+      rounds: [...groupBy(ofSport, (fixture) => fixture.edition.id).values()].flatMap((ofEdition) => {
+        const severalStages = new Set(ofEdition.map((fixture) => fixture.stageCode)).size > 1;
+        return [...groupBy(ofEdition, (fixture) => `${fixture.edition.id}/${fixture.stageCode}/${fixture.roundCode}`)].map(
+          ([key, ofRound]) => {
+            const { competition, edition, stageCode, roundCode } = ofRound[0]!;
+            const round = humanizeCode(roundCode);
+            return {
+              key,
+              competition: competition.name,
+              edition: edition.label,
+              round: severalStages ? `${humanizeCode(stageCode)}: ${round}` : round,
+              fixtures: ofRound,
+            };
+          },
+        );
+      }),
+    }));
+}
+
+export function sideName(side: Side): string {
+  return side.team?.name ?? slotWords(side.kind, side.sourcePairingCode) ?? "To be decided";
+}
+
+/** When a fixture starts, or was to start once it is off; the zone is named when it isn't the organisation's. */
+export function startWords(fixture: Fixture, siteTimeZone: string): string | null {
+  const instant = fixture.startsAt ?? fixture.previousStartsAt;
+  if (instant === null) return null;
+  const time = clockTime(instant, fixture.timeZone);
+  return fixture.timeZone === siteTimeZone ? time : `${time} (${fixture.timeZone})`;
+}
+
+/** Whether the fixture won't be played when it was planned. */
+export const isOff = (fixture: Pick<Fixture, "status">) => fixture.status === "POSTPONED" || fixture.status === "CANCELLED";
+
+/** What changed since the fixture was published, in words; null for one that stands as announced. */
+export function statusWords(fixture: Fixture): string | null {
+  const previous = fixture.previousStartsAt === null ? null : dayAndTime(fixture.previousStartsAt, fixture.timeZone);
+  switch (fixture.status) {
+    case "POSTPONED":
+      return previous ? `Postponed, was ${previous}` : "Postponed";
+    case "CANCELLED":
+      return "Cancelled";
+    case "NOT_STARTED":
+      if (!fixture.rescheduled) return null;
+      return previous ? `Moved from ${previous}` : "Rescheduled";
+    default:
+      return humanizeCode(fixture.status);
+  }
+}
