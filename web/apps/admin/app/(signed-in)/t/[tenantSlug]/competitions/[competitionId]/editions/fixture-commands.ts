@@ -44,7 +44,8 @@ export function useFixtureCommandSettled(edition: EditionRef) {
   const queryClient = useQueryClient();
   const reload = useReloadFixtures(edition);
   return {
-    onSuccess: () => void reload(),
+    // Waited for, so the dialog closes on what was read again: a next change starts from the fixture's new version.
+    onSuccess: () => reload(),
     onError: () => {
       void queryClient.invalidateQueries({ queryKey: editionQueryKey(tenant.tenantId, edition.competitionId, edition.id) });
       void queryClient.invalidateQueries({ queryKey: competitionQueryKey(tenant.tenantId, edition.competitionId) });

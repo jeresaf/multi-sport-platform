@@ -71,7 +71,7 @@ const publishBlockedId = "fixture-publish-blocked";
 
 /** The dialog open: on the edition, or on one fixture. */
 type Open =
-  | { kind: "generate" | "plan" | "publish" | "add" } 
+  | { kind: "generate" | "plan" | "publish" | "add" }
   | { kind: "schedule" | "discard" | "reschedule" | "postpone" | "cancel" | "history"; fixture: Fixture }
   | { kind: "replace"; fixture: Fixture; pairingId: string };
 
@@ -542,7 +542,7 @@ function FixtureItem({
           <p className="break-words font-medium">{fixtureName(fixture)}</p>
           <p className="break-words text-sm text-muted-foreground">
             {[
-              fixture.schedule ? startTime(fixture.schedule, timeZone) : "No date yet",
+              fixture.schedule ? startTime(fixture.schedule, timeZone) : fixture.status === "CANCELLED" ? "No date" : "No date yet",
               fixture.venue ? `${fixture.venue.name}, ${fixture.venue.city}` : "Venue to be confirmed",
               ...(fixture.source === "MANUAL" ? ["added by hand"] : []),
             ].join(" · ")}

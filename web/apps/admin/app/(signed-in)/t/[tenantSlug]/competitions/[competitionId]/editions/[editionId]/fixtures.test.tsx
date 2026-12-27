@@ -973,6 +973,37 @@ describe("Changes to a published fixture", () => {
     expect(document.activeElement).toBe(panel().getByRole("heading", { name: "Round 1" }));
   });
 
+  it("closes once the fixtures are read again, so the next change starts from the new version", async () => {
+    let version = 7;
+    let release: () => void = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    const requests = await openPublished({}, {
+      [`GET ${fixturesPath}`]: () => page([{ ...shown, version }]),
+      [`POST ${oneFixture}/reschedule`]: () => {
+        version = 8;
+        return { status: 200, body: detail() };
+      },
+      [`POST ${oneFixture}/postpone`]: { status: 200, body: detail() },
+    });
+    await press(`Reschedule: ${kestrelsNomads}`);
+    const fetchNow = globalThis.fetch;
+    vi.stubGlobal("fetch", async (request: Request) => {
+      if (version === 8 && request.method === "GET") await held;
+      return fetchNow(request);
+    });
+    type("Reason", "The venue is booked");
+    submit("Reschedule");
+    await waitFor(() => expect(sent(requests, "POST")).toHaveLength(1));
+    expect(dialog().getByRole("button", { name: "Saving…" })).toBeTruthy();
+    await act(async () => release());
+    await closed();
+    await press(`Postpone: ${kestrelsNomads}`);
+    type("Reason", "Waterlogged pitch");
+    submit("Postpone");
+    await closed();
+    expect(sent(requests, "POST")[1]!.headers.get("If-Match")).toBe('"8"');
+  });
+
   it("offers to read again a fixture that someone else changed", async () => {
     await openPublished({}, { [`POST ${oneFixture}/postpone`]: { status: 409, body: problem("CONTEST_CONCURRENCY_CONFLICT", 409) } });
     await press(`Postpone: ${kestrelsNomads}`);

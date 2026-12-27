@@ -60,7 +60,7 @@ export function PublishFixturesDialog({
     roundId === null ? `${roundName(fixture, severalStages)}: ${fixtureName(fixture)}` : fixtureName(fixture);
   // Read again on opening and after a refusal: earlier drafts aren't shown as if they were these.
   const checking = drafts.isFetching;
-  const plan = drafts.data && !checking ? publishPlan(drafts.data, roundId) : null;
+  const plan = drafts.data && !checking && !publish.isPending ? publishPlan(drafts.data, roundId) : null;
   const refused = publishConflicts(publish.error);
   // A tick confirms what is shown: with a fixture that is gone meanwhile, publishing asks for the conflicts again.
   const gone = refused !== null && !refused.items.every((item) => drafts.data?.some((draft) => draft.id === item.id));
@@ -121,7 +121,9 @@ export function PublishFixturesDialog({
       </SelectField>
       {drafts.isError ? <ProblemAlert error={drafts.error} /> : null}
       <div role="status" className="text-sm">
-        {checking ? (
+        {publish.isPending ? (
+          <p>Publishing…</p>
+        ) : checking ? (
           <p id={blockedId}>Checking the drafts…</p>
         ) : blocked ? (
           <p id={blockedId} className="font-medium">
