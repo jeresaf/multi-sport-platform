@@ -1594,6 +1594,125 @@
         }
       }
     },
+    "/api/admin/v1/teams/{teamId}/fixtures": {
+      "get": {
+        "tags": [
+          "Fixtures"
+        ],
+        "summary": "List a team's published fixtures",
+        "description": "The team's published fixtures in every competition, archived ones included, by day, start and ID; never drafts. `from` and `to` are days (YYYY-MM-DD, both included) of the fixture's own time zone. A side is a team, named as on the fixture's day, or the pairing whose winner or loser takes the place. A postponed fixture has no `schedule` and stays on the last day it had (`localDate`), with that start in `previousStartsAt`. `rescheduled` marks one moved since it was published, with its earlier start in `previousStartsAt` when that changed. `publicNote` is the note of its latest change. `limit` is 1–100 (50). A team that isn't the organisation's is FIXTURE_TEAM_NOT_FOUND. Available while the tenant is read-only.",
+        "operationId": "ListTeamFixtures",
+        "parameters": [
+          {
+            "name": "teamId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer",
+              "default": 50
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListTeamFixturesResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem Details; `code`: `VALIDATION_INVALID_QUERY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "VALIDATION_INVALID_QUERY"
+            ]
+          },
+          "404": {
+            "description": "Problem Details; `code`: `FIXTURE_TEAM_NOT_FOUND`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "FIXTURE_TEAM_NOT_FOUND"
+            ]
+          },
+          "401": {
+            "description": "Problem Details; `code`: `AUTH_UNAUTHENTICATED`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_UNAUTHENTICATED"
+            ]
+          },
+          "403": {
+            "description": "Problem Details; `code`: `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_FORBIDDEN",
+              "AUTH_TENANT_FORBIDDEN",
+              "TENANT_BLOCKED",
+              "TENANT_PROVISIONING"
+            ]
+          }
+        }
+      }
+    },
     "/api/admin/v1/tenant/sports": {
       "get": {
         "tags": [
@@ -35262,6 +35381,25 @@
           }
         }
       },
+      "ListTeamFixturesResponse": {
+        "required": [
+          "items",
+          "page"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TeamFixtureResponse"
+            }
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageInfo"
+          }
+        },
+        "description": "A page of a team's published fixtures."
+      },
       "ListTeamsResponse": {
         "required": [
           "items",
@@ -43464,6 +43602,166 @@
         },
         "description": "The Problem Details of a team create or update refused with `422` (S07 D13), for the OpenAPI document and the generated\nclient: `candidates` is present only with `TEAM_DUPLICATE_REVIEW_REQUIRED`, the teams the warning found,\nstrongest first."
       },
+      "TeamFixtureCompetitionResponse": {
+        "required": [
+          "id",
+          "name",
+          "shortName"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "shortName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "TeamFixtureEditionResponse": {
+        "required": [
+          "id",
+          "label"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "label": {
+            "type": "string"
+          }
+        }
+      },
+      "TeamFixtureResponse": {
+        "required": [
+          "id",
+          "competition",
+          "edition",
+          "stageCode",
+          "roundCode",
+          "home",
+          "away",
+          "localDate",
+          "timeZone",
+          "schedule",
+          "venue",
+          "status",
+          "rescheduled",
+          "previousStartsAt",
+          "publicNote"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "competition": {
+            "$ref": "#/components/schemas/TeamFixtureCompetitionResponse"
+          },
+          "edition": {
+            "$ref": "#/components/schemas/TeamFixtureEditionResponse"
+          },
+          "stageCode": {
+            "type": "string"
+          },
+          "roundCode": {
+            "type": "string"
+          },
+          "home": {
+            "$ref": "#/components/schemas/TeamFixtureSideResponse"
+          },
+          "away": {
+            "$ref": "#/components/schemas/TeamFixtureSideResponse"
+          },
+          "localDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "timeZone": {
+            "type": "string"
+          },
+          "schedule": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/FixtureScheduleResponse"
+              }
+            ]
+          },
+          "venue": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/FixtureVenueResponse"
+              }
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/ContestStatus"
+          },
+          "rescheduled": {
+            "type": "boolean"
+          },
+          "previousStartsAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "publicNote": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "description": "A published fixture as its teams see it (S10 D19): what fans see, and when it should be over. `localDate` is its day\nin `timeZone`. A postponed one has no `schedule`; it stays on the last day it had, and `previousStartsAt` is\nwhen it was to start. `rescheduled` says it was moved since it was published, with `previousStartsAt` when its\ntime changed."
+      },
+      "TeamFixtureSideResponse": {
+        "required": [
+          "kind",
+          "team",
+          "sourcePairingCode"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/ParticipantKind"
+          },
+          "team": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/FixtureTeamResponse"
+              }
+            ]
+          },
+          "sourcePairingCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "description": "A side: a team, named as on the fixture's day, or the pairing whose winner or loser takes the place."
+      },
       "TeamFormerNameResponse": {
         "required": [
           "id",
@@ -45953,6 +46251,9 @@
       "name": "Subscriptions"
     },
     {
+      "name": "Fixtures"
+    },
+    {
       "name": "Tenant sports"
     },
     {
@@ -46002,9 +46303,6 @@
     },
     {
       "name": "Competitions"
-    },
-    {
-      "name": "Fixtures"
     },
     {
       "name": "Fixture policies"

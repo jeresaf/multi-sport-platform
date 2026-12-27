@@ -327,7 +327,7 @@ public sealed class FixtureReadsTests(PostgresFixture fixture) : FixturesTest(fi
         await RefusedAsync(setup with { League = otherLeague, Edition = otherEdition }, $"/{contest}", HttpStatusCode.NotFound, "CONTEST_NOT_FOUND");
     }
 
-    // D18: every role that reads editions reads fixtures, at its scope; a team manager reads through the team's door (T5b).
+    // D18: every role that reads editions reads fixtures, at its scope; a team manager reads through the team's door (TeamFixtureTests).
     [Fact]
     public async Task A_viewer_and_the_competition_s_scorer_read_and_a_team_manager_and_another_competition_s_scorer_don_t()
     {

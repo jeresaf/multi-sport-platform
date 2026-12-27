@@ -587,7 +587,7 @@
     {
       "code": "fixture.read",
       "module": "Match Operations",
-      "description": "View an edition's fixtures: each contest's place in the structure, sides, schedule, venue, publication and status, and the rounds with their counts, days and byes.",
+      "description": "View an edition's fixtures: each contest's place in the structure, sides, schedule, venue, publication and status, and the rounds with their counts, days and byes; or a team's published fixtures.",
       "scope": "TENANT",
       "scopableBy": [
         "TENANT",

@@ -78,6 +78,7 @@ the message is the default title and may change.
 | `FIXTURE_STAGE_INVALID` | 422 | Extra fixtures can only be added to a league stage. | Match Operations |
 | `FIXTURE_STRUCTURE_CHANGED` | 409 | The edition's published structure isn't the one its fixtures came from. Publish it if it is open, then generate the fixtures again. | Match Operations |
 | `FIXTURE_STRUCTURE_NOT_PUBLISHED` | 409 | The edition has no published structure: publish it first. | Match Operations |
+| `FIXTURE_TEAM_NOT_FOUND` | 404 | The team was not found. | Match Operations |
 | `FIXTURE_TIME_INVALID` | 422 | That time doesn't exist on that day in the fixture's time zone. | Match Operations |
 | `FIXTURE_VENUE_NOT_FOUND` | 422 | The venue was not found. | Match Operations |
 | `FIXTURE_VENUE_UNAVAILABLE` | 409 | The venue is closed or archived: choose another. | Match Operations |

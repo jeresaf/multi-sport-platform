@@ -359,10 +359,10 @@ Deliver:
 - Likely T5a (Competitions' public reads) and T5b (public fixtures, the team's door).
 
 Acceptance:
-- [ ] A draft fixture, a draft edition, an archived competition and another tenant's fixtures are never in a public
+- [x] A draft fixture, a draft edition, an archived competition and another tenant's fixtures are never in a public
       answer, and no internal field is (tests).
-- [ ] A fixture appears on its day in its venue's zone; the nearest days are right; a rescheduled one says so (tests).
-- [ ] A team manager reads their team's published fixtures and gets `403` for another team's (authorization test).
+- [x] A fixture appears on its day in its venue's zone; the nearest days are right; a rescheduled one says so (tests).
+- [x] A team manager reads their team's published fixtures and gets `403` for another team's (authorization test).
 
 ### T6 — Admin screens (~3 PRs, about 2,200 lines)
 Deliver:
@@ -503,3 +503,6 @@ The rest of S09's tech debt keeps its trigger in PROGRESS.md.
   a change without a note clears it. An archived team or venue keeps its name without a slug, and an archived team's list is
   empty. Builder: each fixture also gives its day (`localDate`), so a list by edition or team can be grouped by day, and its
   competition's `variant`; `editionId` and `teamId` can be combined.
+- **S10-T5c (owner, plan 2026-12-26):** the team's door gives what fans see and the planned end, without the internal
+  reasons, and keeps archived competitions' fixtures. A team the tenant doesn't have is `FIXTURE_TEAM_NOT_FOUND`. Builder: teams
+  have no slug or badge here, as in the other admin fixture reads.

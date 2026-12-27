@@ -14,7 +14,7 @@ public static class MatchOperationsActions
     public static readonly ActionDefinition FixtureRead = new(
         "fixture.read",
         "View an edition's fixtures: each contest's place in the structure, sides, schedule, venue, publication and status, and the " +
-        "rounds with their counts, days and byes.",
+        "rounds with their counts, days and byes; or a team's published fixtures.",
         ActionScope.Tenant,
         AuditRequirement.None,
         since: "S10",
