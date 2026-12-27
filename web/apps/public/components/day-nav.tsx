@@ -5,18 +5,21 @@ import { addDays, shortDay } from "@/lib/dates";
 /** The address of a day on the home page: today's is the home page itself. */
 export const dayHref = (day: string, today: string) => (day === today ? "/" : `/?date=${day}`);
 
-/** The day before and after, today, and any day by a plain form, so it all works without JavaScript. */
+/**
+ * The day before and after, today, and any day by a plain form, so it all works without JavaScript. Crawlers are asked not
+ * to follow the days one by one: they never end.
+ */
 export function DayNav({ day, today }: { day: string; today: string }) {
   const link = buttonVariants({ variant: "outline", className: "border-border" });
   return (
     <nav aria-label="Choose a day" className="flex flex-col gap-3 tablet:flex-row tablet:items-end tablet:justify-between">
       <div className="flex flex-wrap gap-2">
-        <Link href={dayHref(addDays(day, -1), today)} className={link}>
+        <Link href={dayHref(addDays(day, -1), today)} rel="nofollow" className={link}>
           <span aria-hidden="true">←</span>
           <span className="sr-only">Previous day, </span>
           {shortDay(addDays(day, -1))}
         </Link>
-        <Link href={dayHref(addDays(day, 1), today)} className={link}>
+        <Link href={dayHref(addDays(day, 1), today)} rel="nofollow" className={link}>
           <span className="sr-only">Next day, </span>
           {shortDay(addDays(day, 1))}
           <span aria-hidden="true">→</span>

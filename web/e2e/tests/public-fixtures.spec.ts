@@ -181,10 +181,12 @@ test.describe("without JavaScript", () => {
     await page.getByRole("link", { name: `Next fixtures: ${shortDay(day)}` }).click();
     await expect(page).toHaveTitle(`Fixtures, ${shortDay(day)} · ${scene.name}`);
     await expectDay(page);
+    await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
 
     await page.getByRole("link", { name: `Next day, ${shortDay(emptyDay)}` }).click();
     await expect(page.getByRole("heading", { level: 1, name: longDay(emptyDay) })).toBeVisible();
     await expect(page.getByRole("article")).toHaveCount(0);
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
     // Not the draft's day.
     await expect(page.getByRole("link", { name: `Next fixtures: ${shortDay(laterDay)}` })).toBeVisible();
     await expect(page.getByRole("link", { name: `Last fixtures before: ${shortDay(day)}` })).toBeVisible();
