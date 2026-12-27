@@ -42,6 +42,7 @@ public sealed class ManualFixtureTests(PostgresFixture fixture) : FixturesTest(f
         response.Headers.ETag.ShouldNotBeNull().Tag.ShouldBe($"\"{created.GetProperty("version").GetUInt32()}\"");
         (await ReadAsync(setup, $"/{Id(created)}")).GetRawText().ShouldBe(created.GetRawText());
         (Text(created, "source"), Text(created, "publication"), Text(created, "status"), Text(created, "pairingCode")).ShouldBe(("MANUAL", "DRAFT", "NOT_STARTED", null));
+        created.GetProperty("pairingId").ValueKind.ShouldBe(JsonValueKind.Null);
         (Id(created.GetProperty("round")), created.GetProperty("sequence").GetInt32(), created.GetProperty("schedule").ValueKind)
             .ShouldBe((round.RoundId, 4, JsonValueKind.Null));
         (created.GetProperty("home").GetProperty("registrationId").GetGuid(), created.GetProperty("away").GetProperty("registrationId").GetGuid())

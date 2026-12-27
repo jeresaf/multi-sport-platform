@@ -13,13 +13,15 @@ namespace SportsPlatform.Modules.MatchOperations.Features.Fixtures;
 /// <summary>
 /// A fixture as the admin reads show it (S10 D19). <c>structureChanged</c>: it isn't of the edition's published structure
 /// (another draw since, or none published now). <c>entrantRemoved</c>: a side's entrant is no longer one.
-/// <c>conflicts</c>: a draft's (D10); a published fixture has none.
+/// <c>conflicts</c>: a draft's (D10); a published fixture has none. <c>pairingId</c> is what a replacement for a cancelled
+/// fixture is asked by (D7); an extra fixture has none.
 /// </summary>
 public record FixtureResponse(
     [property: PersonalData(PersonalDataClass.Internal)] Guid Id,
     [property: PersonalData(PersonalDataClass.Internal)] ContestSource Source,
     [property: PersonalData(PersonalDataClass.Internal)] FixtureStageResponse Stage,
     [property: PersonalData(PersonalDataClass.Internal)] FixtureRoundResponse Round,
+    [property: PersonalData(PersonalDataClass.Internal)] Guid? PairingId,
     [property: PersonalData(PersonalDataClass.Internal)] string? PairingCode,
     [property: PersonalData(PersonalDataClass.Internal)] int Sequence,
     [property: PersonalData(PersonalDataClass.Internal)] FixturePublication Publication,
@@ -48,6 +50,7 @@ public sealed record FixtureDetailResponse(
     ContestSource Source,
     FixtureStageResponse Stage,
     FixtureRoundResponse Round,
+    Guid? PairingId,
     string? PairingCode,
     int Sequence,
     FixturePublication Publication,
@@ -65,7 +68,7 @@ public sealed record FixtureDetailResponse(
     [property: JsonPropertyOrder(2)]
     [property: PersonalData(PersonalDataClass.Internal)] IReadOnlyList<FixtureStatusChangeResponse> StatusChanges)
     : FixtureResponse(
-        Id, Source, Stage, Round, PairingCode, Sequence, Publication, Status,
+        Id, Source, Stage, Round, PairingId, PairingCode, Sequence, Publication, Status,
         Home, Away, Schedule, Venue, StructureChanged, EntrantRemoved, Conflicts, Version)
 {
     public static FixtureDetailResponse Of(
@@ -75,8 +78,8 @@ public sealed record FixtureDetailResponse(
     {
         ArgumentNullException.ThrowIfNull(fixture);
         return new(
-            fixture.Id, fixture.Source, fixture.Stage, fixture.Round, fixture.PairingCode, fixture.Sequence,
-            fixture.Publication, fixture.Status, fixture.Home, fixture.Away, fixture.Schedule, fixture.Venue,
+            fixture.Id, fixture.Source, fixture.Stage, fixture.Round, fixture.PairingId, fixture.PairingCode,
+            fixture.Sequence, fixture.Publication, fixture.Status, fixture.Home, fixture.Away, fixture.Schedule, fixture.Venue,
             fixture.StructureChanged, fixture.EntrantRemoved, fixture.Conflicts, fixture.Version, scheduleVersions,
             statusChanges);
     }
