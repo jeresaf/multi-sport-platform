@@ -1481,6 +1481,7 @@ test("screenshots of the New competition wizard", async ({ browser, page, reques
       data: { date: "2027-02-06", time: `${14 + index}:00`, venueId: null },
     });
     expect(dated.status(), await dated.text()).toBe(200);
+    draft.version = ((await dated.json()) as { version: number }).version;
   }
   await page.reload();
   await expect(page.getByRole("list", { name: "Sat, 6 Feb 2027" })).toBeVisible();
@@ -1503,7 +1504,7 @@ test("screenshots of the New competition wizard", async ({ browser, page, reques
   await publish.getByRole("button", { name: "Cancel" }).click();
   const second = drafts.items[1]!;
   const moved = await request.put(`${fixturesPath}/${second.id}/schedule`, {
-    headers: { ...headers, "If-Match": `"${second.version + 1}"` },
+    headers: { ...headers, "If-Match": `"${second.version}"` },
     data: { date: "2028-02-05", time: "14:00", venueId: null },
   });
   expect(moved.status(), await moved.text()).toBe(200);

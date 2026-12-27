@@ -174,7 +174,7 @@ export default function EditionPage() {
             <StructureTab
               edition={data}
               competition={competition.data}
-              fixturesHref={can(fixtureReadAction) ? tabHref("fixtures") : null}
+              fixturesHref={can(fixtureReadAction) ? `${pathname}?tab=fixtures` : null}
               onFollow={() => {
                 followedRef.current = true;
               }}

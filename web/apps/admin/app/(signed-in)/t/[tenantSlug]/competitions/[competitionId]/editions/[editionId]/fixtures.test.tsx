@@ -367,8 +367,9 @@ const submit = (name: string) => fireEvent.click(dialog().getByRole("button", { 
 const closed = () => waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 const sent = (requests: RecordedRequest[], method: string) => requests.filter((request) => request.method === method);
 
+const kestrelsNomads = "Kisaasi Kestrels FC v Nakawa Nomads FC";
+
 describe("Dates, venues and extra fixtures", () => {
-  const kestrelsNomads = "Kisaasi Kestrels FC v Nakawa Nomads FC";
 
   it("dates many rounds, then says what it changed and names what got no venue", async () => {
     const without = fixture({ id: "0199a3f0-0000-7000-8000-000000000c21", home: fixtureSide(herons), round: fixtureRound(2).round, venue: null });
@@ -698,7 +699,7 @@ describe("Publish fixtures", () => {
     await ready();
     expect(dialog().getByText("Publishes 2 fixtures.")).toBeTruthy();
     const names = within(dialog().getByRole("list", { name: "Left out, with a team no longer in the edition" }));
-    expect(names.getByRole("listitem").textContent).toBe("Kisaasi Kestrels FC v Bweyogerere Herons FC");
+    expect(names.getByRole("listitem").textContent).toBe("Round 1: Kisaasi Kestrels FC v Bweyogerere Herons FC");
     submit("Publish fixtures");
     await closed();
     expect(sent(requests, "POST")[0]!.body).toEqual({ conflictsReviewed: false });
@@ -757,6 +758,59 @@ describe("Publish fixtures", () => {
       { conflictsReviewed: false },
       { conflictsReviewed: true },
     ]);
+  });
+
+  it("reads the drafts again after a refusal, and names the one that has no date any more", async () => {
+    let refused = false;
+    const undated = fixture({ schedule: null });
+    await openAsPlanner({
+      answers: {
+        [`GET ${fixturesPath}`]: () => page([refused ? undated : fixture()]),
+        [`POST ${publishPath}`]: () => {
+          refused = true;
+          return { status: 422, body: problem("FIXTURE_NOT_SCHEDULED", 422, { fixtures: [undated.id] }) };
+        },
+      },
+    });
+    await press("Publish fixtures");
+    await ready();
+    submit("Publish fixtures");
+    const names = within(await dialog().findByRole("list", { name: "Without a date" }));
+    expect(names.getByRole("listitem").textContent).toBe(kestrelsNomads);
+    expect(dialog().getByRole("alert")).toBeTruthy();
+    expect(button()).toHaveProperty("disabled", true);
+    expect(reasonOf(button())).toBe("1 draft has no date yet: set it first.");
+  });
+
+  it("takes no tick for a fixture that is gone meanwhile, and asks again", async () => {
+    const requests = await openAsPlanner({
+      answers: {
+        [`POST ${publishPath}`]: {
+          status: 422,
+          body: problem("FIXTURE_CONFLICT_REVIEW_REQUIRED", 422, { conflicts: [{ id: heronsNomads.id, conflicts: [overlap("WARN")] }] }),
+        },
+      },
+    });
+    await press("Publish fixtures");
+    await ready();
+    submit("Publish fixtures");
+    expect(await dialog().findByText(/^Some of these fixtures changed meanwhile/)).toBeTruthy();
+    expect(dialog().queryByRole("checkbox")).toBeNull();
+    await ready();
+    submit("Publish fixtures");
+    await waitFor(() => expect(sent(requests, "POST")).toHaveLength(2));
+    expect(sent(requests, "POST")[1]!.body).toMatchObject({ conflictsReviewed: false });
+  });
+
+  it("cuts a long list of drafts without a date until asked", async () => {
+    await openAsPlanner({
+      fixtures: Array.from({ length: 12 }, (_, index) => fixture({ id: `0199a3f0-0000-7000-8000-000000000d${10 + index}`, schedule: null })),
+    });
+    await press("Publish fixtures");
+    const names = within(await dialog().findByRole("list", { name: "Without a date" }));
+    expect(names.getAllByRole("listitem")).toHaveLength(10);
+    submit("Show all 12");
+    expect(names.getAllByRole("listitem")).toHaveLength(12);
   });
 
   it("offers no tick for conflicts that must be fixed, and cuts a long list until asked", async () => {

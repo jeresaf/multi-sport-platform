@@ -1165,7 +1165,7 @@ Members & roles (invite, assign roles with scopes) · Sports (enable within enti
     Disabled with the reason on a read-only tenant, an archived competition, a cancelled edition or an unpublished draw.
 - **Next actions** gains **Generate fixtures** and **Set dates** before Start, and **Publish fixtures** after it, for whoever
   reads fixtures; each links to the tab. They count the published draw's fixtures only, and the last two no cancelled one.
-  A round holding only fixtures added by hand counts as generated: the rounds' counts don't tell them apart. 
+  A round holding only fixtures added by hand counts as generated: the rounds' counts don't tell them apart.
 - Slot and code words are in `@msp/ui/lib/words`, for the public app too.
 - Screenshots `edition-generate-fixtures-dialog`, `edition-fixtures`, `edition-fixtures-conflicts`.
 
@@ -1192,7 +1192,8 @@ Members & roles (invite, assign roles with scopes) · Sports (enable within enti
   draft. The dialog says how many it publishes and how many have no venue yet, and names the drafts it leaves out (a team no
   longer in the edition). It can't be confirmed while a chosen draft has no date (they are named) or is of an earlier draw.
 - A refusal for conflicts lists them by fixture, in the tab's words. Those that only warn take a tick, "I've reviewed these
-  conflicts: publish anyway"; choosing another round asks again. One that must be fixed has no tick. A long list
+  conflicts: publish anyway"; choosing another round asks again. One that must be fixed has no tick, nor
+  has a list with a fixture that changed meanwhile: publishing again lists them anew. A long list
   starts with 10 fixtures and 5 conflicts of each, and says how to show the rest.
 - In a draft edition the button is disabled: "Fixtures can be published once registration opens." (or "once the edition starts").
 - **Reopen** on the Structure tab, refused for published fixtures (`STAGE_STRUCTURE_IN_USE`), says so and links to the Fixtures tab.

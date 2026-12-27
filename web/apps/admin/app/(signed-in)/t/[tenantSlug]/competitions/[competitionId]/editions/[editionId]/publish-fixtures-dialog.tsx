@@ -7,7 +7,6 @@ import { Checkbox } from "@msp/ui/components/checkbox";
 import { Label } from "@msp/ui/components/label";
 import { useState } from "react";
 import { CommandDialog } from "@/components/command-dialog";
-import { Loading } from "@/components/loading";
 import { ProblemAlert } from "@/components/problem-alert";
 import { SelectField } from "@/components/select-field";
 import type { Edition } from "../edition-data";
@@ -56,8 +55,16 @@ export function PublishFixturesDialog({
   const publish = usePublishFixtures(edition);
 
   const roundId = scope === everyRound ? null : scope;
-  const plan = drafts.data ? publishPlan(drafts.data, roundId) : null;
+  /** With several rounds chosen, a fixture says which it is in. */
+  const nameOf = (fixture: Fixture) =>
+    roundId === null ? `${roundName(fixture, severalStages)}: ${fixtureName(fixture)}` : fixtureName(fixture);
+  // Read again on opening and after a refusal: earlier drafts aren't shown as if they were these.
+  const checking = drafts.isFetching;
+  const plan = drafts.data && !checking ? publishPlan(drafts.data, roundId) : null;
   const refused = publishConflicts(publish.error);
+  // A tick confirms what is shown: with a fixture that is gone meanwhile, publishing asks for the conflicts again.
+  const gone = refused !== null && !refused.items.every((item) => drafts.data?.some((draft) => draft.id === item.id));
+  const confirmable = refused?.confirmable === true && !gone;
   const blocked =
     plan === null
       ? null
@@ -68,11 +75,11 @@ export function PublishFixturesDialog({
           : plan.publishes.length === 0
             ? "There is no draft to publish here."
             : null;
-  const waitsForTick = refused?.confirmable === true && !reviewed;
+  const waitsForTick = confirmable && !reviewed;
 
   const submit = () =>
     publish.mutate(
-      { roundId, conflictsReviewed: refused?.confirmable === true && reviewed },
+      { roundId, conflictsReviewed: confirmable && reviewed },
       {
         onSuccess: (answer) => onSaved(publishedWords(answer, drafts.data ?? [])),
         // Whatever it lists now is reviewed anew.
@@ -88,9 +95,8 @@ export function PublishFixturesDialog({
       pending={publish.isPending}
       error={publish.error}
       showAlert={publish.error !== null}
-      // Read again on opening and after a refusal: nothing is sent on what may have changed.
-      confirmDisabled={!drafts.isSuccess || drafts.isFetching || blocked !== null || waitsForTick}
-      confirmDescribedBy={blocked ? blockedId : waitsForTick ? reviewedId : undefined}
+      confirmDisabled={!drafts.isSuccess || checking || blocked !== null || waitsForTick}
+      confirmDescribedBy={checking || blocked ? blockedId : waitsForTick ? reviewedId : undefined}
       onSubmit={submit}
       onOpenChange={onOpenChange}
       onCloseAutoFocus={onCloseAutoFocus}
@@ -114,37 +120,39 @@ export function PublishFixturesDialog({
         ))}
       </SelectField>
       {drafts.isError ? <ProblemAlert error={drafts.error} /> : null}
+      <div role="status" className="text-sm">
+        {checking ? (
+          <p id={blockedId}>Checking the drafts…</p>
+        ) : blocked ? (
+          <p id={blockedId} className="font-medium">
+            {blocked}
+          </p>
+        ) : plan ? (
+          <p>{planWords(plan.publishes)}</p>
+        ) : null}
+      </div>
       {plan ? (
         <>
-          <div role="status" className="grid gap-1 text-sm">
-            {blocked ? (
-              <p id={blockedId} className="font-medium">
-                {blocked}
-              </p>
-            ) : (
-              <p>{planWords(plan.publishes)}</p>
-            )}
-          </div>
           {plan.undated.length > 0 && plan.earlier.length === 0 ? (
-            <NamedFixtures key={`undated-${scope}`} title="Without a date" items={plan.undated} />
+            <NamedFixtures key={`undated-${scope}`} title="Without a date" items={plan.undated} nameOf={nameOf} />
           ) : null}
           {plan.leftOut.length > 0 ? (
-            <NamedFixtures key={`left-${scope}`} title="Left out, with a team no longer in the edition" items={plan.leftOut} />
+            <NamedFixtures key={`left-${scope}`} title="Left out, with a team no longer in the edition" items={plan.leftOut} nameOf={nameOf} />
           ) : null}
         </>
-      ) : drafts.isError ? null : (
-        <Loading />
-      )}
+      ) : null}
       {refused ? (
         <ConflictReview
           key={publish.submittedAt}
           items={refused.items}
           drafts={drafts.data ?? []}
+          nameOf={nameOf}
           editionId={edition.id}
           timeZone={timeZone}
         />
       ) : null}
-      {refused?.confirmable ? (
+      {gone && !checking ? <p className="text-sm">Some of these fixtures changed meanwhile: publish again to see their conflicts as they are now.</p> : null}
+      {confirmable ? (
         <div className="flex min-h-11 items-center gap-3">
           <Checkbox id="publish-reviewed" checked={reviewed} onCheckedChange={(checked) => setReviewed(checked === true)} />
           <Label id={reviewedId} htmlFor="publish-reviewed" className="font-normal">
@@ -167,7 +175,11 @@ function planWords(publishes: readonly Fixture[]): string {
   ].join(" ");
 }
 
-function NamedFixtures({ title, items }: Readonly<{ title: string; items: readonly Fixture[] }>) {
+function NamedFixtures({
+  title,
+  items,
+  nameOf,
+}: Readonly<{ title: string; items: readonly Fixture[]; nameOf: (fixture: Fixture) => string }>) {
   const [all, setAll] = useState(false);
   return (
     <div className="grid gap-1 text-sm">
@@ -175,7 +187,7 @@ function NamedFixtures({ title, items }: Readonly<{ title: string; items: readon
       <ul aria-label={title} className="grid gap-1">
         {(all ? items : items.slice(0, shownFixtures)).map((fixture) => (
           <li key={fixture.id} className="break-words">
-            {fixtureName(fixture)}
+            {nameOf(fixture)}
           </li>
         ))}
       </ul>
@@ -188,9 +200,16 @@ function NamedFixtures({ title, items }: Readonly<{ title: string; items: readon
 function ConflictReview({
   items,
   drafts,
+  nameOf,
   editionId,
   timeZone,
-}: Readonly<{ items: readonly ConflictedFixture[]; drafts: readonly Fixture[]; editionId: string; timeZone: string }>) {
+}: Readonly<{
+  items: readonly ConflictedFixture[];
+  drafts: readonly Fixture[];
+  nameOf: (fixture: Fixture) => string;
+  editionId: string;
+  timeZone: string;
+}>) {
   const [all, setAll] = useState(false);
   const cut = items.length > shownFixtures || items.some((item) => item.conflicts.length > shownConflicts);
   return (
@@ -201,7 +220,7 @@ function ConflictReview({
           const fixture = drafts.find((draft) => draft.id === id);
           return (
             <li key={id} className="grid min-w-0 gap-1 rounded-md border p-3">
-              <p className="break-words font-medium">{fixture ? fixtureName(fixture) : "A fixture that changed meanwhile"}</p>
+              <p className="break-words font-medium">{fixture ? nameOf(fixture) : "A fixture that changed meanwhile"}</p>
               {fixture?.schedule ? (
                 <p className="text-sm text-muted-foreground">
                   {`${formatWeekday(fixture.schedule.localDate)}, ${startTime(fixture.schedule, timeZone)}`}
