@@ -508,3 +508,7 @@ The rest of S09's tech debt keeps its trigger in PROGRESS.md.
   and venues read as in the other admin fixture reads: without slug or badge, with a team's code and a venue's status.
 - **S10-T6 (owner, plan 2026-12-26):** six PRs instead of three. The checklist's order is draw, generate, set dates, start,
   publish. T6a1 (builder): the tab opens on the first round with a draft; the round or the conflicts filter is in the address.
+  T6a2 (builder): the bulk form's answer gives the fixtures without a venue by ID only, so the screen reads the drafts to name
+  them. **Add a fixture** is offered in league stages only, which it learns from the structure.
+- **S10-T7 (owner, plan 2026-12-27):** three PRs instead of two, as the public API lacks the sport names and the organisation's
+  time zone; the owner's choices are in PROGRESS.md.

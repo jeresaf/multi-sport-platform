@@ -5,7 +5,7 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-libra
 import { useSyncExternalStore } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { readOnlyCapabilities, tenantCapabilities } from "@/test/capabilities";
-import { competitionAnswers, editionDetail, herons, kestrels, series } from "@/test/competitions";
+import { competitionAnswers, drawnStructure, editionDetail, herons, kestrels, nomads, series, swifts } from "@/test/competitions";
 import { conflicting, fixture, fixtureRound, fixtureSide, slot } from "@/test/fixtures";
 import { fakeApi, problem, renderWithQuery, type Answer, type Answers, type RecordedRequest } from "@/test/render";
 import TenantWorkspaceLayout from "../../../../layout";
@@ -51,6 +51,15 @@ vi.mock("next/navigation", () => ({
 
 const viewer = ["tenant.capabilities.read", "tenant.settings.read", "competition.read", "edition.read", "fixture.read"];
 const manager = [...viewer, "fixture.generate"];
+const planner = [
+  ...manager,
+  "fixture.schedule",
+  "fixture.create",
+  "fixture.discard",
+  "fixture.venue_candidates",
+  "stage.read",
+  "registration.read",
+];
 const published: FixtureRounds = { structurePublished: true, items: [fixtureRound(1), fixtureRound(2, { drafts: 0, published: 1 })] };
 
 /** Renders the edition and waits for its tabs. */
@@ -317,7 +326,7 @@ describe("Generate fixtures", () => {
   it.each([
     ["the draw isn't published", { rounds: { structurePublished: false, items: [] } }, /^Publish the draw on the Structure tab first/],
     ["the competition is archived", { competition: { ...series, status: "ARCHIVED" as const } }, /is archived: unarchive it/],
-    ["the edition is cancelled", { shown: { ...edition2027, status: "CANCELLED" as const } }, /^The edition is cancelled: no fixtures can be generated/],
+    ["the edition is cancelled", { shown: { ...edition2027, status: "CANCELLED" as const } }, /^The edition is cancelled: its fixtures can't be changed/],
     ["the tenant is read-only", { tenantWide: readOnlyCapabilities(viewer, ["fixture.generate"]) }, /read-only/i],
   ])("is disabled with the reason when %s", async (_, setup, reason) => {
     await open(setup);
@@ -337,6 +346,289 @@ describe("Generate fixtures", () => {
     expect(screen.queryByRole("tab", { name: "Fixtures" })).toBeNull();
     expect(screen.queryByText(/Generate fixtures/)).toBeNull();
     expect(requests.some((request) => request.path.startsWith(fixturesPath))).toBe(false);
+  });
+});
+
+describe("Dates, venues and extra fixtures", () => {
+  const league = drawnStructure({ status: "PUBLISHED" });
+  const openAsPlanner = (setup: Parameters<typeof open>[0] = {}) =>
+    open({
+      tenantWide: tenantCapabilities(planner),
+      ...setup,
+      answers: {
+        [`GET ${editionPath}/structure`]: { status: 200, body: league },
+        [`GET ${editionPath}/registrations`]: { status: 200, body: { items: [nomads, kestrels, { ...swifts, status: "WITHDRAWN" }] } },
+        ...setup.answers,
+      },
+    });
+  const press = async (name: string) => fireEvent.click(await panel().findByRole("button", { name }));
+  const type = (label: string, value: string) => fireEvent.change(dialog().getByLabelText(label), { target: { value } });
+  const submit = (name: string) => fireEvent.click(dialog().getByRole("button", { name }));
+  const closed = () => waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  const sent = (requests: RecordedRequest[], method: string) => requests.filter((request) => request.method === method);
+  const kestrelsNomads = "Kisaasi Kestrels FC v Nakawa Nomads FC";
+
+  it("dates many rounds, then says what it changed and names what got no venue", async () => {
+    const without = fixture({ id: "0199a3f0-0000-7000-8000-000000000c21", home: fixtureSide(herons), round: fixtureRound(2).round, venue: null });
+    const requests = await openAsPlanner({
+      rounds: { ...published, items: [fixtureRound(1, { undated: 1 }), fixtureRound(2), fixtureRound(3, { structureChanged: true })] },
+      fixtures: [fixture(), without],
+      answers: {
+        [`POST ${fixturesPath}/schedule`]: { status: 200, body: { scheduled: 2, alreadyDated: 1, withoutHomeVenue: [without.id] } },
+      },
+    });
+    await press("Set dates and venues");
+    // Another draw's rounds aren't offered; the edition's first day is the first round's.
+    expect(within(dialog().getByLabelText("To")).getAllByRole("option").map((option) => option.textContent)).toEqual(["Round 1", "Round 2"]);
+    expect(dialog().getByText("2 rounds, from Sat, 6 Feb 2027 to Sat, 13 Feb 2027.")).toBeTruthy();
+    submit("Set dates and venues");
+    expect(await dialog().findByText(/^Give 1 to 12 different times/)).toBeTruthy();
+    expect(sent(requests, "POST")).toHaveLength(0);
+
+    type("Start times", "9:00, 11:30");
+    submit("Set dates and venues");
+    await closed();
+    expect(sent(requests, "POST")[0]!.body).toEqual({
+      stageId: fixtureRound(1).stage.id,
+      fromRound: 1,
+      toRound: 2,
+      firstDate: "2027-02-06",
+      intervalDays: 7,
+      kickOffs: ["09:00", "11:30"],
+      venue: "HOME",
+      venueId: null,
+      overwrite: false,
+    });
+    expect(panel().getByText(/^Set the date of 2 drafts\. 1 of the drafts dated got no venue/)).toBeTruthy();
+    const list = within(panel().getByRole("list", { name: "Fixtures without a venue" }));
+    expect(list.getByRole("listitem").textContent).toBe("Round 2: Bweyogerere Herons FC v Nakawa Nomads FC");
+    fireEvent.click(list.getByRole("button", { name: "Round 2" }));
+    expect(await panel().findByRole("heading", { level: 3, name: "Round 2" })).toBeTruthy();
+  });
+
+  it("still says that the dates are set when the ones without a venue can't be read", async () => {
+    await openAsPlanner({
+      answers: {
+        [`POST ${fixturesPath}/schedule`]: { status: 200, body: { scheduled: 1, alreadyDated: 0, withoutHomeVenue: [fixture().id] } },
+        [`GET ${fixturesPath}`]: ({ search }) =>
+          search.includes("publication=DRAFT") ? { status: 500, body: problem("PLATFORM_UNEXPECTED_ERROR", 500) } : page([fixture()]),
+      },
+    });
+    await press("Set dates and venues");
+    type("Start times", "15:00");
+    submit("Set dates and venues");
+    await closed();
+    expect(panel().getByText(/^Set the date of 1 draft\./)).toBeTruthy();
+    expect(panel().getByText(/^Those without a venue couldn't be listed/)).toBeTruthy();
+  });
+
+  it("keeps the refusal in the dialog when the draw was reopened meanwhile", async () => {
+    let reopened = false;
+    await openAsPlanner({
+      answers: {
+        [`GET ${fixturesPath}/rounds`]: () => ({
+          status: 200,
+          body: reopened
+            ? { structurePublished: false, items: published.items.map((item) => ({ ...item, structureChanged: true })) }
+            : published,
+        }),
+        [`POST ${fixturesPath}/schedule`]: () => {
+          reopened = true;
+          return { status: 409, body: problem("FIXTURE_STRUCTURE_NOT_PUBLISHED", 409) };
+        },
+      },
+    });
+    await press("Set dates and venues");
+    type("Start times", "15:00");
+    submit("Set dates and venues");
+    expect(await dialog().findByRole("alert")).toBeTruthy();
+    // The rounds behind it were read again.
+    await waitFor(() => expect(document.body.textContent).toContain("Round 1 (not of the published draw)"));
+    expect(dialog().getByRole("alert")).toBeTruthy();
+    expect(dialog().getByLabelText("From")).toHaveProperty("value", "1");
+  });
+
+  it("follows the stage chosen, and guesses no later round's day", async () => {
+    const cup = { id: "0199a3f0-0000-7000-8000-000000000b90", position: 2, code: "PLAYOFFS" };
+    const last = (number: number) =>
+      fixtureRound(number, { stage: cup, round: { id: `0199a3f0-0000-7000-8000-000000000b9${number}`, number, code: `PLAYOFF_${number}` } });
+    const requests = await openAsPlanner({
+      rounds: { ...published, items: [fixtureRound(1), fixtureRound(2), last(1), last(2), last(3)] },
+      answers: { [`POST ${fixturesPath}/schedule`]: { status: 200, body: { scheduled: 1, alreadyDated: 0, withoutHomeVenue: [] } } },
+    });
+    await press("Set dates and venues");
+    type("From", "2");
+    expect(dialog().getByLabelText("First round's day")).toHaveProperty("value", "");
+    type("Stage", cup.id);
+    expect(dialog().getByLabelText("From")).toHaveProperty("value", "1");
+    expect(dialog().getByLabelText("To")).toHaveProperty("value", "3");
+    type("First round's day", "2027-05-01");
+    type("From", "2");
+    expect(dialog().getByLabelText("First round's day")).toHaveProperty("value", "2027-05-01");
+    type("Start times", "15:00");
+    submit("Set dates and venues");
+    await closed();
+    expect(sent(requests, "POST")[0]!.body).toMatchObject({ stageId: cup.id, fromRound: 2, toRound: 3, firstDate: "2027-05-01" });
+  });
+
+  it("asks for the venue when one is for all, and for rounds in order", async () => {
+    const requests = await openAsPlanner();
+    await press("Set dates and venues");
+    type("Start times", "15:00");
+    type("Venue", "VENUE");
+    type("From", "2");
+    type("To", "1");
+    submit("Set dates and venues");
+    expect(await dialog().findByText("Choose the venue.")).toBeTruthy();
+    expect(dialog().getByText("Choose a round that isn't before the first one.")).toBeTruthy();
+    expect(sent(requests, "POST")).toHaveLength(0);
+  });
+
+  it("sets one draft's date and a venue found by its name, from the version it opened on", async () => {
+    const candidate = {
+      id: "0199a3f0-0000-7000-8000-000000000e02",
+      name: "Lakeside Arena",
+      shortName: null,
+      city: "Kigali",
+      timeZone: "Africa/Kigali",
+      status: "ACTIVE",
+      listsVariant: false,
+    };
+    const saved = { ...fixture({ version: 5, conflicts: [{ code: "VENUE_VARIANT_UNLISTED", severity: "WARN", other: null }] }), scheduleVersions: [], statusChanges: [] };
+    const requests = await openAsPlanner({
+      fixtures: [fixture({ version: 4 })],
+      answers: {
+        [`GET ${fixturesPath}/venue-candidates`]: { status: 200, body: { items: [candidate], hasMore: false } },
+        [`PUT ${fixturesPath}/${fixture().id}/schedule`]: { status: 200, body: saved },
+      },
+    });
+    await press(`Set date and venue: ${kestrelsNomads}`);
+    expect(dialog().getByLabelText("Date")).toHaveProperty("value", "2027-02-06");
+    expect(dialog().getByText("By the clocks of Africa/Kampala.")).toBeTruthy();
+    fireEvent.change(dialog().getByRole("searchbox"), { target: { value: "lake" } });
+    fireEvent.click(await dialog().findByRole("button", { name: "Choose Lakeside Arena" }));
+    expect(dialog().getByText("By the clocks of Africa/Kigali.")).toBeTruthy();
+    type("Start time", "");
+    submit("Save");
+    expect(await dialog().findByText("Give the time too.")).toBeTruthy();
+    type("Start time", "16:30");
+    submit("Save");
+    await closed();
+    const put = sent(requests, "PUT")[0]!;
+    expect(put.body).toEqual({ date: "2027-02-06", time: "16:30", venueId: candidate.id });
+    expect(put.headers.get("If-Match")).toBe('"4"');
+    expect(panel().getByText(/It has 1 conflict, shown with it\.$/)).toBeTruthy();
+    expect(document.activeElement).toBe(panel().getByRole("heading", { level: 3, name: "Round 1" }));
+  });
+
+  it("clears a draft's date and venue", async () => {
+    const requests = await openAsPlanner({
+      answers: {
+        [`PUT ${fixturesPath}/${fixture().id}/schedule`]: {
+          status: 200,
+          body: { ...fixture({ schedule: null, venue: null }), scheduleVersions: [], statusChanges: [] },
+        },
+      },
+    });
+    await press(`Set date and venue: ${kestrelsNomads}`);
+    type("Date", "");
+    type("Start time", "");
+    fireEvent.click(dialog().getByRole("button", { name: "To be confirmed" }));
+    submit("Save");
+    await closed();
+    expect(sent(requests, "PUT")[0]!.body).toEqual({ date: null, time: null, venueId: null });
+  });
+
+  it("offers to reload a draft someone else changed", async () => {
+    await openAsPlanner({
+      answers: { [`PUT ${fixturesPath}/${fixture().id}/schedule`]: { status: 409, body: problem("CONTEST_CONCURRENCY_CONFLICT", 409) } },
+    });
+    await press(`Set date and venue: ${kestrelsNomads}`);
+    submit("Save");
+    fireEvent.click(await dialog().findByRole("button", { name: /reload/i }));
+    await closed();
+  });
+
+  it("adds an extra fixture between two approved entrants and shows its round", async () => {
+    const second = fixtureRound(2).round;
+    const added = { ...fixture({ id: "0199a3f0-0000-7000-8000-000000000c31", round: second, source: "MANUAL", schedule: null, venue: null }), scheduleVersions: [], statusChanges: [] };
+    const requests = await openAsPlanner({ answers: { [`POST ${fixturesPath}`]: { status: 201, body: added } } });
+    await press("Add a fixture");
+    const home = await dialog().findByLabelText("Home");
+    expect(within(home).getAllByRole("option").map((option) => option.textContent)).toEqual([
+      "Choose…",
+      "Kisaasi Kestrels FC",
+      "Nakawa Nomads FC",
+    ]);
+    type("Round", second.id);
+    type("Home", kestrels.id);
+    type("Away", kestrels.id);
+    submit("Add fixture");
+    expect(await dialog().findByText("Choose another entrant than the home side.")).toBeTruthy();
+    type("Away", nomads.id);
+    submit("Add fixture");
+    await closed();
+    expect(sent(requests, "POST")[0]!.body).toEqual({ roundId: second.id, homeRegistrationId: kestrels.id, awayRegistrationId: nomads.id });
+    expect(panel().getByText(`Added ${kestrelsNomads} to Round 2, as a draft without a date.`)).toBeTruthy();
+    expect(new URLSearchParams(address.search).get("round")).toBe(second.id);
+  });
+
+  it("takes extra fixtures in a league stage only", async () => {
+    await openAsPlanner({
+      answers: {
+        [`GET ${editionPath}/structure`]: {
+          status: 200,
+          body: { ...league, stages: league.stages.map((stage) => ({ ...stage, type: "KNOCKOUT" })) },
+        },
+      },
+    });
+    await panel().findByText(kestrelsNomads);
+    expect(panel().getByRole("button", { name: "Set dates and venues" })).toBeTruthy();
+    expect(panel().queryByRole("button", { name: "Add a fixture" })).toBeNull();
+  });
+
+  it("deletes only a draft added by hand", async () => {
+    const manual = fixture({ id: "0199a3f0-0000-7000-8000-000000000c32", source: "MANUAL", home: fixtureSide(herons), version: 3 });
+    const requests = await openAsPlanner({
+      fixtures: [fixture(), manual],
+      answers: { [`DELETE ${fixturesPath}/${manual.id}`]: { status: 204 } },
+    });
+    const name = "Delete fixture: Bweyogerere Herons FC v Nakawa Nomads FC";
+    await panel().findByRole("button", { name });
+    expect(panel().getAllByRole("button", { name: /^Delete fixture/ })).toHaveLength(1);
+    await press(name);
+    submit("Delete fixture");
+    await closed();
+    expect(sent(requests, "DELETE")[0]!.headers.get("If-Match")).toBe('"3"');
+    expect(panel().getByText("Deleted Bweyogerere Herons FC v Nakawa Nomads FC.")).toBeTruthy();
+  });
+
+  it("changes no published fixture", async () => {
+    await openAsPlanner({ fixtures: [fixture({ publication: "PUBLISHED", source: "MANUAL" })] });
+    await panel().findByText(kestrelsNomads);
+    expect(panel().queryByRole("button", { name: /^(Set date and venue|Delete)/ })).toBeNull();
+  });
+
+  it.each([
+    ["the edition is cancelled", { shown: { ...edition2027, status: "CANCELLED" as const } }, /^The edition is cancelled/],
+    [
+      "the tenant is read-only",
+      { tenantWide: readOnlyCapabilities([...viewer, "stage.read", "registration.read"], planner.filter((action) => !viewer.includes(action))) },
+      /read-only/i,
+    ],
+  ])("disables every change with the reason when %s", async (_, setup, reason) => {
+    await openAsPlanner(setup);
+    for (const name of ["Set dates and venues", "Add a fixture", `Set date and venue: ${kestrelsNomads}`]) {
+      const button = await panel().findByRole("button", { name });
+      expect(button).toHaveProperty("disabled", true);
+      expect(reasonOf(button)).toMatch(reason);
+    }
+  });
+
+  it("offers no change to who only reads", async () => {
+    await openAsPlanner({ tenantWide: tenantCapabilities([...viewer, "stage.read"]) });
+    await panel().findByText(kestrelsNomads);
+    expect(panel().queryByRole("button", { name: /Set date|Add a fixture|Delete/ })).toBeNull();
   });
 });
 

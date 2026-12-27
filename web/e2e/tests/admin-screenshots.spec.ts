@@ -1442,8 +1442,8 @@ test("screenshots of the New competition wizard", async ({ browser, page, reques
   await expect(page.getByRole("heading", { name: "Published", exact: true })).toBeVisible();
   await expect(page.getByRole("tabpanel").getByRole("button", { name: "Reopen" })).toBeVisible();
 
-  // S10-T6a1: the Fixtures tab. Generate makes a draft in each of the two rounds; both are then dated an hour apart
-  // through the API (the screen for it is T6a2's), so each conflicts with the other: one team can't play both.
+  // S10-T6a1: the Fixtures tab. Generate makes a draft in each of the two rounds; the bulk plan
+  // dates them (T6a2), then the API puts them an hour apart, so each conflicts with the other: one team can't play both.
   await page.getByRole("tab", { name: "Fixtures" }).click();
   await expect(page.getByRole("heading", { level: 3, name: "Rounds" })).toBeVisible();
   await page.getByRole("tabpanel").getByRole("button", { name: "Generate fixtures" }).click();
@@ -1452,6 +1452,26 @@ test("screenshots of the New competition wizard", async ({ browser, page, reques
   await page.getByRole("dialog").getByRole("button", { name: "Generate fixtures" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByText("Made 2 draft fixtures.")).toBeVisible();
+
+  // T6a2: the bulk plan dates both drafts; then each dialog of a draft.
+  await page.getByRole("button", { name: "Set dates and venues" }).click();
+  await page.getByRole("dialog").getByLabel("Start times").fill("14:00, 16:00");
+  await shoot(page, "edition-set-dates-dialog", [phone, ...widths]);
+  await page.getByRole("dialog").getByRole("button", { name: "Set dates and venues" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByText(/^Set the date of 2 drafts\./)).toBeVisible();
+  await expect(loading(page)).toHaveCount(0);
+  await shoot(page, "edition-fixtures-dated", [phone, ...widths]);
+  await page.getByRole("button", { name: /^Set date and venue: / }).first().click();
+  await expect(page.getByRole("dialog").getByLabel("Start time")).toHaveValue("14:00");
+  await shoot(page, "edition-schedule-fixture-dialog", [phone, ...widths]);
+  await page.getByRole("dialog").getByRole("button", { name: "Cancel" }).click();
+  await page.getByRole("button", { name: "Add a fixture" }).click();
+  await expect(page.getByRole("dialog").getByLabel("Home")).toBeVisible();
+  await shoot(page, "edition-add-fixture-dialog", [phone, ...widths]);
+  await page.getByRole("dialog").getByRole("button", { name: "Cancel" }).click();
+
+  // Both on one afternoon, by the API, for the conflicts.
   const fixturesPath = `/api/admin/v1/competitions/${competitionId}/editions/${editionId}/fixtures`;
   const drafts = (await (await request.get(fixturesPath, { headers })).json()) as { items: { id: string; version: number }[] };
   expect(drafts.items).toHaveLength(2);

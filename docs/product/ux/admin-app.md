@@ -1165,9 +1165,26 @@ Members & roles (invite, assign roles with scopes) · Sports (enable within enti
     Disabled with the reason on a read-only tenant, an archived competition, a cancelled edition or an unpublished draw.
 - **Next actions** gains **Generate fixtures** and **Set dates** before Start, and **Publish fixtures** after it, for whoever
   reads fixtures; each links to the tab. They count the published draw's fixtures only, and the last two no cancelled one.
-  A round holding only fixtures added by hand counts as generated: the rounds' counts don't tell them apart. Setting dates (T6a2) and publishing (T6b1) have no button yet.
+  A round holding only fixtures added by hand counts as generated: the rounds' counts don't tell them apart. Publishing (T6b1) has no button yet.
 - Slot and code words are in `@msp/ui/lib/words`, for the public app too.
 - Screenshots `edition-generate-fixtures-dialog`, `edition-fixtures`, `edition-fixtures-conflicts`.
+
+#### As built (S10-T6a2, dates and venues)
+
+- **Set dates and venues** (`fixture.schedule`), while the published draw has drafts: the stage when there are several, from
+  and to which round, the first round's day, the days between rounds (7), the start times ("09:00, 11:30"), and the venue: the
+  home team's own, the one each fixture has, or one for all. It starts at the first round with an undated draft, and with
+  the edition's first day when that is the first round. It says the days it comes to and whether they leave the edition's.
+  Drafts that have a date change only when ticked. Then the tab says how many it dated and left alone, and names the ones
+  that got no venue, by round.
+- **Set date and venue** on a draft: day, time and a venue found by name (`fixture.venue_candidates`); a box left empty is decided
+  later. The time says whose clocks it is by. Saving says what the draft now has and how many conflicts.
+- **Add a fixture** (`fixture.create`), when the published draw has a league stage: a round and two approved entrants. **Delete**
+  (`fixture.discard`) is on drafts added by hand only.
+- Drafts change from the version the dialog opened on. A read-only tenant, an archived competition or a cancelled edition
+  disables every button, with the reason above the rounds.
+- Screenshots `edition-set-dates-dialog`, `edition-fixtures-dated`, `edition-schedule-fixture-dialog`,
+  `edition-add-fixture-dialog`.
 
 #### As built (S09-T7b, slice demo)
 - **e2e** `admin-competitions-demo`: the slice demo on two tenants of its own (Oxpecker Sports Association, Waxbill
