@@ -1481,6 +1481,7 @@ test("screenshots of the New competition wizard", async ({ browser, page, reques
       data: { date: "2027-02-06", time: `${14 + index}:00`, venueId: null },
     });
     expect(dated.status(), await dated.text()).toBe(200);
+    draft.version = ((await dated.json()) as { version: number }).version;
   }
   await page.reload();
   await expect(page.getByRole("list", { name: "Sat, 6 Feb 2027" })).toBeVisible();
@@ -1490,6 +1491,41 @@ test("screenshots of the New competition wizard", async ({ browser, page, reques
   await expect(page.getByText(/^Fix before publishing: One of its teams plays another fixture too close to it/)).toHaveCount(2);
   await expect(loading(page)).toHaveCount(0);
   await shoot(page, "edition-fixtures-conflicts", [phone, ...widths]);
+
+  // T6b1: publishing is refused while a team plays twice; the second fixture moved outside the edition's dates only warns, so
+  // the tick publishes both. Then the structure can't be reopened.
+  const publish = page.getByRole("dialog");
+  await page.getByRole("button", { name: "Publish fixtures" }).click();
+  await expect(publish.getByText(/^Publishes 2 fixtures\./)).toBeVisible();
+  await publish.getByRole("button", { name: "Publish fixtures" }).click();
+  await expect(publish.getByText(/^Fix before publishing: One of its teams/)).toHaveCount(2);
+  await expect(publish.getByRole("checkbox")).toHaveCount(0);
+  await shoot(page, "edition-publish-refused-dialog", [phone, ...widths]);
+  await publish.getByRole("button", { name: "Cancel" }).click();
+  const second = drafts.items[1]!;
+  const moved = await request.put(`${fixturesPath}/${second.id}/schedule`, {
+    headers: { ...headers, "If-Match": `"${second.version}"` },
+    data: { date: "2028-02-05", time: "14:00", venueId: null },
+  });
+  expect(moved.status(), await moved.text()).toBe(200);
+  await page.getByRole("button", { name: "Publish fixtures" }).click();
+  await publish.getByRole("button", { name: "Publish fixtures" }).click();
+  await expect(publish.getByText("Check: Its day is outside the edition's dates.")).toBeVisible();
+  await expect(publish.getByRole("button", { name: "Publish fixtures" })).toBeDisabled();
+  await publish.getByRole("checkbox", { name: /^I've reviewed these conflicts/ }).check();
+  await shoot(page, "edition-publish-review-dialog", [phone, ...widths]);
+  await publish.getByRole("button", { name: "Publish fixtures" }).click();
+  await expect(publish).toHaveCount(0);
+  await expect(page.getByText("Published 2 fixtures.")).toBeVisible();
+  await page.getByRole("tab", { name: "Structure" }).click();
+  await page.getByRole("tabpanel").getByRole("button", { name: "Reopen" }).click();
+  await publish.getByLabel("Reason").fill("Board decision, 3 February");
+  await publish.getByRole("button", { name: "Reopen" }).click();
+  await expect(publish.getByRole("link", { name: "Go to fixtures" })).toBeVisible();
+  await shoot(page, "edition-reopen-refused-dialog", [phone, ...widths]);
+  await publish.getByRole("link", { name: "Go to fixtures" }).click();
+  await expect(publish).toHaveCount(0);
+  await expect(page.getByRole("heading", { level: 3, name: "Rounds" })).toBeVisible();
 
   // T6e1: Moses Okello, invited as Competition manager of Metro League only. Members & roles names his role with the
   // competition; signed in, he finds it under My competitions and opens its page, without the Competitions directory.

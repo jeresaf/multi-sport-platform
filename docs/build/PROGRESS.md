@@ -7,9 +7,9 @@ at the start of every review.
 
 - **Current slice:** S10 — Fixtures and schedule (docs/build/slices/S10-fixtures-schedule.md, written by the S09 slice
   review). S00–S09 are done
-- **Current task:** S10-T6a2 — dates and venues (in review)
-- **Next:** S10-T6b1 — publish and the reopen refusal
-- **Blocked on:** S10-T6a2's merge
+- **Current task:** S10-T6b1 — publish and the reopen refusal (in review)
+- **Next:** S10-T6b2 — reschedule, postpone, cancel, replacements and history
+- **Blocked on:** S10-T6b1's merge
 
 ## Next up
 
@@ -236,6 +236,7 @@ at the start of every review.
 | 2026-12-27 | S10-T5c | #214 | `GET /api/admin/v1/teams/{teamId}/fixtures` (`fixture.read` scoped by the team): the team's published fixtures in every competition, archived ones included, by day with `from`, `to`, `limit`, `cursor`; what fans see and the planned end, never the internal reason. `PublishedFixtureReader` serves it and the public list. New error `FIXTURE_TEAM_NOT_FOUND`. Tests: `TeamFixtureTests` | T5 is done. No migration, action, event, seed or dependency |
 | 2026-12-27 | S10-T6a1 | #215 | The edition's Fixtures tab: rounds with counts, one round's fixtures by day with byes, conflicts in words with a filter, Generate fixtures (says first which drafts it deletes); the checklist's generate, dates and publish steps; slot words moved to `@msp/ui/lib/words`. Tests: `fixtures.test.tsx`, `fixture-data.test.ts`, `words.test.ts`; three screenshots | First of T6's six PRs. Web only: no API change, migration, action or dependency |
 | 2026-12-27 | S10-T6a2 | #216 | On the Fixtures tab: Set dates and venues (many rounds at once, then what it changed and which got no venue), one draft's date and venue with a venue search, Add a fixture, Delete one added by hand. Tests: `fixtures.test.tsx`, `fixture-commands.test.ts`; four screenshots | Web only: no API change, migration, action or dependency |
+| 2026-12-27 | S10-T6b1 | #217 | Publish fixtures on the Fixtures tab: a round or every draft, with what it leaves out and waits for; conflicts listed in words, those that only warn taking a tick; Reopen says why published fixtures stop it, with a link | Publish starts on the round shown. Web only |
 
 ## Deviations from spec (agreed)
 
@@ -919,7 +920,8 @@ the rest of S09's keep their triggers under "From S09". Each item names where it
 docs/build/slices/S10-fixtures-schedule.md, "Carried over from S09")
 - A publish refused for conflicts lists every one, each from both sides with the other fixture in full, without a limit:
   several MB when a long league puts a whole round at one venue and time. A limit needs the owner's agreement (D11 lists
-  them all). Decide with the publish screen, S10-T6 (S10-T3a1 pre-review).
+  them all). The publish screen (S10-T6b1) shows 10 fixtures and 5 conflicts of each first; the answer itself still has
+  them all, for the owner to decide (S10-T3a1 pre-review).
 - ~~`operations.contests` has no index for conflicts' tenant-wide query (venue, times): add one with S10-T3a1's migration,
   which runs it under the lock (S10-T2b2 pre-review).~~ Done in S10-T3a1: tenant, start and planned end.
 

@@ -66,34 +66,38 @@ export function useFixtures(edition: EditionRef, filter: FixtureFilter) {
   });
 }
 
-/**
- * The drafts of an earlier draw, which generating deletes (D4), and how many of them were added by hand. Read from the
- * fixtures themselves: the rounds shown may be older than another person's new draw.
- */
-export function useReplacedDrafts(edition: EditionRef) {
+/** Every draft of the edition, or of one stage, in playing order. */
+export async function readDrafts(client: ReturnType<typeof useTenantWorkspace>["client"], edition: EditionRef, stageId?: string) {
+  const drafts: Fixture[] = [];
+  let cursor: string | undefined;
+  do {
+    const page = await call(
+      client.GET(listPath, {
+        params: {
+          path: { competitionId: edition.competitionId, editionId: edition.id },
+          query: { stageId, publication: "DRAFT", limit: pageSize, cursor },
+        },
+      }),
+    );
+    drafts.push(...page.items);
+    cursor = page.page.hasMore ? (page.page.nextCursor ?? undefined) : undefined;
+  } while (cursor);
+  return drafts;
+}
+
+/** The edition's drafts as they are now: the rounds shown may be older than another person's change. */
+export function useDrafts(edition: EditionRef) {
   const { tenant, client } = useTenantWorkspace();
   return useQuery({
-    queryKey: [...fixturesQueryKey(tenant.tenantId, edition.competitionId, edition.id), "replaced"],
-    queryFn: async () => {
-      const replaced = { total: 0, manual: 0 };
-      let cursor: string | undefined;
-      do {
-        const page = await call(
-          client.GET(listPath, {
-            params: {
-              path: { competitionId: edition.competitionId, editionId: edition.id },
-              query: { publication: "DRAFT", limit: pageSize, cursor },
-            },
-          }),
-        );
-        const earlier = page.items.filter((fixture) => fixture.structureChanged);
-        replaced.total += earlier.length;
-        replaced.manual += earlier.filter((fixture) => fixture.source === "MANUAL").length;
-        cursor = page.page.hasMore ? (page.page.nextCursor ?? undefined) : undefined;
-      } while (cursor);
-      return replaced;
-    },
+    queryKey: [...fixturesQueryKey(tenant.tenantId, edition.competitionId, edition.id), "drafts"],
+    queryFn: () => readDrafts(client, edition),
   });
+}
+
+/** The drafts of an earlier draw, which generating deletes (D4), and how many of them were added by hand. */
+export function replacedDrafts(drafts: readonly Fixture[]) {
+  const earlier = drafts.filter((fixture) => fixture.structureChanged);
+  return { total: earlier.length, manual: earlier.filter((fixture) => fixture.source === "MANUAL").length };
 }
 
 export function useReloadFixtures(edition: EditionRef) {

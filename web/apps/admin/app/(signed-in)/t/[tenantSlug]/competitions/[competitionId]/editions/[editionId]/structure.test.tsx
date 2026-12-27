@@ -423,6 +423,27 @@ describe("The edition's Structure tab", () => {
     expect(await screen.findByRole("heading", { name: "Drawn, not published" })).toBeTruthy();
   });
 
+  it.each([true, false])("says why it can't be reopened, linking to the fixtures for who reads them: %s", async (reads) => {
+    open({
+      shown: closedSeason(circuit, {}, { structure: { status: "PUBLISHED", stale: false } }),
+      structure: drawnStructure({ status: "PUBLISHED" }),
+      tenantWide: tenantCapabilities(reads ? [...manager, "fixture.read"] : manager),
+      answers: { [`POST ${editionPath}/structure/reopen`]: { status: 409, body: problem("STAGE_STRUCTURE_IN_USE", 409) } },
+    });
+    fireEvent.click(await screen.findByRole("button", { name: "Reopen" }));
+    fireEvent.change(dialog().getByLabelText("Reason"), { target: { value: "Nakawa Nomads FC withdrew before the start" } });
+    fireEvent.click(dialog().getByRole("button", { name: "Reopen" }));
+    expect((await dialog().findByRole("alert")).textContent).toContain("published fixtures: cancel them before reopening it");
+    const link = dialog().queryByRole("link", { name: "Go to fixtures" });
+    if (!reads) {
+      expect(link).toBeNull();
+      return;
+    }
+    expect(new URL(link!.getAttribute("href")!, "http://localhost").searchParams.get("tab")).toBe("fixtures");
+    fireEvent.click(link!);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
   it("holds the draw while the edition has fewer entrants than the format takes", async () => {
     open({ structure: notDrawn, registrations: [kestrels, nomads, swifts] });
     const run = await screen.findByRole("button", { name: "Run the draw" });

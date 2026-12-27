@@ -8,6 +8,7 @@
 // holder; everyone with `stage.read` reads the tab. Words come from the format and the entrants (AR-29).
 import { Button } from "@msp/ui/components/button";
 import { slotWords } from "@msp/ui/lib/words";
+import Link from "next/link";
 import { useRef, useState } from "react";
 import { ActionDialog } from "@/components/action-dialog";
 import { Loading } from "@/components/loading";
@@ -67,10 +68,15 @@ function sideWords(side: PairingSide): string {
   return slotWords(side.kind, side.pairing) ?? "Bye";
 }
 
+/** Where the Fixtures tab is, null for who can't read it; following the link focuses its heading. */
+type FixturesLink = Readonly<{ fixturesHref: string | null; onFollow: () => void }>;
+
 export function StructureTab({
   edition,
   competition,
-}: Readonly<{ edition: Edition; competition: Pick<Competition, "name" | "status"> | undefined }>) {
+  fixturesHref,
+  onFollow,
+}: Readonly<{ edition: Edition; competition: Pick<Competition, "name" | "status"> | undefined }> & FixturesLink) {
   const { can, unavailable } = useTenantWorkspace();
   const timeZone = useTenantTimeZone();
   const structure = useStructure(edition);
@@ -321,6 +327,8 @@ export function StructureTab({
       {command === "reopen" ? (
         <ReopenDialog
           edition={edition}
+          fixturesHref={fixturesHref}
+          onFollow={onFollow}
           onOpenChange={(open) => !open && setCommand(null)}
           onSaved={saved}
           onCloseAutoFocus={closeFocus}
@@ -427,7 +435,14 @@ function PublishDialog({ edition, drawId, onOpenChange, onSaved, onCloseAutoFocu
 }
 
 /** Reopens the published structure with a reason, so it can be drawn again; the rules stay frozen. */
-function ReopenDialog({ edition, onOpenChange, onSaved, onCloseAutoFocus }: DialogProps) {
+function ReopenDialog({
+  edition,
+  fixturesHref,
+  onFollow,
+  onOpenChange,
+  onSaved,
+  onCloseAutoFocus,
+}: DialogProps & FixturesLink) {
   const reopen = useReopenStructure(edition);
   const reload = useReloadStructure(edition);
   return (
@@ -441,6 +456,21 @@ function ReopenDialog({ edition, onOpenChange, onSaved, onCloseAutoFocus }: Dial
       reasonHint="Kept in the structure's history and the audit trail with your name. Don't include personal details."
       pending={reopen.isPending}
       error={reopen.error}
+      errorDetail={
+        isApiProblem(reopen.error, "STAGE_STRUCTURE_IN_USE") && fixturesHref ? (
+          <Link
+            href={fixturesHref}
+            scroll={false}
+            onClick={() => {
+              onFollow();
+              onOpenChange(false);
+            }}
+            className="inline-flex min-h-11 items-center underline underline-offset-4"
+          >
+            Go to fixtures
+          </Link>
+        ) : undefined
+      }
       onConfirm={(reason) => reopen.mutate(reason ?? "", { onSuccess: () => onSaved("The structure is reopened as a draft.") })}
       onReload={() => void reload()}
       onCloseAutoFocus={onCloseAutoFocus}

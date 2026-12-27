@@ -3,7 +3,7 @@
 // The edition's Fixtures tab (S10 D23, T6a1; for `fixture.read`): the rounds with their counts, then one round's fixtures by
 // day with its byes, or every fixture with a conflict, which to show being in the address (`?round=`, `?conflicts=true`). For their
 // action holders: **Generate fixtures**, saying first which drafts it deletes; **Set dates and venues** and **Add a fixture**; and
-// on a draft its date and venue, or its deletion (T6a2, fixture-dialogs.tsx). Times are by each fixture's own clocks.
+// on a draft its date and venue, or its deletion (T6a2, fixture-dialogs.tsx); **Publish fixtures** (T6b1). Times are by each fixture's own clocks.
 import { Button } from "@msp/ui/components/button";
 import { cn } from "@msp/ui/lib/utils";
 import { TriangleAlert } from "lucide-react";
@@ -23,16 +23,17 @@ import {
   createAction,
   discardAction,
   generateAction,
+  publishAction,
   scheduleAction,
   useGenerateFixtures,
   type PlanResult,
 } from "../fixture-commands";
 import {
-  conflictWords,
   fixtureName,
   formatWeekday,
   generatedWords,
   groupBy,
+  replacedDrafts,
   replacedWords,
   roundCounts,
   roundDays,
@@ -40,15 +41,17 @@ import {
   sideName,
   startTime,
   totalOf,
+  useDrafts,
   useFixtureRounds,
   useFixtures,
   useReloadFixtures,
-  useReplacedDrafts,
   type Fixture,
   type FixtureRound,
 } from "../fixture-data";
 import { useStructure } from "../structure-data";
+import { ConflictList } from "./fixture-conflicts";
 import { AddFixtureDialog, DiscardFixtureDialog, ScheduleFixtureDialog, ScheduleRoundsDialog } from "./fixture-dialogs";
+import { PublishFixturesDialog } from "./publish-fixtures-dialog";
 
 /** The rounds' heading, focused after generating. */
 const roundsHeadingId = "fixture-rounds";
@@ -56,9 +59,10 @@ const roundsHeadingId = "fixture-rounds";
 const shownHeadingId = "fixture-shown";
 const refusalId = "fixture-actions-unavailable";
 const blockedId = "fixture-actions-blocked";
+const publishBlockedId = "fixture-publish-blocked";
 
 /** The dialog open: on the edition, or on one draft. */
-type Open = { kind: "generate" | "plan" | "add" } | { kind: "schedule" | "discard"; fixture: Fixture };
+type Open = { kind: "generate" | "plan" | "publish" | "add" } | { kind: "schedule" | "discard"; fixture: Fixture };
 
 /** What a draft offers, under every list. `disabled` is on the buttons of whoever can't use them now, with the reason above. */
 type DraftActions = { schedule: boolean; discard: boolean; disabled: DisabledProps; open: (open: Open) => void };
@@ -99,7 +103,7 @@ export function FixturesTab({
     items.find((item) => item.round.id === searchParams.get("round")) ?? items.find((item) => item.drafts > 0) ?? items[0];
 
   const offered = (action: string) => can(action) || unavailable(action) !== null;
-  const refusal = [generateAction, scheduleAction, createAction, discardAction].reduce<string | null>(
+  const refusal = [generateAction, scheduleAction, publishAction, createAction, discardAction].reduce<string | null>(
     (found, action) => found ?? (can(action) ? null : unavailable(action)),
     null,
   );
@@ -112,9 +116,14 @@ export function FixturesTab({
         : null;
   const blocked =
     closed ?? (structurePublished ? null : "Publish the draw on the Structure tab first: fixtures are made from its pairings.");
-  const disabledBy = (reason: string | null): DisabledProps =>
+  // Publishing also waits for the edition to leave draft (D12).
+  const unopened =
+    blocked === null && edition.status === "DRAFT"
+      ? `Fixtures can be published once ${edition.entryMode === "DIRECT" ? "the edition starts" : "registration opens"}.`
+      : null;
+  const disabledBy = (reason: string | null, reasonId = blockedId): DisabledProps =>
     refusal || reason
-      ? { disabled: true, "aria-describedby": [...(refusal ? [refusalId] : []), ...(reason ? [blockedId] : [])].join(" ") }
+      ? { disabled: true, "aria-describedby": [...(refusal ? [refusalId] : []), ...(reason ? [reasonId] : [])].join(" ") }
       : {};
 
   const current = items.filter((item) => !item.structureChanged);
@@ -187,7 +196,7 @@ export function FixturesTab({
           ))}
         </ul>
       ) : null}
-      {[generateAction, scheduleAction, createAction].some(offered) ? (
+      {[generateAction, scheduleAction, publishAction, createAction].some(offered) ? (
         <div className="grid gap-2">
           <div className="flex flex-wrap gap-2">
             {offered(generateAction) ? (
@@ -204,6 +213,15 @@ export function FixturesTab({
                 Set dates and venues
               </Button>
             ) : null}
+            {offered(publishAction) && drafts ? (
+              <Button
+                variant="outline"
+                onClick={() => start({ kind: "publish" })}
+                {...(unopened ? disabledBy(unopened, publishBlockedId) : disabledBy(blocked))}
+              >
+                Publish fixtures
+              </Button>
+            ) : null}
             {offered(createAction) && leagueRounds.length > 0 ? (
               <Button variant="outline" onClick={() => start({ kind: "add" })} {...disabledBy(blocked)}>
                 Add a fixture
@@ -214,6 +232,11 @@ export function FixturesTab({
           {blocked ? (
             <p id={blockedId} className="text-sm text-muted-foreground">
               {blocked}
+            </p>
+          ) : null}
+          {unopened && drafts && offered(publishAction) ? (
+            <p id={publishBlockedId} className="text-sm text-muted-foreground">
+              {unopened}
             </p>
           ) : null}
         </div>
@@ -286,6 +309,14 @@ export function FixturesTab({
             setWithoutVenue(result.withoutVenue);
             finish(words, roundsHeadingId);
           }}
+        />
+      ) : dialog?.kind === "publish" ? (
+        <PublishFixturesDialog
+          {...handlers}
+          rounds={current}
+          startRoundId={onlyConflicts ? undefined : shown?.round.id}
+          timeZone={timeZone}
+          onSaved={(words) => finish(words, roundsHeadingId)}
         />
       ) : dialog?.kind === "add" ? (
         <AddFixtureDialog
@@ -468,20 +499,7 @@ function FixtureItem({
       ) : null}
       {fixture.structureChanged ? <p className="text-sm">It isn&apos;t of the published draw.</p> : null}
       {fixture.conflicts.length > 0 ? (
-        <ul aria-label={`Conflicts of ${fixtureName(fixture)}`} className="grid gap-1 text-sm">
-          {fixture.conflicts.map((conflict) => (
-            <li key={`${conflict.code}-${conflict.other?.id ?? ""}`} className="flex items-start gap-2">
-              <TriangleAlert
-                aria-hidden="true"
-                className={cn("mt-0.5 size-4 shrink-0", conflict.severity === "REFUSE" ? "text-destructive" : "text-warning")}
-              />
-              <span className="min-w-0 break-words">
-                <span className="font-medium">{conflict.severity === "REFUSE" ? "Fix before publishing" : "Check"}</span>
-                {`: ${conflictWords(conflict, fixture, edition.id, timeZone)}`}
-              </span>
-            </li>
-          ))}
-        </ul>
+        <ConflictList fixture={fixture} conflicts={fixture.conflicts} editionId={edition.id} timeZone={timeZone} />
       ) : null}
       {(draft && actions.schedule) || discards ? (
         <div className="flex flex-wrap gap-2">
@@ -525,11 +543,12 @@ function GenerateDialog({
 }>) {
   const generate = useGenerateFixtures(edition);
   const reload = useReloadFixtures(edition);
-  const replaced = useReplacedDrafts(edition);
+  const drafts = useDrafts(edition);
   // Counted again on opening: an earlier count isn't shown as if it were this one.
-  const counted = replaced.isSuccess && !replaced.isFetching;
-  const deletes = counted && replaced.data.total > 0 ? `First it deletes ${replacedWords(replaced.data.total, replaced.data.manual)}.` : null;
-  const note = deletes ?? (counted || replaced.isError ? null : "Checking which drafts it deletes first…");
+  const counted = drafts.isSuccess && !drafts.isFetching;
+  const replaced = replacedDrafts(drafts.data ?? []);
+  const deletes = counted && replaced.total > 0 ? `First it deletes ${replacedWords(replaced.total, replaced.manual)}.` : null;
+  const note = deletes ?? (counted || drafts.isError ? null : "Checking which drafts it deletes first…");
   return (
     <ActionDialog
       open
@@ -544,7 +563,7 @@ function GenerateDialog({
       confirmLabel="Generate fixtures"
       destructive={deletes !== null}
       pending={generate.isPending}
-      error={generate.error ?? replaced.error}
+      error={generate.error ?? drafts.error}
       confirmDisabled={!counted}
       onConfirm={() => generate.mutate(undefined, { onSuccess: (generated) => onGenerated(generatedWords(generated)) })}
       onReload={() => {
