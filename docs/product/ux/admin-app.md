@@ -1245,6 +1245,15 @@ Members & roles (invite, assign roles with scopes) · Sports (enable within enti
   changed for the competition), closes registration, amends a rule with a reason, runs the draw and publishes. Another
   competition's page is "You can't open this page" to him; the other tenant's owner sees none of it.
 
+#### As built (S10-T8b, slice demo)
+- **e2e** `admin-fixtures-demo`: the slice demo on two tenants of its own (Cisticola Sports Association, Tinkerbird
+  Schools Sports Circle), with the league drawn and started through the API. Its competition manager generates 30
+  fixtures, dates them, moves one of the two in conflict to another ground, publishes round 1, then the rest, reschedules
+  a round 2 fixture to the Sunday (its history keeps version 1) and postpones another. A team manager reads her team's
+  ten fixtures. A fan reads the public site after round 1 and after the changes: no drafts, no reasons. The other
+  organisation's site shows none of it. Its dates start two to three weeks after the day it runs, as the public pages
+  start from today.
+
 ### Match day
 - **Match board** — today/this week by status; filters by competition, venue, assigned to me.
 - **Contest operations page** — score/status hero, readiness checklist (with override + reason), lineups (both
