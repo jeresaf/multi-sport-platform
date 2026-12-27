@@ -242,7 +242,7 @@ at the start of every review.
 | 2026-12-27 | S10-T6c1 | #219 | A team's page lists its published fixtures by day, from today or all; Settings gets Fixture rules: refuse or warn, and the minutes needed between a team's or a venue's fixtures | None |
 | 2026-12-27 | S10-T6c2 | #220 | Quick match on the Competitions list and on a competition's page: chooses or creates the competition, makes the edition of one contest, then generates, dates and publishes its fixture. A failure part-way says what exists and links to the Fixtures tab. This completes T6 | Web only |
 | 2026-12-27 | S10-T7a1 | #221 | What the public pages need: the organisation's `timeZone` on `/site`; sport names at `GET /api/public/v1/sports` (any host, cached an hour); logos and badges on the site's own address; an unknown page keeps the site's header and links home | No migrations, action or error codes |
-| 2026-12-27 | S10-T7a2 | #PRNUM | The public home page by day: the day before and after, any day by a plain form, fixtures by sport, competition and round, changes in words; an empty day links to the nearest with fixtures. Works without JavaScript | No API changes, migrations, codes or packages. The header's links come with T7b |
+| 2026-12-27 | S10-T7a2 | #222 | The public home page by day: the day before and after, any day by a plain form, fixtures by sport, competition and round, changes in words; an empty day links to the nearest with fixtures. Works without JavaScript | No API changes, migrations, codes or packages. The header's links come with T7b |
 
 ## Deviations from spec (agreed)
 
