@@ -505,4 +505,4 @@ The rest of S09's tech debt keeps its trigger in PROGRESS.md.
   competition's `variant`; `editionId` and `teamId` can be combined.
 - **S10-T5c (owner, plan 2026-12-26):** the team's door gives what fans see and the planned end, without the internal
   reasons, and keeps archived competitions' fixtures. A team the tenant doesn't have is `FIXTURE_TEAM_NOT_FOUND`. Builder: teams
-  have no slug or badge here, as in the other admin fixture reads.
+  and venues read as in the other admin fixture reads: without slug or badge, with a team's code and a venue's status.

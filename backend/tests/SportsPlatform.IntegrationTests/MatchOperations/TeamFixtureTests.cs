@@ -76,7 +76,13 @@ public sealed class TeamFixtureTests(PostgresFixture fixture) : FixturesTest(fix
 
         answer.GetRawText().ShouldNotContain(_reason);
         var moved = Items(answer)[0];
-        moved.EnumerateObject().Select(property => property.Name).ShouldBe(_fields);
+        FieldsOf(moved).ShouldBe(_fields);
+        FieldsOf(moved.GetProperty("competition")).ShouldBe(["id", "name", "shortName"]);
+        FieldsOf(moved.GetProperty("edition")).ShouldBe(["id", "label"]);
+        FieldsOf(moved.GetProperty("home")).ShouldBe(["kind", "team", "sourcePairingCode"]);
+        FieldsOf(moved.GetProperty("home").GetProperty("team")).ShouldBe(["id", "name", "shortName", "code"]);
+        FieldsOf(moved.GetProperty("venue")).ShouldBe(["id", "name", "shortName", "city", "status"]);
+        FieldsOf(moved.GetProperty("schedule")).ShouldBe(["startsAt", "localDate", "localTime", "timeZone", "plannedEndAt"]);
         (Id(moved), Id(moved.GetProperty("competition")), Id(moved.GetProperty("edition")), Id(moved.GetProperty("venue")))
             .ShouldBe((contest.Id, setup.League, setup.Edition, ground));
         new[] { moved.GetProperty("home"), moved.GetProperty("away") }.Select(side => Id(side.GetProperty("team")))
@@ -90,7 +96,9 @@ public sealed class TeamFixtureTests(PostgresFixture fixture) : FixturesTest(fix
             .ShouldBe(Items(await ReadAsync(setup)).Single(f => Id(f) == contest.Id).GetProperty("schedule").GetRawText());
 
         await MoveAsync("postpone", new { reason = _reason });
-        var postponed = Items(await ListAsync(setup.Owner, setup.Teams[0]))[0];
+        var after = await ListAsync(setup.Owner, setup.Teams[0]);
+        after.GetRawText().ShouldNotContain(_reason);
+        var postponed = Items(after)[0];
         (Id(postponed), Text(postponed, "status"), postponed.GetProperty("schedule").ValueKind, Text(postponed, "localDate"), Text(postponed, "publicNote"))
             .ShouldBe((contest.Id, "POSTPONED", JsonValueKind.Null, "2027-02-06", null));
         postponed.GetProperty("previousStartsAt").GetDateTimeOffset().ShouldBe(new DateTimeOffset(2027, 2, 6, 12, 0, 0, TimeSpan.Zero));
@@ -126,6 +134,8 @@ public sealed class TeamFixtureTests(PostgresFixture fixture) : FixturesTest(fix
     private static string TeamPath(Guid team) => $"/api/admin/v1/teams/{team}/fixtures";
 
     private static Task<JsonElement> ListAsync(HttpClient client, Guid team, string query = "") => client.ReadJsonAsync(TeamPath(team) + query, Ct);
+
+    private static IEnumerable<string> FieldsOf(JsonElement item) => item.EnumerateObject().Select(property => property.Name);
 
     private static List<Guid> Ids(JsonElement answer) => [.. Items(answer).Select(Id)];
 
