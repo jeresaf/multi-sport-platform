@@ -5,15 +5,16 @@ at the start of every review.
 
 ## Now
 
-- **Current slice:** S10 — Fixtures and schedule (docs/build/slices/S10-fixtures-schedule.md, written by the S09 slice
-  review). S00–S09 are done
-- **Current task:** S10-T8b — the slice demo e2e and slice close (in review)
-- **Next:** the S10 slice review and the S11 spec (reviewer)
-- **Blocked on:** S10-T8b's merge
+- **Current slice:** S11 — Match day (docs/build/slices/S11-match-day.md, written by the S10 slice review). S00–S10 are done
+- **Current task:** — (the S10 slice review is in review; the owner accepted the defaults of Q79 and Q90–Q101)
+- **Next:** S11-T1 — what match day reads from Registry and Competitions
+- **Blocked on:** the S10 slice review's merge
 
 ## Next up
 
-1. The S10 slice review, and S11's detailed spec (reviewer), after S10-T8b
+1. S11-T1 — officials in Registry's Contracts, `IRosters.CheckEligibilityAsync` (S11 D3)
+2. S11-T2a — the ten contest statuses and every screen that shows one (S11 D17, D23)
+3. S11-T2b — the `CONTEST` scope, the contest read and the match board's read (S11 D1, D2, D19)
 
 ## Log
 
@@ -235,6 +236,7 @@ at the start of every review.
 | 2026-12-27 | S10-T7b | #223 | The public competitions list, a competition's fixtures by edition and a team's page with its fixtures; from today with a link to all, or all when none is coming. The site's header links Home and Competitions; fixtures link their competition and teams | No API changes, migrations, codes or packages. Team category words moved to `@msp/ui` |
 | 2026-12-27 | S10-T8a | #224 | DEMO fixtures (D25): `operations.demo.fixtures` (order 60) gives Metro Football League 2027 its 90 fixtures through Match Operations' commands: dated on Saturdays from 6 February, rounds 1–9 published, one moved and one postponed. Resumes where it stopped; what a user changed after a complete run stays | The demo seeders' shared helpers moved to `DemoSeed` and `FindActiveDemoTenantAsync` (tech debt S08-T6a N4 closed). No API changes, migrations, codes or packages |
 | 2026-12-27 | S10-T8b | #225 | Slice demo e2e `admin-fixtures-demo` on two tenants of its own (Cisticola Sports Association, Tinkerbird Schools Sports Circle): Moses generates 30 fixtures, dates them, clears the one conflict, publishes round 1, then the rest, reschedules one and postpones another; Joan reads her team's ten; a fan sees no drafts and no reasons; the other organisation's site shows none. Slice acceptance with its evidence; glossary, admin-app.md, pilot-customer.md | Web e2e and docs only: no API changes, migrations, codes or packages. The scene goes through the API. The whole e2e suite passed locally (64) |
+| 2026-12-27 | S10 slice review | — | Docs only: S11 spec written by the slice review (D1–D26, T1–T7); S10 slice review note (acceptance confirmed with evidence); Q90–Q101 added with defaults, Q79 given a new one, all accepted by the owner (#226); tech debt regrouped; roadmap | All S10 acceptance items met on main (eca39b5, #225); CI on #225's head ran 5,379 backend, 1,328 admin web and 64 e2e tests, all passing; nothing run again for the review; the owner's manual demo is not recorded. Found: the edition-cancelled consumer must change before a contest can start (S11 D15). Run in the builder's session at the owner's request (the reviewer's role, as the S06–S09 slice reviews were) |
 
 ## Deviations from spec (agreed)
 
@@ -912,16 +914,27 @@ other S06 items keep their triggers under "From S06". Regrouped by the S07 slice
 S08 are with the S08 spec's "Carried over from S07" and listed below; the D11 item is re-triggered. Regrouped by the
 S08 slice review (2026-12-12): the item due in S09 is with the S09 spec's "Carried over from S08" and listed below.
 Regrouped by the S09 slice review (2026-12-24): the items due in S10 are with the S10 spec's "Carried over from S09";
-the rest of S09's keep their triggers under "From S09". Each item names where it gets done.
+the rest of S09's keep their triggers under "From S09". Regrouped by the S10 slice review (2026-12-27): the items due in
+S11 are with the S11 spec's "Carried over from S10" and listed below. Each item names where it gets done.
 
-**S10 — fixtures and schedule** (carried over by the S09 slice review, 2026-12-24;
-docs/build/slices/S10-fixtures-schedule.md, "Carried over from S09")
+**S11 — match day** (carried over by the S10 slice review, 2026-12-27; docs/build/slices/S11-match-day.md, "Carried over
+from S10")
+- `operations.edition_cancelled` cancels every published contest of the edition: it throws on one that has started, so it
+  changes in the PR that builds `contest.start` (S11-T5b, D15).
+- There are two `ContestStatus` enums: Match Operations' in its Contracts (S10-T3b1) and the engines' in Sports
+  Configuration's Contracts, with every live status. S11-T2a maps them (D17; S10-T3b1 pre-review).
+- Official licences are overwritten in place (S06-T4b2): a renewal replaces the grade, licence number and valid-until,
+  and the audit entry leaves them out, so nothing records which licence held on a past date (AR-18). S11-T3a keeps on each
+  assignment what it was judged on (D4; owner, review #103 Q1).
+- Rosters lock by hand only, whatever the rules' `FIRST_CONTEST` policy (Q75): S11-T5d (D16).
+
+**From S10** (each names its trigger)
 - A publish refused for conflicts lists every one, each from both sides with the other fixture in full, without a limit:
   several MB when a long league puts a whole round at one venue and time. A limit needs the owner's agreement (D11 lists
   them all). The publish screen (S10-T6b1) shows 10 fixtures and 5 conflicts of each first; the answer itself still has
   them all, for the owner to decide (S10-T3a1 pre-review).
-- ~~`operations.contests` has no index for conflicts' tenant-wide query (venue, times): add one with S10-T3a1's migration,
-  which runs it under the lock (S10-T2b2 pre-review).~~ Done in S10-T3a1: tenant, start and planned end.
+- Of several editions of one competition running today, the public page opens the one that started last (S10-T7b, builder's
+  choice): the owner confirms or changes it. (The next change to the public competition page, or S14)
 
 **From S09** (each names its trigger; the S08 carry-overs struck through are done)
 - The edition's Entrants section shows how many entrants it has, not the format's limit (S09-T6c2): add the limit
@@ -1298,10 +1311,5 @@ docs/build/slices/S08-team-operations.md, "Carried over from S07")
   assemblies (S01-T1 pre-review).
 - Dependency updates are manual (exact pins everywhere): add Dependabot or Renovate for NuGet, npm and GitHub
   Actions, and pin actions by commit SHA (Phase 9 hardening at the latest).
-- Official licences are overwritten in place (S06-T4b2): a renewal replaces the grade, licence number and valid-until,
-  and the audit entry leaves them out, so nothing records which licence held on a past date (AR-18). S11 decides how to
-  keep licence history (e.g. a history table) before an assignment checks a licence (owner, review #103 Q1).
 - `licenceValidUntil` has no plausibility range (a mistyped year like 0207 is stored and shows as expired): the T7
   official-profile screens, or a later task, add one if needed (owner, review #103 Q2).
-- There are two `ContestStatus` enums: Match Operations' in its Contracts (S10-T3b1) and the engines' in Sports
-  Configuration's Contracts, with every live status. S11 merges or maps them when it adds those (S10-T3b1 pre-review).

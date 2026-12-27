@@ -2,7 +2,7 @@
 
 **How to read this.** Work is cut into **slices**: thin, end-to-end increments (backend + UI + tests) that end
 in something demonstrable. Each slice contains **tasks**; **one task = one branch = one pull request**, reviewed
-before merge. Slices S00–S10 have detailed specs; S11–S14 have outlines that the reviewer turns into detailed
+before merge. Slices S00–S11 have detailed specs; S12–S14 have outlines that the reviewer turns into detailed
 specs just before they start (so specs reflect what was actually built). Later phases are listed here only.
 
 Status legend: ☐ not started · ◐ in progress · ☑ done. Claude Code updates this file when a slice completes.
@@ -42,7 +42,7 @@ Status legend: ☐ not started · ◐ in progress · ☑ done. Claude Code updat
 
 | Slice | Goal | Spec | Status |
 |---|---|---|---|
-| S11 | Match day: officials, lineups, readiness, contest status machine | [S11](slices/S11-match-day.md) (outline) | ☐ |
+| S11 | Match day: officials, lineups, readiness, contest status machine | [S11](slices/S11-match-day.md) (written by the S10 slice review) | ☐ |
 | S12 | Live scoring & timeline: scorer workspace, engine fold, corrections, SignalR, live public match page | [S12](slices/S12-live-scoring-timeline.md) (outline) | ☐ |
 | S13 | Results & standings: submit/approve, correction flow, standings with tiebreakers, audit explorer | [S13](slices/S13-results-standings.md) (outline) | ☐ |
 | S14 | Public web v1: home, live, competition, match, team, player pages; responsive; E2E acceptance | [S14](slices/S14-public-web-v1.md) (outline) | ☐ |
