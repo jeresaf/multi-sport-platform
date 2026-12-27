@@ -13,7 +13,24 @@ public interface IRosters
     /// has no roster in the edition.
     /// </summary>
     Task<RosterView?> GetRosterAsync(Guid editionId, Guid teamId, DateOnly onDate, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Judges, on <paramref name="onDate"/> itself (a contest's local day), those of <paramref name="personIds"/> with an
+    /// entry active on it in <paramref name="teamId"/>'s roster in <paramref name="editionId"/> (S11 D3): the same checks
+    /// as the eligibility recheck, under the edition's current rules, on the memberships and consents as they are now, so a
+    /// change since the last stored evaluation shows. An override that lasts to that day counts while the fresh result is
+    /// the one it overrode. Stores nothing, so an override stops counting for good only at a stored evaluation. People
+    /// without an active entry are left out; in no particular order; null when the team has no roster in the edition.
+    /// </summary>
+    Task<IReadOnlyList<RosterEligibilityCheck>?> CheckEligibilityAsync(
+        Guid editionId, Guid teamId, IReadOnlyCollection<Guid> personIds, DateOnly onDate, CancellationToken cancellationToken);
 }
+
+/// <summary>
+/// An entry's eligibility judged for a day, never <see cref="RosterEligibilityState.NotEvaluated"/>. Without the reasons,
+/// which may be private (a minor's consent): the roster shows them to those who may read it.
+/// </summary>
+public sealed record RosterEligibilityCheck(Guid EntryId, Guid PersonId, RosterEligibilityState Eligibility);
 
 /// <summary>A roster: its ID, registration, status and the entries active on the day asked for, by shirt number.</summary>
 public sealed record RosterView(

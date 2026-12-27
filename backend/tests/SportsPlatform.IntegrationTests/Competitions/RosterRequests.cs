@@ -1,9 +1,11 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SportsPlatform.BuildingBlocks.Actors;
 using SportsPlatform.BuildingBlocks.Tenancy;
+using SportsPlatform.Modules.Competitions.Infrastructure;
 using SportsPlatform.Modules.TeamOperations.Domain.PlayerMemberships;
 using SportsPlatform.Modules.TeamOperations.Infrastructure;
 using static SportsPlatform.IntegrationTests.Competitions.CompetitionRequests;
@@ -40,6 +42,25 @@ internal static class RosterRequests
         using var response = await client.PostAsJsonAsync($"{rosterPath}/entries", body, ct);
         response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(ct));
         return await response.Content.ReadFromJsonAsync<JsonElement>(ct);
+    }
+
+    /// <summary>
+    /// The test's starting point: rosters of one player. <c>roster.min</c> can't go below 11 through the rules, so the
+    /// stored snapshot is changed directly (as <c>RosterLifecycleTests</c> does for <c>requires_approval</c>).
+    /// </summary>
+    public static async Task LowerRosterMinimumAsync(IServiceProvider services, Guid tenantId, Guid editionId)
+    {
+        await using var scope = services.CreateAsyncScope();
+        scope.ServiceProvider.GetRequiredService<TenantContext>().Set(tenantId);
+        var context = scope.ServiceProvider.GetRequiredService<CompetitionsDbContext>();
+        var changed = await context.Database.ExecuteSqlAsync(
+            $$"""
+              UPDATE competition.editions
+              SET rules_canonical_json = regexp_replace(rules_canonical_json, '("roster":\{[^}]*"min":)[0-9]+', '\1' || '1')
+              WHERE id = {{editionId}} AND rules_canonical_json ~ '"roster":\{[^}]*"min":[0-9]+'
+              """,
+            TestContext.Current.CancellationToken);
+        changed.ShouldBe(1);
     }
 
     /// <summary>The roster's active entry of <paramref name="personId"/>.</summary>

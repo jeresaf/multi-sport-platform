@@ -14,7 +14,8 @@ namespace SportsPlatform.Modules.Competitions.Features.Rosters.Eligibility;
 /// <summary>
 /// Evaluates roster entries (S09 D11) on the roster's day, worked out again each time (D10): the team's memberships from
 /// Team Operations, the people's facts from Registry, the tenant's consent setting from Tenancy and the limits of the
-/// edition's current rules. Each evaluation is added to the context, for the caller's save.
+/// edition's current rules. <see cref="EvaluateAsync"/> adds each evaluation to the context, for the caller's save;
+/// <see cref="JudgeAsync"/> only answers them (S11 D3).
 /// </summary>
 public sealed class RosterEligibility(
     CompetitionsDbContext context,
@@ -35,8 +36,23 @@ public sealed class RosterEligibility(
         ArgumentNullException.ThrowIfNull(edition);
         ArgumentNullException.ThrowIfNull(roster);
         ArgumentNullException.ThrowIfNull(entries);
-        var active = entries.Where(e => e.IsActive).ToList();
-        if (active.Count == 0)
+        var evaluations = await JudgeAsync(
+            edition, roster, [.. entries.Where(e => e.IsActive)], RosterChanges.DayOf(edition, today), cancellationToken);
+        context.AddRange(evaluations.Values);
+        return evaluations;
+    }
+
+    /// <summary>
+    /// Judges <paramref name="entries"/> of <paramref name="roster"/> on <paramref name="day"/> under the edition's current
+    /// rules and answers an evaluation for each, by entry, without adding it to the context.
+    /// </summary>
+    public async Task<IReadOnlyDictionary<Guid, EligibilityEvaluation>> JudgeAsync(
+        Edition edition, Roster roster, IReadOnlyCollection<RosterEntry> entries, DateOnly day, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(edition);
+        ArgumentNullException.ThrowIfNull(roster);
+        ArgumentNullException.ThrowIfNull(entries);
+        if (entries.Count == 0)
         {
             return new Dictionary<Guid, EligibilityEvaluation>();
         }
@@ -50,16 +66,15 @@ public sealed class RosterEligibility(
             eligibility.MaxAge,
             EligibilityEvaluator.Stricter(Map(tenantConsent), Map(eligibility.MinorConsentRequired)));
 
-        var day = RosterChanges.DayOf(edition, today);
         var standings = (await members.GetPlayersAsync(roster.TeamId, day, cancellationToken))
             .ToLookup(p => p.PersonId, p => p.Status);
         var facts = (await people.GetEligibilityFactsAsync(
-                [.. active.Select(e => e.PersonId).Distinct()], day, eligibility.AgeReferenceDate ?? edition.StartDate, cancellationToken))
+                [.. entries.Select(e => e.PersonId).Distinct()], day, eligibility.AgeReferenceDate ?? edition.StartDate, cancellationToken))
             .ToDictionary(f => f.PersonId);
 
         var now = timeProvider.GetUtcNow();
         var evaluations = new Dictionary<Guid, EligibilityEvaluation>();
-        foreach (var entry in active)
+        foreach (var entry in entries)
         {
             // A person is never deleted (AR-18): one on a roster is always among Registry's facts.
             var person = facts.TryGetValue(entry.PersonId, out var found)
@@ -70,9 +85,8 @@ public sealed class RosterEligibility(
                 person.AgeStatus == AgeStatus.Adult,
                 person.AgeOnReferenceDate,
                 person.ActiveConsentScopes.Contains(PersonConsentScope.DataProcessing)));
-            var evaluation = new EligibilityEvaluation(entry.Id, outcome, rules.Consent, edition.CurrentRulesVersion, day, now);
-            context.Add(evaluation);
-            evaluations[entry.Id] = evaluation;
+            evaluations[entry.Id] = new EligibilityEvaluation(
+                entry.Id, outcome, rules.Consent, edition.CurrentRulesVersion, day, now);
         }
 
         return evaluations;
@@ -100,7 +114,7 @@ public sealed class RosterEligibility(
     /// <summary>
     /// Each of <paramref name="entryIds"/>' current eligibility on <paramref name="today"/> (the tenant's date): its latest
     /// evaluation and the override that still holds on it, if any (S09 D11, T4b2). <paramref name="unsaved"/> are
-    /// evaluations just added to the context (a submit's), latest for their entries.
+    /// evaluations not saved yet (a submit's) or never to be (a lineup's check, S11 D3), latest for their entries.
     /// </summary>
     public static async Task<Dictionary<Guid, EntryEligibility>> CurrentAsync(
         CompetitionsDbContext context,
