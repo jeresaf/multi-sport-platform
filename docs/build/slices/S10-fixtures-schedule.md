@@ -545,3 +545,21 @@ The rest of S09's tech debt keeps its trigger in PROGRESS.md.
   rounds are always the same, and the edition starts on a Saturday two to three weeks after the day the test runs. The
   scene up to the started edition goes through the API, as S09's demo shows it. D26's documents were updated with each
   task; T8b adds "conflict" to the glossary.
+
+**Slice review (2026-12-27).** All acceptance items are met on main (eca39b5, #225), in 27 PRs (#199–#225): every test
+class, test method and web test file named above and in PROGRESS.md's S10 rows exists. CI on #225's head (860d5d4) ran
+5,379 backend, 1,328 admin web (and the other web packages') and 64 e2e tests (`admin-fixtures-demo` among them), none
+failing or skipped. On the merge commit, infra, contracts and web are green; backend and e2e were still
+running when this was written. Nothing was run again for this review. The six
+new tables each have their RLS policy in their migration and an isolation sample; the RLS exception list is unchanged;
+the three histories are append-only; no migration was changed after it merged. Match Operations references only the
+Contracts of Platform, Competitions, Registry, Sports Configuration and Tenancy. No `IgnoreQueryFilters`, no clock call
+outside `TimeProvider`, no skipped test, no sport word in the module's code; only drafts are deleted (AR-18). No new
+dependency; no ADR and no reference file changed. D1–D26 are built, with the agreed deviations above and in PROGRESS.md.
+The owner's manual demo is not recorded. Found, for S11: `operations.edition_cancelled` cancels every published contest,
+which will throw once one can have started, so it changes together with `contest.start` (S11 D15). The carry-over "S12 adds 'none has
+started'" to the reopen guard needs nothing: a contest that has started can't be cancelled, so the guard as built
+already refuses. Two questions the build raised are still the owner's: which of several editions running today opens first
+(built: the one that started last), and a limit on the conflicts a refused publish lists. S11's spec is written
+(docs/build/slices/S11-match-day.md, Q90–Q100). Run in the builder's session at the owner's request (the reviewer's
+role, as the S06–S09 slice reviews were).

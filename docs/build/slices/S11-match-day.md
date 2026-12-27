@@ -1,26 +1,389 @@
-# S11 — Match day (outline)
+# S11 — Match day
 
-> **Status: outline.** The reviewer writes the detailed spec before this slice starts.
+> Written by the S10 slice review (2026-12-27) against what S01–S10 actually built. It replaces the outline. The
+> decisions below (D1–D26) are reviewer defaults; the owner confirms or changes them in each task's plan. Changes from
+> the outline: a team short of players may start once that is confirmed (Q97); a contest's scope chain gives its
+> competition, not its teams (Q99); "participants confirmed" is always checked and can't be overridden (Q93); team staff
+> join the lineup, since the engine lets cards be shown to them; late changes come before the lock, not after it (Q90).
+> Task sizes are estimated and the likely PR splits named: S10 took 27 PRs where its spec named about 15, so the splits
+> here are finer.
 
-**Goal:** everything needed before kick-off — officials, lineups, readiness — and the contest status machine.
-**Modules:** Match Operations, Competitions (rosters), Registry (officials), Identity (CONTEST scope).
-**Reference:** pack specs 24, 25; docs/domain/state-machines.md (contest, lineup, match-day flow).
+**Goal:** everything needed before kick-off, then the contest's own state. Officials are assigned, both teams' lineups
+are in, the readiness checks pass or are overridden with a reason, and the match is started, interrupted, abandoned or
+ended, each move kept with who, when and why.
+**Modules touched:** Match Operations (officials, lineups, readiness, the status machine, contest reads), Registry
+(Contracts: officials), Competitions (Contracts: eligibility on a day, locking rosters), Team Operations (Contracts
+read: staff and players), Identity (roles only), Host, admin web, public web.
+**Depends on:** S10.
+**Demo:** Moses Okello opens **Match board** → today's fixture → its contest page. Readiness says what is missing: two
+lineups and a referee. He assigns Richard Ekwaro as referee; assigning him to another match at the same time is refused.
+Joan Nansubuga, team manager of Kisaasi Kestrels FC Senior Men, opens the fixture from her team page, picks eleven
+starters and a bench from the approved roster, is told that a goalkeeper is missing, adds one, names a captain and
+submits. Moses enters the other team's lineup from a paper sheet. A player is hurt in the warm-up: a late change with
+its reason. Ruth Atim, whose only role is scorer of this match, sees it under **My matches**, finds everything ready and
+starts it: the lineups are locked. She interrupts it ("Lightning"), resumes it and ends it. The fan's page says
+**Live**, then **Ended**, without a score. The contest page's history shows every move with its reason. Another match,
+without a referee, can't start until Moses overrides that check with a reason. The slice demo e2e (T7) plays the story
+on a test tenant of its own.
 
-## Scope
+Read first: ADR-0001, ADR-0002, ADR-0003, ADR-0005 (scopes), ADR-0006, ADR-0007 (contest status), ADR-0008, ADR-0009,
+ADR-0015; docs/domain/state-machines.md (Match Operations; Match-day flow; Tenant, `READ_ONLY`), rulesets.md (the
+snapshot's `lineup` and `operations`), docs/architecture/modules.md (Match Operations, Registry's official profiles,
+Competitions as built), authorization.md (Roles and scopes; the scope in requests), rules.md (AR-02–AR-07, AR-11,
+AR-14–AR-21, AR-27–AR-31), sport-engine.md (§1 coverage, §4), data-conventions.md, events-and-jobs.md,
+docs/product/ux/admin-app.md (Match day), public-app.md, docs/product/pilot-customer.md. Background only: pack
+specifications 24 and 25.
 
-- **Official assignments** by sport official role; minimums from the snapshot; conflicts (same official,
-  overlapping contests); capability check against official profiles.
-- **Lineups** from eligible roster entries: starters/bench counts and position constraints (snapshot +
-  definition), captain; submit → approve (policy) → lock at start; late change with reason before start.
-- **Readiness** checklist from rules (lineups approved, officials minimum, venue set, participants confirmed);
-  override with reason.
-- **Contest status machine** (start, delay, postpone, cancel, interrupt, resume, suspend, abandon, end, reopen)
-  with status history and reasons; derived "starting soon".
-- Scope chain provider for `CONTEST`; `SCORER` assignable per contest.
-- Admin: match board; contest operations page (hero, readiness, lineups, officials, status controls, audit).
+## What S01–S10 give you (use it, don't rebuild it)
 
-## Key acceptance
+- **Match Operations (S10):** `Contest` (aggregate, `xmin` version) with its participants, schedule versions and
+  `contest_status_changes` (append-only; `reason` is required today, D13); `contest.postpone` and `contest.cancel`;
+  `ContestStatusChanged.V1` (no consumer); the lock `operations.fixtures:<tenantId>`; `FixtureReader`,
+  `PublishedFixtureReader`, `FixtureEditions.FindForChangeAsync`; the consumer `operations.edition_cancelled`, whose
+  `Cancel` throws for a contest that has started (D15).
+- **Competitions (S09):** `IRosters.GetRosterAsync(editionId, teamId, onDate)`: the roster's status and its entries
+  active on the day, with shirt number, position and **stored** eligibility (D3). `ICompetitionStructure`: the rules
+  versions with `EffectiveFrom` and the approved entrants. Rosters lock by hand only.
+- **Registry (S06):** official profiles with 1–10 capabilities (variant, official role, grade, licence number, last day
+  of the licence); no Contracts read of them (D3). `IPeopleDirectory` summaries, eligibility facts and search.
+- **Team Operations (S08):** `ITeamMembers.GetStaffAsync` and `GetPlayersAsync` for a team on a day.
+- **Sports Configuration (S05):** the definition's `official_roles` (with `max`), `positions`, `lineup`
+  (`special_roles`, `minimum_players_to_continue`); the snapshot's `lineup`, `operations.readiness`,
+  `officials_minimum`, `starting_soon_minutes`, `contest.coverage_default`; the engines' `ContestLineup` (starters,
+  bench, staff) and their own `ContestStatus`.
+- **Authorization:** `AssignmentScope.Contest`; `SCORER` can be held at `CONTEST`, but no module provides contests, so
+  assigning there is `422 AUTH_SCOPE_NOT_FOUND`. `.ScopedBy(…)`, capabilities for a resource, `grantedToEveryMember`,
+  `availableWhenReadOnly`. The entitlement `LIVE_SCORING` ("Start contests and record play-by-play") names no action
+  yet.
+- **Web:** My teams and My competitions, the Fixtures tab and its dialogs, the roster screens, the roles dialog, the
+  public fixture lists.
 
-- A contest cannot start until readiness passes or is overridden with a reason.
-- Lineup validation follows the snapshot (e.g. 11 starters, exactly 1 goalkeeper, bench ≤ 9).
-- Invalid status transitions are rejected; every transition is audited.
+## Decisions (reviewer defaults; confirm or change in each task's plan)
+
+### Contests as a resource
+
+- **D1 — The `CONTEST` scope (Q99).** `ContestScopeChain` in Match Operations. Above a contest is its competition. Its
+  teams are **not**: a team manager would otherwise hold, at the contest, every action scopable by `TEAM`, the
+  opponent's lineup among them. Teams use their own door, as for rosters (Q77). A role can be assigned at a published
+  contest that isn't `CANCELLED`, `ABANDONED`, `ENDED` or `CLOSED`, in a competition that isn't archived. Its name is
+  the two sides' names and its day ("Kisaasi Kestrels v Nakawa Nomads, 6 February 2027"; slots in the words the admin
+  app uses).
+- **D2 — Routes and reads.** `/api/admin/v1/contests/{contestId}/…`, `.ScopedBy(AssignmentScope.Contest, "contestId")`,
+  so tenant, competition and contest roles all pass through one door. S10's routes under the edition stay for the
+  schedule, `postpone` and `cancel`. The Host's startup check that `{teamId}` routes are scoped gains `{contestId}` for
+  actions scopable by `CONTEST`.
+  - `GET /contests/{contestId}` (`contest.read`, `ETag`): competition, edition, stage and round, sides, schedule, venue,
+    status, started and ended times, `startingSoon`, `late`, rules version, readiness (D10), both lineups' states,
+    officials, status and schedule history. A draft contest is `404 CONTEST_NOT_FOUND` here.
+  - `GET /contests` (tenant-wide) and `GET /competitions/{competitionId}/contests` (that competition): the match board.
+    Published contests only; `from` and `to` (default the tenant's today), `status`, `venueId`, `teamId`, cursor; each
+    with its readiness in short (which checks fail). Readiness is computed for the page in a fixed number of queries.
+  - `startingSoon` is `NOT_STARTED` with the start within the rules' `starting_soon_minutes`; `late` is `NOT_STARTED`
+    more than 15 minutes past the start. Both are derived, never stored (ADR-0007).
+- **D3 — Contracts added upstream.**
+  - *Registry:* `PersonRoleProfiles` gains the open official profile's capabilities for the variant (role, grade, last
+    day of the licence, profile status; never the licence number); `PeopleSearchFilter.Officials(variant, role)`.
+  - *Competitions:* `IRosters.CheckEligibilityAsync(editionId, teamId, personIds, onDate)`: judges the entries as
+    `roster.eligibility.recheck` does, overrides included, but stores nothing. It closes the gap Q78 left open: a
+    consent withdrawn after the roster's approval is seen when the lineup is submitted.
+    `IRosterLocks.LockForContestAsync` (D16).
+
+### Officials
+
+- **D4 — Assignments.** `operations.contest_officials` (tenant-owned): `contest_id`, `person_id`, `role` (a code of the
+  definition the rules pin), `status` (`ASSIGNED`, `REMOVED`), who and when, `removal_reason`, and what the assignment
+  was judged on: `grade` and `licence_valid_until` as they were. That closes S06's debt (review #103 Q1): the record
+  says which licence held, without a history table in Registry. The licence number is never copied. One open assignment
+  per person and contest; at most the definition's `max` per role (`409 OFFICIAL_ROLE_FULL`). Rows are never deleted.
+- **D5 — Rules (Q92).** `POST /contests/{contestId}/officials` (`contest.official.assign`, audit `REQUIRED`) with `{
+  personId, role, reviewed? }`; `POST …/officials/{assignmentId}/remove` (`contest.official.remove`,
+  `REQUIRED_WITH_REASON`), from a published contest until it is `ENDED`, `ABANDONED` or `CANCELLED` (`409
+  CONTEST_STATUS_INVALID`).
+  - Refused: a person who isn't `ACTIVE`, or has no `ACTIVE` official profile with that role for the variant (`422
+    OFFICIAL_NOT_QUALIFIED`); another assignment whose contest overlaps in time, from start to planned end (`409
+    OFFICIAL_CONFLICT`, naming the other contest only by its time to a caller who can't read it).
+  - Needs `reviewed: true` (`422 OFFICIAL_REVIEW_REQUIRED`, listing them): `LICENCE_EXPIRED` on the contest's day, and
+    `TEAM_INVOLVED`, a player or staff member of one of the two teams on that day.
+  - Commands take `operations.officials:<tenantId>`, as overlaps span contests. A later reschedule never fails because
+    of an official: the contest page and the board flag the overlap or the expired licence, found on read. A postponed
+    contest keeps its officials and overlaps nothing.
+  - `GET …/officials/candidates?role=&q=` (`contest.official.candidates`, audit `NONE`): matching people with grade,
+    licence state and conflicts, because a manager of one
+    competition holds no tenant-wide `person.read`.
+
+### Lineups
+
+- **D6 — The model.** `operations.contest_lineups`, an aggregate per contest and side: `registration_id`, `team_id`,
+  `status` (`DRAFT`, `SUBMITTED`, `APPROVED`, `LOCKED`), `revision`, `rules_version` it was last checked under. Its
+  children `contest_lineup_players` (person, roster entry, shirt number, position, `STARTER` or `BENCH`, order, special
+  role such as `CAPTAIN`) and `contest_lineup_staff` (person, staff role) hold the current selection.
+  `contest_lineup_revisions` (append-only) keeps the whole selection as canonical JSON at each submit and late change,
+  with its number, reason and actor; `contest_lineup_status_changes` (append-only) keeps every move. IDs and codes only
+  in the JSON. A lineup is created by its first save; a side that is still a slot has none.
+- **D7 — Editing and checking.** `PUT …/lineups/{side}` (`lineup.update`, audit `REQUIRED`, `If-Match` once it exists)
+  replaces the selection while `DRAFT`; a draft may be incomplete. Submitting checks it whole, against the rules version
+  in force, on the contest's local day, and answers every problem at once (`422 LINEUP_INVALID`, each with its code and
+  field):
+  - the team's roster is `APPROVED` or `LOCKED` (`LINEUP_ROSTER_NOT_APPROVED`), and each player has an entry active on
+    that day;
+  - no player is `INELIGIBLE` (D3's check) or anything but `ACTIVE` in Registry (Q79); `CONDITIONAL` is shown, not
+    refused;
+  - `lineup.starters` starters, at most `lineup.bench_max` on the bench, each person once, the position limits (by code
+    or group) among the starters, and each of the definition's `special_roles` held by exactly one starter;
+  - staff are the team's active staff on that day, in their role there.
+  - **A short team (Q97):** fewer starters, down to the definition's `minimum_players_to_continue`, need
+    `shortConfirmed: true`; below that, or when the definition has no minimum, it is refused.
+- **D8 — Submit, approve, return, change (Q90).** `lineup.submit` (`REQUIRED`) goes to `SUBMITTED`, or straight to
+  `APPROVED` when `lineup.requires_approval` is false (football's templates). `lineup.approve` (`REQUIRED`) checks
+  again. `lineup.return` (`REQUIRED_WITH_REASON`) takes `SUBMITTED` or `APPROVED` back to `DRAFT`. `lineup.late_change`
+  (`REQUIRED_WITH_REASON`) replaces an `APPROVED` lineup's selection until the start, checked as a submit, and stays
+  `APPROVED` with the next revision. Starting the contest moves both to `LOCKED`; after that nothing changes them:
+  substitutions are S12's events. `lineup.correct` for a wrong sheet found after the start isn't built (S12 decides with
+  the timeline that depends on it). All of these need a published contest that is `NOT_STARTED` or `DELAYED`.
+- **D9 — Two doors.** The contest's: `/contests/{contestId}/lineups/{home|away}…`, for the competition's side and the
+  contest's scorer, who may enter a team's paper sheet. The team's: `/teams/{teamId}/contests/{contestId}/lineup…`
+  (`GET`, `PUT`, `submit`), scoped by `TEAM`; a contest the team isn't in is `404 CONTEST_NOT_FOUND`. A team manager
+  sees the opponent's lineup only once the contest has started (`null` until then, with a flag that it is in). Each door
+  has `…/candidates`: the roster's entries with eligibility, position and number, and the team's staff.
+
+### Readiness and the status machine
+
+- **D10 — Readiness (Q93).** Computed on read and again at the start, never stored. Checks:
+  - always, and never overridden: `PARTICIPANTS_CONFIRMED` (both sides are entrants, neither is a slot nor has been
+    removed) and `EDITION_IN_PROGRESS`;
+  - those the snapshot's `operations.readiness` names: `LINEUPS_APPROVED` (both `APPROVED` and still valid under D7, so
+    an amended rule, a reschedule or a player since suspended shows), `OFFICIALS_MINIMUM` (per role, counting
+    assignments without a conflict) and `VENUE_SET` (a venue that isn't closed or archived).
+  Each gives its code, whether it passes, is overridden or fails, and what is missing. No check-in is built: the lineup
+  says who came.
+- **D11 — Overriding (`contest.readiness.override`, `REQUIRED_WITH_REASON`).** `POST …/readiness/overrides` with `{
+  checks: […], reason }`, for checks that fail now (`422 CONTEST_CHECK_NOT_OVERRIDABLE` otherwise).
+  `operations.contest_readiness_overrides` is append-only and names the schedule version: a reschedule ends it. So a
+  manager can override from elsewhere and the scorer at the ground starts. **Coverage:** `contests.coverage` is set at
+  the start: the rules' `coverage_default`, or `BASIC` when it is higher and a side has no approved lineup. S12 reads
+  it. It is never raised (sport-engine.md §1).
+- **D12 — Start (`contest.start`, audit `REQUIRED`, entitlement `LIVE_SCORING`).** `NOT_STARTED | DELAYED → LIVE`. In
+  one transaction, the contest row locked: readiness (`409 CONTEST_NOT_READY`, listing the failing checks), the lineups
+  to `LOCKED`, `started_at` (the server's time), `rules_version` (the latest whose `effective_from` isn't after it, S09
+  D7) and `coverage`. Refused before the scheduled local day (`409 CONTEST_START_TOO_EARLY`), so tomorrow's match isn't
+  started by mistake; later days are fine.
+- **D13 — The other moves (state-machines.md, exactly).** Each has its own action and route, `If-Match`, a history row,
+  an audit entry and `ContestStatusChanged.V1`; anything else is `409 CONTEST_STATUS_INVALID`:
+
+  | Action | Move | Reason |
+  |---|---|---|
+  | `contest.delay` | `NOT_STARTED → DELAYED` | yes |
+  | `contest.postpone` (S10) | also from `DELAYED` | yes |
+  | `contest.cancel` (S10) | also from `DELAYED` | yes |
+  | `contest.interrupt` | `LIVE → INTERRUPTED` | yes |
+  | `contest.resume` | `INTERRUPTED`, `SUSPENDED → LIVE` | no |
+  | `contest.suspend` | `INTERRUPTED → SUSPENDED` | yes |
+  | `contest.abandon` | `LIVE`, `INTERRUPTED`, `SUSPENDED → ABANDONED` | yes |
+  | `contest.end` | `LIVE → ENDED` | no |
+  | `contest.reopen` | `ENDED → LIVE` | yes |
+
+  Those with a reason take S10's optional `publicNote`. `contest_status_changes.reason` becomes nullable, with a check
+  that only a start, a resume and an end lack one. A delayed contest isn't rescheduled directly: postpone it first.
+  `CLOSED` and what follows a result are S13's. S12 adds what the timeline must say before a contest ends. An abandoned
+  contest's outcome and replay are S13's; its pairing takes no replacement until then.
+- **D14 — Locks.** Lineups, overrides and the moves of D12 and D13 lock the contest's row (`FOR UPDATE`) first and take
+  no tenant lock: S12's recording can't queue a whole tenant. S10's commands and the edition-cancelled consumer keep
+  `operations.fixtures:<tenantId>` and then lock the same rows, so a start and a cancellation can't both succeed. No
+  command holds two advisory keys.
+- **D15 — A cancelled edition (Q95).** `operations.edition_cancelled` cancels what hasn't started, as in S10, and moves
+  `LIVE`, `INTERRUPTED` and `SUSPENDED` contests to `ABANDONED` as the system, with its fixed reason and an audit entry
+  of `contest.abandon`. `ENDED` and `ABANDONED` ones stay. Today it would fail on a started contest and hold back the
+  edition's later events, so this ships in the PR that first builds `contest.start`. S10's reopen guard needs nothing
+  more: a contest that has started can never be `CANCELLED`, so it already stops `stage.reopen`.
+- **D16 — The first-contest roster lock (Q75, Q94).** Match Operations' own consumer `operations.roster_lock` of
+  `ContestStatusChanged.V1` (to `LIVE`, from `NOT_STARTED` or `DELAYED`) calls Competitions'
+  `IRosterLocks.LockForContestAsync(editionId, teamIds)`: with `lock_policy: FIRST_CONTEST` each `APPROVED` roster
+  becomes `LOCKED` as the system, evaluated and published as by hand (`RosterLocked.V1`), audited as `roster.lock`; any
+  other status is left alone. Competitions saves on its own, so a second delivery must change nothing. Competitions
+  can't consume the event: modules.md lets it depend on nothing downstream, and `ModuleDependencyTests` enforces that.
+  This is an approved command in Contracts.
+- **D17 — Two enums, one mapping.** Match Operations' `ContestStatus` (Contracts) gets all ten values. The engines' own
+  stays in Sports Configuration, which can't depend on Match Operations; one mapping in Match Operations and a test that
+  both have the same names. The contract's new values are additive; `ck_contests_status` and `ck_contests_published`
+  change in the migration.
+- **D18 — A read-only tenant (Q96).** `contest.interrupt`, `.resume`, `.suspend`, `.abandon` and `.end` are
+  `availableWhenReadOnly`: a match that has started may finish. Nothing else in S11 is; `contest.start` least of all.
+
+### Actions and roles
+
+- **D19 — Who does what (Q91).** Scopable by `TENANT`, `COMPETITION` and `CONTEST` unless said. No new entitlement.
+
+  | Action | Owner, admin, competition manager | `SCORER` | `TEAM_MANAGER` |
+  |---|---|---|---|
+  | `contest.read`, `lineup.read` | yes | yes | `lineup.read` at the team |
+  | `lineup.update`, `.submit` | yes | yes | at the team |
+  | `lineup.late_change` | yes | yes | no |
+  | `lineup.approve`, `.return` | yes | no | no |
+  | `contest.official.*` | yes | no | no |
+  | `contest.readiness.override` | yes | no | no |
+  | `contest.start`, `.delay`, `.interrupt`, `.resume`, `.end` | yes | yes | no |
+  | `contest.suspend`, `.abandon`, `.reopen` | yes | no | no |
+  | `contest.postpone`, `.cancel` (S10) | yes | no | no |
+
+  `contest.read` and `lineup.read` (audit `NONE`, available while read-only) also go to every role holding
+  `edition.read`. The `lineup.read`, `.update` and `.submit` actions are also scopable by `TEAM`. **Assigning a scorer
+  (Q98)** stays `role.assign`, the owner's and the administrator's, from Members & roles or the contest page.
+- **D20 — Classification.** Everything in S11's admin reads is `INTERNAL`: names, numbers, positions, grades, licence
+  dates, reasons. Nothing is `PRIVATE`: no birth date, no licence number. Minors are marked as in the rosters. Lineups
+  and officials aren't public in S11 (S12 and S14 decide, with ADR-0015's rules for minors). Audit metadata names people
+  by ID. Reasons and notes must not name people, as the forms say.
+- **D21 — Events.** Only `ContestStatusChanged.V1`, with its new values. Lineups and officials publish nothing until
+  something consumes it.
+
+### Screens, public site, seeds, tests
+
+- **D22 — Admin screens.**
+  - **Match board** (navigation, tenant-wide `contest.read`; and a **Matches** tab on a competition for a manager of
+    one): a day or a week, by status, with venue and competition filters and each match's missing checks in words.
+  - **Contest page** (`/t/{slug}/contests/{contestId}`): the sides, status and schedule; **Readiness** with what is
+    missing and where to fix it, and **Override**; **Lineups** side by side; **Officials**; the moves the status and the
+    caller's capabilities allow, each confirmed, with reason and public note where taken; **History** (status, schedule,
+    lineup revisions). It says that scoring isn't available yet (AR-30). The audit explorer is S13's.
+  - **Lineup builder**, used by both doors and on a phone: starters, bench, captain and staff from the candidates, live
+    counts against the rules, the server's problems beside what they concern.
+  - The team's **Fixtures** tab links each fixture to its lineup and says its state. **My matches** (navigation, after
+    My competitions): one entry per contest the user holds a role at, as My competitions does. The roles dialog and the
+    contest page's **Scorers** panel assign `SCORER` at a contest. The edition's checklist gains officials.
+- **D23 — Public site (Q100).** S10's fixture reads and pages show the new statuses in words (Delayed, Live,
+  Interrupted, Suspended, Abandoned, Ended) and "Starting soon", never by colour alone and never with a score, which
+  isn't known until S12. The home page stays by day. `startedAt` and `endedAt` aren't shown. The existing screens and
+  helpers that switch on a status must handle all ten before any contest can start (T2).
+- **D24 — Seeds.** KMSA's league starts on 6 February 2027 and its squads have fewer than eleven players, so no demo
+  contest can start before that day or have a full lineup. `operations.demo.officials` (order 70) assigns the seeded
+  referees and assistants to round 1 fixtures that don't overlap, through the commands, resumable as S10's. No lineup or
+  started contest is seeded: that would be fake data (AR-30).
+- **D25 — Tests.** An isolation sample for each new table (`contest_officials`, `contest_lineups`,
+  `contest_lineup_players`, `contest_lineup_staff`, `contest_lineup_revisions`, `contest_lineup_status_changes`,
+  `contest_readiness_overrides`); the RLS exception list unchanged; `AuthorizationMatrixTests` gains a contest pass (a
+  scorer of one contest is refused at another, also in the same competition); the whole transition table, allowed and
+  refused, from one test source; `SportLiteralTests` and `ModuleDependencyTests` over the new code.
+- **D26 — Docs.** state-machines.md (the lineup machine without its "late changes" line after `LOCKED`; late as 15
+  minutes; as built), authorization.md (the contest's chain without teams; roles), modules.md (as built; the two
+  commands and reads in Contracts), rulesets.md (readiness), sport-engine.md (who sets coverage), events-and-jobs.md,
+  data-conventions.md (row locks and the officials key), glossary.md (official assignment, override), admin-app.md,
+  public-app.md, pilot-customer.md (T7's tenants), roadmap.
+
+## Out of scope
+
+Periods, clock, score, timeline events, the scorer workspace, realtime, scorer leases, a public contest page and public
+lineups (S12, S14); results, walkovers, closing, replays, the audit explorer (S13); officials' availability, acceptance,
+fees and notifications (S21 or later); check-in and attendance; formations drawn on a pitch; suspensions carried from
+earlier matches; correcting a lineup after the start; assigning officials to many fixtures at once.
+
+## Tasks
+
+### T1 — What match day reads upstream (~1 PR, about 600 lines)
+Deliver:
+- D3: Registry's officials and Competitions' `CheckEligibilityAsync`, with their tests. No screens, no migration.
+
+Acceptance:
+- [ ] An official is found by variant and role with grade and licence day, never the licence number (tests).
+- [ ] An eligibility check sees a consent withdrawn and a membership ended since the roster was approved, honours
+      overrides, and stores nothing (tests).
+
+### T2 — Contests as a resource (~2 PRs, about 1,200 lines)
+Deliver:
+- T2a: D17's ten statuses (enum, mapping, constraints), and every place that switches on a status, admin and public
+  (D23's words).
+- T2b: D1's scope chain, D2's contest and board reads without readiness, lineups and officials.
+
+Acceptance:
+- [ ] The two enums can't drift apart (test); every status has its words on the admin and public screens (Vitest).
+- [ ] A scorer assigned at one contest reads it and gets `403` at another; an owner can assign and invite there; a
+      cancelled contest is `422 AUTH_SCOPE_NOT_FOUND` (tests).
+- [ ] The board gives a competition manager only their competition's contests, and never a draft (tests).
+
+### T3 — Officials (~2 PRs, about 1,100 lines)
+Deliver:
+- D4, D5: assignments (T3a), candidates, reviews and flags (T3b).
+
+Acceptance:
+- [ ] A person without the capability, a full role and an overlap are refused; an expired licence and a tie to a team
+      need confirming (tests).
+- [ ] Two assignments at once can't book one official twice (test).
+- [ ] The assignment keeps the grade and licence day it was made with when the profile changes later (test).
+
+### T4 — Lineups (~3 PRs, about 1,800 lines)
+Deliver:
+- T4a: D6, D7: the model, drafts, candidates and the checks, as a pure function with its own unit tests.
+- T4b: D8 at the contest's door: submit, approve, return, late change, revisions.
+- T4c: D9's team door.
+
+Acceptance:
+- [ ] The checks follow the snapshot: 11 starters, exactly one goalkeeper, at most the bench's size, one captain; a
+      changed rule changes the answer (unit tests with two definitions, so that nothing assumes football).
+- [ ] An ineligible, unregistered or inactive player is refused; every problem comes in one answer (tests).
+- [ ] A late change needs a reason and keeps the earlier revision unchanged (test, including the row's bytes).
+- [ ] A team manager works on their own lineup only and can't see the opponent's before the start (authorization tests).
+
+### T5 — Readiness and the status machine (~4 PRs, about 2,000 lines)
+Deliver:
+- T5a: D10, D11: readiness in the reads, and overrides.
+- T5b: D12, D14, D15: starting, with the edition-cancelled consumer.
+- T5c: D13, D18: the other moves.
+- T5d: D16: the roster lock.
+
+Acceptance:
+- [ ] A contest doesn't start until each check passes or is overridden with a reason; a slot, a removed entrant and an
+      edition not in progress can't be overridden (tests).
+- [ ] Starting locks both lineups and records the rules version and coverage; an amendment made after the start changes
+      neither (tests).
+- [ ] Every pair of statuses is tested: allowed moves write history, audit and event; the rest change nothing (tests).
+- [ ] A start and a cancellation at once can't both succeed (test).
+- [ ] Cancelling an edition with a live contest abandons it, once (test).
+- [ ] The first start locks both teams' approved rosters, once, and never another status (test).
+- [ ] On a read-only tenant a live contest can be ended and no contest can be started (tests).
+
+### T6 — Admin screens (~5 PRs, about 3,000 lines)
+Deliver:
+- D22: the match board (T6a), the contest page with readiness, moves and history (T6b), officials (T6c), the lineup
+  builder at both doors (T6d), My matches and scorers at a contest (T6e); Vitest; screenshots.
+
+Acceptance:
+- [ ] What stops a start is read in words, each with where to fix it; a refusal names it (Vitest).
+- [ ] A team manager builds and submits a lineup on a phone (Vitest, screenshots).
+- [ ] A user whose only role is scorer of one contest finds it and can do only what D19 gives them (Vitest).
+- [ ] No sport word in web code; phone, tablet and desktop, light and dark (ESLint rule, screenshots).
+
+### T7 — Demo data and slice close (~2 PRs, about 1,000 lines)
+Deliver:
+- T7a: D24's seeder.
+- T7b: the slice demo e2e (`admin-match-day-demo`, admin and public) on two test tenants of its own (Sandpiper Sports
+  Association, `sandpiper-association`, and Honeyguide Schools Sports Circle, `honeyguide-schools`, added to
+  pilot-customer.md), with fixtures on the day it runs; docs (D26); the slice acceptance with its evidence.
+
+Acceptance:
+- [ ] `seed --category DEMO` twice changes nothing the second time (test).
+- [ ] The slice demo runs in CI.
+
+## Carried over from S10 (slice review 2026-12-27)
+
+- Two `ContestStatus` enums (S10-T3b1): T2a (D17).
+- Officials' licence history (review #103 Q1, S06): T3a (D4).
+- The first-contest roster lock (Q75): T5d (D16).
+- "S12 adds 'none has started'" to the reopen guard (S09, S10): nothing to build (D15). Its test joins T5b.
+- Q79 (a person's own status): asked again with this spec; the lineup check is T4a's (D7).
+- A refused publish lists every conflict without a limit (S10-T3a1): still the owner's to decide; keeps its place in
+  PROGRESS.md.
+
+The rest of S10's tech debt keeps its trigger in PROGRESS.md.
+
+## Slice acceptance
+
+- [ ] A contest can't start until readiness passes or is overridden with a reason (tests, e2e).
+- [ ] Lineup checks follow the edition's snapshot, not code (tests).
+- [ ] Invalid moves are refused; every move has its history, audit entry and event (tests).
+- [ ] A scorer assigned to one contest can work there and nowhere else (tests, e2e).
+- [ ] Every new table is in the isolation harness, the RLS exception list is unchanged, and every new endpoint has
+      allowed and denied authorization tests.
+- [ ] No sport code in generic backend or web code; the DEMO seed and the slice demo run in CI.
+- [ ] Docs updated (D26); the S10 carry-overs above are done or moved, and PROGRESS.md says where.
+
+## Implementation notes
+
+(Added by each task.)
