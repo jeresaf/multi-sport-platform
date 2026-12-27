@@ -7,9 +7,9 @@ at the start of every review.
 
 - **Current slice:** S10 — Fixtures and schedule (docs/build/slices/S10-fixtures-schedule.md, written by the S09 slice
   review). S00–S09 are done
-- **Current task:** S10-T6a1 — the Fixtures tab, generate and checklist (in review)
-- **Next:** S10-T6a2 — dates and venues
-- **Blocked on:** S10-T6a1's merge
+- **Current task:** S10-T6a2 — dates and venues (in review)
+- **Next:** S10-T6b1 — publish and the reopen refusal
+- **Blocked on:** S10-T6a2's merge
 
 ## Next up
 
@@ -19,6 +19,11 @@ at the start of every review.
    quick match also on a competition's own page; its venue is the home team's or to be confirmed, or any for those who
    read the venues; its conflicts are reviewed as Publish's; the checklist's order is draw, generate, dates, start, publish;
    the history shows no names
+2. S10-T7 — the public pages (S10 D24; plan approved 2026-12-27), after T6, in three PRs: T7a1 what the pages need (the
+   organisation's `timeZone` on `/site`, public sport names at `GET /api/public/v1/sports`, images on the site's own address, a
+   not-found page inside the site); T7a2 the home page by day; T7b competitions and teams. Owner's choices: competition
+   and team pages show fixtures from today with an "All fixtures" link, or all when none is coming; the edition running today
+   opens first, then the next to start, then the latest; the header has Home and Competitions until S14
 
 ## Log
 
@@ -230,6 +235,7 @@ at the start of every review.
 | 2026-12-27 | S10-T5b | #213 | `GET /api/public/v1/fixtures`: published fixtures, not of archived competitions, by day (`date`, the tenant's today without it) with the nearest days that have some, or by `editionId`/`teamId` in pages with `from`/`to`; `variant` either way; `PUBLIC` fields only, cacheable for a minute. A postponed fixture stays on its last day. Migration `PublicFixtureDays`: an index of schedule versions by day. Match Operations references Platform's Contracts (badge paths). Tests: `PublicFixtureTests` | No action, event, error code, seed or dependency |
 | 2026-12-27 | S10-T5c | #214 | `GET /api/admin/v1/teams/{teamId}/fixtures` (`fixture.read` scoped by the team): the team's published fixtures in every competition, archived ones included, by day with `from`, `to`, `limit`, `cursor`; what fans see and the planned end, never the internal reason. `PublishedFixtureReader` serves it and the public list. New error `FIXTURE_TEAM_NOT_FOUND`. Tests: `TeamFixtureTests` | T5 is done. No migration, action, event, seed or dependency |
 | 2026-12-27 | S10-T6a1 | #215 | The edition's Fixtures tab: rounds with counts, one round's fixtures by day with byes, conflicts in words with a filter, Generate fixtures (says first which drafts it deletes); the checklist's generate, dates and publish steps; slot words moved to `@msp/ui/lib/words`. Tests: `fixtures.test.tsx`, `fixture-data.test.ts`, `words.test.ts`; three screenshots | First of T6's six PRs. Web only: no API change, migration, action or dependency |
+| 2026-12-27 | S10-T6a2 | #PRNUM | On the Fixtures tab: Set dates and venues (many rounds at once, then what it changed and which got no venue), one draft's date and venue with a venue search, Add a fixture, Delete one added by hand. Tests: `fixtures.test.tsx`, `fixture-commands.test.ts`; four screenshots | Web only: no API change, migration, action or dependency |
 
 ## Deviations from spec (agreed)
 

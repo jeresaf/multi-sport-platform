@@ -1,8 +1,9 @@
 "use client";
 
 // The edition's Fixtures tab (S10 D23, T6a1; for `fixture.read`): the rounds with their counts, then one round's fixtures by
-// day with its byes, or every fixture with a conflict, which to show being in the address (`?round=`, `?conflicts=true`). **Generate
-// fixtures** for its action holder, saying first which drafts it deletes. Times are by each fixture's own clocks.
+// day with its byes, or every fixture with a conflict, which to show being in the address (`?round=`, `?conflicts=true`). For their
+// action holders: **Generate fixtures**, saying first which drafts it deletes; **Set dates and venues** and **Add a fixture**; and
+// on a draft its date and venue, or its deletion (T6a2, fixture-dialogs.tsx). Times are by each fixture's own clocks.
 import { Button } from "@msp/ui/components/button";
 import { cn } from "@msp/ui/lib/utils";
 import { TriangleAlert } from "lucide-react";
@@ -19,10 +20,17 @@ import { useTenantWorkspace } from "@/lib/tenant-workspace";
 import { editionsClosedNote, type Competition } from "../../../competitions-data";
 import type { Edition } from "../edition-data";
 import {
+  createAction,
+  discardAction,
+  generateAction,
+  scheduleAction,
+  useGenerateFixtures,
+  type PlanResult,
+} from "../fixture-commands";
+import {
   conflictWords,
   fixtureName,
   formatWeekday,
-  generateAction,
   generatedWords,
   groupBy,
   replacedWords,
@@ -34,12 +42,13 @@ import {
   totalOf,
   useFixtureRounds,
   useFixtures,
-  useGenerateFixtures,
   useReloadFixtures,
   useReplacedDrafts,
   type Fixture,
   type FixtureRound,
 } from "../fixture-data";
+import { useStructure } from "../structure-data";
+import { AddFixtureDialog, DiscardFixtureDialog, ScheduleFixtureDialog, ScheduleRoundsDialog } from "./fixture-dialogs";
 
 /** The rounds' heading, focused after generating. */
 const roundsHeadingId = "fixture-rounds";
@@ -47,6 +56,13 @@ const roundsHeadingId = "fixture-rounds";
 const shownHeadingId = "fixture-shown";
 const refusalId = "fixture-actions-unavailable";
 const blockedId = "fixture-actions-blocked";
+
+/** The dialog open: on the edition, or on one draft. */
+type Open = { kind: "generate" | "plan" | "add" } | { kind: "schedule" | "discard"; fixture: Fixture };
+
+/** What a draft offers, under every list. `disabled` is on the buttons of whoever can't use them now, with the reason above. */
+type DraftActions = { schedule: boolean; discard: boolean; disabled: DisabledProps; open: (open: Open) => void };
+type DisabledProps = { disabled?: true; "aria-describedby"?: string };
 
 export function FixturesTab({
   edition,
@@ -58,9 +74,13 @@ export function FixturesTab({
   const searchParams = useSearchParams();
   const rounds = useFixtureRounds(edition);
   const { timeZone, isLoading: zoneLoading } = useTenantTimeZoneOnceRead();
-  const [generating, setGenerating] = useState(false);
+  const structure = useStructure(edition);
+  const [dialog, setDialog] = useState<Open | null>(null);
   const [announcement, setAnnouncement] = useState("");
-  const done = useRef(false);
+  /** The bulk plan's fixtures without a venue, until the next change. */
+  const [withoutVenue, setWithoutVenue] = useState<PlanResult["withoutVenue"]>([]);
+  /** The heading that takes the focus once the dialog of a change made closes. */
+  const focusNext = useRef<string | null>(null);
   // Choosing what to show replaces the list below: its heading then takes the focus, so it is heard.
   const chosenRef = useRef(false);
 
@@ -78,12 +98,60 @@ export function FixturesTab({
   const shown =
     items.find((item) => item.round.id === searchParams.get("round")) ?? items.find((item) => item.drafts > 0) ?? items[0];
 
-  const refusal = can(generateAction) ? null : unavailable(generateAction);
-  const blocked =
+  const offered = (action: string) => can(action) || unavailable(action) !== null;
+  const refusal = [generateAction, scheduleAction, createAction, discardAction].reduce<string | null>(
+    (found, action) => found ?? (can(action) ? null : unavailable(action)),
+    null,
+  );
+  // No fixture changes in a cancelled edition or an archived competition; a draft's own changes need no published draw.
+  const closed =
     edition.status === "CANCELLED"
-      ? "The edition is cancelled: no fixtures can be generated."
-      : ((competition ? editionsClosedNote(competition) : null) ??
-        (structurePublished ? null : "Publish the draw on the Structure tab first: fixtures are made from its pairings."));
+      ? "The edition is cancelled: its fixtures can't be changed."
+      : competition
+        ? editionsClosedNote(competition)
+        : null;
+  const blocked =
+    closed ?? (structurePublished ? null : "Publish the draw on the Structure tab first: fixtures are made from its pairings.");
+  const disabledBy = (reason: string | null): DisabledProps =>
+    refusal || reason
+      ? { disabled: true, "aria-describedby": [...(refusal ? [refusalId] : []), ...(reason ? [blockedId] : [])].join(" ") }
+      : {};
+
+  const current = items.filter((item) => !item.structureChanged);
+  const drafts = current.some((item) => item.drafts > 0);
+  // An extra fixture goes to a league round (D7); another stage's fixtures are its bracket's.
+  const leagues = new Set(structure.data?.stages.filter((stage) => stage.type === "LEAGUE").map((stage) => stage.code));
+  const leagueRounds = current.filter((item) => leagues.has(item.stage.code));
+
+  const start = (next: Open) => {
+    setAnnouncement("");
+    setWithoutVenue([]);
+    setDialog(next);
+  };
+  const finish = (words: string, headingId: string) => {
+    focusNext.current = headingId;
+    setAnnouncement(words);
+    setDialog(null);
+  };
+  const handlers = {
+    edition,
+    onOpenChange: (open: boolean) => {
+      if (!open) setDialog(null);
+    },
+    onCloseAutoFocus: (event: Event) => {
+      if (focusNext.current) {
+        event.preventDefault();
+        document.getElementById(focusNext.current)?.focus();
+        focusNext.current = null;
+      }
+    },
+  };
+  const draftActions: DraftActions = {
+    schedule: offered(scheduleAction),
+    discard: offered(discardAction),
+    disabled: disabledBy(closed),
+    open: start,
+  };
 
   const show = (name: "round" | "conflicts", value: string) => {
     const next = new URLSearchParams(searchParams.toString());
@@ -105,24 +173,43 @@ export function FixturesTab({
       <p role="status" className={announcement ? "rounded-md border p-3 text-sm" : "sr-only"}>
         {announcement}
       </p>
-      {can(generateAction) || refusal ? (
+      {withoutVenue === null ? (
+        <p className="text-sm">Those without a venue couldn&apos;t be listed: look for &quot;Venue to be confirmed&quot; in their rounds.</p>
+      ) : withoutVenue.length > 0 ? (
+        <ul aria-label="Fixtures without a venue" className="grid gap-1 text-sm">
+          {groupBy(withoutVenue, (item) => item.round.id).map(({ key, items: ofRound }) => (
+            <li key={key} className="break-words">
+              <Button variant="link" className="h-auto min-h-11 p-0" onClick={() => show("round", key)}>
+                {roundName(ofRound[0]!, severalStages)}
+              </Button>
+              {`: ${ofRound.map(fixtureName).join("; ")}`}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {[generateAction, scheduleAction, createAction].some(offered) ? (
         <div className="grid gap-2">
-          <Button
-            className="w-fit"
-            variant={items.some((item) => totalOf(item) > 0) ? "outline" : "default"}
-            onClick={() => {
-              setAnnouncement("");
-              setGenerating(true);
-            }}
-            {...(refusal || blocked
-              ? {
-                  disabled: true,
-                  "aria-describedby": [...(refusal ? [refusalId] : []), ...(blocked ? [blockedId] : [])].join(" "),
-                }
-              : {})}
-          >
-            Generate fixtures
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            {offered(generateAction) ? (
+              <Button
+                variant={items.some((item) => totalOf(item) > 0) ? "outline" : "default"}
+                onClick={() => start({ kind: "generate" })}
+                {...disabledBy(blocked)}
+              >
+                Generate fixtures
+              </Button>
+            ) : null}
+            {offered(scheduleAction) && drafts ? (
+              <Button variant="outline" onClick={() => start({ kind: "plan" })} {...disabledBy(blocked)}>
+                Set dates and venues
+              </Button>
+            ) : null}
+            {offered(createAction) && leagueRounds.length > 0 ? (
+              <Button variant="outline" onClick={() => start({ kind: "add" })} {...disabledBy(blocked)}>
+                Add a fixture
+              </Button>
+            ) : null}
+          </div>
           {refusal ? <UnavailableNote id={refusalId} reason={refusal} /> : null}
           {blocked ? (
             <p id={blockedId} className="text-sm text-muted-foreground">
@@ -176,7 +263,7 @@ export function FixturesTab({
       </ViewerSection>
 
       {onlyConflicts ? (
-        <ConflictedFixtures edition={edition} timeZone={timeZone} severalStages={severalStages} chosenRef={chosenRef} />
+        <ConflictedFixtures edition={edition} timeZone={timeZone} severalStages={severalStages} actions={draftActions} chosenRef={chosenRef} />
       ) : shown ? (
         <RoundFixtures
           key={shown.round.id}
@@ -184,27 +271,41 @@ export function FixturesTab({
           round={shown}
           name={roundName(shown, severalStages)}
           timeZone={timeZone}
+          actions={draftActions}
           chosenRef={chosenRef}
         />
       ) : null}
 
-      {generating ? (
-        <GenerateDialog
-          edition={edition}
-          onOpenChange={(open) => !open && setGenerating(false)}
-          onGenerated={(words) => {
-            done.current = true;
-            setAnnouncement(words);
-            setGenerating(false);
-          }}
-          onCloseAutoFocus={(event) => {
-            if (done.current) {
-              done.current = false;
-              event.preventDefault();
-              document.getElementById(roundsHeadingId)?.focus();
-            }
+      {dialog?.kind === "generate" ? (
+        <GenerateDialog {...handlers} onGenerated={(words) => finish(words, roundsHeadingId)} />
+      ) : dialog?.kind === "plan" ? (
+        <ScheduleRoundsDialog
+          {...handlers}
+          rounds={current}
+          onSaved={(words, result) => {
+            setWithoutVenue(result.withoutVenue);
+            finish(words, roundsHeadingId);
           }}
         />
+      ) : dialog?.kind === "add" ? (
+        <AddFixtureDialog
+          {...handlers}
+          rounds={leagueRounds}
+          startRoundId={onlyConflicts ? undefined : shown?.round.id}
+          onSaved={(words, roundId) => {
+            finish(words, shownHeadingId);
+            if (onlyConflicts || roundId !== shown?.round.id) show("round", roundId);
+          }}
+        />
+      ) : dialog?.kind === "schedule" ? (
+        <ScheduleFixtureDialog
+          {...handlers}
+          fixture={dialog.fixture}
+          timeZone={timeZone}
+          onSaved={(words) => finish(words, shownHeadingId)}
+        />
+      ) : dialog?.kind === "discard" ? (
+        <DiscardFixtureDialog {...handlers} fixture={dialog.fixture} onSaved={(words) => finish(words, shownHeadingId)} />
       ) : null}
     </div>
   );
@@ -226,8 +327,16 @@ function RoundFixtures({
   round,
   name,
   timeZone,
+  actions,
   chosenRef,
-}: Readonly<{ edition: Edition; round: FixtureRound; name: string; timeZone: string; chosenRef: RefObject<boolean> }>) {
+}: Readonly<{
+  edition: Edition;
+  round: FixtureRound;
+  name: string;
+  timeZone: string;
+  actions: DraftActions;
+  chosenRef: RefObject<boolean>;
+}>) {
   useFocusWhenChosen(chosenRef);
   const fixtures = useFixtures(edition, { roundId: round.round.id });
   const items = fixtures.data?.pages.flatMap((page) => page.items) ?? [];
@@ -248,7 +357,7 @@ function RoundFixtures({
         {items.length === 0 ? (
           <p className="text-muted-foreground">No fixtures in this round yet.</p>
         ) : (
-          <FixtureDays items={items} edition={edition} timeZone={timeZone} level={4} />
+          <FixtureDays items={items} edition={edition} timeZone={timeZone} actions={actions} level={4} />
         )}
       </FixturePages>
     </ViewerSection>
@@ -260,8 +369,15 @@ function ConflictedFixtures({
   edition,
   timeZone,
   severalStages,
+  actions,
   chosenRef,
-}: Readonly<{ edition: Edition; timeZone: string; severalStages: boolean; chosenRef: RefObject<boolean> }>) {
+}: Readonly<{
+  edition: Edition;
+  timeZone: string;
+  severalStages: boolean;
+  actions: DraftActions;
+  chosenRef: RefObject<boolean>;
+}>) {
   useFocusWhenChosen(chosenRef);
   const fixtures = useFixtures(edition, { conflicts: true });
   const items = fixtures.data?.pages.flatMap((page) => page.items) ?? [];
@@ -274,7 +390,7 @@ function ConflictedFixtures({
           groupBy(items, (item) => item.round.id).map((group) => (
             <section key={group.key} className="grid gap-3">
               <h4 className="font-semibold">{roundName(group.items[0]!, severalStages)}</h4>
-              <FixtureDays items={group.items} edition={edition} timeZone={timeZone} level={5} />
+              <FixtureDays items={group.items} edition={edition} timeZone={timeZone} actions={actions} level={5} />
             </section>
           ))
         )}
@@ -302,8 +418,9 @@ function FixtureDays({
   items,
   edition,
   timeZone,
+  actions,
   level,
-}: Readonly<{ items: readonly Fixture[]; edition: Edition; timeZone: string; level: 4 | 5 }>) {
+}: Readonly<{ items: readonly Fixture[]; edition: Edition; timeZone: string; actions: DraftActions; level: 4 | 5 }>) {
   const Heading = level === 4 ? "h4" : "h5";
   return groupBy(items, (item) => item.schedule?.localDate ?? "").map(({ key, items: ofDay }) => {
     const day = key ? formatWeekday(key) : "Without a date";
@@ -312,7 +429,7 @@ function FixtureDays({
         <Heading className="font-medium">{day}</Heading>
         <ul aria-label={day} className="grid gap-2">
           {ofDay.map((fixture) => (
-            <FixtureItem key={fixture.id} fixture={fixture} edition={edition} timeZone={timeZone} />
+            <FixtureItem key={fixture.id} fixture={fixture} edition={edition} timeZone={timeZone} actions={actions} />
           ))}
         </ul>
       </div>
@@ -320,7 +437,14 @@ function FixtureDays({
   });
 }
 
-function FixtureItem({ fixture, edition, timeZone }: Readonly<{ fixture: Fixture; edition: Edition; timeZone: string }>) {
+function FixtureItem({
+  fixture,
+  edition,
+  timeZone,
+  actions,
+}: Readonly<{ fixture: Fixture; edition: Edition; timeZone: string; actions: DraftActions }>) {
+  const draft = fixture.publication === "DRAFT";
+  const discards = draft && actions.discard && fixture.source === "MANUAL";
   const removed = [fixture.home, fixture.away].filter((side) => side.removed).map(sideName);
   // A draft or a published fixture still to start says which it is; any other status implies it is published.
   const status = fixture.status === "NOT_STARTED" ? fixture.publication : fixture.status;
@@ -358,6 +482,30 @@ function FixtureItem({ fixture, edition, timeZone }: Readonly<{ fixture: Fixture
             </li>
           ))}
         </ul>
+      ) : null}
+      {(draft && actions.schedule) || discards ? (
+        <div className="flex flex-wrap gap-2">
+          {actions.schedule ? (
+            <Button
+              variant="outline"
+              aria-label={`Set date and venue: ${fixtureName(fixture)}`}
+              onClick={() => actions.open({ kind: "schedule", fixture })}
+              {...actions.disabled}
+            >
+              Set date and venue
+            </Button>
+          ) : null}
+          {discards ? (
+            <Button
+              variant="outline"
+              aria-label={`Delete fixture: ${fixtureName(fixture)}`}
+              onClick={() => actions.open({ kind: "discard", fixture })}
+              {...actions.disabled}
+            >
+              Delete
+            </Button>
+          ) : null}
+        </div>
       ) : null}
     </li>
   );

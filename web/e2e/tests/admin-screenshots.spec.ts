@@ -1452,6 +1452,26 @@ test("screenshots of the New competition wizard", async ({ browser, page, reques
   await page.getByRole("dialog").getByRole("button", { name: "Generate fixtures" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByText("Made 2 draft fixtures.")).toBeVisible();
+
+  // T6a2: the bulk plan dates both drafts; then each dialog of a draft.
+  await page.getByRole("button", { name: "Set dates and venues" }).click();
+  await page.getByRole("dialog").getByLabel("Start times").fill("14:00, 16:00");
+  await shoot(page, "edition-set-dates-dialog", [phone, ...widths]);
+  await page.getByRole("dialog").getByRole("button", { name: "Set dates and venues" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByText(/^Set the date of 2 drafts\./)).toBeVisible();
+  await expect(loading(page)).toHaveCount(0);
+  await shoot(page, "edition-fixtures-dated", [phone, ...widths]);
+  await page.getByRole("button", { name: /^Set date and venue: / }).first().click();
+  await expect(page.getByRole("dialog").getByLabel("Start time")).toHaveValue("14:00");
+  await shoot(page, "edition-schedule-fixture-dialog", [phone, ...widths]);
+  await page.getByRole("dialog").getByRole("button", { name: "Cancel" }).click();
+  await page.getByRole("button", { name: "Add a fixture" }).click();
+  await expect(page.getByRole("dialog").getByLabel("Home")).toBeVisible();
+  await shoot(page, "edition-add-fixture-dialog", [phone, ...widths]);
+  await page.getByRole("dialog").getByRole("button", { name: "Cancel" }).click();
+
+  // Both on one afternoon, by the API, for the conflicts.
   const fixturesPath = `/api/admin/v1/competitions/${competitionId}/editions/${editionId}/fixtures`;
   const drafts = (await (await request.get(fixturesPath, { headers })).json()) as { items: { id: string; version: number }[] };
   expect(drafts.items).toHaveLength(2);

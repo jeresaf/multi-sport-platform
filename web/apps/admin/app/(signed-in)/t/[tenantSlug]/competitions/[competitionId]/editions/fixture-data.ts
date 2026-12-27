@@ -1,13 +1,12 @@
 // An edition's fixtures (S10 D19, D23): its rounds with their counts, one round's fixtures or every one with a conflict,
-// and Generate, with what it deletes first. Under the edition's query key, so whatever changes its entrants reads them again.
+// and what generating deletes first (the changes are in fixture-commands.ts). Under the edition's query key, so whatever changes its entrants reads them again.
 import type { components } from "@msp/api-client";
 import { slotWords } from "@msp/ui/lib/words";
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { call } from "@/lib/api";
 import { humanizeCode } from "@/lib/codes";
 import { formatDay } from "@/lib/entitlements";
 import { useTenantWorkspace } from "@/lib/tenant-workspace";
-import { competitionQueryKey } from "../../competitions-data";
 import { editionQueryKey } from "./edition-data";
 import type { EditionRef } from "./registration-data";
 
@@ -21,7 +20,6 @@ type Schedule = Schemas["FixtureScheduleResponse"];
 type NamedSide = Pick<Schemas["ConflictingSideResponse"], "kind" | "team" | "sourcePairingCode">;
 
 export const fixtureReadAction = "fixture.read";
-export const generateAction = "fixture.generate";
 
 export function fixturesQueryKey(tenantId: string, competitionId: string, editionId: string) {
   return [...editionQueryKey(tenantId, competitionId, editionId), "fixtures"] as const;
@@ -94,28 +92,6 @@ export function useReplacedDrafts(edition: EditionRef) {
         cursor = page.page.hasMore ? (page.page.nextCursor ?? undefined) : undefined;
       } while (cursor);
       return replaced;
-    },
-  });
-}
-
-/** Makes a draft for each pairing without a fixture; the drafts of an earlier draw are deleted first. */
-export function useGenerateFixtures(edition: EditionRef) {
-  const { client } = useTenantWorkspace();
-  const { tenant } = useTenantWorkspace();
-  const queryClient = useQueryClient();
-  const reload = useReloadFixtures(edition);
-  return useMutation({
-    mutationFn: () =>
-      call(
-        client.POST("/api/admin/v1/competitions/{competitionId}/editions/{editionId}/fixtures/generate", {
-          params: { path: { competitionId: edition.competitionId, editionId: edition.id } },
-        }),
-      ),
-    onSuccess: () => void reload(),
-    // A refusal means that the edition (its fixtures with it) or the competition isn't as shown.
-    onError: () => {
-      void queryClient.invalidateQueries({ queryKey: editionQueryKey(tenant.tenantId, edition.competitionId, edition.id) });
-      void queryClient.invalidateQueries({ queryKey: competitionQueryKey(tenant.tenantId, edition.competitionId) });
     },
   });
 }
