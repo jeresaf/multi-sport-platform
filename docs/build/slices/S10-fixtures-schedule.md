@@ -392,7 +392,7 @@ Deliver:
 
 Acceptance:
 - [x] `seed --category DEMO` twice gives KMSA's league its fixtures, with no change on the second run (test).
-- [ ] The slice demo runs in CI.
+- [x] The slice demo runs in CI (#225's E2E job on 6f887da).
 
 ## Carried over from S09 (slice review 2026-12-24)
 
@@ -410,15 +410,26 @@ The rest of S09's tech debt keeps its trigger in PROGRESS.md.
 
 ## Slice acceptance
 
-- [ ] Six entrants in a double round robin → 30 fixtures, the same for the same draw; conflicts flagged (tests, e2e).
-- [ ] A published fixture can't be edited; a reschedule makes version 2 with its reason and shows on the public site
-      (tests, e2e).
-- [ ] Only published fixtures are public, with `PUBLIC` fields only, on the tenant's own host (tests, e2e).
-- [ ] A published structure with live fixtures can't be redrawn (test).
-- [ ] Every new table is in the isolation harness, the RLS exception list is unchanged, and every new endpoint has
-      allowed and denied authorization tests.
-- [ ] No sport code in generic backend or web code; the DEMO seed and the slice demo run in CI.
-- [ ] Docs updated (D26); the S09 carry-overs above are done or moved, and PROGRESS.md says where.
+- [x] Six entrants in a double round robin → 30 fixtures, the same for the same draw; conflicts flagged (tests, e2e).
+      Evidence: `GenerateFixturesTests`, `FixturePlanTests` (the hash), `FixtureConflictTests`; e2e `admin-fixtures-demo`
+      (T8b).
+- [x] A published fixture can't be edited; a reschedule makes version 2 with its reason and shows on the public site
+      (tests, e2e). Evidence: `PublishFixturesTests`, `ScheduleFixtureTests`, `RescheduleFixtureTests`,
+      `PublicFixtureTests`; e2e `admin-fixtures-demo` (the history, then the fan's page), `public-fixtures`.
+- [x] Only published fixtures are public, with `PUBLIC` fields only, on the tenant's own host (tests, e2e). Evidence:
+      `PublicFixtureTests`; e2e `admin-fixtures-demo` (drafts, reasons and the other organisation's site),
+      `public-fixtures`.
+- [x] A published structure with live fixtures can't be redrawn (test). Evidence: `StructureGuardTests`.
+- [x] Every new table is in the isolation harness, the RLS exception list is unchanged, and every new endpoint has
+      allowed and denied authorization tests. Evidence: `IsolationSamples` (Contest, ContestParticipant,
+      ContestScheduleVersion, ContestStatusChange, FixturePolicy, FixtureGenerationRun), `RlsCoverageTests` unchanged,
+      `AuthorizationMatrixTests`.
+- [x] No sport code in generic backend or web code; the DEMO seed and the slice demo run in CI (#225's CI on 6f887da).
+      Evidence: `SportLiteralTests`, the web ESLint rule over identifiers and JSX text, `DemoFixtureSeederTests`, e2e
+      `admin-fixtures-demo`.
+- [x] Docs updated (D26); the S09 carry-overs above are done or moved, and PROGRESS.md says where. The reopen guard is
+      done (T3b2), as are the stale descriptions (T1a); "none has started" is S12's, walkovers are S13's, and the Entrants
+      limit keeps its trigger in PROGRESS.md.
 
 ## Implementation notes
 
@@ -529,3 +540,8 @@ The rest of S09's tech debt keeps its trigger in PROGRESS.md.
 - **S10-T8 (owner, plan 2026-12-27):** T8a (builder): Bunga Breakers' home fixtures move to Seeta Hill once the rounds are dated,
   each by its own command, as the bulk plan knows only home venues. A complete run leaves what a user
   changed after it. The demo seeders' shared helpers are `DemoSeed`; Registry keeps its own refusal message, which lists duplicates.
+  T8b (builder): the demo's six teams have three grounds. Kisaasi Kestrels, Kansanga Harriers and Kireka Kingfishers share
+  one, and are all at home only in round 1, whose two start times then give the one conflict. The draw is `SEEDED`, so the
+  rounds are always the same, and the edition starts on a Saturday two to three weeks after the day the test runs. The
+  scene up to the started edition goes through the API, as S09's demo shows it. D26's documents were updated with each
+  task; T8b adds "conflict" to the glossary.

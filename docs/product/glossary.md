@@ -76,6 +76,7 @@ from definitions (Match, Game, Bout, Innings…). New terms are added here first
 |---|---|---|
 | Contest | Universal unit of competition (match, game, bout, heat) | Always "match" |
 | Fixture | A contest viewed as planned (time, venue, publication) | Live state |
+| Conflict | What is wrong with a fixture's time or venue (a team or a ground used twice, a day outside the edition): it stops publishing or only needs a check | Validation error |
 | Schedule version | One time/venue/reason record of a contest | Contest status |
 | Contest status | Operational lifecycle (`NOT_STARTED`, `LIVE`, `ENDED`…) | Sport phase |
 | Sport phase / period | Segment of play from the definition (`SECOND_HALF`) | Status, round |

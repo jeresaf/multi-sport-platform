@@ -7,16 +7,13 @@ at the start of every review.
 
 - **Current slice:** S10 — Fixtures and schedule (docs/build/slices/S10-fixtures-schedule.md, written by the S09 slice
   review). S00–S09 are done
-- **Current task:** S10-T8a — the demo fixtures (in review)
-- **Next:** S10-T8b — the slice demo e2e and slice close
-- **Blocked on:** S10-T8a's merge
+- **Current task:** S10-T8b — the slice demo e2e and slice close (in review)
+- **Next:** the S10 slice review and the S11 spec (reviewer)
+- **Blocked on:** S10-T8b's merge
 
 ## Next up
 
-1. S10-T8b — slice close (S10 D26; plan approved 2026-12-27), after T8a:
-   - The slice demo e2e `admin-fixtures-demo` (Cisticola, Tinkerbird), docs, slice acceptance. Its draw is `SEEDED`; Kisaasi
-     Kestrels, Kansanga Harriers and Kireka Kingfishers share a ground, so with two kick-offs only round 1 has a conflict. Its
-     dates are relative to the day it runs, as the public pages start from today
+1. The S10 slice review, and S11's detailed spec (reviewer), after S10-T8b
 
 ## Log
 
@@ -237,6 +234,7 @@ at the start of every review.
 | 2026-12-27 | S10-T7a2 | #222 | The public home page by day: the day before and after, any day by a plain form, fixtures by sport, competition and round, changes in words; an empty day links to the nearest with fixtures. Works without JavaScript | No API changes, migrations, codes or packages. The header's links come with T7b |
 | 2026-12-27 | S10-T7b | #223 | The public competitions list, a competition's fixtures by edition and a team's page with its fixtures; from today with a link to all, or all when none is coming. The site's header links Home and Competitions; fixtures link their competition and teams | No API changes, migrations, codes or packages. Team category words moved to `@msp/ui` |
 | 2026-12-27 | S10-T8a | #224 | DEMO fixtures (D25): `operations.demo.fixtures` (order 60) gives Metro Football League 2027 its 90 fixtures through Match Operations' commands: dated on Saturdays from 6 February, rounds 1–9 published, one moved and one postponed. Resumes where it stopped; what a user changed after a complete run stays | The demo seeders' shared helpers moved to `DemoSeed` and `FindActiveDemoTenantAsync` (tech debt S08-T6a N4 closed). No API changes, migrations, codes or packages |
+| 2026-12-27 | S10-T8b | #225 | Slice demo e2e `admin-fixtures-demo` on two tenants of its own (Cisticola Sports Association, Tinkerbird Schools Sports Circle): Moses generates 30 fixtures, dates them, clears the one conflict, publishes round 1, then the rest, reschedules one and postpones another; Joan reads her team's ten; a fan sees no drafts and no reasons; the other organisation's site shows none. Slice acceptance with its evidence; glossary, admin-app.md, pilot-customer.md | Web e2e and docs only: no API changes, migrations, codes or packages. The scene goes through the API. The whole e2e suite passed locally (64) |
 
 ## Deviations from spec (agreed)
 
