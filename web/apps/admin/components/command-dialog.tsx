@@ -23,6 +23,7 @@ export function CommandDialog({
   title,
   description,
   submitLabel,
+  dismissLabel = "Cancel",
   pending,
   error,
   showAlert,
@@ -38,6 +39,8 @@ export function CommandDialog({
   title: string;
   description: ReactNode;
   submitLabel: string;
+  /** The button that closes without doing it, when "Cancel" could be read as the command itself. */
+  dismissLabel?: string;
   pending: boolean;
   error: unknown;
   showAlert: boolean;
@@ -77,7 +80,7 @@ export function CommandDialog({
           {children}
           <DialogFooter>
             <Button variant="outline" disabled={pending} onClick={() => onOpenChange(false)}>
-              Cancel
+              {dismissLabel}
             </Button>
             <Button
               type="submit"

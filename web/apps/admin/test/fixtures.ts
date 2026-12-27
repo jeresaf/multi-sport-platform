@@ -48,6 +48,7 @@ export function fixture(overrides: Partial<Fixture> = {}): Fixture {
     source: "GENERATED",
     stage,
     round: { id: id("b01"), number: 1, code: "ROUND_1" },
+    pairingId: id("a01"),
     pairingCode: "ROUND_1_1",
     sequence: 1,
     publication: "DRAFT",

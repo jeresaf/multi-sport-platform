@@ -1527,6 +1527,38 @@ test("screenshots of the New competition wizard", async ({ browser, page, reques
   await expect(publish).toHaveCount(0);
   await expect(page.getByRole("heading", { level: 3, name: "Rounds" })).toBeVisible();
 
+  // T6b2: round 1's published fixture is rescheduled, postponed and cancelled, then replaced; its history tells it all.
+  const change = page.getByRole("dialog");
+  await page.getByRole("button", { name: /^Reschedule: / }).click();
+  await change.getByLabel("Start time").fill("15:30");
+  await change.getByLabel("Reason").fill("The visitors arrive later");
+  await change.getByLabel("Public note (optional)").fill("Starts later than announced.");
+  await shoot(page, "edition-reschedule-dialog", [phone, ...widths]);
+  await change.getByRole("button", { name: "Reschedule" }).click();
+  await expect(change).toHaveCount(0);
+  await expect(page.getByText(/^Rescheduled .*15:30/)).toBeVisible();
+  await page.getByRole("button", { name: /^Postpone: / }).click();
+  await change.getByLabel("Reason").fill("Waterlogged pitch");
+  await shoot(page, "edition-postpone-dialog", [phone, ...widths]);
+  await change.getByRole("button", { name: "Postpone" }).click();
+  await expect(change).toHaveCount(0);
+  await expect(page.getByText(/^Postponed .*\.$/)).toBeVisible();
+  await page.getByRole("button", { name: /^Cancel fixture: / }).click();
+  await change.getByLabel("Reason").fill("No free day before the season ends");
+  await change.getByRole("button", { name: "Cancel fixture" }).click();
+  await expect(change).toHaveCount(0);
+  await page.getByRole("button", { name: /^Add a replacement: / }).click();
+  await change.getByRole("button", { name: "Add replacement" }).click();
+  await expect(change).toHaveCount(0);
+  await expect(page.getByText(/^Added a replacement for /)).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Add a replacement: / })).toHaveCount(0);
+  await expect(loading(page)).toHaveCount(0);
+  await shoot(page, "edition-fixtures-changed", [phone, ...widths]);
+  await page.getByRole("button", { name: /^History: / }).click();
+  await expect(change.getByRole("list", { name: "History" }).getByRole("listitem")).toHaveCount(4);
+  await shoot(page, "edition-fixture-history-dialog", [phone, ...widths]);
+  await change.getByRole("button", { name: "Close" }).first().click();
+
   // T6e1: Moses Okello, invited as Competition manager of Metro League only. Members & roles names his role with the
   // competition; signed in, he finds it under My competitions and opens its page, without the Competitions directory.
   const moses = { email: personEmail("moses.okello", tenant.slug), password: newPassword() };

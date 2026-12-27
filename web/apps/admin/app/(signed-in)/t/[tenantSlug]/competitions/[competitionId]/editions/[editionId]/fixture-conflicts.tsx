@@ -8,7 +8,15 @@ export function ConflictList({
   conflicts,
   editionId,
   timeZone,
-}: Readonly<{ fixture: Fixture; conflicts: readonly FixtureConflict[]; editionId: string; timeZone: string }>) {
+  stops = "Fix before publishing",
+}: Readonly<{
+  fixture: Fixture;
+  conflicts: readonly FixtureConflict[];
+  editionId: string;
+  timeZone: string;
+  /** What a conflict that refuses the change says. */
+  stops?: string;
+}>) {
   return (
     <ul aria-label={`Conflicts of ${fixtureName(fixture)}`} className="grid gap-1 text-sm">
       {conflicts.map((conflict) => (
@@ -18,7 +26,7 @@ export function ConflictList({
             className={cn("mt-0.5 size-4 shrink-0", conflict.severity === "REFUSE" ? "text-destructive" : "text-warning")}
           />
           <span className="min-w-0 break-words">
-            <span className="font-medium">{conflict.severity === "REFUSE" ? "Fix before publishing" : "Check"}</span>
+            <span className="font-medium">{conflict.severity === "REFUSE" ? stops : "Check"}</span>
             {`: ${conflictWords(conflict, fixture, editionId, timeZone)}`}
           </span>
         </li>

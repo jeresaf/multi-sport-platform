@@ -3,7 +3,8 @@
 // The edition's Fixtures tab (S10 D23, T6a1; for `fixture.read`): the rounds with their counts, then one round's fixtures by
 // day with its byes, or every fixture with a conflict, which to show being in the address (`?round=`, `?conflicts=true`). For their
 // action holders: **Generate fixtures**, saying first which drafts it deletes; **Set dates and venues** and **Add a fixture**; and
-// on a draft its date and venue, or its deletion (T6a2, fixture-dialogs.tsx); **Publish fixtures** (T6b1). Times are by each fixture's own clocks.
+// on a draft its date and venue, or its deletion (T6a2, fixture-dialogs.tsx); **Publish fixtures** (T6b1);
+// on a published fixture its changes, a replacement and its history (T6b2, fixture-change-dialogs.tsx). Times are by each fixture's own clocks.
 import { Button } from "@msp/ui/components/button";
 import { cn } from "@msp/ui/lib/utils";
 import { TriangleAlert } from "lucide-react";
@@ -19,6 +20,7 @@ import { useTenantTimeZoneOnceRead } from "@/lib/tenant-settings";
 import { useTenantWorkspace } from "@/lib/tenant-workspace";
 import { editionsClosedNote, type Competition } from "../../../competitions-data";
 import type { Edition } from "../edition-data";
+import { cancelAction, postponeAction, replaceable, rescheduleAction } from "../fixture-changes";
 import {
   createAction,
   discardAction,
@@ -49,6 +51,12 @@ import {
   type FixtureRound,
 } from "../fixture-data";
 import { useStructure } from "../structure-data";
+import {
+  FixtureHistoryDialog,
+  MoveFixtureDialog,
+  ReplaceFixtureDialog,
+  RescheduleFixtureDialog,
+} from "./fixture-change-dialogs";
 import { ConflictList } from "./fixture-conflicts";
 import { AddFixtureDialog, DiscardFixtureDialog, ScheduleFixtureDialog, ScheduleRoundsDialog } from "./fixture-dialogs";
 import { PublishFixturesDialog } from "./publish-fixtures-dialog";
@@ -61,11 +69,18 @@ const refusalId = "fixture-actions-unavailable";
 const blockedId = "fixture-actions-blocked";
 const publishBlockedId = "fixture-publish-blocked";
 
-/** The dialog open: on the edition, or on one draft. */
-type Open = { kind: "generate" | "plan" | "publish" | "add" } | { kind: "schedule" | "discard"; fixture: Fixture };
+/** The dialog open: on the edition, or on one fixture. */
+type Open =
+  | { kind: "generate" | "plan" | "publish" | "add" } 
+  | { kind: "schedule" | "discard" | "reschedule" | "postpone" | "cancel" | "history"; fixture: Fixture }
+  | { kind: "replace"; fixture: Fixture; pairingId: string };
 
-/** What a draft offers, under every list. `disabled` is on the buttons of whoever can't use them now, with the reason above. */
-type DraftActions = { schedule: boolean; discard: boolean; disabled: DisabledProps; open: (open: Open) => void };
+/** What fixtures offer, under every list. `disabled` is on the buttons of whoever can't use them now, with the reason above. */
+type FixtureActions = {
+  offered: (action: string) => boolean;
+  disabled: DisabledProps;
+  open: (open: Open) => void;
+};
 type DisabledProps = { disabled?: true; "aria-describedby"?: string };
 
 export function FixturesTab({
@@ -103,7 +118,9 @@ export function FixturesTab({
     items.find((item) => item.round.id === searchParams.get("round")) ?? items.find((item) => item.drafts > 0) ?? items[0];
 
   const offered = (action: string) => can(action) || unavailable(action) !== null;
-  const refusal = [generateAction, scheduleAction, publishAction, createAction, discardAction].reduce<string | null>(
+  const planning = [generateAction, scheduleAction, publishAction, createAction].some(offered);
+  const changes = [discardAction, rescheduleAction, postponeAction, cancelAction];
+  const refusal = [generateAction, scheduleAction, publishAction, createAction, ...changes].reduce<string | null>(
     (found, action) => found ?? (can(action) ? null : unavailable(action)),
     null,
   );
@@ -155,9 +172,8 @@ export function FixturesTab({
       }
     },
   };
-  const draftActions: DraftActions = {
-    schedule: offered(scheduleAction),
-    discard: offered(discardAction),
+  const fixtureActions: FixtureActions = {
+    offered,
     disabled: disabledBy(closed),
     open: start,
   };
@@ -196,9 +212,9 @@ export function FixturesTab({
           ))}
         </ul>
       ) : null}
-      {[generateAction, scheduleAction, publishAction, createAction].some(offered) ? (
+      {planning || changes.some(offered) ? (
         <div className="grid gap-2">
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2 empty:hidden">
             {offered(generateAction) ? (
               <Button
                 variant={items.some((item) => totalOf(item) > 0) ? "outline" : "default"}
@@ -229,9 +245,10 @@ export function FixturesTab({
             ) : null}
           </div>
           {refusal ? <UnavailableNote id={refusalId} reason={refusal} /> : null}
-          {blocked ? (
+          {/* Changing a published fixture needs no published draw. */}
+          {closed || (blocked && planning) ? (
             <p id={blockedId} className="text-sm text-muted-foreground">
-              {blocked}
+              {closed ?? blocked}
             </p>
           ) : null}
           {unopened && drafts && offered(publishAction) ? (
@@ -286,7 +303,7 @@ export function FixturesTab({
       </ViewerSection>
 
       {onlyConflicts ? (
-        <ConflictedFixtures edition={edition} timeZone={timeZone} severalStages={severalStages} actions={draftActions} chosenRef={chosenRef} />
+        <ConflictedFixtures edition={edition} timeZone={timeZone} severalStages={severalStages} actions={fixtureActions} chosenRef={chosenRef} />
       ) : shown ? (
         <RoundFixtures
           key={shown.round.id}
@@ -294,7 +311,7 @@ export function FixturesTab({
           round={shown}
           name={roundName(shown, severalStages)}
           timeZone={timeZone}
-          actions={draftActions}
+          actions={fixtureActions}
           chosenRef={chosenRef}
         />
       ) : null}
@@ -337,6 +354,29 @@ export function FixturesTab({
         />
       ) : dialog?.kind === "discard" ? (
         <DiscardFixtureDialog {...handlers} fixture={dialog.fixture} onSaved={(words) => finish(words, shownHeadingId)} />
+      ) : dialog?.kind === "reschedule" ? (
+        <RescheduleFixtureDialog
+          {...handlers}
+          fixture={dialog.fixture}
+          timeZone={timeZone}
+          onSaved={(words) => finish(words, shownHeadingId)}
+        />
+      ) : dialog?.kind === "postpone" || dialog?.kind === "cancel" ? (
+        <MoveFixtureDialog
+          {...handlers}
+          fixture={dialog.fixture}
+          move={dialog.kind}
+          onSaved={(words) => finish(words, shownHeadingId)}
+        />
+      ) : dialog?.kind === "replace" ? (
+        <ReplaceFixtureDialog
+          {...handlers}
+          fixture={dialog.fixture}
+          pairingId={dialog.pairingId}
+          onSaved={(words) => finish(words, shownHeadingId)}
+        />
+      ) : dialog?.kind === "history" ? (
+        <FixtureHistoryDialog edition={edition} fixture={dialog.fixture} timeZone={timeZone} onOpenChange={handlers.onOpenChange} />
       ) : null}
     </div>
   );
@@ -365,7 +405,7 @@ function RoundFixtures({
   round: FixtureRound;
   name: string;
   timeZone: string;
-  actions: DraftActions;
+  actions: FixtureActions;
   chosenRef: RefObject<boolean>;
 }>) {
   useFocusWhenChosen(chosenRef);
@@ -406,7 +446,7 @@ function ConflictedFixtures({
   edition: Edition;
   timeZone: string;
   severalStages: boolean;
-  actions: DraftActions;
+  actions: FixtureActions;
   chosenRef: RefObject<boolean>;
 }>) {
   useFocusWhenChosen(chosenRef);
@@ -451,8 +491,9 @@ function FixtureDays({
   timeZone,
   actions,
   level,
-}: Readonly<{ items: readonly Fixture[]; edition: Edition; timeZone: string; actions: DraftActions; level: 4 | 5 }>) {
+}: Readonly<{ items: readonly Fixture[]; edition: Edition; timeZone: string; actions: FixtureActions; level: 4 | 5 }>) {
   const Heading = level === 4 ? "h4" : "h5";
+  const replaceableIds = replaceable(items);
   return groupBy(items, (item) => item.schedule?.localDate ?? "").map(({ key, items: ofDay }) => {
     const day = key ? formatWeekday(key) : "Without a date";
     return (
@@ -460,7 +501,7 @@ function FixtureDays({
         <Heading className="font-medium">{day}</Heading>
         <ul aria-label={day} className="grid gap-2">
           {ofDay.map((fixture) => (
-            <FixtureItem key={fixture.id} fixture={fixture} edition={edition} timeZone={timeZone} actions={actions} />
+            <FixtureItem key={fixture.id} fixture={fixture} edition={edition} timeZone={timeZone} actions={actions} replaces={replaceableIds.has(fixture.id)} />
           ))}
         </ul>
       </div>
@@ -473,9 +514,24 @@ function FixtureItem({
   edition,
   timeZone,
   actions,
-}: Readonly<{ fixture: Fixture; edition: Edition; timeZone: string; actions: DraftActions }>) {
+  replaces,
+}: Readonly<{ fixture: Fixture; edition: Edition; timeZone: string; actions: FixtureActions; replaces: boolean }>) {
+  const name = fixtureName(fixture);
+  const { offered, open } = actions;
   const draft = fixture.publication === "DRAFT";
-  const discards = draft && actions.discard && fixture.source === "MANUAL";
+  const waiting = !draft && fixture.status === "NOT_STARTED";
+  const changeable = waiting || fixture.status === "POSTPONED";
+  const buttons: Array<{ label: string; of: Open } | null> = [
+    draft && offered(scheduleAction) ? { label: "Set date and venue", of: { kind: "schedule", fixture } } : null,
+    draft && offered(discardAction) && fixture.source === "MANUAL" ? { label: "Delete fixture", of: { kind: "discard", fixture } } : null,
+    changeable && offered(rescheduleAction) ? { label: "Reschedule", of: { kind: "reschedule", fixture } } : null,
+    waiting && offered(postponeAction) ? { label: "Postpone", of: { kind: "postpone", fixture } } : null,
+    changeable && offered(cancelAction) ? { label: "Cancel fixture", of: { kind: "cancel", fixture } } : null,
+    replaces && fixture.pairingId !== null && offered(createAction)
+      ? { label: "Add a replacement", of: { kind: "replace", fixture, pairingId: fixture.pairingId } }
+      : null,
+  ];
+  const shownButtons = buttons.filter((button) => button !== null);
   const removed = [fixture.home, fixture.away].filter((side) => side.removed).map(sideName);
   // A draft or a published fixture still to start says which it is; any other status implies it is published.
   const status = fixture.status === "NOT_STARTED" ? fixture.publication : fixture.status;
@@ -501,28 +557,18 @@ function FixtureItem({
       {fixture.conflicts.length > 0 ? (
         <ConflictList fixture={fixture} conflicts={fixture.conflicts} editionId={edition.id} timeZone={timeZone} />
       ) : null}
-      {(draft && actions.schedule) || discards ? (
+      {shownButtons.length > 0 || !draft ? (
         <div className="flex flex-wrap gap-2">
-          {actions.schedule ? (
-            <Button
-              variant="outline"
-              aria-label={`Set date and venue: ${fixtureName(fixture)}`}
-              onClick={() => actions.open({ kind: "schedule", fixture })}
-              {...actions.disabled}
-            >
-              Set date and venue
+          {shownButtons.map(({ label, of }) => (
+            <Button key={of.kind} variant="outline" aria-label={`${label}: ${name}`} onClick={() => open(of)} {...actions.disabled}>
+              {label}
             </Button>
-          ) : null}
-          {discards ? (
-            <Button
-              variant="outline"
-              aria-label={`Delete fixture: ${fixtureName(fixture)}`}
-              onClick={() => actions.open({ kind: "discard", fixture })}
-              {...actions.disabled}
-            >
-              Delete
+          ))}
+          {draft ? null : (
+            <Button variant="outline" aria-label={`History: ${name}`} onClick={() => open({ kind: "history", fixture })}>
+              History
             </Button>
-          ) : null}
+          )}
         </div>
       ) : null}
     </li>
