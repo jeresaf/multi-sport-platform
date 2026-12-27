@@ -21,7 +21,7 @@ export function RuleChoices<T extends string>({
               type="radio"
               value={choice.value}
               aria-describedby={`${id}-detail`}
-              className="mt-1 size-5 accent-primary"
+              className="mt-1 size-5 shrink-0 accent-primary"
               {...registration}
             />
             <span className="grid gap-0.5">
