@@ -184,12 +184,12 @@ function QuickMatchDialog({ competition: given, onClose }: Readonly<{ competitio
             <Link href={editionHref(heldLabel.id)} className={linkClass}>
               {heldLabel.label}
             </Link>{" "}
-            has it. For another contest that day, give a label of its own.
+            has it. If that is this contest, finish it there; for another that day, give a label of its own.
           </p>
         ) : null
       }
       confirmDisabled={stopped || waitsForTick || (competition !== null && !rules?.length)}
-      confirmDescribedBy={stopped ? summaryId : waitsForTick ? reviewedId : noRulesId}
+      confirmDescribedBy={stopped ? summaryId : waitsForTick ? reviewedId : rules?.length === 0 ? noRulesId : undefined}
       onSubmit={() => void (competition === null ? submitChoice() : submitMatch())}
       onOpenChange={(open) => !open && onClose()}
     >
@@ -197,11 +197,24 @@ function QuickMatchDialog({ competition: given, onClose }: Readonly<{ competitio
         <ChooseCompetition form={choice} disabled={pending} onFound={setFound} />
       ) : (
         <>
-          {given ? null : (
-            <p ref={intro} tabIndex={-1} className="rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring">
-              {created ? `${competition.name} was created. Now its first contest.` : `For ${competition.name}.`}
-            </p>
-          )}
+          <div className="grid gap-2">
+            {given ? null : (
+              <p ref={intro} tabIndex={-1} className="rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                {created ? `${competition.name} was created. Now its first contest.` : `For ${competition.name}.`}
+              </p>
+            )}
+            {/* Always there, so that what it comes to say is read out. */}
+            <div id={summaryId} role="status" className="font-medium">
+              {run.isPending ? "Making and publishing the fixture…" : progress ? progressWords(progress) : null}
+            </div>
+            {progress && !run.isPending ? (
+              <p>
+                <Link href={editionHref(progress.edition.id)} className={linkClass}>
+                  Finish it on the edition&apos;s Fixtures tab
+                </Link>
+              </p>
+            ) : null}
+          </div>
           {progress === null ? (
             rules === null ? (
               templates.isError ? <ProblemAlert error={templates.error} /> : <Loading />
@@ -210,18 +223,7 @@ function QuickMatchDialog({ competition: given, onClose }: Readonly<{ competitio
             ) : (
               <MatchFields form={match} competition={competition} rules={rules} disabled={pending} />
             )
-          ) : run.isPending ? (
-            <p role="status">Making and publishing the fixture…</p>
-          ) : (
-            <div id={summaryId} className="grid gap-2">
-              <p className="font-medium">{progressWords(progress)}</p>
-              <p>
-                <Link href={editionHref(progress.edition.id)} className={linkClass}>
-                  Finish it on the edition&apos;s Fixtures tab
-                </Link>
-              </p>
-            </div>
-          )}
+          ) : null}
           {refused && progress?.fixture ? (
             <ConflictList
               fixture={progress.fixture}

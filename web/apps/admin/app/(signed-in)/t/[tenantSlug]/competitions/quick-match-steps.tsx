@@ -73,6 +73,13 @@ export function ChooseCompetition({
   const { setValue } = form;
   const { errors } = form.formState;
   const [mode, variant] = form.watch(["mode", "variant"]);
+  // The search forgets its choice's name when it leaves the page, so the choice goes with it.
+  const modeField = form.register("mode", {
+    onChange: () => {
+      setValue("competitionId", "");
+      onFound(null);
+    },
+  });
   const only = sports.length === 1 ? sports[0]!.variant : null;
   useEffect(() => {
     // Once the choices are shown: the select takes the value of an option it has.
@@ -82,7 +89,7 @@ export function ChooseCompetition({
   return (
     <fieldset disabled={disabled} className="grid gap-4">
       {creates ? (
-        <RuleChoices name="quick-match-competition" legend="Competition" choices={modes} registration={form.register("mode")} />
+        <RuleChoices name="quick-match-competition" legend="Competition" choices={modes} registration={modeField} />
       ) : null}
       {mode === "EXISTING" ? (
         <Controller
@@ -254,7 +261,7 @@ export function MatchFields({
           id="quick-match-venue"
           label="Venue"
           hint={venue === "HOME" ? "To be confirmed when the home team has no open venue of its own." : undefined}
-          {...register("venue")}
+          {...register("venue", { onChange: () => setValue("venueId", "") })}
         >
           <option value="HOME">The home team&apos;s own venue</option>
           <option value="KEEP">To be confirmed</option>

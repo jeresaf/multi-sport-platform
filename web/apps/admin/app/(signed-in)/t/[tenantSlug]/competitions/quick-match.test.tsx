@@ -239,6 +239,25 @@ describe("Quick match", () => {
     expect(posts(requests)[2]).toEqual(["schedule", { ...scheduleBody, venue, venueId }]);
   });
 
+  it("asks for the venue, or the competition, again after another option was taken meanwhile", async () => {
+    await openList();
+    fireEvent.click(quickButton()!);
+    await choose("Which competition", "metro s", series.name);
+    fireEvent.click(dialog().getByLabelText("A new one"));
+    fireEvent.click(dialog().getByLabelText("One you have"));
+    press("Next");
+    expect(await dialog().findByText("Choose the competition.")).toBeTruthy();
+    await choose("Which competition", "metro s", series.name);
+    press("Next");
+    await fillMatch();
+    type("Venue", "VENUE");
+    await choose("Which venue", "bukoto", bukoto.name);
+    type("Venue", "KEEP");
+    type("Venue", "VENUE");
+    press("Create and publish");
+    expect(await dialog().findByText("Choose the venue.")).toBeTruthy();
+  });
+
   it("offers no other venue without the venues", async () => {
     await openCompetition(series, {}, [...reads, ...quick]);
     fireEvent.click(quickButton()!);
@@ -304,11 +323,12 @@ describe("Quick match", () => {
     ["publish", "Its fixture has its date and still has to be published."],
   ])("says what exists when %s is refused, and leads to where to finish it", async (step, words) => {
     const requests = await openOnCompetition({
-      [stepPath(step)]: { status: 409, body: problem("COMPETITION_ARCHIVED", 409) },
+      [stepPath(step)]: { status: 409, body: problem("FIXTURE_COMPETITION_ARCHIVED", 409) },
     });
     await fillMatch();
     press("Create and publish");
-    expect(await dialog().findByText(`${made.label} was created, with both teams in it. ${words}`)).toBeTruthy();
+    const summary = await dialog().findByText(`${made.label} was created, with both teams in it. ${words}`);
+    expect(summary.getAttribute("role")).toBe("status");
     expect(dialog().getByRole("link", { name: /^Finish it/ }).getAttribute("href")).toBe(fixturesTab());
     expect(dialog().getByRole("alert")).toBeTruthy();
     expect(button("Try again")).toHaveProperty("disabled", true);
@@ -316,13 +336,16 @@ describe("Quick match", () => {
     expect(navigation.push).not.toHaveBeenCalled();
   });
 
-  it("goes on from the step that failed, without a second edition", async () => {
+  it.each([
+    ["a failure on the way", 500, "PLATFORM_UNEXPECTED_ERROR"],
+    ["someone else's change", 409, "CONTEST_CONCURRENCY_CONFLICT"],
+  ])("goes on from the step that failed after %s, without a second edition", async (_, status, code) => {
     let failed = false;
     const requests = await openOnCompetition({
       [stepPath("schedule")]: () => {
         if (failed) return { status: 200, body: { scheduled: 1, alreadyDated: 0, withoutHomeVenue: [] } };
         failed = true;
-        return { status: 500, body: problem("PLATFORM_UNEXPECTED_ERROR", 500) };
+        return { status, body: problem(code, status) };
       },
     });
     await fillMatch();

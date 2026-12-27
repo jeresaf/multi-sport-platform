@@ -156,9 +156,17 @@ export function progressWords({ edition, next }: QuickMatchProgress): string {
   }
 }
 
-/** Whether the same step can work when sent again: a failure on the way or conflicts to confirm, not a refusal. */
+/**
+ * Whether the same step can work when sent again: a failure on the way, someone else's change at the same moment, or
+ * conflicts to confirm; not another refusal.
+ */
 export function canRetry(error: unknown): boolean {
-  return !isApiProblem(error) || error.status >= 500 || publishConflicts(error)?.confirmable === true;
+  return (
+    !isApiProblem(error) ||
+    error.status >= 500 ||
+    error.problem.code === "CONTEST_CONCURRENCY_CONFLICT" ||
+    publishConflicts(error)?.confirmable === true
+  );
 }
 
 /** The edition that has the label (`EDITION_LABEL_TAKEN`), else null. */
