@@ -428,6 +428,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/v1/teams/{teamId}/fixtures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List a team's published fixtures
+         * @description The team's published fixtures in every competition, archived ones included, by day, start and ID; never drafts. `from` and `to` are days (YYYY-MM-DD, both included) of the fixture's own time zone. A side is a team, named as on the fixture's day, or the pairing whose winner or loser takes the place. A postponed fixture has no `schedule` and stays on the last day it had (`localDate`), with that start in `previousStartsAt`. `rescheduled` marks one moved since it was published, with its earlier start in `previousStartsAt` when that changed. `publicNote` is the note of its latest change. `limit` is 1–100 (50). A team that isn't the organisation's is FIXTURE_TEAM_NOT_FOUND. Available while the tenant is read-only.
+         */
+        get: operations["ListTeamFixtures"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/v1/tenant/sports": {
         parameters: {
             query?: never;
@@ -6606,6 +6626,11 @@ export interface components {
         ListStaffAssignmentsResponse: {
             items: components["schemas"]["StaffAssignmentSummaryResponse"][];
         };
+        /** @description A page of a team's published fixtures. */
+        ListTeamFixturesResponse: {
+            items: components["schemas"]["TeamFixtureResponse"][];
+            page: components["schemas"]["PageInfo"];
+        };
         ListTeamsResponse: {
             items: components["schemas"]["TeamListItem"][];
             page: components["schemas"]["PageInfo"];
@@ -9114,6 +9139,49 @@ export interface components {
                 code: string;
             }[];
         };
+        TeamFixtureCompetitionResponse: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            shortName: null | string;
+        };
+        TeamFixtureEditionResponse: {
+            /** Format: uuid */
+            id: string;
+            label: string;
+        };
+        /**
+         * @description A published fixture as its teams see it (S10 D19): what fans see, and when it should be over. `localDate` is its day
+         *     in `timeZone`. A postponed one has no `schedule`; it stays on the last day it had, and `previousStartsAt` is
+         *     when it was to start. `rescheduled` says it was moved since it was published, with `previousStartsAt` when its
+         *     time changed.
+         */
+        TeamFixtureResponse: {
+            /** Format: uuid */
+            id: string;
+            competition: components["schemas"]["TeamFixtureCompetitionResponse"];
+            edition: components["schemas"]["TeamFixtureEditionResponse"];
+            stageCode: string;
+            roundCode: string;
+            home: components["schemas"]["TeamFixtureSideResponse"];
+            away: components["schemas"]["TeamFixtureSideResponse"];
+            /** Format: date */
+            localDate: string;
+            timeZone: string;
+            schedule: null | components["schemas"]["FixtureScheduleResponse"];
+            venue: null | components["schemas"]["FixtureVenueResponse"];
+            status: components["schemas"]["ContestStatus"];
+            rescheduled: boolean;
+            /** Format: date-time */
+            previousStartsAt: null | string;
+            publicNote: null | string;
+        };
+        /** @description A side: a team, named as on the fixture's day, or the pairing whose winner or loser takes the place. */
+        TeamFixtureSideResponse: {
+            kind: components["schemas"]["ParticipantKind"];
+            team: null | components["schemas"]["FixtureTeamResponse"];
+            sourcePairingCode: null | string;
+        };
         /**
          * @description A name the team had before a rename (S07 D8), with the short name and code it went with and its first and last day:
          *     `PUBLIC` (D16), so results of that time can show it.
@@ -10869,6 +10937,69 @@ export interface operations {
             };
             /** @description Problem Details; `code`: `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING` */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ListTeamFixtures: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+                limit?: number;
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                teamId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListTeamFixturesResponse"];
+                };
+            };
+            /** @description Problem Details; `code`: `VALIDATION_INVALID_QUERY` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `FIXTURE_TEAM_NOT_FOUND` */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

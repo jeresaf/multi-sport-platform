@@ -210,7 +210,7 @@ public sealed class FixtureReader(
         return ids.Count == 0
             ? []
             : (await venues.GetSummariesAsync(ids, cancellationToken))
-                .ToDictionary(v => v.Id, v => new FixtureVenueResponse(v.Id, v.Name, v.ShortName, v.City, v.Status));
+                .ToDictionary(v => v.Id, ToResponse);
     }
 
     /// <summary>The other contests the conflicts name, by ID, those that still have a date.</summary>
@@ -225,7 +225,8 @@ public sealed class FixtureReader(
                 .ToDictionaryAsync(c => c.Id, cancellationToken);
     }
 
-    private static FixtureScheduleResponse? ScheduleOf(Contest contest) =>
+    /// <summary>The contest's schedule, or null while it has no date.</summary>
+    internal static FixtureScheduleResponse? ScheduleOf(Contest contest) =>
         contest is { StartsAt: { } startsAt, LocalDate: { } localDate, TimeZone: { } timeZone, PlannedEndAt: { } plannedEndAt }
             ? ScheduleOf(startsAt, localDate, timeZone, plannedEndAt)
             : null;
@@ -237,7 +238,9 @@ public sealed class FixtureReader(
         timeZone,
         plannedEndAt);
 
-    private static FixtureTeamResponse ToResponse(TeamSummary team) => new(team.Id, team.Name, team.ShortName, team.Code);
+    internal static FixtureTeamResponse ToResponse(TeamSummary team) => new(team.Id, team.Name, team.ShortName, team.Code);
+
+    internal static FixtureVenueResponse ToResponse(VenueSummary venue) => new(venue.Id, venue.Name, venue.ShortName, venue.City, venue.Status);
 
     /// <summary>The teams by ID, with their current names.</summary>
     public async Task<IReadOnlyDictionary<Guid, FixtureTeamResponse>> TeamsAsync(IEnumerable<Guid?> teamIds, CancellationToken cancellationToken)

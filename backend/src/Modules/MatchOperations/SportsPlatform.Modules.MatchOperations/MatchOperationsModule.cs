@@ -24,6 +24,7 @@ using SportsPlatform.Modules.MatchOperations.Features.Fixtures.PublishFixtures;
 using SportsPlatform.Modules.MatchOperations.Features.Fixtures.RescheduleFixture;
 using SportsPlatform.Modules.MatchOperations.Features.Fixtures.ScheduleFixture;
 using SportsPlatform.Modules.MatchOperations.Features.Fixtures.ScheduleRounds;
+using SportsPlatform.Modules.MatchOperations.Features.Fixtures.TeamFixtures;
 using SportsPlatform.Modules.MatchOperations.Infrastructure;
 
 namespace SportsPlatform.Modules.MatchOperations;
@@ -34,7 +35,7 @@ namespace SportsPlatform.Modules.MatchOperations;
 /// S10-T1b2: the fixtures' admin reads. S10-T2: schedules, extra fixtures and the tenant's fixture policy.
 /// S10-T3a1: publishing with conflicts checked, and schedule versions. S10-T3a2: rescheduling. S10-T3b1: postponing,
 /// cancelling and replacing. S10-T3b2: what a published fixture stops in Competitions, and a cancelled edition's fixtures.
-/// S10-T5b: the public read.
+/// S10-T5b: the public read. S10-T5c: the team's door.
 /// </summary>
 public sealed class MatchOperationsModule : IModule
 {
@@ -77,6 +78,9 @@ public sealed class MatchOperationsModule : IModule
         services.AddScoped<IStructureUsage, StructureUsage>();
         services.AddIntegrationEventConsumer<EditionCancelled.V1, EditionCancelledConsumer, MatchOperationsDbContext>(
             EditionCancelledConsumer.Name);
+        services.AddScoped<PublishedFixtureReader>();
+        services.AddSingleton<IValidator<ListTeamFixturesRequest>, ListTeamFixturesRequestValidator>();
+        services.AddScoped<ListTeamFixturesHandler>();
         services.AddSingleton<IValidator<ListPublicFixturesRequest>, ListPublicFixturesRequestValidator>();
         services.AddScoped<ListPublicFixturesHandler>();
         services.AddScoped<GetFixturePolicyHandler>();
@@ -101,6 +105,8 @@ public sealed class MatchOperationsModule : IModule
         PublishFixturesEndpoint.Map(fixtures);
         RescheduleFixtureEndpoint.Map(fixtures);
         ChangeContestStatusEndpoints.Map(fixtures);
+
+        ListTeamFixturesEndpoint.Map(groups.Admin);
 
         var policies = FixturePoliciesEndpoints.Group(groups.Admin);
         GetFixturePolicyEndpoint.Map(policies);

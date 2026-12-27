@@ -1,6 +1,3 @@
-using System.Buffers.Text;
-using System.Globalization;
-using System.Text;
 using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
 using SportsPlatform.Modules.MatchOperations.Domain;
@@ -13,41 +10,9 @@ namespace SportsPlatform.Modules.MatchOperations.Features.Fixtures.PublicFixture
 /// <paramref name="EditionId"/> nor <paramref name="TeamId"/> is given, else a page of theirs.
 /// </summary>
 public sealed record PublicFixturesQuery(
-    DateOnly? Date, Guid? EditionId, Guid? TeamId, DateOnly? From, DateOnly? To, string? Variant, int Limit, PublicFixtureCursor? After)
+    DateOnly? Date, Guid? EditionId, Guid? TeamId, DateOnly? From, DateOnly? To, string? Variant, int Limit, PublishedFixtureCursor? After)
 {
     public bool IsByDay => EditionId is null && TeamId is null;
-}
-
-/// <summary>The opaque cursor of the public order: day, last start and ID of a page's last fixture, all public, base64url-encoded.</summary>
-public sealed record PublicFixtureCursor(DateOnly Day, DateTimeOffset Start, Guid Id)
-{
-    // A day number, the start's ticks, a UUID and two separators, base64url-encoded.
-    private const int _maxLength = 88;
-
-    public string Encode() => Base64Url.EncodeToString(Encoding.ASCII.GetBytes(
-        string.Create(CultureInfo.InvariantCulture, $"{Day.DayNumber}.{Start.UtcTicks}.{Id:N}")));
-
-    /// <summary>Decodes a cursor this list gave, encoded exactly as <see cref="Encode"/> does.</summary>
-    public static bool TryDecode(string? text, out PublicFixtureCursor cursor)
-    {
-        cursor = new PublicFixtureCursor(DateOnly.MinValue, DateTimeOffset.MinValue, Guid.Empty);
-        if (string.IsNullOrEmpty(text) || text.Length > _maxLength || !Base64Url.IsValid(text))
-        {
-            return false;
-        }
-
-        var parts = Encoding.ASCII.GetString(Base64Url.DecodeFromChars(text)).Split('.');
-        if (parts.Length != 3
-            || !int.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out var day) || day > DateOnly.MaxValue.DayNumber
-            || !long.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out var ticks) || ticks > DateTimeOffset.MaxValue.UtcTicks
-            || !Guid.TryParseExact(parts[2], "N", out var id))
-        {
-            return false;
-        }
-
-        cursor = new PublicFixtureCursor(DateOnly.FromDayNumber(day), new DateTimeOffset(ticks, TimeSpan.Zero), id);
-        return cursor.Encode() == text;
-    }
 }
 
 /// <summary>The public list's query parameters as sent (text, so every bad value is <c>VALIDATION_INVALID_QUERY</c>).</summary>
@@ -70,10 +35,10 @@ public sealed record ListPublicFixturesRequest(
             throw NotValidated();
         }
 
-        PublicFixtureCursor? after = null;
+        PublishedFixtureCursor? after = null;
         if (Cursor is not null)
         {
-            after = PublicFixtureCursor.TryDecode(Cursor, out var cursor) ? cursor : throw NotValidated();
+            after = PublishedFixtureCursor.TryDecode(Cursor, out var cursor) ? cursor : throw NotValidated();
         }
 
         return new PublicFixturesQuery(DateOf(Date), IdOf(EditionId), IdOf(TeamId), DateOf(From), DateOf(To), Variant, limit, after);
@@ -116,7 +81,7 @@ public sealed class ListPublicFixturesRequestValidator : AbstractValidator<ListP
             .Must(limit => limit is null || ListFixturesRequest.TryParseLimit(limit, out _))
             .WithMessage($"'limit' must be a whole number between 1 and {ListFixturesRequest.MaxLimit}.");
         RuleFor(request => request.Cursor)
-            .Must(cursor => cursor is null || PublicFixtureCursor.TryDecode(cursor, out _))
+            .Must(cursor => cursor is null || PublishedFixtureCursor.TryDecode(cursor, out _))
             .WithMessage("'cursor' must be a nextCursor returned by this list.");
 
         When(IsByDay, () =>

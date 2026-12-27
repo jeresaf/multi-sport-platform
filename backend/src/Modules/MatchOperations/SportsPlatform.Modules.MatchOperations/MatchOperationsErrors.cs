@@ -62,6 +62,9 @@ public static class MatchOperationsErrors
     public static readonly Error FixtureRoundNotFound = new(
         "FIXTURE_ROUND_NOT_FOUND", "The edition's published structure has no such stage, round or pairing.", ErrorKind.Unprocessable);
 
+    public static readonly Error FixtureTeamNotFound = new(
+        "FIXTURE_TEAM_NOT_FOUND", "The team was not found.", ErrorKind.NotFound);
+
     public static readonly Error FixtureTimeInvalid = new(
         "FIXTURE_TIME_INVALID", "That time doesn't exist on that day in the fixture's time zone.", ErrorKind.Unprocessable);
 
