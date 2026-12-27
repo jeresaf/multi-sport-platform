@@ -33,6 +33,19 @@ export type Edition = Schemas["EditionResponse"];
 /** What New competition needs: the competition, then its edition (S09 D14), both tenant-wide there. */
 export const newCompetitionActions: readonly string[] = ["competition.create", "edition.create"];
 
+/** The sports a competition can be for: those the organisation has enabled, named from their definitions (AR-29). */
+export function enabledSports(
+  variants: ReadonlyArray<{ variant: string; name?: string | null; enabled: boolean }>,
+  published: ReadonlyArray<{ variant: string; name: string }>,
+): Array<{ variant: string; name: string }> {
+  return variants
+    .filter((variant) => variant.enabled)
+    .map(({ variant, name }) => ({
+      variant,
+      name: published.find((item) => item.variant === variant)?.name ?? name ?? humanizeCode(variant),
+    }));
+}
+
 /** New edition on a competition (S09 D21): held at the competition, so a competition manager has it. */
 export const newEditionAction = "edition.create";
 

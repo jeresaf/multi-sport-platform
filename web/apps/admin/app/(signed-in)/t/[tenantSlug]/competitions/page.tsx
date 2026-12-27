@@ -29,7 +29,10 @@ import {
   type CompetitionFilters,
   type CompetitionListItem,
 } from "./competitions-data";
+import { quickMatchActions } from "./quick-match-data";
+import { QuickMatchButton } from "./quick-match-dialog";
 
+const unavailableId = "new-competition-unavailable";
 /** How long the search waits after the last key before it asks. */
 const searchDelay = 300;
 const linkClass = "break-words text-primary underline-offset-4 hover:underline";
@@ -51,11 +54,14 @@ function CurrentEdition({ edition }: Readonly<{ edition: CompetitionListItem["cu
  * Competitions (S09 D21): the tenant's competitions sorted by name, each with its sport (named from its definition,
  * AR-29), its current edition and that edition's status, and its own status. Searched by name and filtered by sport and
  * status; the search and filters are in the address, so going back from a competition keeps them. **New competition**
- * comes with the wizard (T6b).
+ * opens the wizard; **Quick match** (S10 D20) is one contest in a dialog.
  */
 export default function CompetitionsPage() {
   const { tenant, can, unavailable } = useTenantWorkspace();
   const add = actionAccess(newCompetitionActions, can, unavailable);
+  const quick = actionAccess(quickMatchActions, can, unavailable);
+  // A read-only tenant's reason is the same for both: said once.
+  const reason = add.reason ?? quick.reason;
   const searchParams = useSearchParams();
   const pathname = usePathname();
   const router = useRouter();
@@ -119,21 +125,24 @@ export default function CompetitionsPage() {
             The leagues, cups and tournaments your organisation runs, each with its editions.
           </p>
         </div>
-        {add.allowed ? (
-          <Button asChild>
-            <Link href={`${root}/competitions/new`}>
+        <div className="flex flex-wrap gap-2">
+          {quick.allowed || quick.reason ? <QuickMatchButton disabledBy={quick.allowed ? null : unavailableId} /> : null}
+          {add.allowed ? (
+            <Button asChild>
+              <Link href={`${root}/competitions/new`}>
+                <Plus aria-hidden="true" />
+                New competition
+              </Link>
+            </Button>
+          ) : add.reason ? (
+            <Button disabled aria-describedby={unavailableId}>
               <Plus aria-hidden="true" />
               New competition
-            </Link>
-          </Button>
-        ) : add.reason ? (
-          <Button disabled aria-describedby="new-competition-unavailable">
-            <Plus aria-hidden="true" />
-            New competition
-          </Button>
-        ) : null}
+            </Button>
+          ) : null}
+        </div>
       </header>
-      {add.reason ? <UnavailableNote id="new-competition-unavailable" reason={add.reason} /> : null}
+      {reason ? <UnavailableNote id={unavailableId} reason={reason} /> : null}
 
       <form
         role="search"

@@ -1223,6 +1223,20 @@ Members & roles (invite, assign roles with scopes) · Sports (enable within enti
   (0 to 10080, and 0 to 240). It works as Team rules does. A change doesn't touch fixtures already published.
 - Screenshots `fixture-rules`, `team-fixtures`.
 
+#### As built (S10-T6c2, quick match)
+
+- **Quick match** is a button on the Competitions list and on a competition's page, for whoever holds all of its steps
+  (`edition.quick_create`, `edition.team_candidates`, and the fixtures' read, generate, schedule and publish). It is disabled with the
+  reason in a read-only organisation, and for a competition that isn't active.
+- From the list it first asks for the competition: an active one found by name, or a new one's sport and name (`competition.create`).
+  Then the rules (those that allow a single contest), the two teams, the day, the start time and the venue: the home team's own,
+  to be confirmed, or another for whoever reads the venues. The edition's label can be left to the API.
+- **Create and publish** makes the edition, then generates, dates and publishes its fixture, and opens the edition's Fixtures tab.
+- When a step fails, the dialog says what exists and links to that Fixtures tab. A failure on the way (not a refusal) can be tried
+  again from the same step. Conflicts are shown as in Publish fixtures: those that only warn take a tick; those the rules refuse
+  leave the edition and its draft to finish on the tab. A label that is taken names the edition that has it.
+- Screenshots `quick-match-competition-dialog`, `quick-match-dialog`.
+
 #### As built (S09-T7b, slice demo)
 - **e2e** `admin-competitions-demo`: the slice demo on two tenants of its own (Oxpecker Sports Association, Waxbill
   Schools Sports Circle). The owner creates a league in the wizard with two rules changed and invites a competition

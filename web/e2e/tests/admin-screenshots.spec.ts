@@ -1577,6 +1577,34 @@ test("screenshots of the New competition wizard", async ({ browser, page, reques
   await expect(loading(page)).toHaveCount(0);
   await shoot(page, "team-fixtures", [phone, ...widths]);
 
+  // S10-T6c2: a quick match in a new competition, on a day without other fixtures, ends on its own Fixtures tab, published.
+  await page.goto(`/t/${tenant.slug}/competitions`);
+  await page.getByRole("button", { name: "Quick match" }).click();
+  const quick = page.getByRole("dialog");
+  await quick.getByLabel("A new one").check();
+  await quick.getByLabel("Sport", { exact: true }).selectOption(template.sport.variant);
+  await quick.getByLabel("Name", { exact: true }).fill("Friendlies");
+  await shoot(page, "quick-match-competition-dialog", [phone, ...widths]);
+  await quick.getByRole("button", { name: "Create and continue" }).click();
+  await expect(quick.getByText("Friendlies was created. Now its first contest.")).toBeVisible();
+  await quick.getByLabel("Rules", { exact: true }).selectOption({ index: 1 });
+  for (const [side, club] of [
+    ["Home team", "Bukoto Comets FC"],
+    ["Away team", "Ntinda Swifts FC"],
+  ] as const) {
+    const field = quick.getByRole("group", { name: side });
+    await field.getByLabel("Find a team").fill(club);
+    await field.getByRole("button", { name: `Choose ${club}` }).click();
+  }
+  await quick.getByLabel("Date", { exact: true }).fill("2027-03-17");
+  await quick.getByLabel("Start time", { exact: true }).fill("16:30");
+  await expect(loading(page)).toHaveCount(0);
+  await shoot(page, "quick-match-dialog", [phone, ...widths]);
+  await quick.getByRole("button", { name: "Create and publish" }).click();
+  await expect(quick).toHaveCount(0);
+  await expect(page).toHaveURL(/\?tab=fixtures$/);
+  await expect(page.getByRole("list", { name: "Rounds" }).getByRole("button")).toContainText("1 published");
+
   // T6e1: Moses Okello, invited as Competition manager of Metro League only. Members & roles names his role with the
   // competition; signed in, he finds it under My competitions and opens its page, without the Competitions directory.
   const moses = { email: personEmail("moses.okello", tenant.slug), password: newPassword() };
