@@ -1199,6 +1199,19 @@ Members & roles (invite, assign roles with scopes) · Sports (enable within enti
 - **Reopen** on the Structure tab, refused for published fixtures (`STAGE_STRUCTURE_IN_USE`), says so and links to the Fixtures tab.
 - Screenshots `edition-publish-refused-dialog`, `edition-publish-review-dialog`, `edition-reopen-refused-dialog`.
 
+#### As built (S10-T6b2, changes and history)
+
+- On a published fixture: **Reschedule** (`fixture.reschedule`: day, time, venue), **Postpone** (`contest.postpone`) and **Cancel
+  fixture** (`contest.cancel`). A postponed one can be rescheduled, which puts it back on, or cancelled. Each takes a reason,
+  for the organisation only, and an optional note for the public, up to 200 characters.
+- Reschedule reviews conflicts as Publish does: a tick for those that only warn. Changing the day, time or venue asks again.
+- **Add a replacement** (`fixture.create`) on a cancelled fixture of the published draw, once every fixture of its pairing is
+  cancelled: a draft between the same sides in the same round. An extra fixture has no pairing: add another instead.
+- **History**, for whoever reads fixtures: its publication, each reschedule, postponement and cancellation, newest first, with when,
+  the reason and the public note. It doesn't say who (the owner's choice).
+- Changes go from the version the dialog opened on, and are disabled as the drafts' are, with the reason above the rounds.
+- Screenshots `edition-reschedule-dialog`, `edition-postpone-dialog`, `edition-fixtures-changed`, `edition-fixture-history-dialog`.
+
 #### As built (S09-T7b, slice demo)
 - **e2e** `admin-competitions-demo`: the slice demo on two tenants of its own (Oxpecker Sports Association, Waxbill
   Schools Sports Circle). The owner creates a league in the wizard with two rules changed and invites a competition

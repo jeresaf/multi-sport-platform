@@ -33828,6 +33828,7 @@
           "source",
           "stage",
           "round",
+          "pairingId",
           "pairingCode",
           "sequence",
           "publication",
@@ -33857,6 +33858,13 @@
           },
           "round": {
             "$ref": "#/components/schemas/FixtureRoundResponse"
+          },
+          "pairingId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           },
           "pairingCode": {
             "type": [
@@ -33975,6 +33983,7 @@
           "source",
           "stage",
           "round",
+          "pairingId",
           "pairingCode",
           "sequence",
           "publication",
@@ -34002,6 +34011,13 @@
           },
           "round": {
             "$ref": "#/components/schemas/FixtureRoundResponse"
+          },
+          "pairingId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           },
           "pairingCode": {
             "type": [
@@ -34062,7 +34078,7 @@
             "format": "uint32"
           }
         },
-        "description": "A fixture as the admin reads show it (S10 D19). `structureChanged`: it isn't of the edition's published structure\n(another draw since, or none published now). `entrantRemoved`: a side's entrant is no longer one.\n`conflicts`: a draft's (D10); a published fixture has none."
+        "description": "A fixture as the admin reads show it (S10 D19). `structureChanged`: it isn't of the edition's published structure\n(another draw since, or none published now). `entrantRemoved`: a side's entrant is no longer one.\n`conflicts`: a draft's (D10); a published fixture has none. `pairingId` is what a replacement for a cancelled\nfixture is asked by (D7); an extra fixture has none."
       },
       "FixtureRoundResponse": {
         "required": [

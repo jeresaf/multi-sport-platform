@@ -6,7 +6,7 @@ import { useSyncExternalStore } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { readOnlyCapabilities, tenantCapabilities } from "@/test/capabilities";
 import { competitionAnswers, drawnStructure, editionDetail, herons, kestrels, nomads, series, swifts } from "@/test/competitions";
-import { conflicting, fixture, fixtureRound, fixtureSide, slot } from "@/test/fixtures";
+import { conflicting, fixture, fixtureRound, fixtureSide, schedule, slot } from "@/test/fixtures";
 import { fakeApi, problem, renderWithQuery, type Answer, type Answers, type RecordedRequest } from "@/test/render";
 import TenantWorkspaceLayout from "../../../../layout";
 import CompetitionLayout from "../../layout";
@@ -856,5 +856,213 @@ describe("Publish fixtures", () => {
     await openAsPlanner({ rounds: { ...published, items: [fixtureRound(1, { drafts: 0, published: 1 })] } });
     await panel().findByRole("button", { name: "Add a fixture" });
     expect(panel().queryByRole("button", { name: "Publish fixtures" })).toBeNull();
+  });
+});
+
+describe("Changes to a published fixture", () => {
+  const changer = tenantCapabilities([...planner, "fixture.reschedule", "contest.postpone", "contest.cancel"]);
+  const shown = fixture({ publication: "PUBLISHED", version: 7 });
+  const oneFixture = `${fixturesPath}/${shown.id}`;
+  const detail = (overrides: Partial<Fixture> = {}) => ({ ...shown, version: 8, scheduleVersions: [], statusChanges: [], ...overrides });
+  const openPublished = (published_: Partial<Fixture> = {}, answers: Answers = {}, setup: Parameters<typeof open>[0] = {}) =>
+    openAsPlanner({
+      tenantWide: changer,
+      rounds: { ...published, items: [fixtureRound(1, { drafts: 0, published: 1 })] },
+      fixtures: [{ ...shown, ...published_ }],
+      ...setup,
+      answers,
+    });
+  const confirm = (name: string) => dialog().getByRole("button", { name });
+
+  it("reschedules from the version read, with a reason and a public note", async () => {
+    const requests = await openPublished({}, {
+      [`POST ${oneFixture}/reschedule`]: { status: 200, body: detail({ schedule: schedule("2027-02-07", "16:00") }) },
+    });
+    await press(`Reschedule: ${kestrelsNomads}`);
+    expect(dialog().getByText("By the clocks of Africa/Kampala.")).toBeTruthy();
+    type("Date", "");
+    submit("Reschedule");
+    expect(await dialog().findByText("Give the day.")).toBeTruthy();
+    expect(dialog().getByText("Give a reason: it is kept in the fixture's history.")).toBeTruthy();
+    expect(sent(requests, "POST")).toHaveLength(0);
+
+    type("Date", "2027-02-07");
+    type("Start time", "16:00");
+    type("Reason", "The venue is booked on Saturday");
+    type("Public note (optional)", "Moved to Sunday");
+    submit("Reschedule");
+    await closed();
+    const [request] = sent(requests, "POST");
+    expect(request!.headers.get("If-Match")).toBe('"7"');
+    expect(request!.body).toEqual({
+      date: "2027-02-07",
+      time: "16:00",
+      venueId: shown.venue!.id,
+      reason: "The venue is booked on Saturday",
+      publicNote: "Moved to Sunday",
+      conflictsReviewed: false,
+    });
+    expect(panel().getByText(`Rescheduled ${kestrelsNomads}: Sun, 7 Feb 2027, 16:00, at Bukoto Community Stadium.`)).toBeTruthy();
+  });
+
+  it("reviews the new time's conflicts, and again once the time changes", async () => {
+    const warned = problem("FIXTURE_CONFLICT_REVIEW_REQUIRED", 422, {
+      conflicts: [{ id: shown.id, conflicts: [{ code: "VENUE_OVERLAP", severity: "WARN", other: conflicting() }] }],
+    });
+    const requests = await openPublished({ status: "POSTPONED", schedule: null }, {
+      [`POST ${oneFixture}/reschedule`]: ({ body }) =>
+        (body as { conflictsReviewed: boolean }).conflictsReviewed
+          ? { status: 200, body: detail() }
+          : { status: 422, body: warned },
+    });
+    await press(`Reschedule: ${kestrelsNomads}`);
+    expect(dialog().getByText(/^The fixture is postponed: a day and time put it back on/)).toBeTruthy();
+    type("Date", "2027-02-06");
+    type("Start time", "15:00");
+    type("Reason", "The pitch dried");
+    submit("Reschedule");
+    expect(await dialog().findByText(/^: The venue has another fixture too close to it/, { exact: false })).toBeTruthy();
+    expect(confirm("Reschedule")).toHaveProperty("disabled", true);
+
+    type("Start time", "15:30");
+    await waitFor(() => expect(dialog().queryByRole("checkbox")).toBeNull());
+    expect(dialog().queryByRole("alert")).toBeNull();
+    submit("Reschedule");
+    fireEvent.click(await dialog().findByRole("checkbox"));
+    submit("Reschedule");
+    await closed();
+    expect(sent(requests, "POST").map((request) => request.body)).toMatchObject([
+      { time: "15:00", conflictsReviewed: false },
+      { time: "15:30", conflictsReviewed: false },
+      { time: "15:30", conflictsReviewed: true },
+    ]);
+  });
+
+  it("offers no tick for a conflict that must be fixed", async () => {
+    await openPublished({}, {
+      [`POST ${oneFixture}/reschedule`]: {
+        status: 409,
+        body: problem("FIXTURE_CONFLICT", 409, {
+          conflicts: [{ id: shown.id, conflicts: [{ code: "ENTRANT_OVERLAP", severity: "REFUSE", other: conflicting() }] }],
+        }),
+      },
+    });
+    await press(`Reschedule: ${kestrelsNomads}`);
+    type("Reason", "The venue is booked");
+    submit("Reschedule");
+    expect(await dialog().findByText("Fix before rescheduling")).toBeTruthy();
+    expect(dialog().queryByRole("checkbox")).toBeNull();
+  });
+
+  it.each([
+    ["Postpone", "postpone", "Postponed"],
+    ["Cancel fixture", "cancel", "Cancelled"],
+  ])("%s takes a reason, and a note only when given", async (label, move, done) => {
+    const requests = await openPublished({}, { [`POST ${oneFixture}/${move}`]: { status: 200, body: detail() } });
+    await press(`${label}: ${kestrelsNomads}`);
+    submit(label);
+    expect(await dialog().findByText("Give a reason: it is kept in the fixture's history.")).toBeTruthy();
+    expect(sent(requests, "POST")).toHaveLength(0);
+    type("Reason", "Waterlogged pitch");
+    submit(label);
+    await closed();
+    const [request] = sent(requests, "POST");
+    expect(request!.headers.get("If-Match")).toBe('"7"');
+    expect(request!.body).toEqual({ reason: "Waterlogged pitch", publicNote: null });
+    expect(panel().getByText(`${done} ${kestrelsNomads}.`)).toBeTruthy();
+    expect(document.activeElement).toBe(panel().getByRole("heading", { name: "Round 1" }));
+  });
+
+  it("closes once the fixtures are read again, so the next change starts from the new version", async () => {
+    let version = 7;
+    let release: () => void = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    const requests = await openPublished({}, {
+      [`GET ${fixturesPath}`]: () => page([{ ...shown, version }]),
+      [`POST ${oneFixture}/reschedule`]: () => {
+        version = 8;
+        return { status: 200, body: detail() };
+      },
+      [`POST ${oneFixture}/postpone`]: { status: 200, body: detail() },
+    });
+    await press(`Reschedule: ${kestrelsNomads}`);
+    const fetchNow = globalThis.fetch;
+    vi.stubGlobal("fetch", async (request: Request) => {
+      if (version === 8 && request.method === "GET") await held;
+      return fetchNow(request);
+    });
+    type("Reason", "The venue is booked");
+    submit("Reschedule");
+    await waitFor(() => expect(sent(requests, "POST")).toHaveLength(1));
+    expect(dialog().getByRole("button", { name: "Saving…" })).toBeTruthy();
+    await act(async () => release());
+    await closed();
+    await press(`Postpone: ${kestrelsNomads}`);
+    type("Reason", "Waterlogged pitch");
+    submit("Postpone");
+    await closed();
+    expect(sent(requests, "POST")[1]!.headers.get("If-Match")).toBe('"8"');
+  });
+
+  it("offers to read again a fixture that someone else changed", async () => {
+    await openPublished({}, { [`POST ${oneFixture}/postpone`]: { status: 409, body: problem("CONTEST_CONCURRENCY_CONFLICT", 409) } });
+    await press(`Postpone: ${kestrelsNomads}`);
+    type("Reason", "Waterlogged pitch");
+    submit("Postpone");
+    expect(await dialog().findByRole("button", { name: /reload/i })).toBeTruthy();
+    expect(confirm("Postpone")).toHaveProperty("disabled", true);
+  });
+
+  it("replaces a cancelled fixture by its pairing", async () => {
+    const requests = await openPublished({ status: "CANCELLED" }, {
+      [`POST ${fixturesPath}`]: { status: 201, body: detail({ publication: "DRAFT", source: "MANUAL", schedule: null }) },
+    });
+    await press(`Add a replacement: ${kestrelsNomads}`);
+    expect(screen.queryByRole("button", { name: /^(Reschedule|Postpone|Cancel fixture): / })).toBeNull();
+    submit("Add replacement");
+    await closed();
+    expect(sent(requests, "POST")[0]!.body).toEqual({ pairingId: shown.pairingId });
+    expect(panel().getByText(`Added a replacement for ${kestrelsNomads} to Round 1, as a draft without a date.`)).toBeTruthy();
+  });
+
+  it("offers a postponed fixture a new date or its cancellation, not a second postponement", async () => {
+    await openPublished({ status: "POSTPONED", schedule: null });
+    await panel().findByRole("button", { name: `Reschedule: ${kestrelsNomads}` });
+    expect(panel().getByRole("button", { name: `Cancel fixture: ${kestrelsNomads}` })).toBeTruthy();
+    expect(panel().queryByRole("button", { name: /^Postpone: / })).toBeNull();
+    expect(panel().queryByRole("button", { name: /^Add a replacement: / })).toBeNull();
+  });
+
+  it("shows the history to every reader, with no names, and only that", async () => {
+    const history = {
+      ...detail(),
+      scheduleVersions: [],
+      statusChanges: [
+        {
+          from: "NOT_STARTED",
+          to: "POSTPONED",
+          reason: "Waterlogged pitch",
+          publicNote: "New date soon",
+          actorKind: "USER",
+          actorId: "0199a3f0-0000-7000-8000-000000000001",
+          occurredAt: "2027-02-05T09:00:00Z",
+        },
+      ],
+    };
+    await openPublished({}, { [`GET ${oneFixture}`]: { status: 200, body: history } }, { tenantWide: tenantCapabilities(viewer) });
+    await press(`History: ${kestrelsNomads}`);
+    const [entry] = within(await dialog().findByRole("list", { name: "History" })).getAllByRole("listitem");
+    expect(entry!.textContent).toBe("Postponed5 Feb 2027, 12:00Reason: Waterlogged pitchPublic note: New date soon");
+    fireEvent.click(dialog().getAllByRole("button", { name: "Close" })[0]!);
+    await closed();
+    expect(panel().queryByRole("button", { name: /^(Reschedule|Postpone|Cancel fixture): / })).toBeNull();
+  });
+
+  it("is disabled with the reason in a cancelled edition, its history aside", async () => {
+    await openPublished({}, {}, { shown: { ...edition2027, status: "CANCELLED" } });
+    const button = await panel().findByRole("button", { name: `Reschedule: ${kestrelsNomads}` });
+    expect(button).toHaveProperty("disabled", true);
+    expect(reasonOf(button)).toMatch(/^The edition is cancelled/);
+    expect(panel().getByRole("button", { name: `History: ${kestrelsNomads}` })).toHaveProperty("disabled", false);
   });
 });

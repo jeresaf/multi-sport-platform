@@ -39,7 +39,7 @@ import {
 import { fixtureName, groupBy, roundName, useReloadFixtures, type Fixture, type FixtureRound } from "../fixture-data";
 import { useRegistrations, type EditionRef } from "../registration-data";
 
-type DialogHandlers = Readonly<{
+export type DialogHandlers = Readonly<{
   edition: Edition;
   onOpenChange: (open: boolean) => void;
   onCloseAutoFocus: (event: Event) => void;
@@ -52,7 +52,8 @@ function useVenueChoices(q: string) {
   return useVenueCandidates(useContext(VenueSearch), q);
 }
 
-function VenueField({
+/** A venue found by name, among those the edition's fixtures can have. */
+export function VenueField({
   id,
   edition,
   legend,

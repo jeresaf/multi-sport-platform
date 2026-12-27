@@ -149,7 +149,11 @@ public sealed class PostponeCancelFixtureTests(PostgresFixture fixture) : Fixtur
         await MovedAsync(setup, contest.Id, "postpone", new { reason = _reason });
         await ReplaceRefusedAsync(setup, contest.PairingId, HttpStatusCode.Conflict, "FIXTURE_PAIRING_IN_USE");
         await ReplaceRefusedAsync(setup, Guid.CreateVersion7(), HttpStatusCode.UnprocessableEntity, "FIXTURE_ROUND_NOT_FOUND");
-        await MovedAsync(setup, contest.Id, "cancel", new { reason = _reason });
+        var cancelled = await MovedAsync(setup, contest.Id, "cancel", new { reason = _reason });
+
+        // The admin reads give what a replacement is asked by.
+        cancelled.GetProperty("pairingId").GetGuid().ShouldBe(contest.PairingId!.Value);
+        Items(await ReadAsync(setup, "?status=CANCELLED")).ShouldHaveSingleItem().GetProperty("pairingId").GetGuid().ShouldBe(contest.PairingId.Value);
 
         // Two at once: the second finds the first's draft.
         var answers = await Task.WhenAll(ReplaceAsync(setup, contest.PairingId), ReplaceAsync(setup, contest.PairingId));

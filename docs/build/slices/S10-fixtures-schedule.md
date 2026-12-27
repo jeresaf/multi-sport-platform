@@ -512,5 +512,7 @@ The rest of S09's tech debt keeps its trigger in PROGRESS.md.
   them. **Add a fixture** is offered in league stages only, which it learns from the structure.
   T6b1 (builder): Publish starts on the round shown, not on every draft, as there is no unpublish; it waits for undated drafts
   instead of sending what would be refused.
+  T6b2: the admin fixture reads gain `pairingId` (never the public ones), which a replacement is asked by (owner, plan). Builder:
+  **Add a replacement** shows only on the last cancelled fixture of a pairing that has no other.
 - **S10-T7 (owner, plan 2026-12-27):** three PRs instead of two, as the public API lacks the sport names and the organisation's
   time zone; the owner's choices are in PROGRESS.md.

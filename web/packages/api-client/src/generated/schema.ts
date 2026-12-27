@@ -6157,6 +6157,8 @@ export interface components {
             source: components["schemas"]["ContestSource"];
             stage: components["schemas"]["FixtureStageResponse"];
             round: components["schemas"]["FixtureRoundResponse"];
+            /** Format: uuid */
+            pairingId: null | string;
             pairingCode: null | string;
             /** Format: int32 */
             sequence: number;
@@ -6196,7 +6198,8 @@ export interface components {
         /**
          * @description A fixture as the admin reads show it (S10 D19). `structureChanged`: it isn't of the edition's published structure
          *     (another draw since, or none published now). `entrantRemoved`: a side's entrant is no longer one.
-         *     `conflicts`: a draft's (D10); a published fixture has none.
+         *     `conflicts`: a draft's (D10); a published fixture has none. `pairingId` is what a replacement for a cancelled
+         *     fixture is asked by (D7); an extra fixture has none.
          */
         FixtureResponse: {
             /** Format: uuid */
@@ -6204,6 +6207,8 @@ export interface components {
             source: components["schemas"]["ContestSource"];
             stage: components["schemas"]["FixtureStageResponse"];
             round: components["schemas"]["FixtureRoundResponse"];
+            /** Format: uuid */
+            pairingId: null | string;
             pairingCode: null | string;
             /** Format: int32 */
             sequence: number;

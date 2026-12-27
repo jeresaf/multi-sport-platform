@@ -64,6 +64,7 @@ public sealed class FixtureReader(
                     contest.Source,
                     new FixtureStageResponse(contest.StageId, contest.StagePosition, contest.StageCode),
                     new FixtureRoundResponse(contest.RoundId, contest.RoundNumber, contest.RoundCode),
+                    contest.PairingId,
                     contest.PairingCode,
                     contest.Sequence,
                     contest.Publication,
