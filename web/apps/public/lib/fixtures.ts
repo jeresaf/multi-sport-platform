@@ -54,8 +54,11 @@ export async function fetchSchedule(
     if (response.status === 400 && query.cursor !== undefined) return null;
     throw readFailure("fixtures", response, error);
   };
-  const page = async (query: { from?: string }) =>
-    (cursor === null ? null : await read({ ...query, cursor })) ?? (await read(query))!;
+  const page = async (query: { from?: string }) => {
+    const rest = cursor === null ? null : await read({ ...query, cursor });
+    // Nothing after the cursor any more (a fixture moved since) doesn't mean there are none.
+    return rest && rest.fixtures.length > 0 ? rest : (await read(query))!;
+  };
 
   if (!all) {
     const upcoming = await page({ from: today });

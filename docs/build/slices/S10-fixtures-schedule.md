@@ -524,4 +524,5 @@ The rest of S09's tech debt keeps its trigger in PROGRESS.md.
   its competition; an empty day's page isn't indexed; a failed fixtures read is a 500 with the error
   page, not an empty day; as for a failed site lookup, that page is drawn in the browser, so it is blank without JavaScript.
   T7b (builder): the edition switcher is a form with a list, not links, as quick matches can give a competition dozens of
-  editions; an unknown edition in the address isn't found. The team category words moved to the shared web package.
+  editions; an unknown edition in the address isn't found. Of several editions running today, the
+  one that started last opens. The team category words moved to the shared web package.

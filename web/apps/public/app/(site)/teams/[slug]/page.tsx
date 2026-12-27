@@ -1,3 +1,4 @@
+import { teamCategoryLabel } from "@msp/ui/lib/team-category";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
@@ -21,7 +22,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 
   const team = await getTeam((await params).slug);
-  return team ? { title: team.name } : { title: "Page not found", robots: { index: false } };
+  // With its category: a club's teams can share a name.
+  return team ? { title: `${team.name}, ${teamCategoryLabel(team)}` } : { title: "Page not found", robots: { index: false } };
 }
 
 /** A team with its fixtures in every competition; its squad and results come once they exist (AR-30). */

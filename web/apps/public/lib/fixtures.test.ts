@@ -83,6 +83,11 @@ describe("fetchSchedule", () => {
     expect(await read(false)).toEqual({ fixtures: [fixture()], shows: "NONE_UPCOMING", nextCursor: null });
   });
 
+  it("starts from the first when nothing is left after the cursor", async () => {
+    const { read } = clientWith({ "2027-02-06": { items: [fixture()] }, "2027-02-06+c2": { items: [] } });
+    expect(await read(false, "c2")).toEqual({ fixtures: [fixture()], shows: "UPCOMING", nextCursor: null });
+  });
+
   it("starts from the first when the cursor isn't one, and fails when the read does", async () => {
     expect((await clientWith({ all: { items: [fixture()] } }).read(true, "nonsense")).fixtures).toHaveLength(1);
     await expect(clientWith({}).read(true)).rejects.toThrow("API status 400");

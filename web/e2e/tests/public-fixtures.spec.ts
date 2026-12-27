@@ -21,7 +21,7 @@ const inWords = (date: string, options: Intl.DateTimeFormatOptions) =>
 const longDay = (date: string) => inWords(date, { dateStyle: "full" });
 const shortDay = (date: string) => inWords(date, { weekday: "short", day: "numeric", month: "short", year: "numeric" });
 
-type Scene = { url: string; name: string };
+type Scene = { url: string; name: string; teamSlug: string };
 type Contest = { id: string; version: number };
 type Plan = { competition: string; home: string; away: string; date: string; time: string; venueId?: string };
 
@@ -129,7 +129,7 @@ async function setScene(request: APIRequestContext): Promise<Scene> {
   await fixture({ competition: "friendlies", home: "Ntinda Swifts FC", away: "Kisaasi Kestrels FC", date: draftDay, time: "16:00" }, false);
   await fixture({ competition: "friendlies", home: "Nakawa Nomads FC", away: "Bukoto Comets FC", date: laterDay, time: "16:00" });
 
-  return { url: `http://${tenant.slug}.localhost:3000/`, name: tenant.name };
+  return { url: `http://${tenant.slug}.localhost:3000/`, name: tenant.name, teamSlug: comets.slug };
 }
 
 test.describe.configure({ mode: "serial" });
@@ -238,7 +238,7 @@ test.describe("without JavaScript", () => {
   test("a fan reads a team's fixtures from a card, in both competitions", async ({ page }) => {
     await page.goto(`${scene.url}?date=${day}`);
     await page.getByRole("link", { name: "Bukoto Comets FC" }).click();
-    await expect(page).toHaveTitle(`Bukoto Comets FC · ${scene.name}`);
+    await expect(page).toHaveTitle(`Bukoto Comets FC, Senior Men · ${scene.name}`);
     await expect(page.getByRole("heading", { level: 1, name: "Bukoto Comets FC" })).toBeVisible();
     await expect(page.getByText(/^Senior Men · /)).toBeVisible();
     await expect(page.getByRole("definition").filter({ hasText: "Bukoto Comets SC" })).toBeVisible();
@@ -289,12 +289,14 @@ test("another organisation's site shows none of them", async ({ page }) => {
 });
 
 test("screenshots of the public pages", async ({ page }) => {
+  // Thirty full pages.
+  test.slow();
   for (const [name, path, heading, cards] of [
     ["day", `?date=${day}`, longDay(day), 4],
     ["empty-day", `?date=${emptyDay}`, longDay(emptyDay), 0],
     ["competitions", "competitions", "Competitions", 0],
     ["competition", "competitions/friendlies", "Friendlies", 1],
-    ["team", "teams/bukoto-comets-fc", "Bukoto Comets FC", 2],
+    ["team", `teams/${scene.teamSlug}`, "Bukoto Comets FC", 2],
   ] as const) {
     await page.goto(`${scene.url}${path}`);
     await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
