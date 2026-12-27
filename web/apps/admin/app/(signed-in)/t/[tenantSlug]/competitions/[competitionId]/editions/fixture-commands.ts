@@ -18,7 +18,7 @@ import {
   type Fixture,
   type FixtureRound,
 } from "./fixture-data";
-import type { EditionRef } from "./registration-data";
+import { registrationsQueryKey, type EditionRef } from "./registration-data";
 
 type Schemas = components["schemas"];
 export type VenueCandidate = Schemas["VenueCandidateResponse"];
@@ -120,11 +120,18 @@ export function useScheduleFixture(edition: EditionRef, opened: Pick<Fixture, "i
 
 /** Adds an extra draft between two entrants to a league round (D7). */
 export function useAddFixture(edition: EditionRef) {
-  const { client } = useTenantWorkspace();
+  const { tenant, client } = useTenantWorkspace();
+  const queryClient = useQueryClient();
+  const settled = useFixtureCommandSettled(edition);
   return useMutation({
     mutationFn: (body: { roundId: string; homeRegistrationId: string; awayRegistrationId: string }) =>
       call(client.POST(fixturesPath, { params: { path: pathOf(edition) }, body })),
-    ...useFixtureCommandSettled(edition),
+    ...settled,
+    onError: () => {
+      settled.onError();
+      // An entrant can have left meanwhile.
+      void queryClient.invalidateQueries({ queryKey: registrationsQueryKey(tenant.tenantId, edition.competitionId, edition.id) });
+    },
   });
 }
 
@@ -208,11 +215,11 @@ export function plannedWords({ scheduled, alreadyDated, withoutHomeVenue }: Plan
   const without = withoutHomeVenue.length;
   return [
     scheduled > 0 ? `Set the date of ${count(scheduled, "draft", "drafts")}.` : "No draft was changed.",
+    ...(without > 0
+      ? [`${without} of the drafts dated got no venue: the home side isn't known yet, or has no open home venue.`]
+      : []),
     ...(alreadyDated > 0
       ? [`${count(alreadyDated, "draft", "drafts")} already had a date and ${alreadyDated === 1 ? "stays as it was" : "stay as they were"}.`]
-      : []),
-    ...(without > 0
-      ? [`${without} of them got no venue: the home side isn't known yet, or has no open home venue.`]
       : []),
   ].join(" ");
 }

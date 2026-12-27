@@ -1442,8 +1442,8 @@ test("screenshots of the New competition wizard", async ({ browser, page, reques
   await expect(page.getByRole("heading", { name: "Published", exact: true })).toBeVisible();
   await expect(page.getByRole("tabpanel").getByRole("button", { name: "Reopen" })).toBeVisible();
 
-  // S10-T6a1: the Fixtures tab. Generate makes a draft in each of the two rounds; both are then dated an hour apart
-  // through the API (the screen for it is T6a2's), so each conflicts with the other: one team can't play both.
+  // S10-T6a1: the Fixtures tab. Generate makes a draft in each of the two rounds; the bulk plan
+  // dates them (T6a2), then the API puts them an hour apart, so each conflicts with the other: one team can't play both.
   await page.getByRole("tab", { name: "Fixtures" }).click();
   await expect(page.getByRole("heading", { level: 3, name: "Rounds" })).toBeVisible();
   await page.getByRole("tabpanel").getByRole("button", { name: "Generate fixtures" }).click();

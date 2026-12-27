@@ -136,7 +136,7 @@ const planFields = {
 /** Set dates and venues (D8): the published draw's rounds of one stage, a number of days apart. */
 export function ScheduleRoundsDialog({
   edition,
-  rounds,
+  rounds: shownRounds,
   onSaved,
   onOpenChange,
   onCloseAutoFocus,
@@ -147,16 +147,19 @@ export function ScheduleRoundsDialog({
     onSaved: (words: string, result: PlanResult) => void;
   }>) {
   const plan = useScheduleRounds(edition);
+  // The rounds the dialog opened on: a refusal reads them again, and a reopened draw then leaves none.
+  const [rounds] = useState(shownRounds);
   const stages = groupBy(rounds, (round) => round.stage.id);
   const start = firstToDate(rounds)!;
+  /** The edition's first day is the first round's; a later round's day isn't guessed. */
+  const dayOf = (round: FixtureRound | undefined) => (round === rounds[0] ? edition.startDate : "");
   const startingIn = (stageRounds: readonly FixtureRound[]) => {
     const first = firstToDate(stageRounds)!;
     return {
       stageId: first.stage.id,
       fromRound: String(first.round.number),
       toRound: String(stageRounds.at(-1)!.round.number),
-      // The edition's first day is the first round's; a later round's day isn't guessed.
-      firstDate: first === rounds[0] ? edition.startDate : "",
+      firstDate: dayOf(first),
     };
   };
   const form = useForm<PlanValues>({
@@ -174,7 +177,7 @@ export function ScheduleRoundsDialog({
   useEffect(() => {
     applyFieldErrors(plan.error, planFields, setError);
   }, [plan.error, setError]);
-  const errors = form.formState.errors;
+  const { errors, dirtyFields } = form.formState;
   const values = useWatch({ control: form.control }) as PlanValues;
   const stageRounds = rounds.filter((round) => round.stage.id === values.stageId);
   const words = planWords(
@@ -242,10 +245,23 @@ export function ScheduleRoundsDialog({
         </SelectField>
       ) : null}
       <div className="grid items-start gap-4 tablet:grid-cols-2">
-        <SelectField id="plan-from" label="From" error={errors.fromRound?.message} {...register("fromRound")}>
+        {/* Keyed by the stage: another stage's rounds are other options, and the select then takes the form's value again. */}
+        <SelectField
+          key={`from-${values.stageId}`}
+          id="plan-from"
+          label="From"
+          error={errors.fromRound?.message}
+          {...register("fromRound", {
+            onChange: (event: { target: { value: string } }) => {
+              if (!dirtyFields.firstDate) {
+                setValue("firstDate", dayOf(stageRounds.find((round) => String(round.round.number) === event.target.value)));
+              }
+            },
+          })}
+        >
           {options}
         </SelectField>
-        <SelectField id="plan-to" label="To" error={errors.toRound?.message} {...register("toRound")}>
+        <SelectField key={`to-${values.stageId}`} id="plan-to" label="To" error={errors.toRound?.message} {...register("toRound")}>
           {options}
         </SelectField>
         <FormField id="plan-first" type="date" label="First round's day" error={errors.firstDate?.message} {...register("firstDate")} />
@@ -266,7 +282,7 @@ export function ScheduleRoundsDialog({
         label="Start times"
         placeholder="09:00, 11:30"
         autoComplete="off"
-        hint="Earliest first, separated by commas. Fixtures of a round at the same venue take them in turn; past the last one they share it, which shows as a conflict."
+        hint="By each venue's clocks, earliest first, separated by commas. Fixtures of a round at the same venue take them in turn; past the last one they share it, which shows as a conflict."
         error={errors.kickOffs?.message}
         {...register("kickOffs")}
       />
@@ -423,7 +439,7 @@ const addFields = {
 /** Add a fixture (D7): an extra one between two entrants, in a league round. */
 export function AddFixtureDialog({
   edition,
-  rounds,
+  rounds: shownRounds,
   startRoundId,
   onSaved,
   onOpenChange,
@@ -437,6 +453,7 @@ export function AddFixtureDialog({
     onSaved: (words: string, roundId: string) => void;
   }>) {
   const add = useAddFixture(edition);
+  const [rounds] = useState(shownRounds);
   const registrations = useRegistrations(edition);
   const form = useForm<AddValues>({
     resolver: zodResolver(addSchema),

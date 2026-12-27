@@ -49,8 +49,8 @@ it("the plan starts from the first round with a draft to date, else with any dra
 
 it("says what the plan did and couldn't", () => {
   expect(plannedWords({ scheduled: 5, alreadyDated: 1, withoutHomeVenue: ["a"] })).toBe(
-    "Set the date of 5 drafts. 1 draft already had a date and stays as it was. " +
-      "1 of them got no venue: the home side isn't known yet, or has no open home venue.",
+    "Set the date of 5 drafts. 1 of the drafts dated got no venue: the home side isn't known yet, or has no open home venue. " +
+      "1 draft already had a date and stays as it was.",
   );
   expect(plannedWords({ scheduled: 0, alreadyDated: 0, withoutHomeVenue: [] })).toBe("No draft was changed.");
 });

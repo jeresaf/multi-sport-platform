@@ -399,7 +399,7 @@ describe("Dates, venues and extra fixtures", () => {
       venueId: null,
       overwrite: false,
     });
-    expect(panel().getByText(/^Set the date of 2 drafts\. 1 draft already had a date/)).toBeTruthy();
+    expect(panel().getByText(/^Set the date of 2 drafts\. 1 of the drafts dated got no venue/)).toBeTruthy();
     const list = within(panel().getByRole("list", { name: "Fixtures without a venue" }));
     expect(list.getByRole("listitem").textContent).toBe("Round 2: Bweyogerere Herons FC v Nakawa Nomads FC");
     fireEvent.click(list.getByRole("button", { name: "Round 2" }));
@@ -420,6 +420,55 @@ describe("Dates, venues and extra fixtures", () => {
     await closed();
     expect(panel().getByText(/^Set the date of 1 draft\./)).toBeTruthy();
     expect(panel().getByText(/^Those without a venue couldn't be listed/)).toBeTruthy();
+  });
+
+  it("keeps the refusal in the dialog when the draw was reopened meanwhile", async () => {
+    let reopened = false;
+    await openAsPlanner({
+      answers: {
+        [`GET ${fixturesPath}/rounds`]: () => ({
+          status: 200,
+          body: reopened
+            ? { structurePublished: false, items: published.items.map((item) => ({ ...item, structureChanged: true })) }
+            : published,
+        }),
+        [`POST ${fixturesPath}/schedule`]: () => {
+          reopened = true;
+          return { status: 409, body: problem("FIXTURE_STRUCTURE_NOT_PUBLISHED", 409) };
+        },
+      },
+    });
+    await press("Set dates and venues");
+    type("Start times", "15:00");
+    submit("Set dates and venues");
+    expect(await dialog().findByRole("alert")).toBeTruthy();
+    // The rounds behind it were read again.
+    await waitFor(() => expect(document.body.textContent).toContain("Round 1 (not of the published draw)"));
+    expect(dialog().getByRole("alert")).toBeTruthy();
+    expect(dialog().getByLabelText("From")).toHaveProperty("value", "1");
+  });
+
+  it("follows the stage chosen, and guesses no later round's day", async () => {
+    const cup = { id: "0199a3f0-0000-7000-8000-000000000b90", position: 2, code: "PLAYOFFS" };
+    const last = (number: number) =>
+      fixtureRound(number, { stage: cup, round: { id: `0199a3f0-0000-7000-8000-000000000b9${number}`, number, code: `PLAYOFF_${number}` } });
+    const requests = await openAsPlanner({
+      rounds: { ...published, items: [fixtureRound(1), fixtureRound(2), last(1), last(2), last(3)] },
+      answers: { [`POST ${fixturesPath}/schedule`]: { status: 200, body: { scheduled: 1, alreadyDated: 0, withoutHomeVenue: [] } } },
+    });
+    await press("Set dates and venues");
+    type("From", "2");
+    expect(dialog().getByLabelText("First round's day")).toHaveProperty("value", "");
+    type("Stage", cup.id);
+    expect(dialog().getByLabelText("From")).toHaveProperty("value", "1");
+    expect(dialog().getByLabelText("To")).toHaveProperty("value", "3");
+    type("First round's day", "2027-05-01");
+    type("From", "2");
+    expect(dialog().getByLabelText("First round's day")).toHaveProperty("value", "2027-05-01");
+    type("Start times", "15:00");
+    submit("Set dates and venues");
+    await closed();
+    expect(sent(requests, "POST")[0]!.body).toMatchObject({ stageId: cup.id, fromRound: 2, toRound: 3, firstDate: "2027-05-01" });
   });
 
   it("asks for the venue when one is for all, and for rounds in order", async () => {
