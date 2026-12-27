@@ -111,7 +111,12 @@ public sealed class DemoFixtureSeederTests(PostgresFixture fixture) : DatabaseTe
             var drafts = await context.Set<Contest>().Where(c => c.Id == breakers[7].Id || c.Id == breakers[8].Id).ToListAsync(Ct);
             var dated = drafts.Single(c => c.Id == breakers[7].Id);
             dated.ScheduleDraft(
-                ContestSchedule.Stored(dated.StartsAt!.Value, dated.TimeZone!, dated.LocalDate!.Value, dated.PlannedEndAt!.Value), venueId: null);
+                ContestSchedule.At(
+                    dated.LocalDate!.Value,
+                    ContestSchedule.LocalTimeOf(dated.StartsAt!.Value, dated.TimeZone!),
+                    dated.TimeZone!,
+                    dated.PlannedEndAt!.Value - dated.StartsAt.Value),
+                venueId: null);
             drafts.Single(c => c.Id == breakers[8].Id).ScheduleDraft(null, venueId: null);
             await context.SaveChangesAsync(Ct);
         }

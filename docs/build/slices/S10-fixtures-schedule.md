@@ -391,7 +391,7 @@ Deliver:
   (D26); the slice acceptance with its evidence.
 
 Acceptance:
-- [ ] `seed --category DEMO` twice gives KMSA's league its fixtures, with no change on the second run (test).
+- [x] `seed --category DEMO` twice gives KMSA's league its fixtures, with no change on the second run (test).
 - [ ] The slice demo runs in CI.
 
 ## Carried over from S09 (slice review 2026-12-24)
