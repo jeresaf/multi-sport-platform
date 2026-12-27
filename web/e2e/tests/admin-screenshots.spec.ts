@@ -1442,6 +1442,35 @@ test("screenshots of the New competition wizard", async ({ browser, page, reques
   await expect(page.getByRole("heading", { name: "Published", exact: true })).toBeVisible();
   await expect(page.getByRole("tabpanel").getByRole("button", { name: "Reopen" })).toBeVisible();
 
+  // S10-T6a1: the Fixtures tab. Generate makes a draft in each of the two rounds; both are then dated an hour apart
+  // through the API (the screen for it is T6a2's), so each conflicts with the other: one team can't play both.
+  await page.getByRole("tab", { name: "Fixtures" }).click();
+  await expect(page.getByRole("heading", { level: 3, name: "Rounds" })).toBeVisible();
+  await page.getByRole("tabpanel").getByRole("button", { name: "Generate fixtures" }).click();
+  await expect(page.getByRole("dialog").getByRole("button", { name: "Generate fixtures" })).toBeEnabled();
+  await shoot(page, "edition-generate-fixtures-dialog", [phone, ...widths]);
+  await page.getByRole("dialog").getByRole("button", { name: "Generate fixtures" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByText("Made 2 draft fixtures.")).toBeVisible();
+  const fixturesPath = `/api/admin/v1/competitions/${competitionId}/editions/${editionId}/fixtures`;
+  const drafts = (await (await request.get(fixturesPath, { headers })).json()) as { items: { id: string; version: number }[] };
+  expect(drafts.items).toHaveLength(2);
+  for (const [index, draft] of drafts.items.entries()) {
+    const dated = await request.put(`${fixturesPath}/${draft.id}/schedule`, {
+      headers: { ...headers, "If-Match": `"${draft.version}"` },
+      data: { date: "2027-02-06", time: `${14 + index}:00`, venueId: null },
+    });
+    expect(dated.status(), await dated.text()).toBe(200);
+  }
+  await page.reload();
+  await expect(page.getByRole("list", { name: "Sat, 6 Feb 2027" })).toBeVisible();
+  await expect(loading(page)).toHaveCount(0);
+  await shoot(page, "edition-fixtures", [phone, ...widths]);
+  await page.getByRole("button", { name: "Only fixtures with conflicts (2)" }).click();
+  await expect(page.getByText(/^Fix before publishing: One of its teams plays another fixture too close to it/)).toHaveCount(2);
+  await expect(loading(page)).toHaveCount(0);
+  await shoot(page, "edition-fixtures-conflicts", [phone, ...widths]);
+
   // T6e1: Moses Okello, invited as Competition manager of Metro League only. Members & roles names his role with the
   // competition; signed in, he finds it under My competitions and opens its page, without the Competitions directory.
   const moses = { email: personEmail("moses.okello", tenant.slug), password: newPassword() };

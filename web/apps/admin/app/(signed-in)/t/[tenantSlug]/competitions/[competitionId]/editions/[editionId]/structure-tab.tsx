@@ -7,6 +7,7 @@
 // a reason, when the format seeds or draws at random), **Publish** and **Reopen** (with a reason), each for its action
 // holder; everyone with `stage.read` reads the tab. Words come from the format and the entrants (AR-29).
 import { Button } from "@msp/ui/components/button";
+import { slotWords } from "@msp/ui/lib/words";
 import { useRef, useState } from "react";
 import { ActionDialog } from "@/components/action-dialog";
 import { Loading } from "@/components/loading";
@@ -57,21 +58,13 @@ const statusWords: Readonly<Record<Structure["status"], string>> = {
   PUBLISHED: "Published",
 };
 
-/** A pairing's code in words: its round, then its place in the round (`ROUND_3_2` → "Round 3, pairing 2"). */
-function pairingWords(code: string): string {
-  const match = /^(.*)_(\d+)$/.exec(code);
-  return match ? `${humanizeCode(match[1]!)}, pairing ${match[2]}` : humanizeCode(code);
-}
-
 function sideWords(side: PairingSide): string {
   if (side.kind === "ENTRANT" && side.entrant) {
     const removed = side.entrant.status === "WITHDRAWN" || side.entrant.status === "DISQUALIFIED";
     const status = registrationStatusWords[side.entrant.status].toLowerCase();
     return removed ? `${side.entrant.team.name} (${status})` : side.entrant.team.name;
   }
-  if (side.kind === "WINNER_OF" && side.pairing) return `Winner of ${pairingWords(side.pairing)}`;
-  if (side.kind === "LOSER_OF" && side.pairing) return `Loser of ${pairingWords(side.pairing)}`;
-  return "Bye";
+  return slotWords(side.kind, side.pairing) ?? "Bye";
 }
 
 export function StructureTab({

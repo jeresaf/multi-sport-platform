@@ -1148,6 +1148,27 @@ Members & roles (invite, assign roles with scopes) · Sports (enable within enti
   allowed (labels come from definitions).
 - Screenshots `edition-draw-override-dialog`, `edition-structure`.
 
+#### As built (S10-T6a1, the edition's Fixtures tab)
+
+- **Fixtures** tab (`?tab=fixtures`, for `fixture.read`), between Structure and Rules.
+  - **Rounds**: every round with its days and counts ("5 drafts, 2 in conflict"), its stage named when the edition has
+    several, "(not of the published draw)" where that is so. Choosing one shows it below and keeps it in the
+    address (`?round=`); without one, the first round with a draft is shown.
+  - **A round**: its byes ("Bweyogerere Herons FC: a bye"), then its fixtures by day, those without a date last. Each has
+    its sides ("Winner of Semi finals, pairing 1" while not known), its time by its own clocks (the time zone named when
+    it isn't the organisation's), its venue or "Venue to be confirmed", "added by hand", its status (Draft, Published,
+    Postponed, Cancelled) and any side no longer in the edition.
+  - **Conflicts** are read in words under the fixture, naming the other one: "Fix before publishing" (`REFUSE`) or "Check"
+    (`WARN`). **Only fixtures with conflicts** (`?conflicts=true`) lists them all, by round.
+  - **Generate fixtures** (`fixture.generate`): the dialog first says how many drafts of an earlier draw it deletes and how
+    many of them were added by hand, and can't be confirmed until they are counted. Then the tab says what it did.
+    Disabled with the reason on a read-only tenant, an archived competition, a cancelled edition or an unpublished draw.
+- **Next actions** gains **Generate fixtures** and **Set dates** before Start, and **Publish fixtures** after it, for whoever
+  reads fixtures; each links to the tab. They count the published draw's fixtures only, and the last two no cancelled one.
+  A round holding only fixtures added by hand counts as generated: the rounds' counts don't tell them apart. Setting dates (T6a2) and publishing (T6b1) have no button yet.
+- Slot and code words are in `@msp/ui/lib/words`, for the public app too.
+- Screenshots `edition-generate-fixtures-dialog`, `edition-fixtures`, `edition-fixtures-conflicts`.
+
 #### As built (S09-T7b, slice demo)
 - **e2e** `admin-competitions-demo`: the slice demo on two tenants of its own (Oxpecker Sports Association, Waxbill
   Schools Sports Circle). The owner creates a league in the wizard with two rules changed and invites a competition
