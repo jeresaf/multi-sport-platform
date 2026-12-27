@@ -18,7 +18,10 @@ public sealed class PublicTenantResolutionTests(PostgresFixture fixture) : Datab
     {
         await TenantTestData.SaveTenantAsync(App.Services, "kmsa", TenantStatus.Active, publicEnabled: true, withDomain: true, Ct);
         var elsscId = await TenantTestData.SaveTenantAsync(App.Services, "elssc", TenantStatus.Active, publicEnabled: true, withDomain: true, Ct);
-        await ExecuteAsync(DatabaseRoles.Migrator, $"UPDATE tenancy.tenant_settings SET time_zone = 'Africa/Kigali' WHERE tenant_id = '{elsscId}'");
+        await ExecuteAsync(
+            DatabaseRoles.App,
+            $"SELECT set_config('app.tenant_id', '{elsscId}', false); " +
+            $"UPDATE tenancy.tenant_settings SET time_zone = 'Africa/Kigali' WHERE tenant_id = '{elsscId}'");
 
         var kmsa = await App.Server.GetAsync(PublicRequests.SitePath, "KMSA.localhost:3000");
         var elssc = await App.Server.GetAsync(PublicRequests.SitePath, "elssc.localhost");
