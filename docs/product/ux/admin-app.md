@@ -1152,7 +1152,7 @@ Members & roles (invite, assign roles with scopes) · Sports (enable within enti
 
 - **Fixtures** tab (`?tab=fixtures`, for `fixture.read`), between Structure and Rules.
   - **Rounds**: every round with its days and counts ("5 drafts, 2 in conflict"), its stage named when the edition has
-    several, "(earlier draw)" on one that isn't of the published draw. Choosing one shows it below and keeps it in the
+    several, "(not of the published draw)" where that is so. Choosing one shows it below and keeps it in the
     address (`?round=`); without one, the first round with a draft is shown.
   - **A round**: its byes ("Bweyogerere Herons FC: a bye"), then its fixtures by day, those without a date last. Each has
     its sides ("Winner of Semi finals, pairing 1" while not known), its time by its own clocks (the time zone named when
@@ -1164,7 +1164,8 @@ Members & roles (invite, assign roles with scopes) · Sports (enable within enti
     many of them were added by hand, and can't be confirmed until they are counted. Then the tab says what it did.
     Disabled with the reason on a read-only tenant, an archived competition, a cancelled edition or an unpublished draw.
 - **Next actions** gains **Generate fixtures** and **Set dates** before Start, and **Publish fixtures** after it, for whoever
-  reads fixtures; each links to the tab. Setting dates (T6a2) and publishing (T6b1) have no button yet.
+  reads fixtures; each links to the tab. They count the published draw's fixtures only, and the last two no cancelled one.
+  A round holding only fixtures added by hand counts as generated: the rounds' counts don't tell them apart. Setting dates (T6a2) and publishing (T6b1) have no button yet.
 - Slot and code words are in `@msp/ui/lib/words`, for the public app too.
 - Screenshots `edition-generate-fixtures-dialog`, `edition-fixtures`, `edition-fixtures-conflicts`.
 

@@ -7,6 +7,7 @@ import { call } from "@/lib/api";
 import { humanizeCode } from "@/lib/codes";
 import { formatDay } from "@/lib/entitlements";
 import { useTenantWorkspace } from "@/lib/tenant-workspace";
+import { competitionQueryKey } from "../../competitions-data";
 import { editionQueryKey } from "./edition-data";
 import type { EditionRef } from "./registration-data";
 
@@ -67,11 +68,11 @@ export function useFixtures(edition: EditionRef, filter: FixtureFilter) {
   });
 }
 
-/** Whether generating deletes drafts first: those of an earlier draw (D4). */
-export const replacesDrafts = (rounds: FixtureRounds) => rounds.items.some((round) => round.structureChanged && round.drafts > 0);
-
-/** The drafts of an earlier draw, which generating deletes, and how many of them were added by hand. */
-export function useReplacedDrafts(edition: EditionRef, enabled: boolean) {
+/**
+ * The drafts of an earlier draw, which generating deletes (D4), and how many of them were added by hand. Read from the
+ * fixtures themselves: the rounds shown may be older than another person's new draw.
+ */
+export function useReplacedDrafts(edition: EditionRef) {
   const { tenant, client } = useTenantWorkspace();
   return useQuery({
     queryKey: [...fixturesQueryKey(tenant.tenantId, edition.competitionId, edition.id), "replaced"],
@@ -94,13 +95,14 @@ export function useReplacedDrafts(edition: EditionRef, enabled: boolean) {
       } while (cursor);
       return replaced;
     },
-    enabled,
   });
 }
 
 /** Makes a draft for each pairing without a fixture; the drafts of an earlier draw are deleted first. */
 export function useGenerateFixtures(edition: EditionRef) {
   const { client } = useTenantWorkspace();
+  const { tenant } = useTenantWorkspace();
+  const queryClient = useQueryClient();
   const reload = useReloadFixtures(edition);
   return useMutation({
     mutationFn: () =>
@@ -109,8 +111,12 @@ export function useGenerateFixtures(edition: EditionRef) {
           params: { path: { competitionId: edition.competitionId, editionId: edition.id } },
         }),
       ),
-    // A refusal means that what the dialog showed has changed.
-    onSettled: () => void reload(),
+    onSuccess: () => void reload(),
+    // A refusal means that the edition (its fixtures with it) or the competition isn't as shown.
+    onError: () => {
+      void queryClient.invalidateQueries({ queryKey: editionQueryKey(tenant.tenantId, edition.competitionId, edition.id) });
+      void queryClient.invalidateQueries({ queryKey: competitionQueryKey(tenant.tenantId, edition.competitionId) });
+    },
   });
 }
 
@@ -163,13 +169,13 @@ export function roundDays({ firstDay, lastDay }: Pick<FixtureRound, "firstDay" |
   return firstDay === lastDay ? formatDay(firstDay) : `${formatDay(firstDay)} to ${formatDay(lastDay)}`;
 }
 
-/** A round by its name, with its stage's when the edition has several, and whether it is of an earlier draw. */
+/** A round by its name, with its stage's when the edition has several, and whether it is of another draw than the published one. */
 export function roundName(
   { stage, round, structureChanged }: Pick<FixtureRound, "stage" | "round" | "structureChanged">,
   severalStages: boolean,
 ): string {
   const name = severalStages ? `${humanizeCode(stage.code)}: ${humanizeCode(round.code)}` : humanizeCode(round.code);
-  return structureChanged ? `${name} (earlier draw)` : name;
+  return structureChanged ? `${name} (not of the published draw)` : name;
 }
 
 export function sideName(side: NamedSide): string {
@@ -227,7 +233,7 @@ export function conflictWords(
     case "VENUE_UNAVAILABLE":
       return "The venue is temporarily unavailable, closed or archived.";
     case "VENUE_VARIANT_UNLISTED":
-      return "The venue doesn't list this sport.";
+      return "The venue doesn't list the edition's sport variant.";
     case "OUTSIDE_EDITION":
       return "Its day is outside the edition's dates.";
     case "BEFORE_FEEDER": {
@@ -259,15 +265,19 @@ export function fixtureSteps(rounds: FixtureRounds | null | undefined): FixtureS
     return steps(facts, facts, facts);
   }
 
-  const sum = (of: (round: FixtureRound) => number) => rounds.items.reduce((total, round) => total + of(round), 0);
+  const sum = (of: (round: FixtureRound) => number, items = current) => items.reduce((total, round) => total + of(round), 0);
+  // What isn't of the published draw is deleted by the next generation, or cancelled already: it completes no step.
+  const current = rounds.items.filter((round) => !round.structureChanged);
+  const earlier = sum((round) => round.drafts, rounds.items.filter((round) => round.structureChanged));
   const total = sum(totalOf);
   const drafts = sum((round) => round.drafts);
   const undated = sum((round) => round.undated);
-  const earlier = sum((round) => (round.structureChanged ? round.drafts : 0));
-  const current = rounds.items.filter((round) => !round.structureChanged);
-  // Every round of the published structure has at least one pairing that isn't a bye.
+  // Cancelled fixtures are neither dated nor published any more.
+  const live = total - sum((round) => round.cancelled);
+  // Every round of the published structure has at least one pairing that isn't a bye. A round with only fixtures added by
+  // hand counts as generated: the counts don't tell them apart.
   const generated = rounds.structurePublished && earlier === 0 && current.length > 0 && current.every((round) => totalOf(round) > 0);
-  const none = todo("No fixtures yet");
+  const none = todo("None for the published draw yet");
   return steps(
     generated
       ? { done: true, facts: count(total, "fixture", "fixtures") }
@@ -280,8 +290,12 @@ export function fixtureSteps(rounds: FixtureRounds | null | undefined): FixtureS
                 ? "Not generated"
                 : "Some rounds have none: generate again",
         ),
-    total === 0 ? none : { done: undated === 0, facts: undated === 0 ? "All have a date" : `${undated} of ${total} without a date` },
-    total === 0 ? none : { done: drafts === 0, facts: `${total - drafts} of ${total} published` },
+    live === 0
+      ? none
+      : undated > 0
+        ? todo(`${undated} of ${count(drafts, "draft", "drafts")} without a date`)
+        : { done: true, facts: drafts === 0 ? "No drafts left to date" : "Every draft has a date" },
+    live === 0 ? none : { done: drafts === 0, facts: `${live - drafts} of ${live} published` },
   );
 }
 

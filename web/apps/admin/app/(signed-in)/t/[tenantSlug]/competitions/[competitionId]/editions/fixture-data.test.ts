@@ -25,27 +25,43 @@ describe("The checklist's fixture steps", () => {
   it("say how far the fixtures are", () => {
     expect(steps([], false)).toEqual([
       [false, "Publish the draw first"],
-      [false, "No fixtures yet"],
-      [false, "No fixtures yet"],
+      [false, "None for the published draw yet"],
+      [false, "None for the published draw yet"],
     ]);
     expect(steps([fixtureRound(1, nothing), fixtureRound(2, nothing)])[0]).toEqual([false, "Not generated"]);
     expect(steps([fixtureRound(1), fixtureRound(2, nothing)])[0]).toEqual([false, "Some rounds have none: generate again"]);
     expect(steps([fixtureRound(1, { drafts: 2, undated: 1 }), fixtureRound(2, { drafts: 0, published: 1, postponed: 1 })])).toEqual([
       [true, "4 fixtures"],
-      [false, "1 of 4 without a date"],
+      [false, "1 of 2 drafts without a date"],
       [false, "2 of 4 published"],
     ]);
     expect(steps([fixtureRound(1, { drafts: 0, published: 1 })])).toEqual([
       [true, "1 fixture"],
-      [true, "All have a date"],
+      [true, "No drafts left to date"],
       [true, "1 of 1 published"],
     ]);
   });
 
   it("ask to generate again while drafts of an earlier draw are left", () => {
-    expect(steps([fixtureRound(1), fixtureRound(2, { structureChanged: true, drafts: 3 })])[0]).toEqual([
-      false,
-      "3 drafts of an earlier draw: generate again",
+    // Dated or published before the new draw, they complete nothing.
+    const earlier = { structureChanged: true, drafts: 0 };
+    expect(steps([fixtureRound(1, nothing), fixtureRound(2, { ...earlier, drafts: 3 })])).toEqual([
+      [false, "3 drafts of an earlier draw: generate again"],
+      [false, "None for the published draw yet"],
+      [false, "None for the published draw yet"],
+    ]);
+    expect(steps([fixtureRound(1, nothing), fixtureRound(2, { ...earlier, cancelled: 3 })])).toEqual([
+      [false, "Not generated"],
+      [false, "None for the published draw yet"],
+      [false, "None for the published draw yet"],
+    ]);
+  });
+
+  it("leave cancelled fixtures out of the dates and the publishing", () => {
+    expect(steps([fixtureRound(1, { drafts: 1, published: 2, cancelled: 1 })])).toEqual([
+      [true, "4 fixtures"],
+      [true, "Every draft has a date"],
+      [false, "2 of 3 published"],
     ]);
   });
 
@@ -72,7 +88,7 @@ describe("A round's words", () => {
     expect(roundDays({ firstDay: "2027-02-06", lastDay: "2027-02-07" })).toBe("6 Feb 2027 to 7 Feb 2027");
     expect(roundDays({ firstDay: null, lastDay: null })).toBeNull();
     expect(roundName(fixtureRound(2), false)).toBe("Round 2");
-    expect(roundName(fixtureRound(2, { structureChanged: true }), true)).toBe("Table: Round 2 (earlier draw)");
+    expect(roundName(fixtureRound(2, { structureChanged: true }), true)).toBe("Table: Round 2 (not of the published draw)");
   });
 });
 
@@ -93,7 +109,7 @@ describe("A fixture's words", () => {
     ["ENTRANT_OVERLAP", other, `One of its teams plays another fixture too close to it: ${named}.`],
     ["VENUE_OVERLAP", elsewhere, `The venue has another fixture too close to it: ${named} (Metro Cup, 2027).`],
     ["VENUE_UNAVAILABLE", null, "The venue is temporarily unavailable, closed or archived."],
-    ["VENUE_VARIANT_UNLISTED", null, "The venue doesn't list this sport."],
+    ["VENUE_VARIANT_UNLISTED", null, "The venue doesn't list the edition's sport variant."],
     ["OUTSIDE_EDITION", null, "Its day is outside the edition's dates."],
     ["BEFORE_FEEDER", other, `It starts before the fixture that decides one of its sides should be over: ${named}.`],
     [

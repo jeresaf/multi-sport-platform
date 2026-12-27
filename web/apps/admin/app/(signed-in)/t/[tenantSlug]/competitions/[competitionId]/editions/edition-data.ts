@@ -140,7 +140,10 @@ export function useMoveEdition(opened: OpenedEdition) {
       );
     },
     onSuccess: (moved) => {
-      queryClient.setQueryData(editionQueryKey(tenant.tenantId, moved.competitionId, moved.id), moved);
+      const key = editionQueryKey(tenant.tenantId, moved.competitionId, moved.id);
+      queryClient.setQueryData(key, moved);
+      // Cancelling cancels its fixtures too, soon after.
+      void queryClient.invalidateQueries({ queryKey: [...key, "fixtures"] });
       void queryClient.invalidateQueries({ queryKey: competitionQueryKey(tenant.tenantId, moved.competitionId) });
       void queryClient.invalidateQueries({ queryKey: ["competitions", tenant.tenantId] });
     },
@@ -166,6 +169,8 @@ export function useUpdateEdition(opened: OpenedEdition) {
       const key = editionQueryKey(tenant.tenantId, saved.competitionId, saved.id);
       queryClient.setQueryData(key, saved);
       void queryClient.invalidateQueries({ queryKey: [...key, "rules"] });
+      // A fixture outside the edition's dates is a conflict.
+      void queryClient.invalidateQueries({ queryKey: [...key, "fixtures"] });
       void queryClient.invalidateQueries({ queryKey: competitionQueryKey(tenant.tenantId, saved.competitionId) });
       void queryClient.invalidateQueries({ queryKey: ["competitions", tenant.tenantId] });
     },

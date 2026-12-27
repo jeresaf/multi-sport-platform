@@ -228,11 +228,14 @@ describe("The edition's Fixtures tab", () => {
 
 describe("Generate fixtures", () => {
   const empty = { drafts: 0, firstDay: null, lastDay: null };
+  /** The dialog counts what it deletes before it can be confirmed. */
+  const ready = () =>
+    waitFor(() => expect(dialog().getByRole("button", { name: "Generate fixtures" })).toHaveProperty("disabled", false));
   const drawId = "0199a3f0-0000-7000-8000-000000000d01";
 
   it("makes the drafts, says how many and reads the rounds again", async () => {
     let generated = false;
-    const requests = await open({
+    await open({
       fixtures: [],
       answers: {
         [`GET ${fixturesPath}/rounds`]: () => ({
@@ -246,18 +249,18 @@ describe("Generate fixtures", () => {
       },
     });
     fireEvent.click(await generateButton());
+    await ready();
     expect(dialog().queryByText(/deletes/)).toBeNull();
     fireEvent.click(dialog().getByRole("button", { name: "Generate fixtures" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(await panel().findByText("Made 1 draft fixture.")).toBeTruthy();
     await waitFor(() => expect(round(/Round 1/).textContent).toContain("1 draft, 1 without a date"));
     expect(document.activeElement).toBe(panel().getByRole("heading", { name: "Rounds" }));
-    // Nothing of an earlier draw: no count was asked.
-    expect(requests.some((request) => request.search.includes("publication=DRAFT"))).toBe(false);
   });
 
   it("first says how many drafts of an earlier draw it deletes, the ones added by hand apart", async () => {
-    const earlier = fixtureRound(3, { structureChanged: true, drafts: 3 });
+    // The rounds on screen were read before someone else drew again: they show no earlier draw, and the dialog still warns.
+    const earlier = fixtureRound(3);
     const stale = (suffix: string, overrides: Partial<Fixture> = {}) =>
       fixture({ id: `0199a3f0-0000-7000-8000-000000000c${suffix}`, round: earlier.round, structureChanged: true, ...overrides });
     let release: () => void = () => {};
@@ -306,6 +309,7 @@ describe("Generate fixtures", () => {
   it("keeps the refusal in the dialog", async () => {
     await open({ answers: { [`POST ${fixturesPath}/generate`]: { status: 409, body: problem("FIXTURE_STRUCTURE_NOT_PUBLISHED", 409) } } });
     fireEvent.click(await generateButton());
+    await ready();
     fireEvent.click(dialog().getByRole("button", { name: "Generate fixtures" }));
     expect(await dialog().findByRole("alert")).toBeTruthy();
   });
@@ -313,7 +317,7 @@ describe("Generate fixtures", () => {
   it.each([
     ["the draw isn't published", { rounds: { structurePublished: false, items: [] } }, /^Publish the draw on the Structure tab first/],
     ["the competition is archived", { competition: { ...series, status: "ARCHIVED" as const } }, /is archived: unarchive it/],
-    ["the edition is cancelled", { shown: { ...edition2027, status: "CANCELLED" as const } }, /^The edition is cancelled/],
+    ["the edition is cancelled", { shown: { ...edition2027, status: "CANCELLED" as const } }, /^The edition is cancelled: no fixtures can be generated/],
     ["the tenant is read-only", { tenantWide: readOnlyCapabilities(viewer, ["fixture.generate"]) }, /read-only/i],
   ])("is disabled with the reason when %s", async (_, setup, reason) => {
     await open(setup);

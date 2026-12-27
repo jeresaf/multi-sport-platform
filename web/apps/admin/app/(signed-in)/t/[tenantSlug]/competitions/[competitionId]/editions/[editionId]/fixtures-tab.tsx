@@ -26,7 +26,6 @@ import {
   generatedWords,
   groupBy,
   replacedWords,
-  replacesDrafts,
   roundCounts,
   roundDays,
   roundName,
@@ -40,7 +39,6 @@ import {
   useReplacedDrafts,
   type Fixture,
   type FixtureRound,
-  type FixtureRounds,
 } from "../fixture-data";
 
 /** The rounds' heading, focused after generating. */
@@ -83,7 +81,7 @@ export function FixturesTab({
   const refusal = can(generateAction) ? null : unavailable(generateAction);
   const blocked =
     edition.status === "CANCELLED"
-      ? "The edition is cancelled: its fixtures stay as they are."
+      ? "The edition is cancelled: no fixtures can be generated."
       : ((competition ? editionsClosedNote(competition) : null) ??
         (structurePublished ? null : "Publish the draw on the Structure tab first: fixtures are made from its pairings."));
 
@@ -193,7 +191,6 @@ export function FixturesTab({
       {generating ? (
         <GenerateDialog
           edition={edition}
-          rounds={rounds.data}
           onOpenChange={(open) => !open && setGenerating(false)}
           onGenerated={(words) => {
             done.current = true;
@@ -345,7 +342,7 @@ function FixtureItem({ fixture, edition, timeZone }: Readonly<{ fixture: Fixture
       {removed.length > 0 ? (
         <p className="text-sm">{`${removed.join(" and ")} ${removed.length === 1 ? "is" : "are"} no longer in the edition.`}</p>
       ) : null}
-      {fixture.structureChanged ? <p className="text-sm">It is of an earlier draw.</p> : null}
+      {fixture.structureChanged ? <p className="text-sm">It isn&apos;t of the published draw.</p> : null}
       {fixture.conflicts.length > 0 ? (
         <ul aria-label={`Conflicts of ${fixtureName(fixture)}`} className="grid gap-1 text-sm">
           {fixture.conflicts.map((conflict) => (
@@ -369,32 +366,22 @@ function FixtureItem({ fixture, edition, timeZone }: Readonly<{ fixture: Fixture
 /** Says what generating makes and, counted when it opens, which drafts of an earlier draw it deletes first. */
 function GenerateDialog({
   edition,
-  rounds,
   onOpenChange,
   onGenerated,
   onCloseAutoFocus,
 }: Readonly<{
   edition: Edition;
-  rounds: FixtureRounds;
   onOpenChange: (open: boolean) => void;
   onGenerated: (words: string) => void;
   onCloseAutoFocus: (event: Event) => void;
 }>) {
   const generate = useGenerateFixtures(edition);
   const reload = useReloadFixtures(edition);
-  const replaces = replacesDrafts(rounds);
-  const replaced = useReplacedDrafts(edition, replaces);
+  const replaced = useReplacedDrafts(edition);
   // Counted again on opening: an earlier count isn't shown as if it were this one.
-  const counted = !replaces || (replaced.isSuccess && !replaced.isFetching);
-  const deletes = !replaces
-    ? null
-    : counted && replaced.data
-      ? replaced.data.total > 0
-        ? `First it deletes ${replacedWords(replaced.data.total, replaced.data.manual)}.`
-        : null
-      : replaced.isError
-        ? null
-        : "Counting the drafts of an earlier draw, which are deleted first…";
+  const counted = replaced.isSuccess && !replaced.isFetching;
+  const deletes = counted && replaced.data.total > 0 ? `First it deletes ${replacedWords(replaced.data.total, replaced.data.manual)}.` : null;
+  const note = deletes ?? (counted || replaced.isError ? null : "Checking which drafts it deletes first…");
   return (
     <ActionDialog
       open
@@ -403,7 +390,7 @@ function GenerateDialog({
       description={
         <>
           Each pairing of the published draw without a fixture gets a draft, without a date. Drafts aren&apos;t public.
-          {deletes ? <span className="mt-2 block font-medium text-foreground">{deletes}</span> : null}
+          {note ? <span className="mt-2 block font-medium text-foreground">{note}</span> : null}
         </>
       }
       confirmLabel="Generate fixtures"

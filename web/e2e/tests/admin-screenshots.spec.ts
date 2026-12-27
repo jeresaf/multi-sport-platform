@@ -1447,6 +1447,7 @@ test("screenshots of the New competition wizard", async ({ browser, page, reques
   await page.getByRole("tab", { name: "Fixtures" }).click();
   await expect(page.getByRole("heading", { level: 3, name: "Rounds" })).toBeVisible();
   await page.getByRole("tabpanel").getByRole("button", { name: "Generate fixtures" }).click();
+  await expect(page.getByRole("dialog").getByRole("button", { name: "Generate fixtures" })).toBeEnabled();
   await shoot(page, "edition-generate-fixtures-dialog", [phone, ...widths]);
   await page.getByRole("dialog").getByRole("button", { name: "Generate fixtures" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
