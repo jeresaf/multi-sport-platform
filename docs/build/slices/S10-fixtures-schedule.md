@@ -379,9 +379,9 @@ Deliver:
 - D24: the home page by day (T7a), competition and team pages (T7b); Vitest, Playwright, screenshots.
 
 Acceptance:
-- [ ] A fan finds a day's fixtures, a competition's and a team's; empty, postponed, cancelled and rescheduled states read
+- [x] A fan finds a day's fixtures, a competition's and a team's; empty, postponed, cancelled and rescheduled states read
       right (Vitest, Playwright).
-- [ ] The pages work without client JavaScript, but for the date picker's convenience (Playwright with it off).
+- [x] The pages work without client JavaScript, but for the date picker's convenience (Playwright with it off).
 
 ### T8 — Demo data and slice close (~2 PRs, about 900 lines)
 Deliver:
@@ -523,3 +523,6 @@ The rest of S09's tech debt keeps its trigger in PROGRESS.md.
   header on its not-found page. T7a2 (builder): the header's links come with `/competitions` in T7b; an edition is named beside
   its competition; an empty day's page isn't indexed; a failed fixtures read is a 500 with the error
   page, not an empty day; as for a failed site lookup, that page is drawn in the browser, so it is blank without JavaScript.
+  T7b (builder): the edition switcher is a form with a list, not links, as quick matches can give a competition dozens of
+  editions; an unknown edition in the address isn't found. Of several editions running today, the
+  one that started last opens. The team category words moved to the shared web package.

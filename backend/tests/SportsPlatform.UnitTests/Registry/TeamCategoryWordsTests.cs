@@ -4,7 +4,7 @@ using SportsPlatform.Modules.Registry.Features.Teams;
 namespace SportsPlatform.UnitTests.Registry;
 
 /// <summary>
-/// A team's name with its category (S07 D7, S08-T5d3), as the admin web's <c>lib/team-category.ts</c> words it: age group,
+/// A team's name with its category (S07 D7, S08-T5d3), as the web's <c>packages/ui/src/lib/team-category.ts</c> words it: age group,
 /// gender ("Boys"/"Girls" from U6 to U17), then the level unless it is the first team.
 /// </summary>
 public sealed class TeamCategoryWordsTests

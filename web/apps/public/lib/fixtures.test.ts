@@ -1,6 +1,6 @@
 import { createApiClient } from "@msp/api-client";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fetchFixtureDay, fetchSports, groupFixtures, sideName, startWords, statusWords } from "./fixtures";
+import { fetchFixtureDay, fetchSchedule, fetchSports, groupByDay, groupFixtures, sideName, startWords, statusWords } from "./fixtures";
 import { fixture, sports, team } from "./fixtures.samples";
 
 const kampala = "Africa/Kampala";
@@ -42,6 +42,55 @@ describe("fetchFixtureDay", () => {
   it("fails with what support needs, so the page is an error and not an empty day", async () => {
     const { client } = clientAnswering(500, { type: "x", title: "x", status: 500, code: "UNEXPECTED", correlationId: "abc.1" });
     await expect(fetchFixtureDay(client, "kmsa.localhost", null)).rejects.toThrow("API status 500, correlation ID: abc.1");
+  });
+});
+
+describe("fetchSchedule", () => {
+  /** Answers each address with its page; anything else is a 400, as an unknown cursor is. */
+  function clientWith(pages: Record<string, { items: unknown[]; nextCursor?: string }>) {
+    const asked: string[] = [];
+    const client = createApiClient({
+      baseUrl: "http://api.test",
+      fetch: (request) => {
+        const search = new URL(request.url).searchParams;
+        expect(search.get("editionId")).toBe("e1");
+        const key = [search.get("from") ?? "all", search.get("cursor")].filter(Boolean).join("+");
+        asked.push(key);
+        const found = pages[key];
+        const nextCursor = found?.nextCursor ?? null;
+        return Promise.resolve(
+          Response.json(found ? { day: null, items: found.items, page: { nextCursor, hasMore: nextCursor !== null } } : {}, {
+            status: found ? 200 : 400,
+          }),
+        );
+      },
+    });
+    const read = (all: boolean, cursor: string | null = null) =>
+      fetchSchedule(client, "kmsa.localhost", { editionId: "e1" }, { today: "2027-02-06", all, cursor });
+    return { asked, read };
+  }
+
+  it("shows fixtures from today, and leads to the rest", async () => {
+    const { asked, read } = clientWith({ "2027-02-06": { items: [fixture()], nextCursor: "c2" }, "2027-02-06+c2": { items: [fixture({ id: "f2" })] } });
+    expect(await read(false)).toEqual({ fixtures: [fixture()], shows: "UPCOMING", nextCursor: "c2" });
+    expect(await read(false, "c2")).toEqual({ fixtures: [fixture({ id: "f2" })], shows: "UPCOMING", nextCursor: null });
+    expect(asked).toEqual(["2027-02-06", "2027-02-06+c2"]);
+  });
+
+  it("shows all when asked, and when none is coming", async () => {
+    const { read } = clientWith({ "2027-02-06": { items: [] }, all: { items: [fixture()] } });
+    expect((await read(true)).shows).toBe("ALL");
+    expect(await read(false)).toEqual({ fixtures: [fixture()], shows: "NONE_UPCOMING", nextCursor: null });
+  });
+
+  it("starts from the first when nothing is left after the cursor", async () => {
+    const { read } = clientWith({ "2027-02-06": { items: [fixture()] }, "2027-02-06+c2": { items: [] } });
+    expect(await read(false, "c2")).toEqual({ fixtures: [fixture()], shows: "UPCOMING", nextCursor: null });
+  });
+
+  it("starts from the first when the cursor isn't one, and fails when the read does", async () => {
+    expect((await clientWith({ all: { items: [fixture()] } }).read(true, "nonsense")).fixtures).toHaveLength(1);
+    await expect(clientWith({}).read(true)).rejects.toThrow("API status 400");
   });
 });
 
@@ -98,6 +147,23 @@ describe("groupFixtures", () => {
     expect(groups.map((group) => group.name)).toEqual(["Football", "Basketball 5"]);
     expect(groups[0]!.rounds.map((round) => round.round)).toEqual(["League: Round 2", "Playoffs: Final"]);
     expect(groups[1]!.rounds.map((round) => round.round)).toEqual(["Round 2"]);
+  });
+});
+
+describe("groupByDay", () => {
+  it("puts fixtures under their day and round, naming the stage when several are shown", () => {
+    const words = (fixtures: Parameters<typeof groupByDay>[0]) =>
+      groupByDay(fixtures).map((group) => [group.day, group.round, group.fixtures.map((f) => f.id).join()]);
+    const nextDay = { localDate: "2027-02-07" };
+    expect(words([fixture({ id: "1" }), fixture({ id: "2", roundCode: "ROUND_3" }), fixture({ id: "3" }), fixture({ id: "4", ...nextDay })])).toEqual([
+      ["Sat 6 Feb 2027", "Round 2", "1,3"],
+      ["Sat 6 Feb 2027", "Round 3", "2"],
+      ["Sun 7 Feb 2027", "Round 2", "4"],
+    ]);
+    expect(words([fixture({ id: "1" }), fixture({ id: "2", ...nextDay, stageCode: "PLAYOFFS", roundCode: "FINAL" })])).toEqual([
+      ["Sat 6 Feb 2027", "League: Round 2", "1"],
+      ["Sun 7 Feb 2027", "Playoffs: Final", "2"],
+    ]);
   });
 });
 

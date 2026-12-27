@@ -4,8 +4,8 @@ import { enableFirstSport, placeholderPng } from "./support/people";
 import { readTeam, registry } from "./support/registry";
 import { phone, widths } from "./support/screenshots";
 
-// The home page by day (S10-T7a2, D24) on a site of its own: an owner publishes fixtures through the admin API, then a fan
-// reads them, without and with JavaScript.
+// The home page by day (S10-T7a2, D24) and the competition and team pages (T7b) on a site of its own: an owner publishes
+// fixtures through the admin API, then a fan reads them, without and with JavaScript.
 
 /** The admin app, which passes the API's admin routes on: this project's own address is the public app's. */
 const adminUrl = "http://localhost:3001";
@@ -21,7 +21,7 @@ const inWords = (date: string, options: Intl.DateTimeFormatOptions) =>
 const longDay = (date: string) => inWords(date, { dateStyle: "full" });
 const shortDay = (date: string) => inWords(date, { weekday: "short", day: "numeric", month: "short", year: "numeric" });
 
-type Scene = { url: string; name: string };
+type Scene = { url: string; name: string; teamSlug: string };
 type Contest = { id: string; version: number };
 type Plan = { competition: string; home: string; away: string; date: string; time: string; venueId?: string };
 
@@ -129,7 +129,7 @@ async function setScene(request: APIRequestContext): Promise<Scene> {
   await fixture({ competition: "friendlies", home: "Ntinda Swifts FC", away: "Kisaasi Kestrels FC", date: draftDay, time: "16:00" }, false);
   await fixture({ competition: "friendlies", home: "Nakawa Nomads FC", away: "Bukoto Comets FC", date: laterDay, time: "16:00" });
 
-  return { url: `http://${tenant.slug}.localhost:3000/`, name: tenant.name };
+  return { url: `http://${tenant.slug}.localhost:3000/`, name: tenant.name, teamSlug: comets.slug };
 }
 
 test.describe.configure({ mode: "serial" });
@@ -201,6 +201,54 @@ test.describe("without JavaScript", () => {
     await expect(page).toHaveURL(scene.url);
   });
 
+  test("a fan reads a competition's fixtures by edition", async ({ page }) => {
+    await page.goto(scene.url);
+    await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Competitions" }).click();
+    await expect(page).toHaveTitle(`Competitions · ${scene.name}`);
+    await expect(page.getByRole("main").getByRole("listitem")).toHaveText([/^FFriendlies/, /^MMetro League/]);
+    await page.getByRole("link", { name: /Friendlies/ }).click();
+    await expect(page).toHaveTitle(`Friendlies · ${scene.name}`);
+    await expect(page.getByRole("heading", { level: 1, name: "Friendlies" })).toBeVisible();
+
+    // The next to start opens: the edition of the fixture that was moved to a day later.
+    await expect(page.getByRole("article")).toHaveCount(1);
+    await expect(cardOf(page, "Kyebando Ravens FC")).toContainText("Moved from");
+    await expect(page.getByRole("heading", { level: 3, name: new RegExp(`^${shortDay(day)}`) })).toBeVisible();
+
+    const choose = async (home: string) => {
+      const option = page.getByRole("combobox", { name: "Edition" }).locator("option").filter({ hasText: `${home} – ` });
+      await page.getByRole("combobox", { name: "Edition" }).selectOption(await option.getAttribute("value"));
+      await page.getByRole("button", { name: "Show" }).click();
+      await expect(page).toHaveURL(/\/competitions\/friendlies\?edition=/);
+      await expect(page.getByRole("main").getByText(`${home} – `).first()).toBeVisible();
+    };
+    await choose("Nakawa Nomads FC");
+    await expect(page.getByRole("article")).toHaveCount(1);
+    await expect(cardOf(page, "Nakawa Nomads FC")).toContainText("16:00");
+    await page.getByRole("link", { name: "All fixtures" }).click();
+    await expect(page.getByRole("heading", { level: 2, name: "All fixtures" })).toBeVisible();
+    await expect(cardOf(page, "Nakawa Nomads FC")).toBeVisible();
+
+    // Its only fixture is a draft.
+    await choose("Ntinda Swifts FC");
+    await expect(page.getByText("No fixtures have been published yet.")).toBeVisible();
+    await expect(page.getByRole("article")).toHaveCount(0);
+  });
+
+  test("a fan reads a team's fixtures from a card, in both competitions", async ({ page }) => {
+    await page.goto(`${scene.url}?date=${day}`);
+    await page.getByRole("link", { name: "Bukoto Comets FC" }).click();
+    await expect(page).toHaveTitle(`Bukoto Comets FC, Senior Men · ${scene.name}`);
+    await expect(page.getByRole("heading", { level: 1, name: "Bukoto Comets FC" })).toBeVisible();
+    await expect(page.getByText(/^Senior Men · /)).toBeVisible();
+    await expect(page.getByRole("definition").filter({ hasText: "Bukoto Comets SC" })).toBeVisible();
+    await expect(page.getByRole("article")).toHaveCount(2);
+    await expect(page.getByRole("heading", { level: 3 })).toHaveText([
+      new RegExp(`^${shortDay(day)} · Metro League · `),
+      new RegExp(`^${shortDay(laterDay)} · Friendlies · `),
+    ]);
+  });
+
   test("an address with a day that doesn't exist shows today", async ({ page }) => {
     const response = await page.goto(`${scene.url}?date=2027-02-30`);
     expect(response?.status()).toBe(200);
@@ -218,6 +266,21 @@ test("with JavaScript the days, the form and the badges work too", async ({ page
     .toBeGreaterThan(0);
 });
 
+test("an unknown competition, edition or team is not found, nor another organisation's", async ({ page }) => {
+  for (const url of [
+    `${scene.url}competitions/no-such`,
+    `${scene.url}competitions/friendlies?edition=no-such`,
+    `${scene.url}teams/no-such`,
+    "http://kmsa.localhost:3000/competitions/friendlies",
+  ]) {
+    const response = await page.goto(url);
+    expect(response?.status(), url).toBe(404);
+    await expect(page).toHaveTitle(/^Page not found · [^·]+$/);
+    await expect(page.getByRole("heading", { level: 1, name: "We can't find this page" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Go to the home page" })).toBeVisible();
+  }
+});
+
 test("another organisation's site shows none of them", async ({ page }) => {
   await page.goto(`http://kmsa.localhost:3000/?date=${day}`);
   await expect(page.getByRole("heading", { level: 1, name: longDay(day) })).toBeVisible();
@@ -225,14 +288,19 @@ test("another organisation's site shows none of them", async ({ page }) => {
   await expect(page.getByText("Friendlies")).toHaveCount(0);
 });
 
-test("screenshots of a day with fixtures and of an empty one", async ({ page }) => {
-  for (const [name, date] of [
-    ["day", day],
-    ["empty-day", emptyDay],
+test("screenshots of the public pages", async ({ page }) => {
+  // Thirty full pages.
+  test.slow();
+  for (const [name, path, heading, cards] of [
+    ["day", `?date=${day}`, longDay(day), 4],
+    ["empty-day", `?date=${emptyDay}`, longDay(emptyDay), 0],
+    ["competitions", "competitions", "Competitions", 0],
+    ["competition", "competitions/friendlies", "Friendlies", 1],
+    ["team", `teams/${scene.teamSlug}`, "Bukoto Comets FC", 2],
   ] as const) {
-    await page.goto(`${scene.url}?date=${date}`);
-    await expect(page.getByRole("heading", { level: 1, name: longDay(date) })).toBeVisible();
-    await expect(page.getByRole("article")).toHaveCount(name === "day" ? 4 : 0);
+    await page.goto(`${scene.url}${path}`);
+    await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
+    await expect(page.getByRole("article")).toHaveCount(cards);
     for (const size of [phone, ...widths]) {
       await page.setViewportSize({ width: size.width, height: size.height });
       for (const colorScheme of ["light", "dark"] as const) {

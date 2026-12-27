@@ -8,7 +8,7 @@ import { UnavailableNote } from "@/components/unavailable-note";
 import { BackLink } from "@/components/viewer/facts";
 import { actionAccess } from "@/lib/action-access";
 import { isApiProblem } from "@/lib/api";
-import { teamCategoryLabel } from "@/lib/team-category";
+import { teamCategoryLabel } from "@msp/ui/lib/team-category";
 import { todayIn, useTenantTimeZoneOnceRead } from "@/lib/tenant-settings";
 import { useTenantWorkspace } from "@/lib/tenant-workspace";
 import { tenantPath } from "@/lib/workspace";

@@ -5,7 +5,7 @@ import { ColourSwatch } from "@/components/registry/colour-swatch";
 import { Facts, ViewerSection } from "@/components/viewer/facts";
 import { humanizeCode } from "@/lib/codes";
 import { formatDay } from "@/lib/entitlements";
-import { ageGroupLabel, genderCategoryLabel, teamLevelLabel } from "@/lib/team-category";
+import { ageGroupLabel, genderCategoryLabel, teamLevelLabel } from "@msp/ui/lib/team-category";
 import { useTenantWorkspace } from "@/lib/tenant-workspace";
 import { tenantPath } from "@/lib/workspace";
 import { useSportVariants } from "../../sports/sports-data";

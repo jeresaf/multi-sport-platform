@@ -5,8 +5,8 @@ namespace SportsPlatform.Modules.Registry.Features.Teams;
 /// <summary>
 /// A team's category as people read it (S07 D7, Q53), for names Registry gives other modules (S08-T5d3): the age group,
 /// then the gender, then the level unless it is the first team — "Senior Men", "Under-17 Boys", "Senior Women ·
-/// Reserve". <c>Men</c> and <c>Women</c> read "Boys" and "Girls" in the age groups U6 to U17. The same words as the admin
-/// web's <c>lib/team-category.ts</c>: change both together. Codes only: no sport word.
+/// Reserve". <c>Men</c> and <c>Women</c> read "Boys" and "Girls" in the age groups U6 to U17. The same words as the
+/// web's <c>packages/ui/src/lib/team-category.ts</c>: change both together. Codes only: no sport word.
 /// </summary>
 public static class TeamCategoryWords
 {

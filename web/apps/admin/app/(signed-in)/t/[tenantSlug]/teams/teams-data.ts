@@ -27,7 +27,7 @@ import {
   type AgeGroup,
   type GenderCategory,
   type TeamLevel,
-} from "@/lib/team-category";
+} from "@msp/ui/lib/team-category";
 import type { MyTeam } from "@/lib/navigation";
 import { useTenantWorkspace } from "@/lib/tenant-workspace";
 import { organisationQueryKey } from "../organisations/organisations-data";

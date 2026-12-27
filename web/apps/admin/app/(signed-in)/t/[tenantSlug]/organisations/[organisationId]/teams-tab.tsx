@@ -9,7 +9,7 @@ import { UnavailableNote } from "@/components/unavailable-note";
 import { RowName, wide } from "@/components/viewer/facts";
 import { actionAccess } from "@/lib/action-access";
 import { humanizeCode } from "@/lib/codes";
-import { teamCategoryLabel } from "@/lib/team-category";
+import { teamCategoryLabel } from "@msp/ui/lib/team-category";
 import { useTenantWorkspace } from "@/lib/tenant-workspace";
 import { tenantPath } from "@/lib/workspace";
 import { useSportVariants } from "../../sports/sports-data";

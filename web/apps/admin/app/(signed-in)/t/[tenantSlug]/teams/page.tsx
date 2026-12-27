@@ -26,7 +26,7 @@ import {
   teamCategoryLabel,
   teamLevelLabel,
   teamLevels,
-} from "@/lib/team-category";
+} from "@msp/ui/lib/team-category";
 import { useTenantWorkspace } from "@/lib/tenant-workspace";
 import { tenantPath } from "@/lib/workspace";
 import { useSportVariants } from "../sports/sports-data";

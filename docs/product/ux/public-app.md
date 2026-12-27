@@ -89,6 +89,12 @@ Header: competition + edition switcher (season), logo, sport, dates. Tabs depend
 
 Overview: next/live contests, latest results, table snippet, top scorers (when statistics exist).
 
+**As built in S10** (T7b): `/competitions` lists every competition with a public edition, by name. `/competitions/{slug}`
+opens the edition running today, else the next to start, else the latest; a cancelled one opens only when chosen. The
+switcher is a plain form (`?edition=`), since a competition of friendlies can have dozens. Its one section is **Fixtures**,
+by day and round, from today, with a link to all of them (`?show=all`); when none is coming, all show at once. An address
+with an unknown edition isn't found. Results, table and the other tabs come when they exist (S13, S14).
+
 ## Match (contest) page
 
 Hero: participants, score, status, phase and clock, venue and local kick-off time, competition/round link.
@@ -112,6 +118,9 @@ version.
   **Minors:** off by default; when enabled only display name, team and age group; photo only with consent
   (ADR-0015).
 - **Venue:** location map link, capacity, upcoming contests.
+
+**As built in S10** (T7b): `/teams/{slug}` shows the team's badge, names (former ones too), category, sport, organisation and
+home venue as text, and its fixtures in every competition, as the competition page does. Fixture cards link to it.
 
 ## Screens checklist (v1 → later)
 

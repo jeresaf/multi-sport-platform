@@ -18,7 +18,7 @@ import {
   teamLevelLabel,
   teamLevels,
   type AgeGroup,
-} from "@/lib/team-category";
+} from "@msp/ui/lib/team-category";
 import { useTenantWorkspace } from "@/lib/tenant-workspace";
 import { acceptsNewChildren, useVenueChoices } from "../organisations/organisations-data";
 import { choosableVenue } from "../organisations/primary-venue-field";

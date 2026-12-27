@@ -10,7 +10,7 @@ const siteUrl = (host: string) => `http://${host}.localhost:3000/`;
 
 async function expectTenantHome(page: Page, name: string) {
   await expect(page).toHaveTitle(name);
-  await expect(page.getByRole("banner")).toHaveText(name);
+  await expect(page.getByRole("banner").getByRole("link", { name })).toHaveAttribute("href", "/");
   await expect(page.getByRole("heading", { level: 1, name: /^Today, / })).toBeVisible();
   await expect(page.getByRole("contentinfo")).toHaveText(`${name} · Runs on MSP`);
 }
@@ -44,7 +44,7 @@ test.describe("without JavaScript", () => {
 
     expect(response?.status()).toBe(404);
     await expect(page).toHaveTitle("Page not found · Kampala Metro Sports Association");
-    await expect(page.getByRole("banner")).toHaveText("Kampala Metro Sports Association");
+    await expect(page.getByRole("banner").getByRole("link", { name: "Kampala Metro Sports Association" })).toBeVisible();
     await expect(page.getByRole("heading", { level: 1, name: "We can't find this page" })).toBeVisible();
     await expect(page.getByRole("contentinfo")).toHaveText("Kampala Metro Sports Association · Runs on MSP");
     await page.getByRole("link", { name: "Go to the home page" }).click();

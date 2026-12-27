@@ -18,7 +18,7 @@ import { StatusHistory } from "@/components/registry/status-history";
 import { RecordSearchField } from "@/components/registry/record-search-field";
 import { useReturnFocus } from "@/components/return-focus";
 import { applyFieldErrors, needsAlert } from "@/lib/form-errors";
-import { teamCategoryLabel } from "@/lib/team-category";
+import { teamCategoryLabel } from "@msp/ui/lib/team-category";
 import type { Edition } from "../edition-data";
 import {
   candidateLimit,

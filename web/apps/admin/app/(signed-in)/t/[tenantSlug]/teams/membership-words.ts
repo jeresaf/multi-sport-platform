@@ -1,7 +1,7 @@
 // Words for a team and the days of a membership or assignment, shared by the team's pages, the person's Teams &
 // history, Add player and Add staff, My teams and Members & roles (#161 R1). Every word is generic (AR-11).
 import { formatDay } from "@/lib/entitlements";
-import { teamCategoryLabel, type AgeGroup, type GenderCategory, type TeamLevel } from "@/lib/team-category";
+import { teamCategoryLabel, type AgeGroup, type GenderCategory, type TeamLevel } from "@msp/ui/lib/team-category";
 
 /** "Bukoto Comets FC Senior Men": the team's name and category, as two teams of one club are told apart. */
 export function teamWithCategory(
