@@ -144,7 +144,7 @@
           "Site"
         ],
         "summary": "Get the public site",
-        "description": "The tenant whose site this host serves: slug, display name and primary domain. The tenant comes from the request host (`X-Forwarded-Host` from a trusted proxy). Responses differ per host. Cacheable for a minute; send the `ETag` back as `If-None-Match` to get 304.",
+        "description": "The tenant whose site this host serves: slug, display name, primary domain and IANA time zone. The tenant comes from the request host (`X-Forwarded-Host` from a trusted proxy). Responses differ per host. Cacheable for a minute; send the `ETag` back as `If-None-Match` to get 304.",
         "operationId": "GetSite",
         "responses": {
           "200": {
@@ -307,6 +307,31 @@
             "x-error-codes": [
               "VALIDATION_INVALID_QUERY"
             ]
+          }
+        }
+      }
+    },
+    "/api/public/v1/sports": {
+      "get": {
+        "tags": [
+          "Sports"
+        ],
+        "summary": "List sport names",
+        "description": "The code and name of every published sport variant, ordered by name, then code: the names of the variant codes in the other public reads. The same on every host; it doesn't say which sports an organisation uses. Cacheable for an hour; send the `ETag` back as `If-None-Match` to get 304.",
+        "operationId": "ListPublicSports",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListPublicSportsResponse"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not Modified"
           }
         }
       }
@@ -35318,6 +35343,20 @@
           }
         }
       },
+      "ListPublicSportsResponse": {
+        "required": [
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicSportResponse"
+            }
+          }
+        }
+      },
       "ListPublicTeamsResponse": {
         "required": [
           "items",
@@ -38796,6 +38835,21 @@
         },
         "description": "A person on the tenant's public site (S06 D18): only `PUBLIC` fields. For a person who isn't an adult on the\ntenant's date, the display name only, plus the photo with `PHOTO` consent (ADR-0015): `nationality` is null and\n`athleteProfiles` is empty."
       },
+      "PublicSportResponse": {
+        "required": [
+          "variant",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "variant": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
       "PublicTeamListItem": {
         "required": [
           "id",
@@ -41644,7 +41698,8 @@
         "required": [
           "slug",
           "displayName",
-          "primaryDomain"
+          "primaryDomain",
+          "timeZone"
         ],
         "type": "object",
         "properties": {
@@ -41656,9 +41711,12 @@
           },
           "primaryDomain": {
             "type": "string"
+          },
+          "timeZone": {
+            "type": "string"
           }
         },
-        "description": "The public site's identity: `PUBLIC` fields only. PrimaryDomain is the host the site\nprefers, which may differ from the host the request came in on."
+        "description": "The public site's identity: `PUBLIC` fields only. PrimaryDomain is the host the site\nprefers, which may differ from the host the request came in on. TimeZone is the tenant's IANA zone:\nits days begin and end there."
       },
       "SportActorRoleResponse": {
         "required": [
@@ -46240,6 +46298,9 @@
       "name": "Reference"
     },
     {
+      "name": "Sports"
+    },
+    {
       "name": "Public people"
     },
     {
@@ -46280,9 +46341,6 @@
     },
     {
       "name": "Capabilities"
-    },
-    {
-      "name": "Sports"
     },
     {
       "name": "Formats"

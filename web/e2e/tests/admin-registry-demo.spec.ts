@@ -197,6 +197,10 @@ test("slice demo: a club's teams, a venue, a team's warning, a rename, a badge, 
   const image = await request.get(badgePath, { params: { tenant: shoebill.slug } });
   expect(image.status()).toBe(200);
   expect(image.headers()["content-type"]).toBe("image/webp");
+  // The same path on the tenant's own site, as its pages link it.
+  const onSite = await page.goto(`http://${shoebill.slug}.localhost:3000${badgePath}`);
+  expect(onSite?.status()).toBe(200);
+  expect(onSite?.headers()["content-type"]).toBe("image/webp");
 
   // Seeta Sparrows FC's Under-17 team disbanded with a reason: listed under "Disbanded", one place freed.
   await signInByApi(request, platformAdmin.email, platformAdmin.password);

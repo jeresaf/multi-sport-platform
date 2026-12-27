@@ -2,7 +2,7 @@ import { createApiClient } from "@msp/api-client";
 import { describe, expect, it } from "vitest";
 import { fetchSite, hostName } from "./site";
 
-const kmsa = { slug: "kmsa", displayName: "Kampala Metro Sports Association", primaryDomain: "kmsa.localhost" };
+const kmsa = { slug: "kmsa", displayName: "Kampala Metro Sports Association", primaryDomain: "kmsa.localhost", timeZone: "Africa/Kampala" };
 
 function problem(status: number, code: string) {
   return new Response(

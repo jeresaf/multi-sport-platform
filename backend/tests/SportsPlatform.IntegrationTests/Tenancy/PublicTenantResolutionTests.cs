@@ -1,6 +1,7 @@
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Hosting;
+using SportsPlatform.BuildingBlocks.Persistence;
 using SportsPlatform.IntegrationTests.Infrastructure;
 using SportsPlatform.Modules.Tenancy.Contracts.Tenants;
 
@@ -16,7 +17,11 @@ public sealed class PublicTenantResolutionTests(PostgresFixture fixture) : Datab
     public async Task Site_answers_for_the_tenant_of_the_host()
     {
         await TenantTestData.SaveTenantAsync(App.Services, "kmsa", TenantStatus.Active, publicEnabled: true, withDomain: true, Ct);
-        await TenantTestData.SaveTenantAsync(App.Services, "elssc", TenantStatus.Active, publicEnabled: true, withDomain: true, Ct);
+        var elsscId = await TenantTestData.SaveTenantAsync(App.Services, "elssc", TenantStatus.Active, publicEnabled: true, withDomain: true, Ct);
+        await ExecuteAsync(
+            DatabaseRoles.App,
+            $"SELECT set_config('app.tenant_id', '{elsscId}', false); " +
+            $"UPDATE tenancy.tenant_settings SET time_zone = 'Africa/Kigali' WHERE tenant_id = '{elsscId}'");
 
         var kmsa = await App.Server.GetAsync(PublicRequests.SitePath, "KMSA.localhost:3000");
         var elssc = await App.Server.GetAsync(PublicRequests.SitePath, "elssc.localhost");
@@ -24,11 +29,13 @@ public sealed class PublicTenantResolutionTests(PostgresFixture fixture) : Datab
         kmsa.ShouldBeSite("kmsa");
         kmsa.Json.GetProperty("displayName").GetString().ShouldBe("kmsa Sports");
         kmsa.Json.GetProperty("primaryDomain").GetString().ShouldBe("kmsa.localhost");
-        kmsa.Json.EnumerateObject().Select(p => p.Name).ShouldBe(["slug", "displayName", "primaryDomain"], ignoreOrder: true);
+        kmsa.Json.GetProperty("timeZone").GetString().ShouldBe("Africa/Kampala");
+        kmsa.Json.EnumerateObject().Select(p => p.Name).ShouldBe(["slug", "displayName", "primaryDomain", "timeZone"], ignoreOrder: true);
         kmsa.Headers.CacheControl.ToString().ShouldBe("public, max-age=60");
         kmsa.Headers.ETag.ToString().ShouldNotBeNullOrEmpty();
         kmsa.Headers.Vary.ToString().ShouldBe("X-Forwarded-Host");
         elssc.ShouldBeSite("elssc");
+        elssc.Json.GetProperty("timeZone").GetString().ShouldBe("Africa/Kigali");
         elssc.Headers.ETag.ToString().ShouldNotBe(kmsa.Headers.ETag.ToString());
     }
 

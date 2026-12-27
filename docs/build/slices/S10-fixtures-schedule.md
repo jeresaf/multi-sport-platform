@@ -519,4 +519,5 @@ The rest of S09's tech debt keeps its trigger in PROGRESS.md.
   T6c2 (builder): a new competition is created before its teams are asked for, as the team search is by competition; closing
   the dialog then leaves it without an edition. After a step fails on the way, the dialog goes on from that step.
 - **S10-T7 (owner, plan 2026-12-27):** three PRs instead of two, as the public API lacks the sport names and the organisation's
-  time zone; the owner's choices are in PROGRESS.md.
+  time zone; the owner's choices are in PROGRESS.md. T7a1 also serves images on the site's own address and keeps the site's
+  header on its not-found page.

@@ -7,17 +7,16 @@ at the start of every review.
 
 - **Current slice:** S10 — Fixtures and schedule (docs/build/slices/S10-fixtures-schedule.md, written by the S09 slice
   review). S00–S09 are done
-- **Current task:** S10-T6c2 — quick match (in review)
-- **Next:** S10-T7a1 — what the public pages need
-- **Blocked on:** S10-T6c2's merge
+- **Current task:** S10-T7a1 — what the public pages need (in review)
+- **Next:** S10-T7a2 — the home page by day
+- **Blocked on:** S10-T7a1's merge
 
 ## Next up
 
-1. S10-T7 — the public pages (S10 D24; plan approved 2026-12-27), after T6, in three PRs: T7a1 what the pages need (the
-   organisation's `timeZone` on `/site`, public sport names at `GET /api/public/v1/sports`, images on the site's own address, a
-   not-found page inside the site); T7a2 the home page by day; T7b competitions and teams. Owner's choices: competition
-   and team pages show fixtures from today with an "All fixtures" link, or all when none is coming; the edition running today
-   opens first, then the next to start, then the latest; the header has Home and Competitions until S14
+1. S10-T7 — the public pages (S10 D24; plan approved 2026-12-27), two PRs left: T7a2 the home page by day; T7b competitions
+   and teams. Owner's choices: competition and team pages show fixtures from today with an "All fixtures" link, or all when
+   none is coming; the edition running today opens first, then the next to start, then the latest; the header has Home and
+   Competitions until S14
 
 ## Log
 
@@ -234,6 +233,7 @@ at the start of every review.
 | 2026-12-27 | S10-T6b2 | #218 | On a published fixture: Reschedule (conflicts reviewed as in Publish), Postpone and Cancel, each with a reason and an optional public note; Add a replacement for a cancelled one; History, when and why | The admin fixture reads gain `pairingId`; the public ones don't |
 | 2026-12-27 | S10-T6c1 | #219 | A team's page lists its published fixtures by day, from today or all; Settings gets Fixture rules: refuse or warn, and the minutes needed between a team's or a venue's fixtures | None |
 | 2026-12-27 | S10-T6c2 | #220 | Quick match on the Competitions list and on a competition's page: chooses or creates the competition, makes the edition of one contest, then generates, dates and publishes its fixture. A failure part-way says what exists and links to the Fixtures tab. This completes T6 | Web only |
+| 2026-12-27 | S10-T7a1 | #221 | What the public pages need: the organisation's `timeZone` on `/site`; sport names at `GET /api/public/v1/sports` (any host, cached an hour); logos and badges on the site's own address; an unknown page keeps the site's header and links home | No migrations, action or error codes |
 
 ## Deviations from spec (agreed)
 
@@ -1199,7 +1199,11 @@ docs/build/slices/S08-team-operations.md, "Carried over from S07")
   concurrent runs) (T1a pre-review M2). (Later)
 
 **First deployment (infrastructure task after M1, with Q10)**
-- **Before the first public deployment (S02-T5b):** the public app forwards the `Host` header it receives to `/site`;
+- Next.js draws a page that calls `notFound()` in the browser, so without JavaScript it is blank (still 404 and `noindex`):
+  today only `/` on an unknown host. An address that matches no route is drawn on the server. T7b's unknown competition or
+  team slug meets the same limit (S10-T7a1).
+- **Before the first public deployment (S02-T5b):** the public app forwards the `Host` header it receives to `/site`
+  and the image route (both through `requestHost` in `web/apps/public/lib/api.ts`);
   behind a production proxy it must read that proxy's forwarded host instead (and the API must list the app's address
   in `ForwardedHeaders`). Set `MSP_API_URL` for the public app (default `http://localhost:5080`); without it every
   public page is a 500. After `seed --category DEMO` against a running API, a demo host may stay "unknown" for up to

@@ -17,13 +17,14 @@ namespace SportsPlatform.IntegrationTests.SportsConfiguration;
 
 /// <summary>
 /// <c>GET /api/admin/v1/sports</c>, <c>…/sports/{variant}</c> (<c>sport.read</c>) and the platform pair
-/// (<c>platform.sport.read</c>) over the seeded definitions (S05 D14, D16). Which roles may call them is
-/// <c>AuthorizationMatrixTests</c>'.
+/// (<c>platform.sport.read</c>), and the public names (<c>GET /api/public/v1/sports</c>), over the
+/// seeded definitions (S05 D14, D16). Which roles may call them is <c>AuthorizationMatrixTests</c>'.
 /// </summary>
 public sealed class SportEndpointsTests(PostgresFixture fixture) : DatabaseTest(fixture)
 {
     private const string _adminPath = "/api/admin/v1/sports";
     private const string _platformPath = "/api/platform/v1/sports";
+    private const string _publicPath = "/api/public/v1/sports";
     private const string _variant = "FOOTBALL_ASSOCIATION";
 
     // Grace Nakato, KMSA's General Secretary (docs/product/pilot-customer.md).
@@ -42,6 +43,24 @@ public sealed class SportEndpointsTests(PostgresFixture fixture) : DatabaseTest(
         (await response.Content.ReadFromJsonAsync<ListSportsResponse>(Json, Ct)).ShouldNotBeNull().Items
             .ShouldBe([new SportVariantResponse(_variant, "FOOTBALL", "Football", "ADDITIVE", ContestShape.HeadToHead, 1)]);
         (await AuditTestData.EntriesAsync(App.Services, Ct)).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Anyone_reads_the_sport_names_on_any_host_and_nothing_else_about_them()
+    {
+        var response = await App.Server.GetAsync(_publicPath, "nobody.example");
+
+        response.Status.ShouldBe((int)HttpStatusCode.OK, response.Body);
+        var sport = response.Json.GetProperty("items").EnumerateArray().ShouldHaveSingleItem();
+        sport.EnumerateObject().Select(p => (p.Name, p.Value.GetString()))
+            .ShouldBe([("variant", _variant), ("name", "Football")], ignoreOrder: true);
+        response.Headers.CacheControl.ToString().ShouldBe("public, max-age=3600");
+        response.Headers.Vary.ToString().ShouldBeEmpty();
+
+        var again = await App.Server.GetAsync(
+            _publicPath, "kmsa.localhost", headers: ("If-None-Match", response.Headers.ETag.ToString()));
+        again.Status.ShouldBe((int)HttpStatusCode.NotModified);
+        again.Body.ShouldBeEmpty();
     }
 
     [Fact]
