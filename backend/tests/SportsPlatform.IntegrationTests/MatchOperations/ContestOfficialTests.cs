@@ -40,6 +40,7 @@ public sealed class ContestOfficialTests(PostgresFixture fixture) : FixturesTest
         var version = (await setup.Owner.ReadJsonAsync($"/api/admin/v1/contests/{contest}", Ct)).GetProperty("version").GetUInt32();
 
         var first = await AssignedAsync(setup.Owner, contest, richard, _referee);
+        App.Clock.Advance(TimeSpan.FromMinutes(1));
         await AssignedAsync(setup.Owner, contest, winnie, _assistant);
         await ChangeAsync(setup.Tenant, richard, person => person.UpdateOfficialProfile(
             person.OfficialProfiles.Single().Id, [new(Football, _referee, "Class 2", null, null), new(Football, _assistant, "Class 3", null, null)]));
@@ -59,6 +60,7 @@ public sealed class ContestOfficialTests(PostgresFixture fixture) : FixturesTest
         var removed = await PostOkAsync(setup.Owner, RemovePath(contest, Id(first)), new { reason = " Travelling that day " });
         Summary(removed).ShouldBe(("Richard Ekwaro", _referee, "REMOVED", "Class 1", "2027-06-30", "Travelling that day"));
         await RefusedAsync(setup.Owner, RemovePath(contest, Id(first)), new { reason = "Twice" }, HttpStatusCode.Conflict, "OFFICIAL_ASSIGNMENT_REMOVED");
+        App.Clock.Advance(TimeSpan.FromMinutes(1));
         await AssignedAsync(setup.Owner, contest, richard, _assistant);
 
         (await ListAsync(setup.Owner, contest)).Select(Summary).ShouldBe(
@@ -117,10 +119,13 @@ public sealed class ContestOfficialTests(PostgresFixture fixture) : FixturesTest
         FieldOf(await RefusedAsync(
             setup.Owner, OfficialsPath(contest), new { personId = richard, role = "UMPIRE" }, HttpStatusCode.UnprocessableEntity, "OFFICIAL_ROLE_UNKNOWN"))
             .ShouldBe("role");
-        foreach (var invalid in new object[] { new { role = _referee }, new { personId = richard }, new { personId = richard, role = _referee, grade = "FIFA" } })
+        foreach (var invalid in new object[] { new { role = _referee }, new { personId = richard } })
         {
             await RefusedAsync(setup.Owner, OfficialsPath(contest), invalid, HttpStatusCode.BadRequest, "VALIDATION_INVALID_REQUEST");
         }
+
+        await RefusedAsync(
+            setup.Owner, OfficialsPath(contest), new { personId = richard, role = _referee, grade = "FIFA" }, HttpStatusCode.BadRequest, "VALIDATION_MALFORMED_REQUEST");
 
         (await ListAsync(setup.Owner, contest)).ShouldBeEmpty();
         (await AuditEntriesAsync()).Count(e => e.ErrorCode == "OFFICIAL_NOT_QUALIFIED" && e.Metadata!.Contains(contest.ToString())).ShouldBe(unqualified.Count);
@@ -169,8 +174,15 @@ public sealed class ContestOfficialTests(PostgresFixture fixture) : FixturesTest
         await AssignedAsync(cupManager, cupTie.Id, richard, _referee);
 
         var clash = (await AssignRefusedAsync(setup.Owner, sameTime.Id, richard, _referee, "OFFICIAL_CONFLICT")).GetProperty("conflict");
-        (Id(clash.GetProperty("contest")), Text(clash.GetProperty("contest"), "competitionName")).ShouldBe((first.Id, "Metro Premier League"));
+        (Id(clash.GetProperty("contest")), Text(clash.GetProperty("contest"), "competitionName")).ShouldBe((first.Id, "Metro Football League"));
         Text(clash.GetProperty("schedule"), "localTime").ShouldBe("14:00");
+
+        // The cup has the league's teams: let them clash, so only the official is refused.
+        using var policy = await setup.Owner.PutAsJsonAsync(
+            "/api/admin/v1/fixture-policies",
+            new { entrantConflict = "WARN", entrantGapMinutes = 0, venueConflict = "WARN", venueBufferMinutes = 0, version = 0 },
+            Ct);
+        policy.StatusCode.ShouldBe(HttpStatusCode.OK, await policy.Content.ReadAsStringAsync(Ct));
 
         // One minute into the first, then from the minute it ends.
         var end = TimeZoneInfo.ConvertTime(first.PlannedEndAt!.Value, TimeZoneInfo.FindSystemTimeZoneById("Africa/Kampala"));
@@ -275,7 +287,8 @@ public sealed class ContestOfficialTests(PostgresFixture fixture) : FixturesTest
         (await CodesAsync(contests.Select(contest => (contest, richard, _referee)))).ShouldBe([null, "OFFICIAL_CONFLICT", "OFFICIAL_CONFLICT"], ignoreOrder: true);
         (await CodesAsync(assistants.Select(person => (contests[0], person, _assistant))))
             .ShouldBe([null, null, "OFFICIAL_ROLE_FULL", "OFFICIAL_ROLE_FULL"], ignoreOrder: true);
-        (await CodesAsync(Enumerable.Repeat((contests[1], assistants[0], _assistant), 2))).ShouldContain(code => code != null);
+        var twice = await OfficialAsync(setup.Tenant, "Florence", "Nambooze", _assistant);
+        (await CodesAsync(Enumerable.Repeat((contests[1], twice, _assistant), 2))).ShouldBe([null, "OFFICIAL_ALREADY_ASSIGNED"], ignoreOrder: true);
 
         async Task<string?[]> CodesAsync(IEnumerable<(Guid Contest, Guid Person, string Role)> asked) =>
             await Task.WhenAll(asked.Select(async a =>
