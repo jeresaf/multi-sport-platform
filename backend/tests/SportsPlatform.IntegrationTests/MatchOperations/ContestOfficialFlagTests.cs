@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SportsPlatform.BuildingBlocks.Actions;
 using SportsPlatform.IntegrationTests.Competitions;
@@ -69,6 +70,48 @@ public sealed class ContestOfficialFlagTests(PostgresFixture fixture) : Official
         Flags((await ListAsync(setup.Owner, league))[0]).ShouldBeEmpty();
         Flags((await ListAsync(setup.Owner, tie))[0]).ShouldBeEmpty();
         (await BoardAsync(setup.Owner)).Values.ShouldAllBe(f => f.Length == 0);
+    }
+
+    // The board asks for every contest at once what the list asks for one: they must agree.
+    [Fact]
+    public async Task The_list_and_the_board_agree_on_what_a_clash_is()
+    {
+        var setup = await PublishedAsync(entrants: 4);
+        var contests = await ContestsAsync(setup.Tenant);
+        var (first, other) = (contests[0], contests[1].Id);
+        var richard = await OfficialAsync(setup.Tenant, "Richard", "Ekwaro", Referee);
+        await AssignedAsync(setup.Owner, first.Id, richard, Referee);
+        await PublishContestAsync(setup, other, "POSTPONED");
+        var also = Id(await AssignedAsync(setup.Owner, other, richard, Referee));
+
+        foreach (var (status, atFirst, atOther) in new[]
+        {
+            ("NOT_STARTED", "CONFLICT", "CONFLICT"), ("LIVE", "CONFLICT", "CONFLICT"), ("ENDED", "CONFLICT", ""),
+            ("CANCELLED", "", ""), ("ABANDONED", "", ""), ("DELAYED", "CONFLICT", "CONFLICT"),
+        })
+        {
+            await PublishContestAsync(setup, other, status);
+            await StartsAsync(first.StartsAt!.Value);
+            await ShouldFlagAsync(atFirst, atOther, status);
+        }
+
+        await StartsAsync(first.PlannedEndAt!.Value);
+        await ShouldFlagAsync("", "", "from the minute the first ends");
+        await StartsAsync(first.PlannedEndAt.Value.AddMinutes(-1));
+        await ShouldFlagAsync("CONFLICT", "CONFLICT", "a minute before it ends");
+        await PostOkAsync(setup.Owner, RemovePath(other, also), new { reason = "Injured" });
+        await ShouldFlagAsync("", "", "removed from the other");
+
+        Task StartsAsync(DateTimeOffset start) => ExecuteAsync(setup.Tenant, context => context.Database.ExecuteSqlAsync(
+            $"UPDATE operations.contests SET starts_at = {start}, planned_end_at = {start.AddMinutes(105)} WHERE id = {other}", Ct));
+
+        async Task ShouldFlagAsync(string atFirst, string atOther, string why)
+        {
+            var board = await BoardAsync(setup.Owner);
+            (board[first.Id], board[other]).ShouldBe((atFirst, atOther), why);
+            string.Join(',', Flags((await ListAsync(setup.Owner, first.Id))[0])).ShouldBe(atFirst, why);
+            string.Join(',', Flags((await ListAsync(setup.Owner, other))[0])).ShouldBe(atOther, why);
+        }
     }
 
     [Fact]

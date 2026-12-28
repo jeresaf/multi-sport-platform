@@ -57,7 +57,8 @@ public sealed record ContestListItemResponse(
 
 /// <summary>
 /// The tenant's published contests, or one competition's (<c>contest.read</c>, S11 D2), by day, start and ID, archived
-/// competitions' included. The number of queries doesn't grow with the page.
+/// competitions' included. The number of queries doesn't grow with the contests on the page, only with
+/// the sports of those that have officials.
 /// </summary>
 public sealed class ListContestsHandler(
     PublishedFixtureReader reader,
@@ -151,8 +152,8 @@ internal static class ListContestsEndpoints
         "matches nothing. A postponed contest has no `schedule` and stays on the last day it had (`localDate`), with that start in " +
         "`previousStartsAt`. `startingSoon`: it hasn't started and does so within the organisation's setting; `late`: it hasn't " +
         "started more than 15 minutes after its planned start. `officialFlags`: CONFLICT when one of its officials has another contest " +
-        "at that time, LICENCE_EXPIRED when one's licence ends before its day; the contest's officials say whose, and ties to its " +
-        "teams. `limit` is 1–100 (50). Available while the tenant is read-only.";
+        "at that time, LICENCE_EXPIRED when one's licence ends before its day (before today for a postponed one); none once it has " +
+        "ended, or is abandoned or cancelled. The contest's officials say whose, and ties to its teams. `limit` is 1–100 (50). Available while the tenant is read-only.";
 
     public static void Map(IEndpointRouteBuilder admin)
     {
