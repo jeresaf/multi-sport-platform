@@ -505,5 +505,6 @@ plan, the rest the builder's)
 - A shirt number may differ from the roster's, may be missing, and can't repeat in a lineup. A position is optional. Someone may
   be both player and staff, and staff in several roles.
 - Reading a side nobody has saved answers an empty lineup with `status` null and `version` 0. Once there is one, a save without
-  a version is refused, unlike elsewhere (D8: nobody overwrites a selection they haven't seen).
+  a version is refused, unlike elsewhere (D8: nobody overwrites a selection they haven't seen);
+  `If-Match: *` stays the explicit way to replace whatever is there.
 - A postponed contest takes no change, as D8 says, and keeps the draft it had.

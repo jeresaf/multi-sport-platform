@@ -150,7 +150,8 @@ public sealed class SaveLineupHandler(
             .SingleOrDefaultAsync(l => l.ContestId == contestId && l.Side == side, cancellationToken);
         Describe(lineup?.Id, teamId);
 
-        // Once there is a lineup, a save says which one it replaces: nobody overwrites a selection they haven't seen (D8).
+        // Once there is a lineup, a save says which one it replaces: nobody overwrites
+        // a selection they haven't seen by accident (D8). "*" says to replace whatever is there.
         var version = lineup is null ? ContestLineupResponse.UnsavedVersion : context.Entry(lineup).Property<uint>(AuditColumns.Version).CurrentValue;
         if (!RowVersion.IsSatisfied(version, request.Version, ifMatch) || (lineup is not null && request.Version is null && !ifMatch.IsPresent))
         {
@@ -201,7 +202,7 @@ public sealed class SaveLineupHandler(
             teamId = team,
             starters = request.Starters!.Select(p => p.PersonId),
             bench = request.Bench!.Select(p => p.PersonId),
-            staff = request.Staff!.Select(s => s.PersonId),
+            staff = request.Staff!.Select(s => new { s.PersonId, s.Role }),
         });
     }
 
@@ -285,7 +286,7 @@ internal static class SaveLineupEndpoint
             "active staff of the team in that role on that day), LINEUP_POSITION_UNKNOWN and LINEUP_SPECIAL_ROLE_UNKNOWN (the sport has " +
             "no such code). `shirtNumber` may differ from the roster's, but not repeat; someone may be both player and staff. Send " +
             "`version` or `If-Match` from the last read: once there is a lineup, a save without either, or with an old one, is 409 " +
-            "LINEUP_CONCURRENCY_CONFLICT. 409 too: LINEUP_TEAM_UNDECIDED (the side's team isn't known yet), LINEUP_STATUS_INVALID (no " +
+            "LINEUP_CONCURRENCY_CONFLICT; `If-Match: *` replaces whatever is there. 409 too: LINEUP_TEAM_UNDECIDED (the side's team isn't known yet), LINEUP_STATUS_INVALID (no " +
             "longer a draft) and CONTEST_STATUS_INVALID (the contest has started, is over, postponed or cancelled). An archived " +
             "competition (FIXTURE_COMPETITION_ARCHIVED) and a cancelled edition (FIXTURE_EDITION_STATUS_INVALID) take no change. " +
             "Answers the lineup as GET does.")

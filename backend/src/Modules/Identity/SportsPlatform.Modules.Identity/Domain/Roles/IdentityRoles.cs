@@ -150,7 +150,7 @@ public static class IdentityRoles
         .. _rosterDecisions, "stage.draw.run", "stage.draw.override", "stage.publish", "stage.reopen",
     ];
 
-    // What those who run a competition do with its fixtures (S10 D18) their officials and lineups (S11 D19), scopable by COMPETITION.
+    // What those who run a competition do with its fixtures (S10 D18), their officials and lineups (S11 D19), scopable by COMPETITION.
     private static readonly string[] _fixtureChanges =
         ["fixture.generate", "fixture.create", "fixture.discard", "fixture.schedule", "fixture.publish", "fixture.reschedule", "fixture.venue_candidates",
         "contest.postpone", "contest.cancel", "contest.official.candidates", "contest.official.assign", "contest.official.remove", .. _lineupChanges];

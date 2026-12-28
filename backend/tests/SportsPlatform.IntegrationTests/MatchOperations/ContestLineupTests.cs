@@ -9,6 +9,8 @@ using SportsPlatform.IntegrationTests.Infrastructure;
 using SportsPlatform.IntegrationTests.Registry;
 using SportsPlatform.Modules.Identity.Domain.Roles;
 using SportsPlatform.Modules.MatchOperations.Domain;
+using static SportsPlatform.IntegrationTests.Competitions.CompetitionRequests;
+using static SportsPlatform.IntegrationTests.Competitions.EditionRequests;
 
 namespace SportsPlatform.IntegrationTests.MatchOperations;
 
@@ -100,6 +102,11 @@ public sealed class ContestLineupTests(PostgresFixture fixture) : LineupsTest(fi
         using var emptied = await setup.Owner.SendAsync(matching, Ct);
         emptied.StatusCode.ShouldBe(HttpStatusCode.OK, await emptied.Content.ReadAsStringAsync(Ct));
         Items(await emptied.Content.ReadFromJsonAsync<JsonElement>(Ct), "starters").ShouldBeEmpty();
+
+        using var whatever = new HttpRequestMessage(HttpMethod.Put, path) { Content = JsonContent.Create(Selection([Player(john)])) };
+        whatever.Headers.Add("If-Match", "*");
+        using var replaced = await setup.Owner.SendAsync(whatever, Ct);
+        replaced.StatusCode.ShouldBe(HttpStatusCode.OK, await replaced.Content.ReadAsStringAsync(Ct));
     }
 
     [Fact]
@@ -198,6 +205,18 @@ public sealed class ContestLineupTests(PostgresFixture fixture) : LineupsTest(fi
             using var response = await setup.Owner.GetAsync(LineupPath(contest, side), Ct);
             response.StatusCode.ShouldBe(side == "HOME" ? HttpStatusCode.OK : HttpStatusCode.NotFound);
         }
+    }
+
+    [Fact]
+    public async Task A_cancelled_edition_and_an_archived_competition_take_no_lineup()
+    {
+        var setup = await PublishedAsync(entrants: 2);
+        var path = LineupPath((await ContestsAsync(setup.Tenant))[0].Id);
+        await MoveCompetitionAsync(setup.Owner, setup.League, "ARCHIVED", "Merged into the new league");
+        await SaveRefusedAsync(setup.Owner, path, Selection(), HttpStatusCode.Conflict, "FIXTURE_COMPETITION_ARCHIVED");
+        await MoveCompetitionAsync(setup.Owner, setup.League, "INACTIVE", "Merger called off");
+        await CancelEditionAsync(setup.Owner, setup.League, setup.Edition, "Not held this year");
+        await SaveRefusedAsync(setup.Owner, path, Selection(), HttpStatusCode.Conflict, "FIXTURE_EDITION_STATUS_INVALID");
     }
 
     [Fact]
