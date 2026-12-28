@@ -1,0 +1,209 @@
+using SportsPlatform.BuildingBlocks.Domain;
+
+namespace SportsPlatform.Modules.MatchOperations.Domain;
+
+/// <summary>Where a lineup is (docs/domain/state-machines.md, Lineup).</summary>
+public enum LineupStatus
+{
+    Draft,
+    Submitted,
+    Approved,
+    Locked,
+}
+
+/// <summary>Whether a player starts the contest or waits on the bench.</summary>
+public enum LineupRole
+{
+    Starter,
+    Bench,
+}
+
+/// <summary>A player as selected: their roster entry, and what they wear, play and hold (<c>CAPTAIN</c>) in this contest.</summary>
+public sealed record SelectedPlayer(
+    Guid PersonId, Guid RosterEntryId, string? ShirtNumber, string? Position, IReadOnlyList<string> SpecialRoles);
+
+/// <summary>A staff member as selected, in one of their roles at the team.</summary>
+public sealed record SelectedStaff(Guid PersonId, string Role);
+
+/// <summary>A whole selection, each list in its own order.</summary>
+public sealed record LineupSelection(
+    IReadOnlyList<SelectedPlayer> Starters, IReadOnlyList<SelectedPlayer> Bench, IReadOnlyList<SelectedStaff> Staff);
+
+/// <summary>
+/// One side's lineup for a contest (<c>operations.contest_lineups</c>, tenant-owned, S11 D6): the entrant's current selection,
+/// created by its first save. The registration, team, people and roster entries are other modules', so they have no foreign key.
+/// </summary>
+public sealed class ContestLineup : AggregateRoot, ITenantOwned
+{
+    private readonly List<ContestLineupPlayer> _players = [];
+    private readonly List<ContestLineupStaff> _staff = [];
+
+    private ContestLineup()
+    {
+    }
+
+    private ContestLineup(Guid contestId, ContestSide side, Guid registrationId, Guid teamId)
+        : base(NewId())
+    {
+        ContestId = contestId;
+        Side = side;
+        RegistrationId = registrationId;
+        TeamId = teamId;
+    }
+
+    /// <summary>Stamped from the tenant context when saved.</summary>
+    public Guid TenantId { get; private set; }
+
+    public Guid ContestId { get; private set; }
+
+    public ContestSide Side { get; private set; }
+
+    public Guid RegistrationId { get; private set; }
+
+    public Guid TeamId { get; private set; }
+
+    public LineupStatus Status { get; private set; }
+
+    /// <summary>In no particular order: each has its place among the starters or the bench.</summary>
+    public IReadOnlyList<ContestLineupPlayer> Players => _players;
+
+    /// <summary>In no particular order: each has its place.</summary>
+    public IReadOnlyList<ContestLineupStaff> Staff => _staff;
+
+    /// <summary>An empty draft for a side whose entrant is known (<c>lineup.update</c>, the first save).</summary>
+    public static ContestLineup Create(ContestParticipant participant)
+    {
+        ArgumentNullException.ThrowIfNull(participant);
+        return participant is { RegistrationId: { } registrationId, TeamId: { } teamId }
+            ? new ContestLineup(participant.ContestId, participant.Side, registrationId, teamId)
+            : throw new ArgumentException("Only an entrant has a lineup, not a slot.", nameof(participant));
+    }
+
+    /// <summary>
+    /// Replaces a draft's selection whole (<c>lineup.update</c>, D7); it may be incomplete. The use case refuses any other
+    /// status, and people or codes that don't belong, first. False when it is the selection already.
+    /// </summary>
+    public bool Replace(LineupSelection selection)
+    {
+        ArgumentNullException.ThrowIfNull(selection);
+        if (Status != LineupStatus.Draft)
+        {
+            throw new InvalidOperationException("Only a draft's selection is replaced.");
+        }
+
+        List<ContestLineupPlayer> players =
+        [
+            .. selection.Starters.Select((p, i) => new ContestLineupPlayer(Id, LineupRole.Starter, i + 1, p)),
+            .. selection.Bench.Select((p, i) => new ContestLineupPlayer(Id, LineupRole.Bench, i + 1, p)),
+        ];
+        List<ContestLineupStaff> staff = [.. selection.Staff.Select((s, i) => new ContestLineupStaff(Id, i + 1, s))];
+        if (players.Select(p => p.PersonId).Distinct().Count() != players.Count || staff.Select(s => (s.PersonId, s.Role)).Distinct().Count() != staff.Count)
+        {
+            throw new ArgumentException("A person plays once, and is staff once in a role.", nameof(selection));
+        }
+
+        if (players.Select(p => p.Content).ToHashSet().SetEquals(_players.Select(p => p.Content))
+            && staff.Select(s => s.Content).ToHashSet().SetEquals(_staff.Select(s => s.Content)))
+        {
+            return false;
+        }
+
+        _players.Clear();
+        _players.AddRange(players);
+        _staff.Clear();
+        _staff.AddRange(staff);
+        return true;
+    }
+}
+
+/// <summary>A selected player (<c>operations.contest_lineup_players</c>, tenant-owned, S11 D6), changed only through the lineup.</summary>
+public sealed class ContestLineupPlayer : Entity, ITenantOwned
+{
+    public const int ShirtNumberMaxLength = 3;
+
+    private ContestLineupPlayer()
+    {
+    }
+
+    internal ContestLineupPlayer(Guid lineupId, LineupRole role, int sequence, SelectedPlayer selected)
+        : base(NewId())
+    {
+        if (selected.PersonId == Guid.Empty || selected.RosterEntryId == Guid.Empty)
+        {
+            throw new ArgumentException("A selected player has a roster entry.", nameof(selected));
+        }
+
+        LineupId = lineupId;
+        Role = role;
+        Sequence = sequence;
+        PersonId = selected.PersonId;
+        RosterEntryId = selected.RosterEntryId;
+        ShirtNumber = selected.ShirtNumber;
+        Position = selected.Position;
+        SpecialRoles = [.. selected.SpecialRoles.Order(StringComparer.Ordinal)];
+    }
+
+    /// <summary>Stamped from the tenant context when saved.</summary>
+    public Guid TenantId { get; private set; }
+
+    public Guid LineupId { get; private set; }
+
+    public Guid PersonId { get; private set; }
+
+    /// <summary>The person's entry on the team's roster when selected (Competitions').</summary>
+    public Guid RosterEntryId { get; private set; }
+
+    public LineupRole Role { get; private set; }
+
+    /// <summary>The place among the starters or on the bench, from 1.</summary>
+    public int Sequence { get; private set; }
+
+    /// <summary>One to three digits as text; it may differ from the roster's, and no two of a lineup are the same.</summary>
+    public string? ShirtNumber { get; private set; }
+
+    /// <summary>A position code of the sport definition the contest's rules pin.</summary>
+    public string? Position { get; private set; }
+
+    /// <summary>Codes of the definition's <c>special_roles</c>, in code order: a sport may let one player hold several.</summary>
+    public string[] SpecialRoles { get; private set; } = [];
+
+    internal (LineupRole, int, Guid, Guid, string?, string?, string) Content =>
+        (Role, Sequence, PersonId, RosterEntryId, ShirtNumber, Position, string.Join(',', SpecialRoles));
+}
+
+/// <summary>A selected staff member (<c>operations.contest_lineup_staff</c>, tenant-owned, S11 D6), changed only through the lineup.</summary>
+public sealed class ContestLineupStaff : Entity, ITenantOwned
+{
+    private ContestLineupStaff()
+    {
+    }
+
+    internal ContestLineupStaff(Guid lineupId, int sequence, SelectedStaff selected)
+        : base(NewId())
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(selected.Role);
+        if (selected.PersonId == Guid.Empty)
+        {
+            throw new ArgumentException("A selected staff member is a person.", nameof(selected));
+        }
+
+        LineupId = lineupId;
+        Sequence = sequence;
+        PersonId = selected.PersonId;
+        Role = selected.Role;
+    }
+
+    /// <summary>Stamped from the tenant context when saved.</summary>
+    public Guid TenantId { get; private set; }
+
+    public Guid LineupId { get; private set; }
+
+    public Guid PersonId { get; private set; }
+
+    /// <summary>A <c>staff_roles</c> code, as in the person's assignment at the team.</summary>
+    public string Role { get; private set; } = string.Empty;
+
+    public int Sequence { get; private set; }
+
+    internal (int, Guid, string) Content => (Sequence, PersonId, Role);
+}

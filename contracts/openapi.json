@@ -26060,6 +26060,253 @@
         }
       }
     },
+    "/api/admin/v1/contests/{contestId}/lineups/{side}": {
+      "get": {
+        "tags": [
+          "Contests"
+        ],
+        "summary": "Get a side's lineup",
+        "description": "The `home` or `away` side's lineup for a published contest: starters, bench and staff, each in the order they were saved, and its `version` (also the `ETag`). `status` is null and `version` 0 until the first save; `team` is null while the side is still to be decided. Names, and whether someone is a minor, are as they are now. A draft, or an unknown contest, is CONTEST_NOT_FOUND. Available while the tenant is read-only.",
+        "operationId": "GetContestLineup",
+        "parameters": [
+          {
+            "name": "contestId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "side",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^(home|away)$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "The resource's `version`, quoted (a strong entity tag). Send it back as `If-Match`.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContestLineupResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem Details; `code`: `CONTEST_NOT_FOUND`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "CONTEST_NOT_FOUND"
+            ]
+          },
+          "401": {
+            "description": "Problem Details; `code`: `AUTH_UNAUTHENTICATED`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_UNAUTHENTICATED"
+            ]
+          },
+          "403": {
+            "description": "Problem Details; `code`: `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_FORBIDDEN",
+              "AUTH_TENANT_FORBIDDEN",
+              "TENANT_BLOCKED",
+              "TENANT_PROVISIONING"
+            ]
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Contests"
+        ],
+        "summary": "Save a side's lineup",
+        "description": "Replaces the `home` or `away` side's whole selection while it is a draft; the first save creates it. It may be incomplete: what the rules ask of a whole lineup isn't checked here. `starters`, `bench` and `staff` are required, may be empty and keep their order. 422 LINEUP_INVALID lists in `errors` everyone and everything that doesn't belong: LINEUP_PLAYER_NOT_ON_ROSTER (no active entry on the team's roster on the contest's day), LINEUP_STAFF_NOT_AT_TEAM (not active staff of the team in that role on that day), LINEUP_POSITION_UNKNOWN and LINEUP_SPECIAL_ROLE_UNKNOWN (the sport has no such code). `shirtNumber` may differ from the roster's, but not repeat; someone may be both player and staff. Send `version` or `If-Match` from the last read: once there is a lineup, a save without either, or with an old one, is 409 LINEUP_CONCURRENCY_CONFLICT. 409 too: LINEUP_TEAM_UNDECIDED (the side's team isn't known yet), LINEUP_STATUS_INVALID (no longer a draft) and CONTEST_STATUS_INVALID (the contest has started, is over, postponed or cancelled). An archived competition (FIXTURE_COMPETITION_ARCHIVED) and a cancelled edition (FIXTURE_EDITION_STATUS_INVALID) take no change. Answers the lineup as GET does.",
+        "operationId": "SaveContestLineup",
+        "parameters": [
+          {
+            "name": "contestId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "side",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^(home|away)$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "The `ETag` of the last read (or `*`). If the resource changed since, the change fails with 409 `*_CONCURRENCY_CONFLICT`; a body `version`, if also sent, must match too.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveLineupRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "The resource's `version`, quoted (a strong entity tag). Send it back as `If-Match`.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContestLineupResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem Details; `code`: `VALIDATION_INVALID_REQUEST`, `VALIDATION_MALFORMED_REQUEST`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "VALIDATION_INVALID_REQUEST",
+              "VALIDATION_MALFORMED_REQUEST"
+            ]
+          },
+          "404": {
+            "description": "Problem Details; `code`: `CONTEST_NOT_FOUND`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "CONTEST_NOT_FOUND"
+            ]
+          },
+          "409": {
+            "description": "Problem Details; `code`: `CONTEST_STATUS_INVALID`, `FIXTURE_COMPETITION_ARCHIVED`, `FIXTURE_EDITION_STATUS_INVALID`, `LINEUP_CONCURRENCY_CONFLICT`, `LINEUP_STATUS_INVALID`, `LINEUP_TEAM_UNDECIDED`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "CONTEST_STATUS_INVALID",
+              "FIXTURE_COMPETITION_ARCHIVED",
+              "FIXTURE_EDITION_STATUS_INVALID",
+              "LINEUP_CONCURRENCY_CONFLICT",
+              "LINEUP_STATUS_INVALID",
+              "LINEUP_TEAM_UNDECIDED"
+            ]
+          },
+          "422": {
+            "description": "Problem Details; `code`: `LINEUP_INVALID`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "LINEUP_INVALID"
+            ]
+          },
+          "401": {
+            "description": "Problem Details; `code`: `AUTH_UNAUTHENTICATED`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_UNAUTHENTICATED"
+            ]
+          },
+          "403": {
+            "description": "Problem Details; `code`: `AUTH_CSRF_REQUIRED`, `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`, `TENANT_READ_ONLY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_CSRF_REQUIRED",
+              "AUTH_FORBIDDEN",
+              "AUTH_TENANT_FORBIDDEN",
+              "TENANT_BLOCKED",
+              "TENANT_PROVISIONING",
+              "TENANT_READ_ONLY"
+            ]
+          }
+        }
+      }
+    },
     "/api/admin/v1/fixture-policies": {
       "get": {
         "tags": [
@@ -31997,6 +32244,66 @@
           }
         }
       },
+      "ContestLineupResponse": {
+        "required": [
+          "side",
+          "team",
+          "status",
+          "starters",
+          "bench",
+          "staff",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "side": {
+            "$ref": "#/components/schemas/ContestSide"
+          },
+          "team": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/FixtureTeamResponse"
+              }
+            ]
+          },
+          "status": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LineupStatus"
+              }
+            ]
+          },
+          "starters": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LineupPlayerResponse"
+            }
+          },
+          "bench": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LineupPlayerResponse"
+            }
+          },
+          "staff": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LineupStaffResponse"
+            }
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
+          }
+        },
+        "description": "One side's lineup (S11 D6): `team` is null while the side is still a slot; `status` is null, and `version`\n0, until the first save. Each list is in the order it was saved."
+      },
       "ContestListItemResponse": {
         "required": [
           "id",
@@ -32290,6 +32597,13 @@
           "HEAD_TO_HEAD",
           "FIELD"
         ]
+      },
+      "ContestSide": {
+        "enum": [
+          "HOME",
+          "AWAY"
+        ],
+        "description": "Which side of a head-to-head contest a participant is."
       },
       "ContestSource": {
         "enum": [
@@ -36175,6 +36489,145 @@
           }
         },
         "description": "An ISO 639-1 language: two-letter `code` (`sw`) and English name."
+      },
+      "LineupPersonResponse": {
+        "required": [
+          "id",
+          "displayName",
+          "ageStatus"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "ageStatus": {
+            "$ref": "#/components/schemas/AgeStatus"
+          }
+        },
+        "description": "A person as Registry names them now, and whether they are a minor: never their age or date of birth."
+      },
+      "LineupPlayerRequest": {
+        "type": "object",
+        "properties": {
+          "personId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "shirtNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "position": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "specialRoles": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": false,
+        "description": "A player: on the team's roster; the number as worn in this contest, and codes of the sport."
+      },
+      "LineupPlayerResponse": {
+        "required": [
+          "person",
+          "rosterEntryId",
+          "shirtNumber",
+          "position",
+          "specialRoles"
+        ],
+        "type": "object",
+        "properties": {
+          "person": {
+            "$ref": "#/components/schemas/LineupPersonResponse"
+          },
+          "rosterEntryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "shirtNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "position": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "specialRoles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "description": "A selected player, with what they wear, play and hold in this contest."
+      },
+      "LineupStaffRequest": {
+        "type": "object",
+        "properties": {
+          "personId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "role": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "description": "A staff member, in a role they have at the team."
+      },
+      "LineupStaffResponse": {
+        "required": [
+          "person",
+          "role"
+        ],
+        "type": "object",
+        "properties": {
+          "person": {
+            "$ref": "#/components/schemas/LineupPersonResponse"
+          },
+          "role": {
+            "type": "string"
+          }
+        },
+        "description": "A selected staff member and their role at the team."
+      },
+      "LineupStatus": {
+        "enum": [
+          "DRAFT",
+          "SUBMITTED",
+          "APPROVED",
+          "LOCKED",
+          null
+        ]
       },
       "ListAuditEntriesResponse": {
         "required": [
@@ -43126,6 +43579,47 @@
         },
         "additionalProperties": false,
         "description": "`stage.draw.run`'s body (S09 D13): the entrants' order as registration IDs, required when the format seeds\n        (`SEEDED`) or places (`MANUAL`; a knockout's bracket lines, a null for each bye), refused when it draws at\n        random, optional for a format without a `seeding` parameter (registration order when left out)."
+      },
+      "SaveLineupRequest": {
+        "type": "object",
+        "properties": {
+          "starters": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/LineupPlayerRequest"
+            }
+          },
+          "bench": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/LineupPlayerRequest"
+            }
+          },
+          "staff": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/LineupStaffRequest"
+            }
+          },
+          "version": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "uint32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "A side's whole selection (S11 D7); every list may be empty. `version`, or `If-Match`, is that of the lineup\nread last: needed once there is one."
       },
       "ScheduleFixtureRequest": {
         "type": "object",

@@ -43,9 +43,7 @@ public sealed class OfficialChecks(
         IReadOnlyList<EditionRulesView> rules, Contest contest, string code, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(contest);
-        var sport = ContestRulesVersion.At(rules, contest.StartsAt).Snapshot.Sport;
-        var definition = await definitions.GetAsync(sport.Variant, sport.Version, cancellationToken)
-            ?? throw new InvalidOperationException($"Frozen rules pin the unknown definition {sport.Variant} v{sport.Version}.");
+        var definition = await ContestRulesVersion.DefinitionAsync(definitions, rules, contest, cancellationToken);
         return definition.OfficialRoles.SingleOrDefault(r => r.Code == code);
     }
 

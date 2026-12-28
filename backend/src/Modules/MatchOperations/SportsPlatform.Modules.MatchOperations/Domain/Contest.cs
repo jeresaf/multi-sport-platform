@@ -258,6 +258,10 @@ public sealed class Contest : AggregateRoot, ITenantOwned
     public bool CanChangeOfficials => Publication == FixturePublication.Published
         && Status is not (ContestStatus.Ended or ContestStatus.Closed or ContestStatus.Abandoned or ContestStatus.Cancelled);
 
+    /// <summary>Whether its lineups can change now (S11 D8): published, and to be played on a known day.</summary>
+    public bool CanChangeLineups =>
+        Publication == FixturePublication.Published && Status is (ContestStatus.NotStarted or ContestStatus.Delayed);
+
     private void Require(ContestStatus status)
     {
         if (!CanChangeTo(status))

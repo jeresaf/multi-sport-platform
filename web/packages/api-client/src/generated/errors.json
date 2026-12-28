@@ -487,6 +487,54 @@
       "owner": "SportsConfiguration"
     },
     {
+      "code": "LINEUP_CONCURRENCY_CONFLICT",
+      "status": 409,
+      "message": "The lineup was changed by someone else. Reload and try again.",
+      "owner": "Match Operations"
+    },
+    {
+      "code": "LINEUP_INVALID",
+      "status": 422,
+      "message": "The lineup can't be accepted as it is. See what is wrong with it.",
+      "owner": "Match Operations"
+    },
+    {
+      "code": "LINEUP_PLAYER_NOT_ON_ROSTER",
+      "status": 422,
+      "message": "The player isn't on the team's roster on the fixture's day.",
+      "owner": "Match Operations"
+    },
+    {
+      "code": "LINEUP_POSITION_UNKNOWN",
+      "status": 422,
+      "message": "The sport has no such position.",
+      "owner": "Match Operations"
+    },
+    {
+      "code": "LINEUP_SPECIAL_ROLE_UNKNOWN",
+      "status": 422,
+      "message": "The sport has no such special role.",
+      "owner": "Match Operations"
+    },
+    {
+      "code": "LINEUP_STAFF_NOT_AT_TEAM",
+      "status": 422,
+      "message": "This person isn't active staff of the team in that role on the fixture's day.",
+      "owner": "Match Operations"
+    },
+    {
+      "code": "LINEUP_STATUS_INVALID",
+      "status": 409,
+      "message": "The lineup's status doesn't allow this change.",
+      "owner": "Match Operations"
+    },
+    {
+      "code": "LINEUP_TEAM_UNDECIDED",
+      "status": 409,
+      "message": "The side's team isn't known yet, so it has no lineup.",
+      "owner": "Match Operations"
+    },
+    {
       "code": "MEDIA_IMAGE_TOO_SMALL",
       "status": 422,
       "message": "The image is too small. Logos and badges: at least 64 px on the shorter side.",

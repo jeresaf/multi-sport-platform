@@ -1,0 +1,50 @@
+using Microsoft.AspNetCore.Http;
+using SportsPlatform.BuildingBlocks.Api;
+using SportsPlatform.BuildingBlocks.Privacy;
+using SportsPlatform.Modules.MatchOperations.Domain;
+using SportsPlatform.Modules.MatchOperations.Features.Fixtures;
+using SportsPlatform.Modules.Registry.Contracts.People;
+
+namespace SportsPlatform.Modules.MatchOperations.Features.Contests.Lineups;
+
+/// <summary>
+/// One side's lineup (S11 D6): <c>team</c> is null while the side is still a slot; <c>status</c> is null, and <c>version</c>
+/// 0, until the first save. Each list is in the order it was saved.
+/// </summary>
+public sealed record ContestLineupResponse(
+    [property: PersonalData(PersonalDataClass.Internal)] ContestSide Side,
+    [property: PersonalData(PersonalDataClass.Internal)] FixtureTeamResponse? Team,
+    [property: PersonalData(PersonalDataClass.Internal)] LineupStatus? Status,
+    [property: PersonalData(PersonalDataClass.Internal)] IReadOnlyList<LineupPlayerResponse> Starters,
+    [property: PersonalData(PersonalDataClass.Internal)] IReadOnlyList<LineupPlayerResponse> Bench,
+    [property: PersonalData(PersonalDataClass.Internal)] IReadOnlyList<LineupStaffResponse> Staff,
+    [property: PersonalData(PersonalDataClass.Internal)] uint Version)
+{
+    /// <summary>The version of a lineup nobody has saved.</summary>
+    public const uint UnsavedVersion = 0;
+
+    public void SetETag(HttpResponse response)
+    {
+        ArgumentNullException.ThrowIfNull(response);
+        response.Headers.ETag = RowVersion.EntityTag(Version).ToString();
+    }
+}
+
+/// <summary>A selected player, with what they wear, play and hold in this contest.</summary>
+public sealed record LineupPlayerResponse(
+    [property: PersonalData(PersonalDataClass.Internal)] LineupPersonResponse Person,
+    [property: PersonalData(PersonalDataClass.Internal)] Guid RosterEntryId,
+    [property: PersonalData(PersonalDataClass.Internal)] string? ShirtNumber,
+    [property: PersonalData(PersonalDataClass.Internal)] string? Position,
+    [property: PersonalData(PersonalDataClass.Internal)] IReadOnlyList<string> SpecialRoles);
+
+/// <summary>A selected staff member and their role at the team.</summary>
+public sealed record LineupStaffResponse(
+    [property: PersonalData(PersonalDataClass.Internal)] LineupPersonResponse Person,
+    [property: PersonalData(PersonalDataClass.Internal)] string Role);
+
+/// <summary>A person as Registry names them now, and whether they are a minor: never their age or date of birth.</summary>
+public sealed record LineupPersonResponse(
+    [property: PersonalData(PersonalDataClass.Internal)] Guid Id,
+    [property: PersonalData(PersonalDataClass.Internal)] string DisplayName,
+    [property: PersonalData(PersonalDataClass.Internal)] AgeStatus AgeStatus);

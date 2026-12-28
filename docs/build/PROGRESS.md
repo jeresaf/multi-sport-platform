@@ -6,13 +6,13 @@ at the start of every review.
 ## Now
 
 - **Current slice:** S11 — Match day (docs/build/slices/S11-match-day.md, written by the S10 slice review). S00–S10 are done
-- **Current task:** S11-T3b2 — officials: flags on the contest's list and the match board (in review)
-- **Next:** S11-T4a — lineups: the model, drafts, candidates and the checks
+- **Current task:** S11-T4a1 — lineups: the model and drafts (in review)
+- **Next:** S11-T4a2 — lineups: candidates and the checks (plan approved)
 - **Blocked on:** —
 
 ## Next up
 
-1. S11-T4a — lineups: the model, drafts, candidates and the checks (S11 D6, D7)
+1. S11-T4a2 — lineups: candidates and the checks (S11 D7, D9)
 2. S11-T4b — lineups: submit, approve, return, late change and revisions (S11 D8)
 3. S11-T4c — lineups: the team's door (S11 D9)
 
@@ -244,6 +244,7 @@ at the start of every review.
 | 2026-12-28 | S11-T3a | #231 | A contest's officials: `GET` and `POST /contests/{contestId}/officials` and `POST …/{assignmentId}/remove`; roles and their maximum from the definition the rules pin, no two contests at once, the grade and licence day kept as they were; actions `contest.official.assign` and `.remove`; migration `ContestOfficials` (one table) | Owner's choices: the read (not in the spec), no maximum for referees (Q102), an expired licence accepted until T3b, a new role is a new assignment. Seven new error codes, four beyond the spec. No event or package |
 | 2026-12-28 | S11-T3b1 | #232 | Assigning an official asks to confirm a licence expired by the match's day and a tie to one of the teams (`422 OFFICIAL_REVIEW_REQUIRED`, `reviewed`); `GET /contests/{contestId}/officials/candidates` with action `contest.official.candidates`; Match Operations reads Team Operations' Contracts | Owner's choices: T3b in two PRs, confirmations in the audit entry only, a postponed match judged on today, `q` required. No migration, event or package |
 | 2026-12-28 | S11-T3b2 | #233 | Assigned officials are flagged when something changes later: `flags` (another match at that time, an expired licence, a tie to a team) on `GET /contests/{contestId}/officials`, `officialFlags` (the first two) on the match board; found on read, never stored | Owner's choices: the current licence decides, team ties on the list alone. No migration, action, error, event or package |
+| 2026-12-28 | S11-T4a1 | #PRNUM | Lineups: `GET` and `PUT /contests/{contestId}/lineups/{side}` (`home` or `away`) read and save a side's draft (starters, bench, staff, special roles); three tenant tables; actions `lineup.read` and `lineup.update` (the scorer too); eight `LINEUP_*` errors | T4a split in two PRs (owner). A save needs the version it replaces; people off the roster or staff are refused, an incomplete lineup isn't. No event or package |
 
 ## Deviations from spec (agreed)
 

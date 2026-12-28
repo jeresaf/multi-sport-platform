@@ -172,6 +172,11 @@ public static class TableAccessPolicies
 
         // Officials' assignments (S11-T3a, RLS): removed, never deleted.
         ["operations.contest_officials"] = TableAccess.ReadWrite,
+
+        // Lineups (S11-T4a1, RLS): a save replaces the draft's players and staff.
+        ["operations.contest_lineups"] = TableAccess.ReadWrite,
+        ["operations.contest_lineup_players"] = TableAccess.ReadWrite,
+        ["operations.contest_lineup_staff"] = TableAccess.ReadWrite,
         ["operations.fixture_policies"] = TableAccess.ReadWrite,
         ["operations.fixture_generation_runs"] = TableAccess.AppendOnly,
 

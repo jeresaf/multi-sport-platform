@@ -14,6 +14,30 @@ public static class MatchOperationsErrors
     public static readonly Error ContestStatusInvalid = new(
         "CONTEST_STATUS_INVALID", "The fixture's status doesn't allow this change.", ErrorKind.Conflict);
 
+    public static readonly Error LineupConcurrencyConflict = new(
+        "LINEUP_CONCURRENCY_CONFLICT", "The lineup was changed by someone else. Reload and try again.", ErrorKind.Conflict);
+
+    public static readonly Error LineupInvalid = new(
+        "LINEUP_INVALID", "The lineup can't be accepted as it is. See what is wrong with it.", ErrorKind.Unprocessable);
+
+    public static readonly Error LineupPlayerNotOnRoster = new(
+        "LINEUP_PLAYER_NOT_ON_ROSTER", "The player isn't on the team's roster on the fixture's day.", ErrorKind.Unprocessable);
+
+    public static readonly Error LineupPositionUnknown = new(
+        "LINEUP_POSITION_UNKNOWN", "The sport has no such position.", ErrorKind.Unprocessable);
+
+    public static readonly Error LineupSpecialRoleUnknown = new(
+        "LINEUP_SPECIAL_ROLE_UNKNOWN", "The sport has no such special role.", ErrorKind.Unprocessable);
+
+    public static readonly Error LineupStaffNotAtTeam = new(
+        "LINEUP_STAFF_NOT_AT_TEAM", "This person isn't active staff of the team in that role on the fixture's day.", ErrorKind.Unprocessable);
+
+    public static readonly Error LineupStatusInvalid = new(
+        "LINEUP_STATUS_INVALID", "The lineup's status doesn't allow this change.", ErrorKind.Conflict);
+
+    public static readonly Error LineupTeamUndecided = new(
+        "LINEUP_TEAM_UNDECIDED", "The side's team isn't known yet, so it has no lineup.", ErrorKind.Conflict);
+
     public static readonly Error OfficialAlreadyAssigned = new(
         "OFFICIAL_ALREADY_ASSIGNED", "This person is already an official of this fixture. Remove them first to change their role.", ErrorKind.Conflict);
 

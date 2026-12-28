@@ -48,6 +48,24 @@ public static class MatchOperationsActions
         scopableBy: _contestScopes,
         grantedWith: ["contest.read"]);
 
+    public static readonly ActionDefinition LineupRead = new(
+        "lineup.read",
+        "View both sides' lineups for a published fixture: starters, bench, captain and staff.",
+        ActionScope.Tenant,
+        AuditRequirement.None,
+        since: "S11",
+        scopableBy: _contestScopes,
+        availableWhenReadOnly: true);
+
+    public static readonly ActionDefinition LineupUpdate = new(
+        "lineup.update",
+        "Save a side's draft lineup for a published fixture that hasn't started.",
+        ActionScope.Tenant,
+        AuditRequirement.Required,
+        since: "S11",
+        scopableBy: _contestScopes,
+        grantedWith: ["lineup.read"]);
+
     // Scopable by TEAM as well: a team manager reads their team's fixtures through the team's door (S10-T5c).
     public static readonly ActionDefinition FixtureRead = new(
         "fixture.read",
