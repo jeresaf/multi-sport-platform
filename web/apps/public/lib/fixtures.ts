@@ -200,14 +200,14 @@ export function statusWords(fixture: Fixture): string | null {
     case "CANCELLED":
       return "Cancelled";
     case "NOT_STARTED":
+    case "DELAYED":
       return [
-        ...(fixture.startingSoon ? ["Starting soon"] : []),
+        ...(fixture.status === "DELAYED" ? ["Delayed"] : fixture.startingSoon ? ["Starting soon"] : []),
         ...(fixture.rescheduled ? [previous ? `Moved from ${previous}` : "Rescheduled"] : []),
       ].join(" · ") || null;
     // Its result's approval is the organisation's step, not the public's.
     case "CLOSED":
       return "Ended";
-    case "DELAYED":
     case "LIVE":
     case "INTERRUPTED":
     case "SUSPENDED":

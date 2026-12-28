@@ -433,4 +433,7 @@ The rest of S10's tech debt keeps its trigger in PROGRESS.md.
   delayed, started or over counts as `published`.
 - The public site calls a `CLOSED` contest "Ended": the approval of its result is the organisation's step. One that has
   started, abandoned or not, keeps its time without a line through it, and no longer says that it was moved.
+- An abandoned contest is left out of every conflict check, the bracket's order too: a final dated before an abandoned
+  semi-final isn't warned about.
+- The public "Starting soon" has no countdown (design-system.md): the page is rendered on the server and a minute old at most.
 - No contest can reach a new status yet: the moves come with T5. The admin list's `status` filter takes all ten values.

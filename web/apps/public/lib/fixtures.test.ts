@@ -200,6 +200,7 @@ describe("a fixture in words", () => {
     [{ rescheduled: true }, "Rescheduled"],
     [{ startingSoon: true }, "Starting soon"],
     [{ startingSoon: true, rescheduled: true, previousStartsAt: "2027-02-05T09:00:00Z" }, "Starting soon · Moved from Fri 5 Feb, 12:00"],
+    [{ status: "DELAYED", rescheduled: true, previousStartsAt: "2027-02-05T09:00:00Z" }, "Delayed · Moved from Fri 5 Feb, 12:00"],
     // Once it has started, that it was moved is no news.
     [{ status: "LIVE", rescheduled: true, previousStartsAt: "2027-02-05T09:00:00Z" }, "Live"],
   ] as const)("says what changed: %o", (change, words) => {

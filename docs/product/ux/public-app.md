@@ -60,6 +60,10 @@ time, both sides with badges, the venue and the public note, and says in words w
 15:00", "Cancelled", "Moved from Fri 5 Feb, 12:00". The time is the fixture's own; its zone is named when it isn't the
 organisation's. Sport chips and filters wait for live scoring and results (S12, S14).
 
+**As built in S11** (T2a): a card also says "Starting soon" (the organisation's setting, 30 minutes unless changed), "Delayed",
+"Live", "Interrupted", "Suspended", "Abandoned" or "Ended" (a closed contest too), never a score. Only a postponed or cancelled
+one has its time struck through.
+
 ## Contest card renderers
 
 Chosen by `(shape, scoring_family)` (docs/architecture/sport-engine.md §10) and fed by `ScoreSummary`:

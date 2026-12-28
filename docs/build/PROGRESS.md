@@ -921,7 +921,7 @@ S11 are with the S11 spec's "Carried over from S10" and listed below. Each item 
 
 **S11 — match day** (carried over by the S10 slice review, 2026-12-27; docs/build/slices/S11-match-day.md, "Carried over
 from S10")
-- `operations.edition_cancelled` cancels every published contest of the edition: it throws on one that has started, so it
+- `operations.edition_cancelled` cancels every published contest of the edition: it throws on one that is delayed or has started, so it
   changes in the PR that builds `contest.start` (S11-T5b, D15).
 - Official licences are overwritten in place (S06-T4b2): a renewal replaces the grade, licence number and valid-until,
   and the audit entry leaves them out, so nothing records which licence held on a past date (AR-18). S11-T3a keeps on each
@@ -929,7 +929,7 @@ from S10")
 - Rosters lock by hand only, whatever the rules' `FIRST_CONTEST` policy (Q75): S11-T5d (D16).
 
 **From S11** (each names its trigger)
-- The rules templates' `operations.starting_soon_minutes` is editable for an edition and has no effect: "Starting soon"
+- The rules templates' `operations.starting_soon_minutes` is editable for an edition and has no effect, though the rules screens show it: "Starting soon"
   follows the tenant's setting (owner, S11-T2a). Remove it, or let an edition override the tenant, when a template next
   gets a new version.
 
