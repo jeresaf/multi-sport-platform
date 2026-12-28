@@ -549,8 +549,7 @@ The rest of S09's tech debt keeps its trigger in PROGRESS.md.
 **Slice review (2026-12-27).** All acceptance items are met on main (eca39b5, #225), in 27 PRs (#199–#225): every test
 class, test method and web test file named above and in PROGRESS.md's S10 rows exists. CI on #225's head (860d5d4) ran
 5,379 backend, 1,328 admin web (and the other web packages') and 64 e2e tests (`admin-fixtures-demo` among them), none
-failing or skipped. On the merge commit, infra, contracts, web and e2e are green; backend was still
-running when this was written. Nothing was run again for this review. The six
+failing or skipped. On the merge commit all five jobs are green. Nothing was run again for this review. The six
 new tables each have their RLS policy in their migration and an isolation sample; the RLS exception list is unchanged;
 the three histories are append-only; no migration was changed after it merged. Match Operations references only the
 Contracts of Platform, Competitions, Registry, Sports Configuration and Tenancy. No `IgnoreQueryFilters`, no clock call

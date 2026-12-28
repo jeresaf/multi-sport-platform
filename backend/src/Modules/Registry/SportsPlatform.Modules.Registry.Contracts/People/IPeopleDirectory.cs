@@ -58,21 +58,38 @@ public sealed record AthleteProfileSummary(RoleProfileStatus Status, string? Pri
 public sealed record StaffCapabilitySummary(string Role, RoleProfileStatus Status);
 
 /// <summary>
-/// What a person holds for one sport variant (S08 D15): the open athlete profile (null without one) and the open staff
-/// profile's capabilities in the variant (empty without them). Archived profiles are left out.
+/// One official capability of a person's open official profile for a variant (S11 D3): the role (a definition code), the
+/// grade (free text), the last day the licence is valid (null when none was recorded: it never expires) and the profile's
+/// status. Never the licence number.
+/// </summary>
+public sealed record OfficialCapabilitySummary(string Role, string? Grade, DateOnly? LicenceValidUntil, RoleProfileStatus Status);
+
+/// <summary>
+/// What a person holds for one sport variant (S08 D15, S11 D3): the open athlete profile (null without one) and the
+/// open staff and official profiles' capabilities in the variant (empty without them). Archived profiles are left out.
 /// </summary>
 public sealed record PersonRoleProfiles(
-    Guid PersonId, AthleteProfileSummary? Athlete, IReadOnlyList<StaffCapabilitySummary> StaffCapabilities);
+    Guid PersonId,
+    AthleteProfileSummary? Athlete,
+    IReadOnlyList<StaffCapabilitySummary> StaffCapabilities,
+    IReadOnlyList<OfficialCapabilitySummary> OfficialCapabilities);
 
 /// <summary>
 /// Which people a search keeps (S08 D15): with <see cref="AthleteVariant"/>, those holding an open (not archived) athlete
 /// profile for that variant; with <see cref="StaffVariant"/>, those whose open staff profile holds a capability for that
-/// variant, and for <see cref="StaffRole"/> in it when given. Without either, anyone. Archived people are left out.
+/// variant, and for <see cref="StaffRole"/> in it when given; with <see cref="OfficialVariant"/>, those whose open
+/// official profile holds a capability for that variant, and for <see cref="OfficialRole"/> when given (S11 D3). Without any, anyone. Archived people are
+/// left out.
 /// With <see cref="Past"/> (a past membership or assignment, which only needs the person to exist, S08 D3), no profile is
 /// required and archived people are kept; the variant still names the profile whose status is answered.
 /// </summary>
 public sealed record PeopleSearchFilter(
-    string? AthleteVariant = null, string? StaffVariant = null, string? StaffRole = null, bool Past = false)
+    string? AthleteVariant = null,
+    string? StaffVariant = null,
+    string? StaffRole = null,
+    bool Past = false,
+    string? OfficialVariant = null,
+    string? OfficialRole = null)
 {
     public static readonly PeopleSearchFilter Anyone = new();
 
@@ -80,13 +97,17 @@ public sealed record PeopleSearchFilter(
 
     public static PeopleSearchFilter Staff(string variant, string? role = null, bool past = false) =>
         new(StaffVariant: variant, StaffRole: role, Past: past);
+
+    public static PeopleSearchFilter Officials(string variant, string role) =>
+        new(OfficialVariant: variant, OfficialRole: role);
 }
 
 /// <summary>
 /// A person a search found (S08 D15): enough to tell two people of one name apart (the birth year, null without a date
 /// of birth) and no more. <see cref="ProfileStatus"/> is the status of the profile the filter names (the open athlete
-/// profile for its variant, or the open staff profile holding its capability), null without one or without a variant:
-/// a current membership needs it <c>ACTIVE</c>. The caller shows the birth year to those who may create memberships only.
+/// profile for its variant, or the open staff or official profile holding its capability), null without one or without a
+/// variant: a current membership or an official's assignment needs it <c>ACTIVE</c>. The caller shows the birth year to
+/// those who may create memberships only.
 /// </summary>
 public sealed record PersonCandidate(
     Guid Id, string DisplayName, int? BirthYear, AgeStatus AgeStatus, PersonStatus Status, RoleProfileStatus? ProfileStatus);

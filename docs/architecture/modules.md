@@ -271,7 +271,9 @@ dates, and the logo and badge as public paths. `q` matches the name, the short n
 nickname, a spelling or an identifier.
 **As built (S08-T1a):** `IPeopleDirectory.GetRoleProfilesAsync(ids, variant)` in Contracts: for each person of the
 scope's tenant, the open athlete profile for the variant (status, primary position) and the open staff profile's
-capabilities in it (role, status); archived profiles left out, no action checked.
+capabilities in it (role, status); archived profiles left out, no action checked. **S11-T1** adds the open official
+profile's capabilities in the variant (role, grade, last day of the licence, status; never the licence number) and
+`PeopleSearchFilter.Officials(variant, role)` for `SearchAsync`.
 **As built (S09-T4b1):** `IPeopleDirectory.GetEligibilityFactsAsync(ids, onDate, ageReferenceDate)` in Contracts: per
 person of the scope's tenant, the status, the age status on `onDate`, the age in whole years on the reference date
 (null without a date of birth) and the scopes of the guardian consents active on `onDate` (given on or before it, not
@@ -435,7 +437,9 @@ Tenancy's `ITenantSettings` and the edition's current rules. Evaluated on add, s
 **S09-T4c:** consumes Team Operations' `TeamMembershipChanged.V1` (`competitions.roster_eligibility`, players only) to
 evaluate the person's entries on current rosters again; `POST …/editions/{editionId}/rosters/lock` locks every approved
 roster; Contracts `IRosters.GetRosterAsync(editionId, teamId, onDate)` gives a roster's status and its entries active on
-the day with their eligibility on it (null without a roster).
+the day with their eligibility on it (null without a roster). **S11-T1:** `IRosters.CheckEligibilityAsync(editionId,
+teamId, personIds, onDate)` judges the entries active on a contest's day afresh, with the recheck's rules and any override
+that holds, answers the result without its reasons and stores nothing.
 **S09-T5a:** draws and the structure: `draws` → `stages` → `rounds` → `pairings` (append-only, one set per draw) built by
 Sports Configuration's `IFormatGenerators` from the edition's rules snapshot and its approved entrants;
 `editions.current_draw_id` and `structure_status` name the structure; `GET …/editions/{editionId}/structure` and

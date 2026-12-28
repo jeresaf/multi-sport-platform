@@ -46,7 +46,8 @@ public sealed class PeopleDirectory(RegistryDbContext context, TenantToday tenan
             .Select(p => p.Id)
             .ToListAsync(cancellationToken);
 
-        // At most one open profile per person and variant (athletes), and one open staff profile per person (S06 D12).
+        // At most one open profile per person and variant (athletes), and one open staff and official profile per
+        // person (S06 D12).
         var athletes = (await context.Set<AthleteProfile>().AsNoTracking()
                 .Where(a => ids.Contains(a.PersonId) && a.Variant == variant && a.Status != ProfileStatus.Archived)
                 .Select(a => new { a.PersonId, a.Status, a.PrimaryPosition })
@@ -57,11 +58,20 @@ public sealed class PeopleDirectory(RegistryDbContext context, TenantToday tenan
                 .SelectMany(s => s.Capabilities.Where(c => c.Variant == variant), (s, c) => new { s.PersonId, s.Status, c.Role })
                 .ToListAsync(cancellationToken))
             .ToLookup(c => c.PersonId);
+        var officials = (await context.Set<OfficialProfile>().AsNoTracking()
+                .Where(o => ids.Contains(o.PersonId) && o.Status != ProfileStatus.Archived)
+                .SelectMany(
+                    o => o.Capabilities.Where(c => c.Variant == variant),
+                    (o, c) => new { o.PersonId, o.Status, c.Role, c.Grade, c.LicenceValidUntil })
+                .ToListAsync(cancellationToken))
+            .ToLookup(c => c.PersonId);
 
         return [.. people.Select(id => new PersonRoleProfiles(
             id,
             athletes.TryGetValue(id, out var athlete) ? new AthleteProfileSummary(Map(athlete.Status), athlete.PrimaryPosition) : null,
-            [.. staff[id].OrderBy(c => c.Role, StringComparer.Ordinal).Select(c => new StaffCapabilitySummary(c.Role, Map(c.Status)))]))];
+            [.. staff[id].OrderBy(c => c.Role, StringComparer.Ordinal).Select(c => new StaffCapabilitySummary(c.Role, Map(c.Status)))],
+            [.. officials[id].OrderBy(c => c.Role, StringComparer.Ordinal)
+                .Select(c => new OfficialCapabilitySummary(c.Role, c.Grade, c.LicenceValidUntil, Map(c.Status)))]))];
     }
 
     public async Task<IReadOnlyList<PersonEligibilityFacts>> GetEligibilityFactsAsync(
@@ -106,7 +116,7 @@ public sealed class PeopleDirectory(RegistryDbContext context, TenantToday tenan
         people = PeopleSearch.Matching(context, people, text.Trim());
 
         // The status of the profile the filter names: the open athlete profile for the variant (one at most, S06 D12),
-        // or the open staff profile (one at most) holding the capability. Null without one.
+        // or the open staff or official profile (one of each at most) holding the capability. Null without one.
         IQueryable<SearchRow> rows;
         if (filter.AthleteVariant is { } athleteVariant)
         {
@@ -132,12 +142,26 @@ public sealed class PeopleDirectory(RegistryDbContext context, TenantToday tenan
                     .FirstOrDefault(),
             });
         }
+        else if (filter.OfficialVariant is { } officialVariant)
+        {
+            var role = filter.OfficialRole;
+            rows = people.Select(p => new SearchRow
+            {
+                Person = p,
+                ProfileStatus = context.Set<OfficialProfile>()
+                    .Where(o => o.PersonId == p.Id && o.Status != ProfileStatus.Archived
+                        && o.Capabilities.Any(c => c.Variant == officialVariant && (role == null || c.Role == role)))
+                    .Select(o => (ProfileStatus?)o.Status)
+                    .FirstOrDefault(),
+            });
+        }
         else
         {
             rows = people.Select(p => new SearchRow { Person = p, ProfileStatus = null });
         }
 
-        if (!filter.Past && (filter.AthleteVariant is not null || filter.StaffVariant is not null))
+        if (!filter.Past
+            && (filter.AthleteVariant is not null || filter.StaffVariant is not null || filter.OfficialVariant is not null))
         {
             rows = rows.Where(row => row.ProfileStatus != null);
         }

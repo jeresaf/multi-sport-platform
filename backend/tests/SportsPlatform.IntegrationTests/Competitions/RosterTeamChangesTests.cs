@@ -58,27 +58,8 @@ public sealed class RosterTeamChangesTests(PostgresFixture fixture) : EditionsTe
         }
 
         var edition = IdOf(await CreateEditionAsync(owner, league, body));
-        await LowerRosterMinimumAsync(kmsa, edition);
+        await LowerRosterMinimumAsync(App.Services, kmsa, edition);
         return new Setup(kmsa, owner, league, edition);
-    }
-
-    /// <summary>
-    /// The test's starting point: rosters of one player. <c>roster.min</c> can't go below 11 through the rules, so the
-    /// stored snapshot is changed directly (as <c>RosterLifecycleTests</c> does for <c>requires_approval</c>).
-    /// </summary>
-    private async Task LowerRosterMinimumAsync(Guid tenantId, Guid editionId)
-    {
-        await using var scope = App.Services.CreateAsyncScope();
-        scope.ServiceProvider.GetRequiredService<TenantContext>().Set(tenantId);
-        var context = scope.ServiceProvider.GetRequiredService<CompetitionsDbContext>();
-        var changed = await context.Database.ExecuteSqlAsync(
-            $$"""
-              UPDATE competition.editions
-              SET rules_canonical_json = regexp_replace(rules_canonical_json, '("roster":\{[^}]*"min":)[0-9]+', '\1' || '1')
-              WHERE id = {{editionId}} AND rules_canonical_json ~ '"roster":\{[^}]*"min":[0-9]+'
-              """,
-            Ct);
-        changed.ShouldBe(1);
     }
 
     /// <summary><paramref name="name"/> entered in the edition, with <paramref name="squad"/> as its players and on its roster.</summary>
