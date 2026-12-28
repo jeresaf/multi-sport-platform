@@ -24,7 +24,7 @@ owner collected are **references only** — the product UI must be original.
 |---|---|
 | Live | `live` colour, pulsing dot (static when reduced motion), phase + clock |
 | Break (half-time, innings break) | `live` outline, phase label |
-| Starting soon | `info` label with countdown |
+| Starting soon | `info` label with countdown (S11-T2a: the label alone) |
 | Not started | neutral, local time |
 | Delayed / Interrupted / Suspended | `warning` label + reason where public |
 | Postponed / Cancelled / Abandoned | `danger` label; struck time for postponed with "new date TBC" or new date |

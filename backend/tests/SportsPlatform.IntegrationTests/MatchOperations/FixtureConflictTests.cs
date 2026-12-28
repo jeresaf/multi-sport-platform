@@ -65,8 +65,16 @@ public sealed class FixtureConflictTests(PostgresFixture fixture) : FixturesTest
 
         // The published one lists none itself, and one that is off clashes with nothing.
         Conflicts(await ReadAsync(cup, $"/{theirs}")).ShouldBeEmpty();
-        // The cancelled one still has its date; postponed last, since that takes it away.
-        foreach (var status in new[] { "CANCELLED", "POSTPONED" })
+
+        // One that has started, or ended, still holds its teams and venue (S11 D17).
+        foreach (var status in new[] { "DELAYED", "LIVE", "INTERRUPTED", "SUSPENDED", "ENDED", "CLOSED" })
+        {
+            await PublishInPlaceAsync(setup, theirs, status);
+            Conflicts(await ReadAsync(setup, $"/{mine}")).Count.ShouldBe(2, status);
+        }
+
+        // The cancelled and the abandoned one still have their date; postponed last, since that takes it away.
+        foreach (var status in new[] { "CANCELLED", "ABANDONED", "POSTPONED" })
         {
             await PublishInPlaceAsync(setup, theirs, status);
             Conflicts(await ReadAsync(setup, $"/{mine}")).ShouldBeEmpty();

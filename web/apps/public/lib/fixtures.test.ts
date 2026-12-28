@@ -1,6 +1,18 @@
 import { createApiClient } from "@msp/api-client";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fetchFixtureDay, fetchSchedule, fetchSports, groupByDay, groupFixtures, sideName, startWords, statusWords } from "./fixtures";
+import {
+  fetchFixtureDay,
+  fetchSchedule,
+  fetchSports,
+  groupByDay,
+  groupFixtures,
+  sideName,
+  startWords,
+  statusTone,
+  statusWords,
+  type Fixture,
+  type Tone,
+} from "./fixtures";
 import { fixture, sports, team } from "./fixtures.samples";
 
 const kampala = "Africa/Kampala";
@@ -186,7 +198,33 @@ describe("a fixture in words", () => {
     [{ rescheduled: true, previousStartsAt: "2027-02-05T09:00:00Z" }, "Moved from Fri 5 Feb, 12:00"],
     // Only its venue changed.
     [{ rescheduled: true }, "Rescheduled"],
+    [{ startingSoon: true }, "Starting soon"],
+    [{ startingSoon: true, rescheduled: true, previousStartsAt: "2027-02-05T09:00:00Z" }, "Starting soon · Moved from Fri 5 Feb, 12:00"],
+    [{ status: "DELAYED", rescheduled: true, previousStartsAt: "2027-02-05T09:00:00Z" }, "Delayed · Moved from Fri 5 Feb, 12:00"],
+    // Once it has started, that it was moved is no news.
+    [{ status: "LIVE", rescheduled: true, previousStartsAt: "2027-02-05T09:00:00Z" }, "Live"],
   ] as const)("says what changed: %o", (change, words) => {
     expect(statusWords(fixture(change))).toBe(words);
   });
+
+  // A new status fails the type check until it has its words and its tone here (S11 D23).
+  const statuses: Record<Fixture["status"], [string | null, Tone]> = {
+    NOT_STARTED: [null, "warning"],
+    DELAYED: ["Delayed", "warning"],
+    POSTPONED: ["Postponed", "danger"],
+    CANCELLED: ["Cancelled", "danger"],
+    LIVE: ["Live", "live"],
+    INTERRUPTED: ["Interrupted", "warning"],
+    SUSPENDED: ["Suspended", "warning"],
+    ABANDONED: ["Abandoned", "danger"],
+    ENDED: ["Ended", "neutral"],
+    CLOSED: ["Ended", "neutral"],
+  };
+
+  it.each(Object.entries(statuses))("has words and a tone for %s", (status, [words, tone]) => {
+    const shown = fixture({ status: status as Fixture["status"] });
+    expect([statusWords(shown), statusTone(shown)]).toEqual([words, tone]);
+  });
+
+  it("colours one that starts soon as information", () => expect(statusTone(fixture({ startingSoon: true }))).toBe("info"));
 });

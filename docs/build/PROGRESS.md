@@ -6,15 +6,15 @@ at the start of every review.
 ## Now
 
 - **Current slice:** S11 — Match day (docs/build/slices/S11-match-day.md, written by the S10 slice review). S00–S10 are done
-- **Current task:** S11-T1 — what match day reads from Registry and Competitions (in review)
-- **Next:** S11-T2a — the ten contest statuses and every screen that shows one
+- **Current task:** S11-T2a — the ten contest statuses and every screen that shows one (in review)
+- **Next:** S11-T2b — the `CONTEST` scope, the contest read and the match board's read
 - **Blocked on:** —
 
 ## Next up
 
-1. S11-T2a — the ten contest statuses and every screen that shows one (S11 D17, D23)
-2. S11-T2b — the `CONTEST` scope, the contest read and the match board's read (S11 D1, D2, D19)
-3. S11-T3a — officials: assign and remove (S11 D4, D5)
+1. S11-T2b — the `CONTEST` scope, the contest read and the match board's read (S11 D1, D2, D19)
+2. S11-T3a — officials: assign and remove (S11 D4, D5)
+3. S11-T3b — officials: candidates, reviews and flags (S11 D5)
 
 ## Log
 
@@ -238,6 +238,7 @@ at the start of every review.
 | 2026-12-27 | S10-T8b | #225 | Slice demo e2e `admin-fixtures-demo` on two tenants of its own (Cisticola Sports Association, Tinkerbird Schools Sports Circle): Moses generates 30 fixtures, dates them, clears the one conflict, publishes round 1, then the rest, reschedules one and postpones another; Joan reads her team's ten; a fan sees no drafts and no reasons; the other organisation's site shows none. Slice acceptance with its evidence; glossary, admin-app.md, pilot-customer.md | Web e2e and docs only: no API changes, migrations, codes or packages. The scene goes through the API. The whole e2e suite passed locally (64) |
 | 2026-12-27 | S10 slice review | #226 | Docs only: S11 spec written by the slice review (D1–D26, T1–T7); S10 slice review note (acceptance confirmed with evidence); Q90–Q101 added with defaults, Q79 given a new one, all accepted by the owner (#226); tech debt regrouped; roadmap | All S10 acceptance items met on main (eca39b5, #225); CI on #225's head ran 5,379 backend, 1,328 admin web and 64 e2e tests, all passing; nothing run again for the review; the owner's manual demo is not recorded. Found: the edition-cancelled consumer must change before a contest can start (S11 D15). Run in the builder's session at the owner's request (the reviewer's role, as the S06–S09 slice reviews were) |
 | 2026-12-27 | S11-T1 | #227 | Contracts only, no endpoint or migration: Registry's `GetRoleProfilesAsync` answers official capabilities (role, grade, licence day, status) and `PeopleSearchFilter.Officials(variant, role)` searches them; Competitions' `IRosters.CheckEligibilityAsync` judges entries on a contest's day and stores nothing (`RosterEligibility.JudgeAsync`, shared with the recheck) | Owner's choices: the contest's own day, the result without reasons, the edition's current rules. The S10 slice review's note on main's CI corrected (all green) |
+| 2026-12-28 | S11-T2a | #228 | Match Operations' `ContestStatus` has all ten statuses, mapped once to the engines' own (`EngineStatuses`); migration `LiveContestStatuses` (two check constraints); started contests hold their teams, venue and kick-off, abandoned ones don't; rounds count `abandoned`; the public read's `startingSoon`; words, icons and tones for every status on both sites | Owner's choice: "Starting soon" from the tenant's setting, not the edition's rules (D2, D23, D26 corrected). No contest can reach a new status before T5 |
 
 ## Deviations from spec (agreed)
 
@@ -920,14 +921,17 @@ S11 are with the S11 spec's "Carried over from S10" and listed below. Each item 
 
 **S11 — match day** (carried over by the S10 slice review, 2026-12-27; docs/build/slices/S11-match-day.md, "Carried over
 from S10")
-- `operations.edition_cancelled` cancels every published contest of the edition: it throws on one that has started, so it
+- `operations.edition_cancelled` cancels every published contest of the edition: it throws on one that is delayed or has started, so it
   changes in the PR that builds `contest.start` (S11-T5b, D15).
-- There are two `ContestStatus` enums: Match Operations' in its Contracts (S10-T3b1) and the engines' in Sports
-  Configuration's Contracts, with every live status. S11-T2a maps them (D17; S10-T3b1 pre-review).
 - Official licences are overwritten in place (S06-T4b2): a renewal replaces the grade, licence number and valid-until,
   and the audit entry leaves them out, so nothing records which licence held on a past date (AR-18). S11-T3a keeps on each
   assignment what it was judged on (D4; owner, review #103 Q1).
 - Rosters lock by hand only, whatever the rules' `FIRST_CONTEST` policy (Q75): S11-T5d (D16).
+
+**From S11** (each names its trigger)
+- The rules templates' `operations.starting_soon_minutes` is editable for an edition and has no effect, though the rules screens show it: "Starting soon"
+  follows the tenant's setting (owner, S11-T2a). Remove it, or let an edition override the tenant, when a template next
+  gets a new version.
 
 **From S10** (each names its trigger)
 - A publish refused for conflicts lists every one, each from both sides with the other fixture in full, without a limit:

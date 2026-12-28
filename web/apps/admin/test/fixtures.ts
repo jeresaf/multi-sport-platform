@@ -77,6 +77,7 @@ export function fixtureRound(number: number, overrides: Partial<Round> = {}): Ro
     published: 0,
     postponed: 0,
     cancelled: 0,
+    abandoned: 0,
     undated: 0,
     conflicts: 0,
     firstDay: day,

@@ -23487,8 +23487,15 @@
             "schema": {
               "enum": [
                 "NOT_STARTED",
+                "DELAYED",
                 "POSTPONED",
-                "CANCELLED"
+                "CANCELLED",
+                "LIVE",
+                "INTERRUPTED",
+                "SUSPENDED",
+                "ABANDONED",
+                "ENDED",
+                "CLOSED"
               ],
               "type": "string"
             }
@@ -23767,7 +23774,7 @@
           "Fixtures"
         ],
         "summary": "List an edition's rounds with their fixtures counted",
-        "description": "Every round of the edition's published structure in playing order, with its `byes` and its fixtures counted once each: `drafts`, `published` (neither postponed nor cancelled), `postponed` and `cancelled`. `undated` counts the drafts without a date and `conflicts` the drafts with a conflict; `firstDay` and `lastDay` are the days of those neither postponed nor cancelled. A round of an earlier draw that still has fixtures is listed too, with `structureChanged`. While no structure is published (`structurePublished` false) only those are listed. An edition of another competition is FIXTURE_EDITION_NOT_FOUND. Available while the tenant is read-only.",
+        "description": "Every round of the edition's published structure in playing order, with its `byes` and its fixtures counted once each: `drafts`, `published` (neither postponed, cancelled nor abandoned), `postponed`, `cancelled` and `abandoned`. `undated` counts the drafts without a date and `conflicts` the drafts with a conflict; `firstDay` and `lastDay` are the days of those neither postponed nor cancelled. A round of an earlier draw that still has fixtures is listed too, with `structureChanged`. While no structure is published (`structurePublished` false) only those are listed. An edition of another competition is FIXTURE_EDITION_NOT_FOUND. Available while the tenant is read-only.",
         "operationId": "ListFixtureRounds",
         "parameters": [
           {
@@ -31110,10 +31117,17 @@
       "ContestStatus": {
         "enum": [
           "NOT_STARTED",
+          "DELAYED",
           "POSTPONED",
-          "CANCELLED"
+          "CANCELLED",
+          "LIVE",
+          "INTERRUPTED",
+          "SUSPENDED",
+          "ABANDONED",
+          "ENDED",
+          "CLOSED"
         ],
-        "description": "A contest's status (docs/domain/state-machines.md, Contest status), never its sport phase or result. S11 and S12 add the\nlive ones. The engines keep their own (`Engines.ContestStatus` in Sports Configuration), with every live status."
+        "description": "A contest's status (docs/domain/state-machines.md, Contest status), never its sport phase or result. The engines\nkeep their own with the same names (`Engines.ContestStatus` in Sports Configuration, S11 D17)."
       },
       "CountRangeResponse": {
         "required": [
@@ -34137,6 +34151,7 @@
           "published",
           "postponed",
           "cancelled",
+          "abandoned",
           "undated",
           "conflicts",
           "firstDay",
@@ -34175,6 +34190,10 @@
             "type": "integer",
             "format": "int32"
           },
+          "abandoned": {
+            "type": "integer",
+            "format": "int32"
+          },
           "undated": {
             "type": "integer",
             "format": "int32"
@@ -34198,7 +34217,7 @@
             "format": "date"
           }
         },
-        "description": "A round with its byes and its fixtures counted once each: a draft, published (neither postponed nor cancelled),\npostponed or cancelled. `undated` counts the drafts without a date. `firstDay` and `lastDay` are the days of the\nfixtures that are neither postponed nor cancelled, null while none has one. `structureChanged` marks a round that isn't\nof the published structure. `conflicts` counts the drafts that have one (D10)."
+        "description": "A round with its byes and its fixtures counted once each: a draft, published (neither postponed, cancelled nor\nabandoned), postponed, cancelled or abandoned. `undated` counts the drafts without a date. `firstDay` and\n`lastDay` are the days of the fixtures that are neither postponed nor cancelled (an abandoned one was played on its\nday), null while none has one. `structureChanged` marks a round that isn't\nof the published structure. `conflicts` counts the drafts that have one (D10)."
       },
       "FixtureScheduleResponse": {
         "required": [
@@ -38390,6 +38409,7 @@
           "timeZone",
           "venue",
           "status",
+          "startingSoon",
           "rescheduled",
           "previousStartsAt",
           "publicNote"
@@ -38445,6 +38465,9 @@
           "status": {
             "$ref": "#/components/schemas/ContestStatus"
           },
+          "startingSoon": {
+            "type": "boolean"
+          },
           "rescheduled": {
             "type": "boolean"
           },
@@ -38462,7 +38485,7 @@
             ]
           }
         },
-        "description": "A published fixture: its `PUBLIC` fields only (D22). `localDate` is its day in `timeZone`. A postponed one\nhas no `startsAt`; it stays on the last day it had, and `previousStartsAt` is when it was to start.\n`rescheduled` says it was moved since it was published, with `previousStartsAt` when its time changed."
+        "description": "A published fixture: its `PUBLIC` fields only (D22). `localDate` is its day in `timeZone`. A postponed one\nhas no `startsAt`; it stays on the last day it had, and `previousStartsAt` is when it was to start.\n`rescheduled` says it was moved since it was published, with `previousStartsAt` when its time changed.\n`startingSoon`: it hasn't started and does so within the tenant's window (S11 D23), as of the answer."
       },
       "PublicFixtureSideResponse": {
         "required": [

@@ -12,12 +12,8 @@ internal sealed class TenantSettingsReader(TenancyDbContext context) : ITenantSe
 {
     public async Task<MinorRegistrationConsent> GetMinorRegistrationConsentAsync(Guid tenantId, CancellationToken cancellationToken)
     {
-        // Every tenant gets its settings when it is created; a missing row is a bug, not a default.
-        var consent = await context.Set<TenantSettings>().AsNoTracking()
-            .Where(s => s.TenantId == tenantId)
-            .Select(s => (DomainConsent?)s.MinorRegistrationConsent)
-            .SingleOrDefaultAsync(cancellationToken)
-            ?? throw new InvalidOperationException($"Tenant {tenantId} has no settings in the scope's tenant.");
+        var consent = await SettingsOf(tenantId).Select(s => (DomainConsent?)s.MinorRegistrationConsent).SingleOrDefaultAsync(cancellationToken)
+            ?? throw Missing(tenantId);
         return consent switch
         {
             DomainConsent.Required => MinorRegistrationConsent.Required,
@@ -26,4 +22,13 @@ internal sealed class TenantSettingsReader(TenancyDbContext context) : ITenantSe
             _ => throw new ArgumentOutOfRangeException(nameof(tenantId), consent, "An unknown consent setting."),
         };
     }
+
+    public async Task<int> GetStartingSoonMinutesAsync(Guid tenantId, CancellationToken cancellationToken) =>
+        await SettingsOf(tenantId).Select(s => (int?)s.StartingSoonMinutes).SingleOrDefaultAsync(cancellationToken) ?? throw Missing(tenantId);
+
+    private IQueryable<TenantSettings> SettingsOf(Guid tenantId) =>
+        context.Set<TenantSettings>().AsNoTracking().Where(s => s.TenantId == tenantId);
+
+    // Every tenant gets its settings when it is created; a missing row is a bug, not a default.
+    private static InvalidOperationException Missing(Guid tenantId) => new($"Tenant {tenantId} has no settings in the scope's tenant.");
 }

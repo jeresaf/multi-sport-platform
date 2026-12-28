@@ -165,12 +165,12 @@
         },
         {
           "name": "from",
-          "type": "string (enum ContestStatus: NOT_STARTED | POSTPONED | CANCELLED)",
+          "type": "string (enum ContestStatus: NOT_STARTED | DELAYED | POSTPONED | CANCELLED | LIVE | INTERRUPTED | SUSPENDED | ABANDONED | ENDED | CLOSED)",
           "nullable": false
         },
         {
           "name": "to",
-          "type": "string (enum ContestStatus: NOT_STARTED | POSTPONED | CANCELLED)",
+          "type": "string (enum ContestStatus: NOT_STARTED | DELAYED | POSTPONED | CANCELLED | LIVE | INTERRUPTED | SUSPENDED | ABANDONED | ENDED | CLOSED)",
           "nullable": false
         },
         {

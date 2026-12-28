@@ -26,7 +26,7 @@ public sealed class PublicFixtureTests(PostgresFixture fixture) : FixturesTest(f
     private static readonly string[] _fields =
     [
         "id", "competition", "edition", "stageCode", "roundCode", "home", "away", "localDate", "startsAt", "timeZone", "venue", "status",
-        "rescheduled", "previousStartsAt", "publicNote",
+        "startingSoon", "rescheduled", "previousStartsAt", "publicNote",
     ];
 
     private static readonly string[] _competitionFields = ["id", "name", "shortName", "slug", "variant"];
@@ -104,6 +104,43 @@ public sealed class PublicFixtureTests(PostgresFixture fixture) : FixturesTest(f
         {
             Ids((await GetAsync(query)).Json).ToArray().ShouldBe(shown, query);
             Ids((await App.Server.GetAsync(_fixtures + query, "elssc.localhost")).Json).ShouldBeEmpty(query);
+        }
+    }
+
+    // S11 D23: derived from the tenant's own setting, both ends of the window included but for the start itself.
+    [Fact]
+    public async Task A_fixture_starts_soon_within_the_tenant_s_window()
+    {
+        var setup = await PublicAsync(await PublishedAsync(entrants: 2));
+        var (_, second) = await PairAsync(setup);
+        var (elssc, _) = await FootballTenantAsync("elssc", IdentityRoles.TenantOwner);
+        await TenantTestData.SetStartingSoonMinutesAsync(App.Services, elssc, 180, Ct);
+
+        // It starts at 14:00 in Kampala.
+        (await SoonAsync("2027-02-06T10:29:59Z")).ShouldBe([false, false]);
+        (await SoonAsync("2027-02-06T10:30Z")).ShouldBe([true, false]);
+        (await SoonAsync("2027-02-06T10:59:59Z")).ShouldBe([true, false]);
+        (await SoonAsync("2027-02-06T11:00Z")).ShouldBe([false, false]);
+
+        await TenantTestData.SetStartingSoonMinutesAsync(App.Services, setup.Tenant, 60, Ct);
+        (await SoonAsync("2027-02-13T10:00Z")).ShouldBe([false, true]);
+        Items((await GetAsync("?date=2027-02-13")).Json).ShouldHaveSingleItem().GetProperty("startingSoon").GetBoolean().ShouldBeTrue();
+
+        // Only one that hasn't started: a delayed one says so instead.
+        foreach (var status in new[] { "DELAYED", "LIVE", "CANCELLED", "NOT_STARTED" })
+        {
+            await ExecuteAsync(setup.Tenant, context => context.Database.ExecuteSqlAsync(
+                $"UPDATE operations.contests SET status = {status} WHERE id = {second.Id}", Ct));
+            (await SoonAsync("2027-02-13T10:00Z")).ShouldBe([false, status == "NOT_STARTED"], status);
+        }
+
+        await MoveAsync(setup, second.Id, "postpone", new { reason = _reason });
+        (await SoonAsync("2027-02-13T10:30Z")).ShouldBe([false, false]);
+
+        async Task<List<bool>> SoonAsync(string now)
+        {
+            App.Clock.SetUtcNow(At(now));
+            return [.. Items((await GetAsync($"?editionId={setup.Edition}")).Json).Select(f => f.GetProperty("startingSoon").GetBoolean())];
         }
     }
 

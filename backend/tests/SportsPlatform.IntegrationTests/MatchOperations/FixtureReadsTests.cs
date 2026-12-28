@@ -169,6 +169,25 @@ public sealed class FixtureReadsTests(PostgresFixture fixture) : FixturesTest(fi
             .ShouldBe([(1, "2027-02-06", "2027-02-07"), (1, null, null), (3, null, null)]);
     }
 
+    // S11 D17: one that has started is still published; one abandoned has its own count and keeps the day it was played on.
+    [Fact]
+    public async Task The_rounds_count_each_fixture_once_whatever_its_status()
+    {
+        var setup = await GeneratedAsync(entrants: 6);
+        var contests = await ContestsAsync(setup.Tenant);
+        string[] statuses = ["LIVE", "ABANDONED", "CLOSED", "ABANDONED", "POSTPONED", "CANCELLED"];
+        foreach (var (contest, status) in contests.Zip(statuses))
+        {
+            await PublishContestAsync(setup, contest.Id, status);
+        }
+
+        Items(await ReadAsync(setup, "/rounds")).Take(3)
+            .Select(r => (Count(r, "drafts"), Count(r, "published"), Count(r, "postponed"), Count(r, "cancelled"), Count(r, "abandoned"), Text(r, "firstDay")))
+            .ShouldBe([(0, 2, 0, 0, 1, "2027-02-06"), (0, 0, 1, 1, 1, "2027-02-06"), (3, 0, 0, 0, 0, null)]);
+
+        static int Count(JsonElement round, string name) => round.GetProperty(name).GetInt32();
+    }
+
     [Fact]
     public async Task Teams_are_named_as_on_the_fixture_s_day_and_as_today_without_one()
     {
@@ -198,7 +217,7 @@ public sealed class FixtureReadsTests(PostgresFixture fixture) : FixturesTest(fi
     [InlineData("roundId=1")]
     [InlineData("teamId=swifts")]
     [InlineData("publication=draft")]
-    [InlineData("status=LIVE")]
+    [InlineData("status=HALF_TIME")]
     [InlineData("from=06-02-2027")]
     [InlineData("to=2027-02-30")]
     [InlineData("from=2027-02-07&to=2027-02-06")]

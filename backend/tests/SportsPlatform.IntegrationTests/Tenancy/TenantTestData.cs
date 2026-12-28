@@ -121,14 +121,22 @@ internal static class TenantTestData
     }
 
     /// <summary>Sets a tenant's <c>minor_registration_consent</c> directly (the test's starting point), under that tenant.</summary>
-    public static async Task SetMinorRegistrationConsentAsync(
-        IServiceProvider services, Guid tenantId, MinorRegistrationConsent consent, CancellationToken cancellationToken)
+    public static Task SetMinorRegistrationConsentAsync(
+        IServiceProvider services, Guid tenantId, MinorRegistrationConsent consent, CancellationToken cancellationToken) =>
+        SetSettingsAsync(services, tenantId, values => values with { MinorRegistrationConsent = consent }, cancellationToken);
+
+    /// <summary>Changes a tenant's <c>starting_soon_minutes</c> (the test's starting point), under that tenant.</summary>
+    public static Task SetStartingSoonMinutesAsync(IServiceProvider services, Guid tenantId, int minutes, CancellationToken cancellationToken) =>
+        SetSettingsAsync(services, tenantId, values => values with { StartingSoonMinutes = minutes }, cancellationToken);
+
+    private static async Task SetSettingsAsync(
+        IServiceProvider services, Guid tenantId, Func<TenantSettingsValues, TenantSettingsValues> change, CancellationToken cancellationToken)
     {
         await using var scope = services.CreateAsyncScope();
         scope.ServiceProvider.GetRequiredService<TenantContext>().Set(tenantId);
         var context = scope.ServiceProvider.GetRequiredService<TenancyDbContext>();
         var settings = await context.Set<TenantSettings>().SingleAsync(s => s.TenantId == tenantId, cancellationToken);
-        settings.Update(settings.Values with { MinorRegistrationConsent = consent });
+        settings.Update(change(settings.Values));
         await context.SaveChangesAsync(cancellationToken);
     }
 

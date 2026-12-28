@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { groupFixtures, isOff, sideName, startWords, statusWords, type Fixture, type Side, type Sport } from "@/lib/fixtures";
+import { groupFixtures, isOff, sideName, startWords, statusTone, statusWords, type Fixture, type Side, type Sport, type Tone } from "@/lib/fixtures";
 import { teamHref } from "@/lib/teams";
 
 /** Fixtures under their sport, competition and round. */
@@ -57,7 +57,7 @@ export function FixtureCard({ fixture, timeZone }: { fixture: Fixture; timeZone:
             {start}
           </time>
         )}
-        {status ? <Status tone={off ? "danger" : "warning"}>{status}</Status> : null}
+        {status ? <Status tone={statusTone(fixture)}>{status}</Status> : null}
       </div>
       <p className="flex flex-col">
         <SideLine side={fixture.home} />
@@ -72,8 +72,16 @@ export function FixtureCard({ fixture, timeZone }: { fixture: Fixture; timeZone:
   );
 }
 
-function Status({ tone, children }: { tone: "danger" | "warning"; children: ReactNode }) {
-  return <span className={`font-medium ${tone === "danger" ? "text-danger" : "text-warning"}`}>{children}</span>;
+const tones: Record<Tone, string> = {
+  live: "text-live",
+  info: "text-info",
+  warning: "text-warning",
+  danger: "text-danger",
+  neutral: "text-text-muted",
+};
+
+function Status({ tone, children }: { tone: Tone; children: ReactNode }) {
+  return <span className={`font-medium ${tones[tone]}`}>{children}</span>;
 }
 
 function SideLine({ side }: { side: Side }) {

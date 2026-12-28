@@ -24,6 +24,7 @@ public sealed record PublicFixtureDayResponse(
 /// A published fixture: its <c>PUBLIC</c> fields only (D22). <c>localDate</c> is its day in <c>timeZone</c>. A postponed one
 /// has no <c>startsAt</c>; it stays on the last day it had, and <c>previousStartsAt</c> is when it was to start.
 /// <c>rescheduled</c> says it was moved since it was published, with <c>previousStartsAt</c> when its time changed.
+/// <c>startingSoon</c>: it hasn't started and does so within the tenant's window (S11 D23), as of the answer.
 /// </summary>
 public sealed record PublicFixtureResponse(
     [property: PersonalData(PersonalDataClass.Public)] Guid Id,
@@ -38,6 +39,7 @@ public sealed record PublicFixtureResponse(
     [property: PersonalData(PersonalDataClass.Public)] string TimeZone,
     [property: PersonalData(PersonalDataClass.Public)] PublicFixtureVenueResponse? Venue,
     [property: PersonalData(PersonalDataClass.Public)] ContestStatus Status,
+    [property: PersonalData(PersonalDataClass.Public)] bool StartingSoon,
     [property: PersonalData(PersonalDataClass.Public)] bool Rescheduled,
     [property: PersonalData(PersonalDataClass.Public)] DateTimeOffset? PreviousStartsAt,
     [property: PersonalData(PersonalDataClass.Public)] string? PublicNote);

@@ -370,7 +370,7 @@ namespace SportsPlatform.Modules.MatchOperations.Infrastructure.Migrations
 
                             t.HasCheckConstraint("ck_contests_source", "source IN ('GENERATED', 'MANUAL')");
 
-                            t.HasCheckConstraint("ck_contests_status", "status IN ('NOT_STARTED', 'POSTPONED', 'CANCELLED')");
+                            t.HasCheckConstraint("ck_contests_status", "status IN ('NOT_STARTED', 'DELAYED', 'POSTPONED', 'CANCELLED', 'LIVE', 'INTERRUPTED', 'SUSPENDED', 'ABANDONED', 'ENDED', 'CLOSED')");
                         });
                 });
 
@@ -635,7 +635,7 @@ namespace SportsPlatform.Modules.MatchOperations.Infrastructure.Migrations
                         {
                             t.HasCheckConstraint("ck_contest_status_changes_actor_kind", "actor_kind IN ('USER', 'SYSTEM', 'ANONYMOUS')");
 
-                            t.HasCheckConstraint("ck_contest_status_changes_statuses", "from_status IN ('NOT_STARTED', 'POSTPONED', 'CANCELLED') AND to_status IN ('NOT_STARTED', 'POSTPONED', 'CANCELLED') AND from_status <> to_status");
+                            t.HasCheckConstraint("ck_contest_status_changes_statuses", "from_status IN ('NOT_STARTED', 'DELAYED', 'POSTPONED', 'CANCELLED', 'LIVE', 'INTERRUPTED', 'SUSPENDED', 'ABANDONED', 'ENDED', 'CLOSED') AND to_status IN ('NOT_STARTED', 'DELAYED', 'POSTPONED', 'CANCELLED', 'LIVE', 'INTERRUPTED', 'SUSPENDED', 'ABANDONED', 'ENDED', 'CLOSED') AND from_status <> to_status");
                         });
 
                     b.HasAnnotation("SportsPlatform:AppendOnly", true);

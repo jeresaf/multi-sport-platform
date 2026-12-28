@@ -1157,7 +1157,7 @@ Members & roles (invite, assign roles with scopes) · Sports (enable within enti
   - **A round**: its byes ("Bweyogerere Herons FC: a bye"), then its fixtures by day, those without a date last. Each has
     its sides ("Winner of Semi finals, pairing 1" while not known), its time by its own clocks (the time zone named when
     it isn't the organisation's), its venue or "Venue to be confirmed", "added by hand", its status (Draft, Published,
-    Postponed, Cancelled) and any side no longer in the edition.
+    Postponed, Cancelled; since S11-T2a also Delayed, Live, Interrupted, Suspended, Abandoned, Ended, Closed) and any side no longer in the edition.
   - **Conflicts** are read in words under the fixture, naming the other one: "Fix before publishing" (`REFUSE`) or "Check"
     (`WARN`). **Only fixtures with conflicts** (`?conflicts=true`) lists them all, by round.
   - **Generate fixtures** (`fixture.generate`): the dialog first says how many drafts of an earlier draw it deletes and how
@@ -1207,7 +1207,7 @@ Members & roles (invite, assign roles with scopes) · Sports (enable within enti
 - Reschedule reviews conflicts as Publish does: a tick for those that only warn. Changing the day, time or venue asks again.
 - **Add a replacement** (`fixture.create`) on a cancelled fixture of the published draw, once every fixture of its pairing is
   cancelled: a draft between the same sides in the same round. An extra fixture has no pairing: add another instead.
-- **History**, for whoever reads fixtures: its publication, each reschedule, postponement and cancellation, newest first, with when,
+- **History**, for whoever reads fixtures: its publication, each reschedule and change of status, newest first, with when,
   the reason and the public note. It doesn't say who (the owner's choice).
 - Changes go from the version the dialog opened on, and are disabled as the drafts' are, with the reason above the rounds.
 - Screenshots `edition-reschedule-dialog`, `edition-postpone-dialog`, `edition-fixtures-changed`, `edition-fixture-history-dialog`.

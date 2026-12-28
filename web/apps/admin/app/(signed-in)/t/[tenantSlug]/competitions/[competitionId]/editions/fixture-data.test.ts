@@ -81,8 +81,8 @@ describe("The checklist's fixture steps", () => {
 describe("A round's words", () => {
   it("count its fixtures and give its days", () => {
     expect(roundCounts(fixtureRound(1, nothing))).toBe("No fixtures yet");
-    expect(roundCounts(fixtureRound(1, { drafts: 2, published: 3, postponed: 1, cancelled: 1, undated: 1, conflicts: 1 }))).toBe(
-      "2 drafts, 3 published, 1 postponed, 1 cancelled, 1 without a date, 1 in conflict",
+    expect(roundCounts(fixtureRound(1, { drafts: 2, published: 3, postponed: 1, cancelled: 1, abandoned: 1, undated: 1, conflicts: 1 }))).toBe(
+      "2 drafts, 3 published, 1 postponed, 1 cancelled, 1 abandoned, 1 without a date, 1 in conflict",
     );
     expect(roundDays(fixtureRound(1))).toBe("6 Feb 2027");
     expect(roundDays({ firstDay: "2027-02-06", lastDay: "2027-02-07" })).toBe("6 Feb 2027 to 7 Feb 2027");

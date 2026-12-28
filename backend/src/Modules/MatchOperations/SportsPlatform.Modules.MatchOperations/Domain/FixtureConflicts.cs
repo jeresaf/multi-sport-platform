@@ -39,7 +39,7 @@ public static class FixtureConflicts
     /// The conflicts of each of <paramref name="fixtures"/> that has any. All belong to one edition of
     /// <paramref name="variant"/> between <paramref name="editionStart"/> and <paramref name="editionEnd"/>.
     /// <paramref name="others"/> are the contests to compare them with, and may include them; the caller leaves out
-    /// postponed and cancelled ones. A venue missing from <paramref name="venues"/> isn't judged.
+    /// postponed, cancelled and abandoned ones. A venue missing from <paramref name="venues"/> isn't judged.
     /// </summary>
     public static IReadOnlyDictionary<Guid, IReadOnlyList<FixtureConflict>> Find(
         IReadOnlyCollection<FixtureToCheck> fixtures,
