@@ -55,4 +55,12 @@ internal static class FixtureChanges
     public static async Task<string> GetTimeZoneAsync(this ITenantAccess tenantAccess, Guid tenantId, CancellationToken cancellationToken) =>
         (await tenantAccess.GetAccessAsync(tenantId, cancellationToken))?.TimeZone
             ?? throw new InvalidOperationException($"Tenant {tenantId} is unknown.");
+
+    /// <summary>The day it is at <paramref name="now"/> by the tenant's clocks (Q88).</summary>
+    public static async Task<DateOnly> GetDayAsync(
+        this ITenantAccess tenantAccess, Guid tenantId, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var zone = TimeZoneInfo.FindSystemTimeZoneById(await tenantAccess.GetTimeZoneAsync(tenantId, cancellationToken));
+        return DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, zone).DateTime);
+    }
 }

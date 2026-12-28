@@ -314,7 +314,7 @@ Acceptance:
       public read says when a fixture starts soon (test).
 - [x] A scorer assigned at one contest reads it and gets `403` at another; an owner can assign and invite there; a
       cancelled contest is `422 AUTH_SCOPE_NOT_FOUND` (tests).
-- [ ] The board gives a competition manager only their competition's contests, and never a draft (tests).
+- [x] The board gives a competition manager only their competition's contests, and never a draft (tests).
 
 ### T3 — Officials (~2 PRs, about 1,100 lines)
 Deliver:
@@ -449,3 +449,11 @@ The rest of S10's tech debt keeps its trigger in PROGRESS.md.
 - `contest.read` goes with `edition.read`: every role that reads editions has it, and the team manager doesn't.
 - The history names who made each change by ID, as the fixture's own read does.
 - Until T6's screens, a role is given at a contest through the API. The members and invitations screens already show one.
+
+**S11-T2b2** (owner's choices on the plan, 2026-12-28)
+- Without `from` and `to` the board is the tenant's today; with one of them, the other end is open. The answer says which days
+  it covers, so a next page asked for after midnight can stay on the same day.
+- A contest's day is by its own time zone, as on the public site. A postponed contest stays on the last day it had.
+- Archived competitions' contests stay on it. An unknown competition, venue or team matches nothing.
+- Someone whose only role is at one contest has no board: they open the contest itself.
+- The board leaves out the reasons of changes; the contest's own read has them. Readiness comes with T5a.
