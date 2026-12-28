@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -13,6 +14,7 @@ using SportsPlatform.IntegrationTests.Identity;
 using SportsPlatform.IntegrationTests.Infrastructure;
 using SportsPlatform.IntegrationTests.Registry;
 using SportsPlatform.Modules.Identity.Domain.Roles;
+using SportsPlatform.Modules.MatchOperations.Features.Contests.Officials;
 using SportsPlatform.Modules.Registry.Domain.People;
 using SportsPlatform.Modules.Registry.Domain.People.Profiles;
 using SportsPlatform.Modules.TeamOperations.Domain.PlayerMemberships;
@@ -99,6 +101,13 @@ public sealed class ContestOfficialReviewTests(PostgresFixture fixture) : Offici
 
         await ConfirmedAsync(setup.Owner, contest, both);
         (await ListAsync(setup.Owner, contest)).Count.ShouldBe(3);
+
+        // The audit entry is the only record of which ties were confirmed.
+        var confirmed = (await AuditEntriesAsync()).Single(e =>
+            e.Outcome == AuditOutcome.Success && e.Metadata!.Contains(both.ToString(), StringComparison.Ordinal));
+        using var metadata = JsonDocument.Parse(confirmed.Metadata!);
+        metadata.RootElement.GetProperty("reviews").EnumerateArray().Select(r => (Text(r, "code"), Text(r, "teamId"))).ShouldBe(
+            [("LICENCE_EXPIRED", null), ("TEAM_INVOLVED", home.Id.ToString()), ("TEAM_INVOLVED", away.Id.ToString())]);
 
         Task PlaysAsync(Guid person, Guid team) => RosterRequests.SaveMembershipAsync(App.Services, setup.Tenant, team, person, Football, null, null);
 
@@ -226,6 +235,49 @@ public sealed class ContestOfficialReviewTests(PostgresFixture fixture) : Offici
 
         await SearchRefusedAsync(setup.Owner, CandidatesPath(contest, "UMPIRE", "Ekwaro"), HttpStatusCode.UnprocessableEntity, "OFFICIAL_ROLE_UNKNOWN");
         await SearchRefusedAsync(setup.Owner, CandidatesPath(Guid.CreateVersion7(), Referee, "Ekwaro"), HttpStatusCode.NotFound, "CONTEST_NOT_FOUND");
+
+        // It answers for a contest that is over; a draft isn't found, as everywhere under /contests.
+        await PublishContestAsync(setup, contest, "ENDED");
+        Items(await setup.Owner.ReadJsonAsync(CandidatesPath(contest, Referee, "Ekwaro"), Ct)).Count.ShouldBe(20);
+        var cup = await SecondEditionAsync(setup);
+        var draft = (await ContestsAsync(setup.Tenant)).First(c => c.EditionId == cup.Edition).Id;
+        await SearchRefusedAsync(setup.Owner, CandidatesPath(draft, Referee, "Ekwaro"), HttpStatusCode.NotFound, "CONTEST_NOT_FOUND");
+    }
+
+    [Fact]
+    public async Task The_number_of_queries_doesnt_grow_with_the_people_found()
+    {
+        var setup = await PublishedAsync(entrants: 2);
+        var contest = (await ContestsAsync(setup.Tenant))[0].Id;
+        foreach (var name in new[] { "Richard", "Agnes", "Charles", "Esther" })
+        {
+            await LicensedAsync(setup.Tenant, name, "Ekwaro", _matchday.AddDays(-1), Referee);
+        }
+
+        var one = await QueriesAsync("Richard");
+        var many = await QueriesAsync("Ekwaro");
+
+        (one.Found, many.Found).ShouldBe((1, 4));
+        one.Queries.ShouldBeGreaterThan(0);
+        many.Queries.ShouldBe(one.Queries);
+
+        async Task<(int Found, int Queries)> QueriesAsync(string text)
+        {
+            using var request = new Activity("official-candidates-queries").SetIdFormat(ActivityIdFormat.W3C);
+            var queries = 0;
+            using var listener = new ActivityListener
+            {
+                ShouldListenTo = source => source.Name == "Npgsql",
+                Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllData,
+                ActivityStarted = started => queries += started.TraceId == request.TraceId ? 1 : 0,
+            };
+            ActivitySource.AddActivityListener(listener);
+            request.Start();
+            await using var scope = App.Services.CreateAsyncScope();
+            scope.ServiceProvider.GetRequiredService<TenantContext>().Set(setup.Tenant);
+            var (found, _) = await scope.ServiceProvider.GetRequiredService<ListOfficialCandidatesHandler>().HandleAsync(contest, Referee, text, Ct);
+            return (found!.Items.Count, queries);
+        }
     }
 
     // D19: a manager of the competition alone searches; a contest of another competition is a time to them.
