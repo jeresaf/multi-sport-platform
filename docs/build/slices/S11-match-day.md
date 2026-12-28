@@ -418,5 +418,7 @@ The rest of S10's tech debt keeps its trigger in PROGRESS.md.
 - The edition's current rules apply, as in a recheck, even when an amendment takes effect after that day.
 - It stores nothing, so an override it finds ended by a different result counts again if the facts change back. Only a
   stored evaluation ends one for good.
+- A team that withdrew and entered again has a roster per registration (S09). Both `IRosters` reads answer the one whose
+  registration holds the place, or the newest when none does; `GetRosterAsync` would have thrown (pre-review).
 - A search answers an official's profile status, not the grade or licence: D5's candidates read those with
   `GetRoleProfilesAsync` for the people found.

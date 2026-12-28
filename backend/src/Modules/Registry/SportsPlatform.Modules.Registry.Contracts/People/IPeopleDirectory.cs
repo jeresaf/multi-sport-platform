@@ -78,7 +78,7 @@ public sealed record PersonRoleProfiles(
 /// Which people a search keeps (S08 D15): with <see cref="AthleteVariant"/>, those holding an open (not archived) athlete
 /// profile for that variant; with <see cref="StaffVariant"/>, those whose open staff profile holds a capability for that
 /// variant, and for <see cref="StaffRole"/> in it when given; with <see cref="OfficialVariant"/>, those whose open
-/// official profile holds <see cref="OfficialRole"/> for that variant (S11 D3). Without any, anyone. Archived people are
+/// official profile holds a capability for that variant, and for <see cref="OfficialRole"/> when given (S11 D3). Without any, anyone. Archived people are
 /// left out.
 /// With <see cref="Past"/> (a past membership or assignment, which only needs the person to exist, S08 D3), no profile is
 /// required and archived people are kept; the variant still names the profile whose status is answered.
@@ -106,7 +106,8 @@ public sealed record PeopleSearchFilter(
 /// A person a search found (S08 D15): enough to tell two people of one name apart (the birth year, null without a date
 /// of birth) and no more. <see cref="ProfileStatus"/> is the status of the profile the filter names (the open athlete
 /// profile for its variant, or the open staff or official profile holding its capability), null without one or without a
-/// variant: a current membership or an official's assignment needs it <c>ACTIVE</c>. The caller shows the birth year to those who may create memberships only.
+/// variant: a current membership or an official's assignment needs it <c>ACTIVE</c>. The caller shows the birth year to
+/// those who may create memberships only.
 /// </summary>
 public sealed record PersonCandidate(
     Guid Id, string DisplayName, int? BirthYear, AgeStatus AgeStatus, PersonStatus Status, RoleProfileStatus? ProfileStatus);

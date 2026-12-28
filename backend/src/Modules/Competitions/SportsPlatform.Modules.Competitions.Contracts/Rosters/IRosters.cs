@@ -2,7 +2,8 @@ namespace SportsPlatform.Modules.Competitions.Contracts.Rosters;
 
 /// <summary>
 /// An entrant's roster as other modules read it (S09 D17, T4c), for S11's lineups. Under the scope's tenant; checks no
-/// action (the caller checks its own).
+/// action (the caller checks its own). A team that withdrew and entered again has a roster per registration: each method
+/// reads the one whose registration holds the place, or the newest when none does.
 /// </summary>
 public interface IRosters
 {

@@ -44,7 +44,7 @@ public sealed class RosterEligibilityCheckTests(PostgresFixture fixture) : Editi
     /// <summary>16 on the edition's start: a minor.</summary>
     private static readonly PersonBiodata _farukMuwonge = new("Faruk", "Muwonge", DateOfBirth: new DateOnly(2010, 8, 14));
 
-    private sealed record Setup(Guid Tenant, HttpClient Owner, Guid League, Guid Edition, Guid Team, Guid Roster)
+    private sealed record Setup(Guid Tenant, HttpClient Owner, Guid League, Guid Edition, Guid Team, Guid Registration, Guid Roster)
     {
         public string Path => RosterPath(League, Edition, Roster);
     }
@@ -119,6 +119,51 @@ public sealed class RosterEligibilityCheckTests(PostgresFixture fixture) : Editi
     }
 
     [Fact]
+    public async Task A_stored_evaluation_that_differs_ends_an_override_for_good()
+    {
+        var s = await SetUpAsync(("eligibility.max_age", 15), ("eligibility.minor_consent_required", "REQUIRED"));
+        var faruk = await PlayerAsync(s, _farukMuwonge, "9");
+        await RecordConsentAsync(s.Tenant, faruk);
+        var entry = EntryOf(await AddEntryAsync(s.Owner, s.Path, new { personId = faruk }), faruk).GetProperty("id").GetGuid();
+        await OkAsync(await s.Owner.PostAsJsonAsync(
+            $"{s.Path}/entries/{entry}/eligibility/override", new { reason = "Dispensation by the board" }, Ct));
+        (await CheckAsync(s, _matchDay, faruk)).ShouldBe([(faruk, Overridden)]);
+
+        // Only judged, a differing result leaves the override to count again once the facts are back.
+        await WithdrawConsentAsync(s.Tenant, faruk);
+        (await CheckAsync(s, _matchDay, faruk)).ShouldBe([(faruk, Ineligible)]);
+        await RecordConsentAsync(s.Tenant, faruk);
+        (await CheckAsync(s, _matchDay, faruk)).ShouldBe([(faruk, Overridden)]);
+
+        // Stored by a recheck, it ends the override.
+        await WithdrawConsentAsync(s.Tenant, faruk);
+        await OkAsync(await s.Owner.PostAsJsonAsync($"{s.Path}/eligibility/recheck", new { }, Ct));
+        await RecordConsentAsync(s.Tenant, faruk);
+        (await CheckAsync(s, _matchDay, faruk)).ShouldBe([(faruk, Ineligible)]);
+    }
+
+    [Fact]
+    public async Task A_team_that_withdrew_and_entered_again_answers_the_roster_of_its_place()
+    {
+        var s = await SetUpAsync();
+        var john = await PlayerAsync(s, _johnSsekandi, "7");
+        var ronald = await PlayerAsync(s, _ronaldKizito, "12");
+        await AddEntryAsync(s.Owner, s.Path, new { personId = john });
+        await WithdrawAsync(s, s.Registration);
+
+        // Withdrawn, the team still answers its only roster.
+        (await RosterIdOnMatchDayAsync(s)).ShouldBe(s.Roster);
+
+        var again = IdOf(await EnterTeamAsync(s.Owner, s.League, s.Edition, s.Team));
+        var second = await RosterIdAsync(s.Owner, s.League, s.Edition, again);
+        await AddEntryAsync(s.Owner, RosterPath(s.League, s.Edition, second), new { personId = ronald });
+
+        second.ShouldNotBe(s.Roster);
+        (await RosterIdOnMatchDayAsync(s)).ShouldBe(second);
+        (await CheckAsync(s, _matchDay, john, ronald)).ShouldBe([(ronald, Eligible)]);
+    }
+
+    [Fact]
     public async Task Only_entries_active_on_the_day_are_judged_one_never_evaluated_too()
     {
         var s = await SetUpAsync();
@@ -164,7 +209,7 @@ public sealed class RosterEligibilityCheckTests(PostgresFixture fixture) : Editi
         await LowerRosterMinimumAsync(App.Services, kmsa, edition);
         var team = (await TeamRequests.SaveTeamAsync(App.Services, kmsa, "Kisaasi Kestrels FC", Football)).Id;
         var registration = IdOf(await EnterTeamAsync(owner, league, edition, team));
-        return new Setup(kmsa, owner, league, edition, team, await RosterIdAsync(owner, league, edition, registration));
+        return new Setup(kmsa, owner, league, edition, team, registration, await RosterIdAsync(owner, league, edition, registration));
     }
 
     private async Task<Guid> PlayerAsync(Setup s, PersonBiodata biodata, string shirtNumber)
@@ -173,6 +218,13 @@ public sealed class RosterEligibilityCheckTests(PostgresFixture fixture) : Editi
         await SaveMembershipAsync(App.Services, s.Tenant, s.Team, person.Id, Football, shirtNumber, null);
         return person.Id;
     }
+
+    private static async Task WithdrawAsync(Setup s, Guid registration) =>
+        await OkAsync(await s.Owner.PostAsJsonAsync(
+            DecisionPath(s.League, s.Edition, registration, "withdraw"), new { }, TestContext.Current.CancellationToken));
+
+    private async Task<Guid> RosterIdOnMatchDayAsync(Setup s) =>
+        (await InTenantAsync(s.Tenant, r => r.GetRosterAsync(s.Edition, s.Team, _matchDay, Ct))).ShouldNotBeNull().RosterId;
 
     private static async Task ApproveAsync(Setup s)
     {
@@ -242,7 +294,7 @@ public sealed class RosterEligibilityCheckTests(PostgresFixture fixture) : Editi
         await using var scope = RegistryTestData.ScopeFor(App.Services, tenantId, out var context);
         var person = await context.Set<Person>().Include(p => p.Consents).SingleAsync(p => p.Id == personId, Ct);
         person.WithdrawConsent(
-                person.Consents.Single().Id, [ConsentScope.DataProcessing], "Withdrawn by the guardian", SystemActor.Instance, Now)
+                person.Consents.Single(c => c.Status == ConsentStatus.Active).Id, [ConsentScope.DataProcessing], "Withdrawn by the guardian", SystemActor.Instance, Now)
             .IsSuccess.ShouldBeTrue();
         await context.SaveChangesAsync(Ct);
     }

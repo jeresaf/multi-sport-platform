@@ -2,6 +2,7 @@ using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using SportsPlatform.Modules.Competitions.Contracts.Rosters;
 using SportsPlatform.Modules.Competitions.Domain.Editions;
+using SportsPlatform.Modules.Competitions.Domain.Registrations;
 using SportsPlatform.Modules.Competitions.Domain.Rosters;
 using SportsPlatform.Modules.Competitions.Domain.Rosters.Eligibility;
 using SportsPlatform.Modules.Competitions.Features.Rosters.Eligibility;
@@ -69,10 +70,18 @@ internal sealed class RostersService(CompetitionsDbContext context, RosterEligib
         return [.. entries.Select(e => new RosterEligibilityCheck(e.Id, e.PersonId, EligibilityOf(current[e.Id])))];
     }
 
+    /// <summary>
+    /// The team's roster in the edition. A team that withdrew and entered again has one per registration: the one whose
+    /// registration holds the place (<see cref="RegistrationTransitions.HoldsPlace"/>, one at most), else the newest.
+    /// </summary>
     private Task<Roster?> FindAsync(Guid editionId, Guid teamId, CancellationToken cancellationToken) =>
         context.Set<Roster>().AsNoTracking()
             .Include(r => r.Entries)
-            .SingleOrDefaultAsync(r => r.EditionId == editionId && r.TeamId == teamId, cancellationToken);
+            .Where(r => r.EditionId == editionId && r.TeamId == teamId)
+            .OrderByDescending(r => context.Set<Registration>().Any(g => g.Id == r.RegistrationId
+                && g.Status != RegistrationStatus.Withdrawn && g.Status != RegistrationStatus.Rejected))
+            .ThenByDescending(r => r.Id)
+            .FirstOrDefaultAsync(cancellationToken);
 
     private static bool IsActiveOn(RosterEntry entry, DateOnly day) =>
         entry.AddedOn <= day && (entry.RemovedOn is not { } removed || removed > day);
