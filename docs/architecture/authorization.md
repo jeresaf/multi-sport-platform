@@ -358,7 +358,8 @@ doors with it, `GET /contests` for roles held tenant-wide and `GET /competitions
 competition; a role held at one contest reaches neither. S11-T3a: `contest.official.assign` (`REQUIRED`) and
 `contest.official.remove` (`REQUIRED_WITH_REASON`), both granted with `contest.read` and scopable as it is, for `TENANT_OWNER`,
 `TENANT_ADMIN` and `COMPETITION_MANAGER`, never a scorer. An official's other contest in a conflict is named only to someone
-with `contest.read` at it.
+with `contest.read` at it. S11-T3b1: `contest.official.candidates` (`NONE`), scopable and granted to the same roles, so that a
+manager of one competition, who holds no tenant-wide `person.read`, can look for officials.
 
 Team operations (S08 D11, D13): `player_membership.read` and `staff_assignment.read` (audit `NONE`, available while
 read-only) for every role holding `team.read`; `player_membership.create`, `.update`, `.reinstate`, `.end` and

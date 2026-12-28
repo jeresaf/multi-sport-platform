@@ -5,13 +5,10 @@ using Microsoft.EntityFrameworkCore;
 using SportsPlatform.BuildingBlocks.Actions;
 using SportsPlatform.BuildingBlocks.Actors;
 using SportsPlatform.BuildingBlocks.Auditing;
-using SportsPlatform.IntegrationTests.Api;
-using SportsPlatform.IntegrationTests.Audit;
 using SportsPlatform.IntegrationTests.Identity;
 using SportsPlatform.IntegrationTests.Infrastructure;
 using SportsPlatform.IntegrationTests.Registry;
 using SportsPlatform.Modules.Identity.Domain.Roles;
-using SportsPlatform.Modules.Platform.Domain.Audit;
 using SportsPlatform.Modules.Registry.Domain.People;
 using SportsPlatform.Modules.Registry.Domain.People.Profiles;
 using static SportsPlatform.IntegrationTests.Competitions.CompetitionRequests;
@@ -21,29 +18,23 @@ using static SportsPlatform.IntegrationTests.Identity.MembershipTestData;
 namespace SportsPlatform.IntegrationTests.MatchOperations;
 
 /// <summary><c>/contests/{contestId}/officials</c> (S11-T3a; D4, D5): assigning, removing and reading a contest's officials.</summary>
-public sealed class ContestOfficialTests(PostgresFixture fixture) : FixturesTest(fixture)
+public sealed class ContestOfficialTests(PostgresFixture fixture) : OfficialsTest(fixture)
 {
-    private const string _referee = "REFEREE";
-    private const string _assistant = "ASSISTANT_REFEREE";
-    private const string _licenceNumber = "KMSA-REF-0417";
-
-    private static readonly DateOnly _validUntil = new(2027, 6, 30);
-
     // Spec T3: the assignment keeps the grade and licence day it was made with when the profile changes later.
     [Fact]
     public async Task An_official_is_assigned_removed_and_assigned_again_and_each_keeps_what_it_was_judged_on()
     {
         var setup = await PublishedAsync(entrants: 2);
         var contest = (await ContestsAsync(setup.Tenant))[0].Id;
-        var richard = await OfficialAsync(setup.Tenant, "Richard", "Ekwaro", _referee, _assistant);
-        var winnie = await OfficialAsync(setup.Tenant, "Winnie", "Nambooze", _assistant);
+        var richard = await OfficialAsync(setup.Tenant, "Richard", "Ekwaro", Referee, Assistant);
+        var winnie = await OfficialAsync(setup.Tenant, "Winnie", "Nambooze", Assistant);
         var version = (await setup.Owner.ReadJsonAsync($"/api/admin/v1/contests/{contest}", Ct)).GetProperty("version").GetUInt32();
 
-        var first = await AssignedAsync(setup.Owner, contest, richard, _referee);
+        var first = await AssignedAsync(setup.Owner, contest, richard, Referee);
         App.Clock.Advance(TimeSpan.FromMinutes(1));
-        await AssignedAsync(setup.Owner, contest, winnie, _assistant);
+        await AssignedAsync(setup.Owner, contest, winnie, Assistant);
         await ChangeAsync(setup.Tenant, richard, person => person.UpdateOfficialProfile(
-            person.OfficialProfiles.Single().Id, [new(Football, _referee, "Class 2", null, null), new(Football, _assistant, "Class 3", null, null)]));
+            person.OfficialProfiles.Single().Id, [new(Football, Referee, "Class 2", null, null), new(Football, Assistant, "Class 3", null, null)]));
 
         first.EnumerateObject().Select(p => p.Name).ShouldBe(
             ["id", "person", "role", "status", "grade", "licenceValidUntil", "assignedByKind", "assignedById", "assignedAt", "removal"]);
@@ -51,30 +42,30 @@ public sealed class ContestOfficialTests(PostgresFixture fixture) : FixturesTest
         var listed = await ListAsync(setup.Owner, contest);
         listed.Select(Summary).ShouldBe(
         [
-            ("Richard Ekwaro", _referee, "ASSIGNED", "Class 1", "2027-06-30", null),
-            ("Winnie Nambooze", _assistant, "ASSIGNED", "Class 1", "2027-06-30", null),
+            ("Richard Ekwaro", Referee, "ASSIGNED", "Class 1", "2027-06-30", null),
+            ("Winnie Nambooze", Assistant, "ASSIGNED", "Class 1", "2027-06-30", null),
         ]);
         listed[0].GetRawText().ShouldBe(first.GetRawText());
 
         App.Clock.Advance(TimeSpan.FromMinutes(1));
         var removed = await PostOkAsync(setup.Owner, RemovePath(contest, Id(first)), new { reason = " Travelling that day " });
-        Summary(removed).ShouldBe(("Richard Ekwaro", _referee, "REMOVED", "Class 1", "2027-06-30", "Travelling that day"));
+        Summary(removed).ShouldBe(("Richard Ekwaro", Referee, "REMOVED", "Class 1", "2027-06-30", "Travelling that day"));
         await RefusedAsync(setup.Owner, RemovePath(contest, Id(first)), new { reason = "Twice" }, HttpStatusCode.Conflict, "OFFICIAL_ASSIGNMENT_REMOVED");
         App.Clock.Advance(TimeSpan.FromMinutes(1));
-        await AssignedAsync(setup.Owner, contest, richard, _assistant);
+        await AssignedAsync(setup.Owner, contest, richard, Assistant);
 
         (await ListAsync(setup.Owner, contest)).Select(Summary).ShouldBe(
         [
-            ("Winnie Nambooze", _assistant, "ASSIGNED", "Class 1", "2027-06-30", null),
-            ("Richard Ekwaro", _assistant, "ASSIGNED", "Class 3", null, null),
-            ("Richard Ekwaro", _referee, "REMOVED", "Class 1", "2027-06-30", "Travelling that day"),
+            ("Winnie Nambooze", Assistant, "ASSIGNED", "Class 1", "2027-06-30", null),
+            ("Richard Ekwaro", Assistant, "ASSIGNED", "Class 3", null, null),
+            ("Richard Ekwaro", Referee, "REMOVED", "Class 1", "2027-06-30", "Travelling that day"),
         ]);
 
         // Officials aren't the contest's own row: someone editing the contest isn't disturbed.
         (await setup.Owner.ReadJsonAsync($"/api/admin/v1/contests/{contest}", Ct)).GetProperty("version").GetUInt32().ShouldBe(version);
 
         var entries = await AuditEntriesAsync();
-        entries.ShouldAllBe(e => e.EntityType == "ContestOfficial" && !e.Metadata!.Contains("Ekwaro") && !e.Metadata.Contains(_licenceNumber));
+        entries.ShouldAllBe(e => e.EntityType == "ContestOfficial" && !e.Metadata!.Contains("Ekwaro") && !e.Metadata.Contains(LicenceNumber));
         entries.Where(e => e.EntityId == Id(first)).Select(e => (e.ActionCode, e.Outcome, e.Reason)).ShouldBe(
             [
                 ("contest.official.assign", AuditOutcome.Success, null),
@@ -92,40 +83,40 @@ public sealed class ContestOfficialTests(PostgresFixture fixture) : FixturesTest
         var setup = await PublishedAsync(entrants: 2);
         var contest = (await ContestsAsync(setup.Tenant))[0].Id;
         var (elssc, _) = await FootballTenantAsync("elssc", IdentityRoles.TenantOwner);
-        var retired = await OfficialAsync(setup.Tenant, "Moses", "Ekwaro", _referee);
+        var retired = await OfficialAsync(setup.Tenant, "Moses", "Ekwaro", Referee);
         await ChangeAsync(setup.Tenant, retired, person => person.ChangeOfficialProfileStatus(
             person.OfficialProfiles.Single().Id, ProfileStatus.Retired, "Stepped down", SystemActor.Instance, RegistryTestData.Now));
-        var archived = await OfficialAsync(setup.Tenant, "Florence", "Ekwaro", _referee);
+        var archived = await OfficialAsync(setup.Tenant, "Florence", "Ekwaro", Referee);
         await ChangeAsync(setup.Tenant, archived, person => person.ChangeStatus(
             PersonTransition.Archive, "Recorded twice", SystemActor.Instance, RegistryTestData.Now));
         var unqualified = new Dictionary<string, Guid>
         {
             ["no profile"] = (await RegistryTestData.SavePersonAsync(App.Services, setup.Tenant, RegistryTestData.IvanMukasa, Ct)).Id,
-            ["another role"] = await OfficialAsync(setup.Tenant, "Winnie", "Nambooze", _assistant),
+            ["another role"] = await OfficialAsync(setup.Tenant, "Winnie", "Nambooze", Assistant),
             ["retired"] = retired,
             ["archived"] = archived,
-            ["another tenant's"] = await OfficialAsync(elssc, "Henry", "Ekwaro", _referee),
+            ["another tenant's"] = await OfficialAsync(elssc, "Henry", "Ekwaro", Referee),
             ["unknown"] = Guid.CreateVersion7(),
         };
 
         foreach (var (why, person) in unqualified)
         {
             var problem = await RefusedAsync(
-                setup.Owner, OfficialsPath(contest), new { personId = person, role = _referee }, HttpStatusCode.UnprocessableEntity, "OFFICIAL_NOT_QUALIFIED");
+                setup.Owner, OfficialsPath(contest), new { personId = person, role = Referee }, HttpStatusCode.UnprocessableEntity, "OFFICIAL_NOT_QUALIFIED");
             FieldOf(problem).ShouldBe("personId", why);
         }
 
-        var richard = await OfficialAsync(setup.Tenant, "Richard", "Ekwaro", _referee);
+        var richard = await OfficialAsync(setup.Tenant, "Richard", "Ekwaro", Referee);
         FieldOf(await RefusedAsync(
             setup.Owner, OfficialsPath(contest), new { personId = richard, role = "UMPIRE" }, HttpStatusCode.UnprocessableEntity, "OFFICIAL_ROLE_UNKNOWN"))
             .ShouldBe("role");
-        foreach (var invalid in new object[] { new { role = _referee }, new { personId = richard } })
+        foreach (var invalid in new object[] { new { role = Referee }, new { personId = richard } })
         {
             await RefusedAsync(setup.Owner, OfficialsPath(contest), invalid, HttpStatusCode.BadRequest, "VALIDATION_INVALID_REQUEST");
         }
 
         await RefusedAsync(
-            setup.Owner, OfficialsPath(contest), new { personId = richard, role = _referee, grade = "FIFA" }, HttpStatusCode.BadRequest, "VALIDATION_MALFORMED_REQUEST");
+            setup.Owner, OfficialsPath(contest), new { personId = richard, role = Referee, grade = "FIFA" }, HttpStatusCode.BadRequest, "VALIDATION_MALFORMED_REQUEST");
 
         (await ListAsync(setup.Owner, contest)).ShouldBeEmpty();
         (await AuditEntriesAsync()).Count(e => e.ErrorCode == "OFFICIAL_NOT_QUALIFIED" && e.Metadata!.Contains(contest.ToString())).ShouldBe(unqualified.Count);
@@ -140,18 +131,18 @@ public sealed class ContestOfficialTests(PostgresFixture fixture) : FixturesTest
         var people = new List<Guid>();
         foreach (var name in new[] { "Richard", "Agnes", "Charles", "Esther" })
         {
-            people.Add(await OfficialAsync(setup.Tenant, name, "Ekwaro", _referee, _assistant));
+            people.Add(await OfficialAsync(setup.Tenant, name, "Ekwaro", Referee, Assistant));
         }
 
-        var first = await AssignedAsync(setup.Owner, contest, people[0], _assistant);
-        await AssignedAsync(setup.Owner, contest, people[1], _assistant);
-        FieldOf(await AssignRefusedAsync(setup.Owner, contest, people[2], _assistant, "OFFICIAL_ROLE_FULL")).ShouldBe("role");
-        await AssignRefusedAsync(setup.Owner, contest, people[0], _referee, "OFFICIAL_ALREADY_ASSIGNED");
-        await AssignedAsync(setup.Owner, contest, people[2], _referee);
-        await AssignedAsync(setup.Owner, contest, people[3], _referee);
+        var first = await AssignedAsync(setup.Owner, contest, people[0], Assistant);
+        await AssignedAsync(setup.Owner, contest, people[1], Assistant);
+        FieldOf(await AssignRefusedAsync(setup.Owner, contest, people[2], Assistant, "OFFICIAL_ROLE_FULL")).ShouldBe("role");
+        await AssignRefusedAsync(setup.Owner, contest, people[0], Referee, "OFFICIAL_ALREADY_ASSIGNED");
+        await AssignedAsync(setup.Owner, contest, people[2], Referee);
+        await AssignedAsync(setup.Owner, contest, people[3], Referee);
 
         await PostOkAsync(setup.Owner, RemovePath(contest, Id(first)), new { reason = "Injured" });
-        await AssignedAsync(setup.Owner, contest, await OfficialAsync(setup.Tenant, "Winnie", "Nambooze", _assistant), _assistant);
+        await AssignedAsync(setup.Owner, contest, await OfficialAsync(setup.Tenant, "Winnie", "Nambooze", Assistant), Assistant);
     }
 
     // Spec T3: an overlap is refused, across competitions, and the other contest is named only to who may read it.
@@ -169,11 +160,11 @@ public sealed class ContestOfficialTests(PostgresFixture fixture) : FixturesTest
         var moses = await CreateMemberAsync(
             App.Services, setup.Tenant, "moses.okello@kmsa.example", Ct, (IdentityRoles.CompetitionManager, AssignmentScope.Competition, cup.League));
         using var cupManager = App.ClientFor(moses.UserId, setup.Tenant);
-        var richard = await OfficialAsync(setup.Tenant, "Richard", "Ekwaro", _referee);
-        await AssignedAsync(setup.Owner, first.Id, richard, _referee);
-        await AssignedAsync(cupManager, cupTie.Id, richard, _referee);
+        var richard = await OfficialAsync(setup.Tenant, "Richard", "Ekwaro", Referee);
+        await AssignedAsync(setup.Owner, first.Id, richard, Referee);
+        await AssignedAsync(cupManager, cupTie.Id, richard, Referee);
 
-        var clash = (await AssignRefusedAsync(setup.Owner, sameTime.Id, richard, _referee, "OFFICIAL_CONFLICT")).GetProperty("conflict");
+        var clash = (await AssignRefusedAsync(setup.Owner, sameTime.Id, richard, Referee, "OFFICIAL_CONFLICT")).GetProperty("conflict");
         (Id(clash.GetProperty("contest")), Text(clash.GetProperty("contest"), "competitionName")).ShouldBe((first.Id, "Metro Football League"));
         Text(clash.GetProperty("schedule"), "localTime").ShouldBe("14:00");
 
@@ -188,11 +179,11 @@ public sealed class ContestOfficialTests(PostgresFixture fixture) : FixturesTest
         var end = TimeZoneInfo.ConvertTime(first.PlannedEndAt!.Value, TimeZoneInfo.FindSystemTimeZoneById("Africa/Kampala"));
         await RemoveAllAsync(setup.Owner, cupTie.Id);
         await RescheduleAsync(cup, cupTie.Id, end.AddMinutes(-1));
-        var hidden = (await AssignRefusedAsync(cupManager, cupTie.Id, richard, _referee, "OFFICIAL_CONFLICT")).GetProperty("conflict");
+        var hidden = (await AssignRefusedAsync(cupManager, cupTie.Id, richard, Referee, "OFFICIAL_CONFLICT")).GetProperty("conflict");
         hidden.GetProperty("contest").ValueKind.ShouldBe(JsonValueKind.Null, "the league isn't theirs");
         Text(hidden.GetProperty("schedule"), "localTime").ShouldBe("14:00");
         await RescheduleAsync(cup, cupTie.Id, end);
-        await AssignedAsync(cupManager, cupTie.Id, richard, _referee);
+        await AssignedAsync(cupManager, cupTie.Id, richard, Referee);
     }
 
     [Fact]
@@ -201,14 +192,14 @@ public sealed class ContestOfficialTests(PostgresFixture fixture) : FixturesTest
         var setup = await PublishedAsync(entrants: 4);
         var contests = await ContestsAsync(setup.Tenant);
         var (first, sameTime) = (contests[0].Id, contests[1].Id);
-        var richard = await OfficialAsync(setup.Tenant, "Richard", "Ekwaro", _referee);
-        await AssignedAsync(setup.Owner, first, richard, _referee);
+        var richard = await OfficialAsync(setup.Tenant, "Richard", "Ekwaro", Referee);
+        await AssignedAsync(setup.Owner, first, richard, Referee);
 
         await PostOkAsync(setup.Owner, $"{FixturesPath(setup)}/{first}/postpone", new { reason = "The ground is flooded" });
-        await AssignedAsync(setup.Owner, sameTime, richard, _referee);
+        await AssignedAsync(setup.Owner, sameTime, richard, Referee);
         (await ListAsync(setup.Owner, first)).ShouldHaveSingleItem();
         await RemoveAllAsync(setup.Owner, first);
-        await AssignedAsync(setup.Owner, first, richard, _referee);
+        await AssignedAsync(setup.Owner, first, richard, Referee);
 
         await RemoveAllAsync(setup.Owner, sameTime);
         foreach (var (status, holds) in new[] { ("ABANDONED", false), ("CANCELLED", false), ("LIVE", true), ("ENDED", true) })
@@ -217,11 +208,11 @@ public sealed class ContestOfficialTests(PostgresFixture fixture) : FixturesTest
             await SameTimeAsync(first, sameTime);
             if (holds)
             {
-                await AssignRefusedAsync(setup.Owner, sameTime, richard, _referee, "OFFICIAL_CONFLICT");
+                await AssignRefusedAsync(setup.Owner, sameTime, richard, Referee, "OFFICIAL_CONFLICT");
             }
             else
             {
-                await AssignedAsync(setup.Owner, sameTime, richard, _referee);
+                await AssignedAsync(setup.Owner, sameTime, richard, Referee);
                 await RemoveAllAsync(setup.Owner, sameTime);
             }
         }
@@ -239,15 +230,15 @@ public sealed class ContestOfficialTests(PostgresFixture fixture) : FixturesTest
     {
         var setup = await PublishedAsync(entrants: 2);
         var contest = (await ContestsAsync(setup.Tenant))[0].Id;
-        var richard = await OfficialAsync(setup.Tenant, "Richard", "Ekwaro", _referee);
+        var richard = await OfficialAsync(setup.Tenant, "Richard", "Ekwaro", Referee);
         foreach (var status in new[] { "NOT_STARTED", "POSTPONED", "DELAYED", "LIVE", "INTERRUPTED", "SUSPENDED" })
         {
             await PublishContestAsync(setup, contest, status);
-            await AssignedAsync(setup.Owner, contest, richard, _referee);
+            await AssignedAsync(setup.Owner, contest, richard, Referee);
             await RemoveAllAsync(setup.Owner, contest);
         }
 
-        await AssignedAsync(setup.Owner, contest, richard, _referee);
+        await AssignedAsync(setup.Owner, contest, richard, Referee);
         foreach (var status in new[] { "ENDED", "CLOSED", "ABANDONED", "CANCELLED" })
         {
             await PublishContestAsync(setup, contest, status);
@@ -265,7 +256,7 @@ public sealed class ContestOfficialTests(PostgresFixture fixture) : FixturesTest
         async Task BothRefusedAsync(HttpStatusCode status, string code)
         {
             var assignment = Id((await ListAsync(setup.Owner, contest))[0]);
-            await RefusedAsync(setup.Owner, OfficialsPath(contest), new { personId = richard, role = _referee }, status, code);
+            await RefusedAsync(setup.Owner, OfficialsPath(contest), new { personId = richard, role = Referee }, status, code);
             await RefusedAsync(setup.Owner, RemovePath(contest, assignment), new { reason = "Injured" }, status, code);
         }
     }
@@ -277,18 +268,18 @@ public sealed class ContestOfficialTests(PostgresFixture fixture) : FixturesTest
         var setup = await PublishedAsync(entrants: 6);
         var contests = (await ContestsAsync(setup.Tenant)).Where(c => c.RoundNumber == 1).Select(c => c.Id).ToList();
         contests.Count.ShouldBe(3);
-        var richard = await OfficialAsync(setup.Tenant, "Richard", "Ekwaro", _referee);
+        var richard = await OfficialAsync(setup.Tenant, "Richard", "Ekwaro", Referee);
         var assistants = new List<Guid>();
         foreach (var name in new[] { "Agnes", "Charles", "Esther", "Winnie" })
         {
-            assistants.Add(await OfficialAsync(setup.Tenant, name, "Nambooze", _assistant));
+            assistants.Add(await OfficialAsync(setup.Tenant, name, "Nambooze", Assistant));
         }
 
-        (await CodesAsync(contests.Select(contest => (contest, richard, _referee)))).ShouldBe([null, "OFFICIAL_CONFLICT", "OFFICIAL_CONFLICT"], ignoreOrder: true);
-        (await CodesAsync(assistants.Select(person => (contests[0], person, _assistant))))
+        (await CodesAsync(contests.Select(contest => (contest, richard, Referee)))).ShouldBe([null, "OFFICIAL_CONFLICT", "OFFICIAL_CONFLICT"], ignoreOrder: true);
+        (await CodesAsync(assistants.Select(person => (contests[0], person, Assistant))))
             .ShouldBe([null, null, "OFFICIAL_ROLE_FULL", "OFFICIAL_ROLE_FULL"], ignoreOrder: true);
-        var twice = await OfficialAsync(setup.Tenant, "Florence", "Nambooze", _assistant);
-        (await CodesAsync(Enumerable.Repeat((contests[1], twice, _assistant), 2))).ShouldBe([null, "OFFICIAL_ALREADY_ASSIGNED"], ignoreOrder: true);
+        var twice = await OfficialAsync(setup.Tenant, "Florence", "Nambooze", Assistant);
+        (await CodesAsync(Enumerable.Repeat((contests[1], twice, Assistant), 2))).ShouldBe([null, "OFFICIAL_ALREADY_ASSIGNED"], ignoreOrder: true);
 
         async Task<string?[]> CodesAsync(IEnumerable<(Guid Contest, Guid Person, string Role)> asked) =>
             await Task.WhenAll(asked.Select(async a =>
@@ -312,9 +303,9 @@ public sealed class ContestOfficialTests(PostgresFixture fixture) : FixturesTest
         using var elsewhere = await ScopedAsync("grace.atim@kmsa.example", IdentityRoles.CompetitionManager, AssignmentScope.Competition, women);
         using var scorer = await ScopedAsync("patrick.opio@kmsa.example", IdentityRoles.Scorer, AssignmentScope.Contest, contest);
         using var teamManager = await ScopedAsync("joan.nakato@kmsa.example", IdentityRoles.TeamManager, AssignmentScope.Team, setup.Teams[0]);
-        var richard = await OfficialAsync(setup.Tenant, "Richard", "Ekwaro", _referee);
-        var body = new { personId = richard, role = _referee };
-        var assignment = Id(await AssignedAsync(manager, contest, richard, _referee));
+        var richard = await OfficialAsync(setup.Tenant, "Richard", "Ekwaro", Referee);
+        var body = new { personId = richard, role = Referee };
+        var assignment = Id(await AssignedAsync(manager, contest, richard, Referee));
 
         foreach (var denied in new[] { elsewhere, scorer, teamManager })
         {
@@ -343,84 +334,9 @@ public sealed class ContestOfficialTests(PostgresFixture fixture) : FixturesTest
     {
         var setup = await GeneratedAsync(entrants: 2);
         var draft = (await ContestsAsync(setup.Tenant))[0].Id;
-        var richard = await OfficialAsync(setup.Tenant, "Richard", "Ekwaro", _referee);
+        var richard = await OfficialAsync(setup.Tenant, "Richard", "Ekwaro", Referee);
 
-        await RefusedAsync(setup.Owner, OfficialsPath(draft), new { personId = richard, role = _referee }, HttpStatusCode.NotFound, "CONTEST_NOT_FOUND");
+        await RefusedAsync(setup.Owner, OfficialsPath(draft), new { personId = richard, role = Referee }, HttpStatusCode.NotFound, "CONTEST_NOT_FOUND");
         await ReadRefusedAsync(setup.Owner, draft, HttpStatusCode.NotFound, "CONTEST_NOT_FOUND");
-    }
-
-    private static string OfficialsPath(Guid contest) => $"/api/admin/v1/contests/{contest}/officials";
-
-    private static string RemovePath(Guid contest, Guid assignment) => $"{OfficialsPath(contest)}/{assignment}/remove";
-
-    private static async Task<List<JsonElement>> ListAsync(HttpClient client, Guid contest) =>
-        Items(await client.ReadJsonAsync(OfficialsPath(contest), Ct));
-
-    private static (string?, string?, string?, string?, string?, string?) Summary(JsonElement official) => (
-        Text(official.GetProperty("person"), "displayName"), Text(official, "role"), Text(official, "status"), Text(official, "grade"),
-        Text(official, "licenceValidUntil"), official.GetProperty("removal") is { ValueKind: JsonValueKind.Object } removal ? Text(removal, "reason") : null);
-
-    private static string? FieldOf(JsonElement problem) => Text(Items(problem, "errors").ShouldHaveSingleItem(), "field");
-
-    private static async Task<JsonElement> AssignedAsync(HttpClient client, Guid contest, Guid person, string role)
-    {
-        using var response = await client.PostAsJsonAsync(OfficialsPath(contest), new { personId = person, role }, Ct);
-        response.StatusCode.ShouldBe(HttpStatusCode.Created, await response.Content.ReadAsStringAsync(Ct));
-        return await response.Content.ReadFromJsonAsync<JsonElement>(Ct);
-    }
-
-    private static Task<JsonElement> AssignRefusedAsync(HttpClient client, Guid contest, Guid person, string role, string code) =>
-        RefusedAsync(client, OfficialsPath(contest), new { personId = person, role }, HttpStatusCode.Conflict, code);
-
-    private static async Task<JsonElement> RefusedAsync(HttpClient client, string path, object body, HttpStatusCode status, string code)
-    {
-        using var response = await client.PostAsJsonAsync(path, body, Ct);
-        return await response.ShouldBeProblemAsync(status, code);
-    }
-
-    private static async Task ReadRefusedAsync(HttpClient client, Guid contest, HttpStatusCode status, string code)
-    {
-        using var response = await client.GetAsync(OfficialsPath(contest), Ct);
-        await response.ShouldBeProblemAsync(status, code);
-    }
-
-    private static async Task RemoveAllAsync(HttpClient client, Guid contest)
-    {
-        foreach (var official in (await ListAsync(client, contest)).Where(o => Text(o, "status") == "ASSIGNED"))
-        {
-            await PostOkAsync(client, RemovePath(contest, Id(official)), new { reason = "Reassigned" });
-        }
-    }
-
-    private static Task<JsonElement> RescheduleAsync(Setup setup, Guid contest, DateTimeOffset local) => PostOkAsync(
-        setup.Owner,
-        $"{FixturesPath(setup)}/{contest}/reschedule",
-        new { date = $"{local:yyyy-MM-dd}", time = $"{local:HH:mm}", reason = "The ground is shared", conflictsReviewed = true });
-
-    private async Task<Guid> OfficialAsync(Guid tenant, string firstName, string lastName, params string[] roles)
-    {
-        var person = RegistryTestData.NewPerson(new PersonBiodata(firstName, lastName));
-        person.AddOfficialProfile(
-            [.. roles.Select(role => new OfficialCapabilityDetails(Football, role, "Class 1", _licenceNumber, _validUntil))],
-            SystemActor.Instance,
-            RegistryTestData.Now).IsSuccess.ShouldBeTrue();
-        await using var scope = RegistryTestData.ScopeFor(App.Services, tenant, out var context);
-        context.Add(person);
-        await context.SaveChangesAsync(Ct);
-        return person.Id;
-    }
-
-    private async Task ChangeAsync(Guid tenant, Guid personId, Func<Person, SportsPlatform.BuildingBlocks.Results.Result> change)
-    {
-        await using var scope = RegistryTestData.ScopeFor(App.Services, tenant, out var context);
-        var person = await context.Set<Person>().Include(p => p.OfficialProfiles).ThenInclude(o => o.Capabilities).SingleAsync(p => p.Id == personId, Ct);
-        change(person).IsSuccess.ShouldBeTrue();
-        await context.SaveChangesAsync(Ct);
-    }
-
-    private async Task<List<AuditEntry>> AuditEntriesAsync()
-    {
-        await AccountTestData.DeliverOutboxAsync(App.Services, Ct);
-        return [.. (await AuditTestData.EntriesAsync(App.Services, Ct)).Where(e => e.ActionCode.StartsWith("contest.official.", StringComparison.Ordinal))];
     }
 }

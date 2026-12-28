@@ -547,6 +547,12 @@
       "owner": "Match Operations"
     },
     {
+      "code": "OFFICIAL_REVIEW_REQUIRED",
+      "status": 422,
+      "message": "Their licence has expired by the fixture's day, or they belong to one of its teams. Review it and confirm.",
+      "owner": "Match Operations"
+    },
+    {
       "code": "OFFICIAL_ROLE_FULL",
       "status": 409,
       "message": "The fixture already has as many officials in this role as the sport allows.",

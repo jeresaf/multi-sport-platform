@@ -30,6 +30,15 @@ public static class MatchOperationsActions
         scopableBy: _contestScopes,
         grantedWith: ["contest.read"]);
 
+    // The answers a manager of one competition can't get from person.read, which is tenant-wide.
+    public static readonly ActionDefinition ContestOfficialCandidates = new(
+        "contest.official.candidates",
+        "Search the people who hold an official role, with their grade, licence day, clashes and ties to a published fixture's teams.",
+        ActionScope.Tenant,
+        AuditRequirement.None,
+        since: "S11",
+        scopableBy: _contestScopes);
+
     public static readonly ActionDefinition ContestOfficialRemove = new(
         "contest.official.remove",
         "Remove an official from a published fixture that isn't over or off, with a reason; the assignment is kept.",

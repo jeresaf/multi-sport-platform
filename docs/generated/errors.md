@@ -97,6 +97,7 @@ the message is the default title and may change.
 | `OFFICIAL_ASSIGNMENT_REMOVED` | 409 | This official was already removed from the fixture. | Match Operations |
 | `OFFICIAL_CONFLICT` | 409 | This person officiates another fixture at that time. | Match Operations |
 | `OFFICIAL_NOT_QUALIFIED` | 422 | The person isn't active, or has no active official profile with this role in this sport. | Match Operations |
+| `OFFICIAL_REVIEW_REQUIRED` | 422 | Their licence has expired by the fixture's day, or they belong to one of its teams. Review it and confirm. | Match Operations |
 | `OFFICIAL_ROLE_FULL` | 409 | The fixture already has as many officials in this role as the sport allows. | Match Operations |
 | `OFFICIAL_ROLE_UNKNOWN` | 422 | The sport has no such official role. | Match Operations |
 | `ORGANISATION_ALIAS_EXISTS` | 409 | The organisation is already known by this name: its display, legal or short name or a current alias gives the same name key. | Registry |

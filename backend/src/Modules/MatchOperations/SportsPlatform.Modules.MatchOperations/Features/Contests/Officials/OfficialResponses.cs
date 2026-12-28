@@ -43,6 +43,30 @@ public sealed record OfficialConflictResponse(
     [property: PersonalData(PersonalDataClass.Internal)] FixtureScheduleResponse Schedule,
     [property: PersonalData(PersonalDataClass.Internal)] ConflictingFixtureResponse? Contest);
 
+/// <summary>What a manager confirms before assigning someone (S11 D5).</summary>
+public enum OfficialReviewCode
+{
+    LicenceExpired,
+    TeamInvolved,
+}
+
+/// <summary>
+/// Something to confirm on the contest's day: their licence's last day is before it, or they are a player or staff member of
+/// <c>team</c>, one of the two (null for a licence).
+/// </summary>
+public sealed record OfficialReviewResponse(
+    [property: PersonalData(PersonalDataClass.Internal)] OfficialReviewCode Code,
+    [property: PersonalData(PersonalDataClass.Internal)] FixtureTeamResponse? Team);
+
+/// <summary><c>OFFICIAL_REVIEW_REQUIRED</c>: everything there is to confirm.</summary>
+public sealed class OfficialReviewProblem : ProblemDetails
+{
+    public const string ReviewsExtension = "reviews";
+
+    [PersonalData(PersonalDataClass.Internal)]
+    public IReadOnlyList<OfficialReviewResponse>? Reviews { get; init; }
+}
+
 /// <summary><c>OFFICIAL_CONFLICT</c>: the earliest contest in the way.</summary>
 public sealed class OfficialConflictProblem : ProblemDetails
 {
