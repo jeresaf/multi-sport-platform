@@ -25602,6 +25602,341 @@
         }
       }
     },
+    "/api/admin/v1/contests/{contestId}/officials": {
+      "get": {
+        "tags": [
+          "Contests"
+        ],
+        "summary": "List a contest's officials",
+        "description": "The officials assigned to a published contest, in the order they were assigned, then the removed ones, the latest first, with the reason. `grade` and `licenceValidUntil` are as they were when the official was assigned. A draft, or an unknown contest, is CONTEST_NOT_FOUND. Available while the tenant is read-only.",
+        "operationId": "ListContestOfficials",
+        "parameters": [
+          {
+            "name": "contestId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContestOfficialsResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem Details; `code`: `CONTEST_NOT_FOUND`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "CONTEST_NOT_FOUND"
+            ]
+          },
+          "401": {
+            "description": "Problem Details; `code`: `AUTH_UNAUTHENTICATED`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_UNAUTHENTICATED"
+            ]
+          },
+          "403": {
+            "description": "Problem Details; `code`: `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_FORBIDDEN",
+              "AUTH_TENANT_FORBIDDEN",
+              "TENANT_BLOCKED",
+              "TENANT_PROVISIONING"
+            ]
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Contests"
+        ],
+        "summary": "Assign an official",
+        "description": "Assigns a person to a published contest in one of the sport's official roles, and keeps the grade and the licence's last day they have now. The person must be active and hold that role in an active official profile for the sport (422 OFFICIAL_NOT_QUALIFIED); a role the sport doesn't have is 422 OFFICIAL_ROLE_UNKNOWN. 409: OFFICIAL_ALREADY_ASSIGNED (one role each), OFFICIAL_ROLE_FULL (the sport's most for it), OFFICIAL_CONFLICT (another contest at that time, in `conflict`; its `contest` is null when you may not read it). A contest that has ended, or is abandoned or cancelled, is CONTEST_STATUS_INVALID; a postponed one takes officials without a check of its time. An archived competition (FIXTURE_COMPETITION_ARCHIVED) and a cancelled edition (FIXTURE_EDITION_STATUS_INVALID) take no change. An expired licence isn't refused.",
+        "operationId": "AssignContestOfficial",
+        "parameters": [
+          {
+            "name": "contestId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignOfficialRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContestOfficialResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem Details; `code`: `VALIDATION_INVALID_REQUEST`, `VALIDATION_MALFORMED_REQUEST`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "VALIDATION_INVALID_REQUEST",
+              "VALIDATION_MALFORMED_REQUEST"
+            ]
+          },
+          "404": {
+            "description": "Problem Details; `code`: `CONTEST_NOT_FOUND`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "CONTEST_NOT_FOUND"
+            ]
+          },
+          "422": {
+            "description": "Problem Details; `code`: `OFFICIAL_NOT_QUALIFIED`, `OFFICIAL_ROLE_UNKNOWN`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "OFFICIAL_NOT_QUALIFIED",
+              "OFFICIAL_ROLE_UNKNOWN"
+            ]
+          },
+          "409": {
+            "description": "Problem Details; `code`: `CONTEST_STATUS_INVALID`, `FIXTURE_COMPETITION_ARCHIVED`, `FIXTURE_EDITION_STATUS_INVALID`, `OFFICIAL_ALREADY_ASSIGNED`, `OFFICIAL_CONFLICT`, `OFFICIAL_ROLE_FULL`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfficialConflictProblem"
+                }
+              }
+            },
+            "x-error-codes": [
+              "CONTEST_STATUS_INVALID",
+              "FIXTURE_COMPETITION_ARCHIVED",
+              "FIXTURE_EDITION_STATUS_INVALID",
+              "OFFICIAL_ALREADY_ASSIGNED",
+              "OFFICIAL_CONFLICT",
+              "OFFICIAL_ROLE_FULL"
+            ]
+          },
+          "401": {
+            "description": "Problem Details; `code`: `AUTH_UNAUTHENTICATED`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_UNAUTHENTICATED"
+            ]
+          },
+          "403": {
+            "description": "Problem Details; `code`: `AUTH_CSRF_REQUIRED`, `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`, `TENANT_READ_ONLY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_CSRF_REQUIRED",
+              "AUTH_FORBIDDEN",
+              "AUTH_TENANT_FORBIDDEN",
+              "TENANT_BLOCKED",
+              "TENANT_PROVISIONING",
+              "TENANT_READ_ONLY"
+            ]
+          }
+        }
+      }
+    },
+    "/api/admin/v1/contests/{contestId}/officials/{assignmentId}/remove": {
+      "post": {
+        "tags": [
+          "Contests"
+        ],
+        "summary": "Remove an official",
+        "description": "Ends an official's assignment, with its `reason` (1–500 characters, kept permanently, no personal data). It stays in the contest's officials as REMOVED, and the person can be assigned again, in another role too. Already removed is 409 OFFICIAL_ASSIGNMENT_REMOVED. A contest that has ended, or is abandoned or cancelled (CONTEST_STATUS_INVALID), an archived competition (FIXTURE_COMPETITION_ARCHIVED) and a cancelled edition (FIXTURE_EDITION_STATUS_INVALID) take no change.",
+        "operationId": "RemoveContestOfficial",
+        "parameters": [
+          {
+            "name": "contestId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "assignmentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RemoveOfficialRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContestOfficialResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem Details; `code`: `VALIDATION_INVALID_REQUEST`, `VALIDATION_MALFORMED_REQUEST`, `VALIDATION_REASON_REQUIRED`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "VALIDATION_INVALID_REQUEST",
+              "VALIDATION_MALFORMED_REQUEST",
+              "VALIDATION_REASON_REQUIRED"
+            ]
+          },
+          "404": {
+            "description": "Problem Details; `code`: `CONTEST_NOT_FOUND`, `OFFICIAL_ASSIGNMENT_NOT_FOUND`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "CONTEST_NOT_FOUND",
+              "OFFICIAL_ASSIGNMENT_NOT_FOUND"
+            ]
+          },
+          "409": {
+            "description": "Problem Details; `code`: `CONTEST_CONCURRENCY_CONFLICT`, `CONTEST_STATUS_INVALID`, `FIXTURE_COMPETITION_ARCHIVED`, `FIXTURE_EDITION_STATUS_INVALID`, `OFFICIAL_ASSIGNMENT_REMOVED`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "CONTEST_CONCURRENCY_CONFLICT",
+              "CONTEST_STATUS_INVALID",
+              "FIXTURE_COMPETITION_ARCHIVED",
+              "FIXTURE_EDITION_STATUS_INVALID",
+              "OFFICIAL_ASSIGNMENT_REMOVED"
+            ]
+          },
+          "401": {
+            "description": "Problem Details; `code`: `AUTH_UNAUTHENTICATED`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_UNAUTHENTICATED"
+            ]
+          },
+          "403": {
+            "description": "Problem Details; `code`: `AUTH_CSRF_REQUIRED`, `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`, `TENANT_READ_ONLY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_CSRF_REQUIRED",
+              "AUTH_FORBIDDEN",
+              "AUTH_TENANT_FORBIDDEN",
+              "TENANT_BLOCKED",
+              "TENANT_PROVISIONING",
+              "TENANT_READ_ONLY"
+            ]
+          }
+        }
+      }
+    },
     "/api/admin/v1/fixture-policies": {
       "get": {
         "tags": [
@@ -29616,6 +29951,26 @@
         ],
         "description": "A role assignment scope that can grant a tenant action."
       },
+      "AssignOfficialRequest": {
+        "type": "object",
+        "properties": {
+          "personId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "role": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "description": "Who officiates (S11 D5): the person, and an official role's code of the sport definition."
+      },
       "AssignPeriodRequest": {
         "required": [
           "planCode",
@@ -31611,6 +31966,86 @@
           }
         },
         "description": "A published contest on the board. `localDate` is its day in `timeZone`. A postponed one has no `schedule`; it\nstays on the last day it had, and `previousStartsAt` is when it was to start. `rescheduled` says it was moved since\nit was published, with `previousStartsAt` when its time changed. `startingSoon` and `late` are derived, as of\nthe answer."
+      },
+      "ContestOfficialResponse": {
+        "required": [
+          "id",
+          "person",
+          "role",
+          "status",
+          "grade",
+          "licenceValidUntil",
+          "assignedByKind",
+          "assignedById",
+          "assignedAt",
+          "removal"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "person": {
+            "$ref": "#/components/schemas/OfficialPersonResponse"
+          },
+          "role": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/OfficialAssignmentStatus"
+          },
+          "grade": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "licenceValidUntil": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "assignedByKind": {
+            "$ref": "#/components/schemas/ActorKind"
+          },
+          "assignedById": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "assignedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "removal": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/OfficialRemovalResponse"
+              }
+            ]
+          }
+        },
+        "description": "An official's assignment (S11 D4). `role` is an official role's code of the sport definition; `grade` and\n`licenceValidUntil` are as they were when assigned. `removal` is null while it stands."
+      },
+      "ContestOfficialsResponse": {
+        "required": [
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ContestOfficialResponse"
+            }
+          }
+        },
+        "description": "A contest's officials: those assigned, in the order they were, then those removed, the latest first."
       },
       "ContestResponse": {
         "required": [
@@ -36653,6 +37088,13 @@
         "additionalProperties": false,
         "description": "An external identifier of the new person: the authority's code, its value, and since when it is valid."
       },
+      "OfficialAssignmentStatus": {
+        "enum": [
+          "ASSIGNED",
+          "REMOVED"
+        ],
+        "description": "Whether an official's assignment stands (docs/domain/state-machines.md, Official assignment)."
+      },
       "OfficialCapabilityRequest": {
         "required": [
           "variant",
@@ -36737,6 +37179,124 @@
         },
         "description": "One thing an official does: a variant, an official role of its definition, the grade and licence recorded.\n`licenceExpired` is true when `licenceValidUntil` is before the tenant's today (a licence is valid through\nits last day; without a date it never expires). Nothing is refused for an expired licence in S06."
       },
+      "OfficialConflictProblem": {
+        "required": [
+          "code",
+          "correlationId"
+        ],
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "detail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "instance": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "conflict": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/OfficialConflictResponse"
+              }
+            ]
+          },
+          "code": {
+            "type": "string",
+            "description": "Stable error code, `<AREA>_<CONDITION>` (contracts/errors.json). Clients branch on it."
+          },
+          "correlationId": {
+            "type": "string",
+            "description": "The request's correlation ID (also the `X-Correlation-Id` response header)."
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "required": [
+                "field",
+                "code"
+              ],
+              "type": "object",
+              "properties": {
+                "field": {
+                  "type": "string"
+                },
+                "code": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Validation failures, one per field: `field` (camelCase) and `code`."
+          }
+        },
+        "description": "`OFFICIAL_CONFLICT`: the earliest contest in the way."
+      },
+      "OfficialConflictResponse": {
+        "required": [
+          "schedule",
+          "contest"
+        ],
+        "type": "object",
+        "properties": {
+          "schedule": {
+            "$ref": "#/components/schemas/FixtureScheduleResponse"
+          },
+          "contest": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ConflictingFixtureResponse"
+              }
+            ]
+          }
+        },
+        "description": "The contest an official already has at that time: `contest` is null to a caller who may not read it (S11 D5)."
+      },
+      "OfficialPersonResponse": {
+        "required": [
+          "id",
+          "displayName"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "displayName": {
+            "type": "string"
+          }
+        },
+        "description": "The official, by the name they have now."
+      },
       "OfficialProfileRequest": {
         "required": [
           "capabilities"
@@ -36786,6 +37346,32 @@
           }
         },
         "description": "A person's work as an official (S06 D12): what they officiate as, by variant and role (codes of the variant's\ndefinition; labels from `GET /sports/{variant}`, AR-29)."
+      },
+      "OfficialRemovalResponse": {
+        "required": [
+          "reason",
+          "actorKind",
+          "actorId",
+          "occurredAt"
+        ],
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "actorKind": {
+            "$ref": "#/components/schemas/ActorKind"
+          },
+          "actorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "description": "When, by whom and why an official was removed."
       },
       "OpenEditionListResponse": {
         "required": [
@@ -40497,6 +41083,19 @@
           }
         },
         "additionalProperties": false
+      },
+      "RemoveOfficialRequest": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "description": "Why an official is removed (S11 D5): kept permanently, so it must not contain personal data."
       },
       "RemoveOrganisationAliasRequest": {
         "required": [

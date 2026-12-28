@@ -323,8 +323,8 @@ Deliver:
 Acceptance:
 - [ ] A person without the capability, a full role and an overlap are refused; an expired licence and a tie to a team
       need confirming (tests).
-- [ ] Two assignments at once can't book one official twice (test).
-- [ ] The assignment keeps the grade and licence day it was made with when the profile changes later (test).
+- [x] Two assignments at once can't book one official twice (test).
+- [x] The assignment keeps the grade and licence day it was made with when the profile changes later (test).
 
 ### T4 — Lineups (~3 PRs, about 1,800 lines)
 Deliver:
@@ -459,3 +459,16 @@ rest the builder's)
   FIXTURE_COMPETITION_NOT_FOUND`; an unknown venue or team in a filter matches nothing.
 - Someone whose only role is at one contest has no board: they open the contest itself.
 - The board leaves out the reasons of changes; the contest's own read has them. Readiness comes with T5a.
+
+**S11-T3a** (2026-12-28; the read, the referees, the expired licence and the role change are the owner's choices on the plan,
+the rest the builder's)
+- `GET /contests/{contestId}/officials` isn't in the spec: the assigned officials, then the removed ones with their reason, for
+  everyone with `contest.read`.
+- A role's maximum is the definition's. Football gives none for referees, so two can be assigned (Q102).
+- An expired licence is accepted and its day kept; T3b adds the confirmation. Until then only a direct API call can meet it.
+- Changing someone's role is a removal and a new assignment.
+- `OFFICIAL_CONFLICT` answers the earliest contest in the way: its time to everyone, the contest to those who may read it.
+  Contests that only touch don't overlap. A contest without a time (postponed) is checked against none.
+- An unknown person is `OFFICIAL_NOT_QUALIFIED`, as one without the role: the answer doesn't tell them apart.
+- The commands hold the contest's row, so it can't move or end meanwhile, but not its version: a change of officials doesn't
+  disturb someone editing the contest. A profile retired at the same moment isn't seen: it is another module's.

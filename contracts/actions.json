@@ -267,6 +267,44 @@
       "since": "S10"
     },
     {
+      "code": "contest.official.assign",
+      "module": "Match Operations",
+      "description": "Assign an official to a published fixture that isn't over or off, in one of the sport's official roles.",
+      "scope": "TENANT",
+      "scopableBy": [
+        "TENANT",
+        "COMPETITION",
+        "CONTEST"
+      ],
+      "audit": "REQUIRED",
+      "entitlement": null,
+      "idempotent": false,
+      "allowsAnonymous": false,
+      "availableWhenBlocked": false,
+      "availableWhenReadOnly": false,
+      "grantedToEveryMember": false,
+      "since": "S11"
+    },
+    {
+      "code": "contest.official.remove",
+      "module": "Match Operations",
+      "description": "Remove an official from a published fixture that isn't over or off, with a reason; the assignment is kept.",
+      "scope": "TENANT",
+      "scopableBy": [
+        "TENANT",
+        "COMPETITION",
+        "CONTEST"
+      ],
+      "audit": "REQUIRED_WITH_REASON",
+      "entitlement": null,
+      "idempotent": false,
+      "allowsAnonymous": false,
+      "availableWhenBlocked": false,
+      "availableWhenReadOnly": false,
+      "grantedToEveryMember": false,
+      "since": "S11"
+    },
+    {
       "code": "contest.postpone",
       "module": "Match Operations",
       "description": "Postpone a published fixture that hasn't started, with a reason: it has no date until it is rescheduled.",
@@ -287,7 +325,7 @@
     {
       "code": "contest.read",
       "module": "Match Operations",
-      "description": "View the match board, and a published fixture on its own: its sides, schedule, venue, status, rules version and history.",
+      "description": "View the match board, and a published fixture on its own: its sides, schedule, venue, status, rules version, history and officials.",
       "scope": "TENANT",
       "scopableBy": [
         "TENANT",

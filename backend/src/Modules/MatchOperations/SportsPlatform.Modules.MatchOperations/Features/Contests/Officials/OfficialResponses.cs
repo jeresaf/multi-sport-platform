@@ -1,0 +1,53 @@
+using Microsoft.AspNetCore.Mvc;
+using SportsPlatform.BuildingBlocks.Actors;
+using SportsPlatform.BuildingBlocks.Privacy;
+using SportsPlatform.Modules.MatchOperations.Domain;
+using SportsPlatform.Modules.MatchOperations.Features.Fixtures;
+
+namespace SportsPlatform.Modules.MatchOperations.Features.Contests.Officials;
+
+/// <summary>A contest's officials: those assigned, in the order they were, then those removed, the latest first.</summary>
+public sealed record ContestOfficialsResponse(
+    [property: PersonalData(PersonalDataClass.Internal)] IReadOnlyList<ContestOfficialResponse> Items);
+
+/// <summary>
+/// An official's assignment (S11 D4). <c>role</c> is an official role's code of the sport definition; <c>grade</c> and
+/// <c>licenceValidUntil</c> are as they were when assigned. <c>removal</c> is null while it stands.
+/// </summary>
+public sealed record ContestOfficialResponse(
+    [property: PersonalData(PersonalDataClass.Internal)] Guid Id,
+    [property: PersonalData(PersonalDataClass.Internal)] OfficialPersonResponse Person,
+    [property: PersonalData(PersonalDataClass.Internal)] string Role,
+    [property: PersonalData(PersonalDataClass.Internal)] OfficialAssignmentStatus Status,
+    [property: PersonalData(PersonalDataClass.Internal)] string? Grade,
+    [property: PersonalData(PersonalDataClass.Internal)] DateOnly? LicenceValidUntil,
+    [property: PersonalData(PersonalDataClass.Internal)] ActorKind AssignedByKind,
+    [property: PersonalData(PersonalDataClass.Internal)] Guid AssignedById,
+    [property: PersonalData(PersonalDataClass.Internal)] DateTimeOffset AssignedAt,
+    [property: PersonalData(PersonalDataClass.Internal)] OfficialRemovalResponse? Removal);
+
+/// <summary>The official, by the name they have now.</summary>
+public sealed record OfficialPersonResponse(
+    [property: PersonalData(PersonalDataClass.Internal)] Guid Id,
+    [property: PersonalData(PersonalDataClass.Internal)] string DisplayName);
+
+/// <summary>When, by whom and why an official was removed.</summary>
+public sealed record OfficialRemovalResponse(
+    [property: PersonalData(PersonalDataClass.Internal)] string Reason,
+    [property: PersonalData(PersonalDataClass.Internal)] ActorKind ActorKind,
+    [property: PersonalData(PersonalDataClass.Internal)] Guid ActorId,
+    [property: PersonalData(PersonalDataClass.Internal)] DateTimeOffset OccurredAt);
+
+/// <summary>The contest an official already has at that time: <c>contest</c> is null to a caller who may not read it (S11 D5).</summary>
+public sealed record OfficialConflictResponse(
+    [property: PersonalData(PersonalDataClass.Internal)] FixtureScheduleResponse Schedule,
+    [property: PersonalData(PersonalDataClass.Internal)] ConflictingFixtureResponse? Contest);
+
+/// <summary><c>OFFICIAL_CONFLICT</c>: the earliest contest in the way.</summary>
+public sealed class OfficialConflictProblem : ProblemDetails
+{
+    public const string ConflictExtension = "conflict";
+
+    [PersonalData(PersonalDataClass.Internal)]
+    public OfficialConflictResponse? Conflict { get; init; }
+}

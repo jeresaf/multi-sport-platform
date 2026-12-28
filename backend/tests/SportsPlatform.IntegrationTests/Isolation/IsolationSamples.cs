@@ -132,6 +132,7 @@ public static class IsolationSamples
         new ContestParticipantSample(),
         new ContestScheduleVersionSample(),
         new ContestStatusChangeSample(),
+        new ContestOfficialSample(),
         new FixturePolicySample(),
         new FixtureGenerationRunSample(),
     ];
@@ -1390,6 +1391,26 @@ public static class IsolationSamples
             contest.Postpone("The ground is flooded", null, SystemActor.Instance, RegistrySamples.Now);
             return contest;
         }
+    }
+
+    /// <summary>Match Operations: an official of a published contest; it points at its contest, and its person is Registry's (S11-T3a).</summary>
+    private sealed class ContestOfficialSample : IIsolationSample
+    {
+        public Type EntityType => typeof(ContestOfficial);
+
+        public Entity Add(DbContext context)
+        {
+            var contest = ContestScheduleVersionSample.Published();
+            var official = At(contest.Id);
+            context.AddRange(contest, official);
+            return official;
+        }
+
+        public Entity? Referencing(IForeignKey foreignKey, Guid principalId) =>
+            foreignKey.PrincipalEntityType.ClrType == typeof(Contest) ? At(principalId) : null;
+
+        private static ContestOfficial At(Guid contestId) => ContestOfficial.Assign(
+            contestId, Guid.CreateVersion7(), "REFEREE", "Class 1", new DateOnly(2027, 6, 30), SystemActor.Instance, RegistrySamples.Now);
     }
 
     /// <summary>Match Operations: the tenant's fixture rules (one row per tenant, S10-T2b1).</summary>

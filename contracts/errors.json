@@ -517,6 +517,48 @@
       "owner": "Platform"
     },
     {
+      "code": "OFFICIAL_ALREADY_ASSIGNED",
+      "status": 409,
+      "message": "This person is already an official of this fixture. Remove them first to change their role.",
+      "owner": "Match Operations"
+    },
+    {
+      "code": "OFFICIAL_ASSIGNMENT_NOT_FOUND",
+      "status": 404,
+      "message": "The official wasn't found on this fixture.",
+      "owner": "Match Operations"
+    },
+    {
+      "code": "OFFICIAL_ASSIGNMENT_REMOVED",
+      "status": 409,
+      "message": "This official was already removed from the fixture.",
+      "owner": "Match Operations"
+    },
+    {
+      "code": "OFFICIAL_CONFLICT",
+      "status": 409,
+      "message": "This person officiates another fixture at that time.",
+      "owner": "Match Operations"
+    },
+    {
+      "code": "OFFICIAL_NOT_QUALIFIED",
+      "status": 422,
+      "message": "The person isn't active, or has no active official profile with this role in this sport.",
+      "owner": "Match Operations"
+    },
+    {
+      "code": "OFFICIAL_ROLE_FULL",
+      "status": 409,
+      "message": "The fixture already has as many officials in this role as the sport allows.",
+      "owner": "Match Operations"
+    },
+    {
+      "code": "OFFICIAL_ROLE_UNKNOWN",
+      "status": 422,
+      "message": "The sport has no such official role.",
+      "owner": "Match Operations"
+    },
+    {
       "code": "ORGANISATION_ALIAS_EXISTS",
       "status": 409,
       "message": "The organisation is already known by this name: its display, legal or short name or a current alias gives the same name key.",

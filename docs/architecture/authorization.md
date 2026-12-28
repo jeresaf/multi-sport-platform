@@ -355,7 +355,10 @@ Match day (S11 D19): `contest.read` (S11-T2b1; audit `NONE`, available while rea
 `TEAM_MANAGER`, scopable by `TENANT`, `COMPETITION` and `CONTEST`. A draft or unknown contest is `404 CONTEST_NOT_FOUND` to a
 tenant-wide role and `403` to one held at a competition or contest, since nothing is above it. S11-T2b2: the match board has two
 doors with it, `GET /contests` for roles held tenant-wide and `GET /competitions/{competitionId}/contests`, scoped by the
-competition; a role held at one contest reaches neither.
+competition; a role held at one contest reaches neither. S11-T3a: `contest.official.assign` (`REQUIRED`) and
+`contest.official.remove` (`REQUIRED_WITH_REASON`), both granted with `contest.read` and scopable as it is, for `TENANT_OWNER`,
+`TENANT_ADMIN` and `COMPETITION_MANAGER`, never a scorer. An official's other contest in a conflict is named only to someone
+with `contest.read` at it.
 
 Team operations (S08 D11, D13): `player_membership.read` and `staff_assignment.read` (audit `NONE`, available while
 read-only) for every role holding `team.read`; `player_membership.create`, `.update`, `.reinstate`, `.end` and

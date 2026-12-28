@@ -543,6 +543,10 @@ minutes past its planned start), never stored. The rules version is the one in f
 **As built (S11-T2b2):** the match board, `GET /api/admin/v1/contests` and `GET /api/admin/v1/competitions/{competitionId}/contests`
 (`contest.read`): published contests by day, the tenant's today by default, through `PublishedFixtureReader`, in a number of
 queries that doesn't grow with the page.
+**As built (S11-T3a):** officials (`operations.contest_officials`), under `/api/admin/v1/contests/{contestId}/officials`: a list,
+with the removed ones, assign and remove. Roles and their maximum come from the definition version the contest's rules pin; the
+person and capability from Registry's `IPeopleDirectory`. An assignment keeps the grade and the licence's last day it was
+judged on (owner, Q92), never the licence number.
 **DEMO seed (S10-T8a):** `operations.demo.fixtures` (order 60, after Competitions' editions) from the embedded
 `Seed/Demo/Data/demo-fixtures.json`, through the module's own commands as the system (docs/product/pilot-customer.md,
 "Demo fixtures").

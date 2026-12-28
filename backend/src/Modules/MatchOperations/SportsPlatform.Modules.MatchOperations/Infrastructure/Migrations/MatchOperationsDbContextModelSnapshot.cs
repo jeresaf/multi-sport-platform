@@ -374,6 +374,134 @@ namespace SportsPlatform.Modules.MatchOperations.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("SportsPlatform.Modules.MatchOperations.Domain.ContestOfficial", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("AssignedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("assigned_at")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<Guid>("AssignedById")
+                        .HasColumnType("uuid")
+                        .HasColumnName("assigned_by_id")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<string>("AssignedByKind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("assigned_by_kind")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<Guid>("ContestId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("contest_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<string>("Grade")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("grade")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<DateOnly?>("LicenceValidUntil")
+                        .HasColumnType("date")
+                        .HasColumnName("licence_valid_until")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<Guid>("PersonId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("person_id")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<string>("RemovalReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("removal_reason")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<DateTimeOffset?>("RemovedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("removed_at")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<Guid?>("RemovedById")
+                        .HasColumnType("uuid")
+                        .HasColumnName("removed_by_id")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<string>("RemovedByKind")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("removed_by_kind")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("role")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_contest_officials");
+
+                    b.HasIndex("TenantId", "ContestId")
+                        .HasDatabaseName("ix_contest_officials_tenant_id_contest_id");
+
+                    b.HasIndex("TenantId", "PersonId", "ContestId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_contest_officials_open")
+                        .HasFilter("status = 'ASSIGNED'");
+
+                    b.ToTable("contest_officials", "operations", t =>
+                        {
+                            t.HasCheckConstraint("ck_contest_officials_assigned_by_kind", "assigned_by_kind IN ('USER', 'SYSTEM', 'ANONYMOUS')");
+
+                            t.HasCheckConstraint("ck_contest_officials_removal", "num_nulls(removed_by_kind, removed_by_id, removed_at, removal_reason) = CASE status WHEN 'REMOVED' THEN 0 ELSE 4 END");
+
+                            t.HasCheckConstraint("ck_contest_officials_removed_by_kind", "removed_by_kind IN ('USER', 'SYSTEM', 'ANONYMOUS')");
+
+                            t.HasCheckConstraint("ck_contest_officials_status", "status IN ('ASSIGNED', 'REMOVED')");
+                        });
+                });
+
             modelBuilder.Entity("SportsPlatform.Modules.MatchOperations.Domain.ContestParticipant", b =>
                 {
                     b.Property<Guid>("Id")
@@ -808,6 +936,17 @@ namespace SportsPlatform.Modules.MatchOperations.Infrastructure.Migrations
 
                             t.HasCheckConstraint("ck_fixture_policies_venue_conflict", "venue_conflict IN ('REFUSE', 'WARN')");
                         });
+                });
+
+            modelBuilder.Entity("SportsPlatform.Modules.MatchOperations.Domain.ContestOfficial", b =>
+                {
+                    b.HasOne("SportsPlatform.Modules.MatchOperations.Domain.Contest", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "ContestId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_contest_officials_contests");
                 });
 
             modelBuilder.Entity("SportsPlatform.Modules.MatchOperations.Domain.ContestParticipant", b =>
