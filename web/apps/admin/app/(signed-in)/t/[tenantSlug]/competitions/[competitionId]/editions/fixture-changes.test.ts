@@ -1,7 +1,7 @@
 // A published fixture's history in words, and which cancelled fixtures take a replacement (S10 D7, D13, D14, T6b2).
 import { describe, expect, it } from "vitest";
 import { fixture, schedule } from "@/test/fixtures";
-import { fixtureHistory, replaceable, type FixtureDetail } from "./fixture-changes";
+import { fixtureHistory, moveWords, replaceable, type FixtureDetail } from "./fixture-changes";
 
 const at = (day: string) => `2027-02-${day}T09:00:00Z`;
 const by = { actorKind: "USER" as const, actorId: "0199a3f0-0000-7000-8000-000000000001" };
@@ -26,6 +26,20 @@ it("tells a fixture's history newest first, a postponed one's return once", () =
     ["Published for Sat, 6 Feb 2027, 15:00, at Bukoto Community Stadium", null, null],
   ]);
 });
+
+it.each([
+  ["NOT_STARTED", "DELAYED", "Delayed"],
+  ["DELAYED", "LIVE", "Started"],
+  ["LIVE", "INTERRUPTED", "Interrupted"],
+  ["INTERRUPTED", "SUSPENDED", "Suspended"],
+  ["SUSPENDED", "LIVE", "Resumed"],
+  ["INTERRUPTED", "LIVE", "Resumed"],
+  ["LIVE", "ABANDONED", "Abandoned"],
+  ["LIVE", "ENDED", "Ended"],
+  ["ENDED", "LIVE", "Reopened"],
+  ["ENDED", "CLOSED", "Closed"],
+  ["CLOSED", "ENDED", "Result reopened"],
+] as const)("says what %s to %s was", (from, to, words) => expect(moveWords(from, to)).toBe(words));
 
 describe("replaceable", () => {
   const cancelled = fixture({ publication: "PUBLISHED", status: "CANCELLED" });

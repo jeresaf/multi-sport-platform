@@ -3,6 +3,7 @@
 import type { components } from "@msp/api-client";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { call } from "@/lib/api";
+import { humanizeCode } from "@/lib/codes";
 import { ifMatch } from "@/lib/concurrency";
 import { useTenantWorkspace } from "@/lib/tenant-workspace";
 import { useFixtureCommandSettled } from "./fixture-commands";
@@ -99,9 +100,18 @@ export function replaceable(round: readonly Fixture[]): Set<string> {
   return new Set([...last].filter(([pairing]) => !taken.has(pairing)).map(([, fixture]) => fixture.id));
 }
 
+type Status = Fixture["status"];
+
+/** A change of status in words; what a contest goes back to depends on where it was (docs/domain/state-machines.md). */
+export function moveWords(from: Status, to: Status): string {
+  if (to === "LIVE") return from === "ENDED" ? "Reopened" : from === "INTERRUPTED" || from === "SUSPENDED" ? "Resumed" : "Started";
+  if (to === "ENDED" && from === "CLOSED") return "Result reopened";
+  return humanizeCode(to);
+}
+
 export type HistoryEntry = { key: string; occurredAt: string; what: string; reason: string | null; publicNote: string | null };
 
-/** A published fixture's history, newest first: its publication, each reschedule, its postponement and cancellation. */
+/** A published fixture's history, newest first: its publication, each reschedule, and each change of its status. */
 export function fixtureHistory({ scheduleVersions, statusChanges }: FixtureDetail, tenantTimeZone: string): HistoryEntry[] {
   const schedules = scheduleVersions.map(({ version, schedule, venue, reason, publicNote, occurredAt }) => ({
     key: `schedule-${version}`,
@@ -115,10 +125,10 @@ export function fixtureHistory({ scheduleVersions, statusChanges }: FixtureDetai
   // Back on (to NOT_STARTED) is its reschedule, listed with the same reason and note.
   const moves = statusChanges
     .filter((change) => change.to !== "NOT_STARTED")
-    .map(({ to, reason, publicNote, occurredAt }) => ({
+    .map(({ from, to, reason, publicNote, occurredAt }) => ({
       key: `status-${to}-${occurredAt}`,
       occurredAt,
-      what: to === "POSTPONED" ? "Postponed" : "Cancelled",
+      what: moveWords(from, to),
       reason,
       publicNote,
     }));

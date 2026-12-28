@@ -32,6 +32,7 @@ export const fixture = (change: Partial<Fixture> = {}): Fixture => ({
   timeZone: "Africa/Kampala",
   venue: { id: "v1", name: "Seeta Hill Sports Field", slug: "seeta-hill-sports-field", city: "Mukono" },
   status: "NOT_STARTED",
+  startingSoon: false,
   rescheduled: false,
   previousStartsAt: null,
   publicNote: null,

@@ -42,6 +42,14 @@ describe("FixtureCard", () => {
     expect(textOf(moved)).toContain("15:00 Moved from Fri 5 Feb, 15:00");
   });
 
+  it("keeps the time of one that has started, even abandoned, and says so in words", () => {
+    for (const [status, words] of [["LIVE", "Live"], ["ABANDONED", "Abandoned"], ["CLOSED", "Ended"]]) {
+      const html = card({ status });
+      expect(html).not.toContain("<s ");
+      expect(textOf(html)).toContain(`15:00 ${words} Bukoto`);
+    }
+  });
+
   it("says what isn't known yet", () => {
     const html = card({ venue: null, startsAt: null, away: { ...team(""), kind: "WINNER_OF", team: null, sourcePairingCode: "SEMI_FINALS_1" } });
     expect(textOf(html)).toContain("Time to be confirmed");

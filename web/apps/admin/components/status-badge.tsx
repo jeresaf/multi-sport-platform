@@ -11,10 +11,12 @@ import {
   Clock,
   DoorClosed,
   DoorOpen,
+  Flag,
   Hourglass,
   Lock,
   LockOpen,
   type LucideIcon,
+  Radio,
 } from "lucide-react";
 import { humanizeCode } from "@/lib/codes";
 
@@ -46,6 +48,11 @@ const icons: Readonly<Record<string, LucideIcon>> = {
   IN_PROGRESS: CirclePlay,
   PUBLISHED: CircleCheck,
   POSTPONED: CirclePause,
+  DELAYED: Hourglass,
+  LIVE: Radio,
+  INTERRUPTED: CirclePause,
+  ABANDONED: CircleX,
+  ENDED: Flag,
   LOCKED: Lock,
   REOPENED: LockOpen,
 };

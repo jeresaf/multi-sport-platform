@@ -168,7 +168,30 @@ export function startWords(fixture: Fixture, siteTimeZone: string): string | nul
 /** Whether the fixture won't be played when it was planned. */
 export const isOff = (fixture: Pick<Fixture, "status">) => fixture.status === "POSTPONED" || fixture.status === "CANCELLED";
 
-/** What changed since the fixture was published, in words; null for one that stands as announced. */
+/** How a fixture's status is coloured, always beside its words (design-system.md). */
+export type Tone = "live" | "info" | "warning" | "danger" | "neutral";
+
+export function statusTone({ status, startingSoon }: Pick<Fixture, "status" | "startingSoon">): Tone {
+  switch (status) {
+    case "NOT_STARTED":
+      return startingSoon ? "info" : "warning";
+    case "LIVE":
+      return "live";
+    case "DELAYED":
+    case "INTERRUPTED":
+    case "SUSPENDED":
+      return "warning";
+    case "POSTPONED":
+    case "CANCELLED":
+    case "ABANDONED":
+      return "danger";
+    case "ENDED":
+    case "CLOSED":
+      return "neutral";
+  }
+}
+
+/** Where a fixture stands, or what changed since it was published, in words; null for one still to come as announced. */
 export function statusWords(fixture: Fixture): string | null {
   const previous = fixture.previousStartsAt === null ? null : dayAndTime(fixture.previousStartsAt, fixture.timeZone);
   switch (fixture.status) {
@@ -177,9 +200,19 @@ export function statusWords(fixture: Fixture): string | null {
     case "CANCELLED":
       return "Cancelled";
     case "NOT_STARTED":
-      if (!fixture.rescheduled) return null;
-      return previous ? `Moved from ${previous}` : "Rescheduled";
-    default:
+      return [
+        ...(fixture.startingSoon ? ["Starting soon"] : []),
+        ...(fixture.rescheduled ? [previous ? `Moved from ${previous}` : "Rescheduled"] : []),
+      ].join(" · ") || null;
+    // Its result's approval is the organisation's step, not the public's.
+    case "CLOSED":
+      return "Ended";
+    case "DELAYED":
+    case "LIVE":
+    case "INTERRUPTED":
+    case "SUSPENDED":
+    case "ABANDONED":
+    case "ENDED":
       return humanizeCode(fixture.status);
   }
 }

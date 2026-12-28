@@ -128,7 +128,7 @@ export function generatedWords({ created, removedGenerated, removedManual }: Gen
 }
 
 /** How many fixtures a round has. */
-export const totalOf = (round: FixtureRound) => round.drafts + round.published + round.postponed + round.cancelled;
+export const totalOf = (round: FixtureRound) => round.drafts + round.published + round.postponed + round.cancelled + round.abandoned;
 
 /** A round's counts: "2 drafts, 1 published, 2 without a date, 1 in conflict", or that it has none. */
 export function roundCounts(round: FixtureRound): string {
@@ -137,6 +137,7 @@ export function roundCounts(round: FixtureRound): string {
     ...(round.published > 0 ? [`${round.published} published`] : []),
     ...(round.postponed > 0 ? [`${round.postponed} postponed`] : []),
     ...(round.cancelled > 0 ? [`${round.cancelled} cancelled`] : []),
+    ...(round.abandoned > 0 ? [`${round.abandoned} abandoned`] : []),
     ...(round.undated > 0 ? [`${round.undated} without a date`] : []),
     ...(round.conflicts > 0 ? [`${round.conflicts} in conflict`] : []),
   ];
