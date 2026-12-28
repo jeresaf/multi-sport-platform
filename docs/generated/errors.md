@@ -63,6 +63,7 @@ the message is the default title and may change.
 | `ENTITLEMENT_QUOTA_EXCEEDED` | 403 | The tenant has reached a limit of its plan. | Tenancy |
 | `ENTITLEMENT_REQUIRED` | 403 | The tenant's plan doesn't include this feature. | Tenancy |
 | `FIXTURE_COMPETITION_ARCHIVED` | 409 | The competition is archived: unarchive it before changing its fixtures. | Match Operations |
+| `FIXTURE_COMPETITION_NOT_FOUND` | 404 | The competition was not found. | Match Operations |
 | `FIXTURE_CONFLICT` | 409 | Some fixtures clash, and the organisation's fixture rules don't allow it. | Match Operations |
 | `FIXTURE_CONFLICT_REVIEW_REQUIRED` | 422 | Some fixtures have conflicts. Review them and confirm. | Match Operations |
 | `FIXTURE_EDITION_NOT_FOUND` | 404 | The edition was not found in this competition. | Match Operations |

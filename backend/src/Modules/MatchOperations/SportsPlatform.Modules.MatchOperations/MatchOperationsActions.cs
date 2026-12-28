@@ -13,7 +13,7 @@ public static class MatchOperationsActions
 
     public static readonly ActionDefinition ContestRead = new(
         "contest.read",
-        "View a published fixture on its own: its sides, schedule, venue, status, rules version and history.",
+        "View the match board, and a published fixture on its own: its sides, schedule, venue, status, rules version and history.",
         ActionScope.Tenant,
         AuditRequirement.None,
         since: "S11",

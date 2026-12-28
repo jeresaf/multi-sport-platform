@@ -56,7 +56,14 @@ public sealed record TeamFixtureEditionResponse(
 public sealed record TeamFixtureSideResponse(
     [property: PersonalData(PersonalDataClass.Internal)] ParticipantKind Kind,
     [property: PersonalData(PersonalDataClass.Internal)] FixtureTeamResponse? Team,
-    [property: PersonalData(PersonalDataClass.Internal)] string? SourcePairingCode);
+    [property: PersonalData(PersonalDataClass.Internal)] string? SourcePairingCode)
+{
+    public static TeamFixtureSideResponse Of(PublishedSide side)
+    {
+        ArgumentNullException.ThrowIfNull(side);
+        return new(side.Kind, side.Team is { } team ? FixtureReader.ToResponse(team) : null, side.SourcePairingCode);
+    }
+}
 
 /// <summary>The list's days, both included, and page; <paramref name="After"/> is the previous page's last fixture.</summary>
 public sealed record TeamFixturesQuery(DateOnly? From, DateOnly? To, int Limit, PublishedFixtureCursor? After);
@@ -145,8 +152,8 @@ public sealed class ListTeamFixturesHandler(PublishedFixtureReader reader, ITeam
             new TeamFixtureEditionResponse(edition.Id, edition.Label),
             contest.StageCode,
             contest.RoundCode,
-            SideOf(fixture.Home),
-            SideOf(fixture.Away),
+            TeamFixtureSideResponse.Of(fixture.Home),
+            TeamFixtureSideResponse.Of(fixture.Away),
             fixture.Version.LocalDate,
             fixture.Version.TimeZone,
             FixtureReader.ScheduleOf(contest),
@@ -156,9 +163,6 @@ public sealed class ListTeamFixturesHandler(PublishedFixtureReader reader, ITeam
             fixture.PreviousStartsAt,
             fixture.PublicNote);
     }
-
-    private static TeamFixtureSideResponse SideOf(PublishedSide side) =>
-        new(side.Kind, side.Team is { } team ? FixtureReader.ToResponse(team) : null, side.SourcePairingCode);
 }
 
 /// <summary><c>GET /api/admin/v1/teams/{teamId}/fixtures</c>, the team's door (S10 D19).</summary>

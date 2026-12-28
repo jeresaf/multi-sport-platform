@@ -96,6 +96,9 @@ public sealed record ListFixturesRequest(
 
     public static bool IsStatus(string value) => _statuses.ContainsKey(value);
 
+    /// <summary>The status <paramref name="value"/> names; call it only when <see cref="IsStatus"/> says it is one.</summary>
+    public static ContestStatus StatusOf(string value) => _statuses[value];
+
     public static bool TryParseId(string value, out Guid id) => Guid.TryParseExact(value, "D", out id);
 
     public static bool TryParseDate(string value, out DateOnly date) =>

@@ -468,6 +468,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/v1/contests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the organisation's contests
+         * @description The match board: the published contests of every competition, archived ones included, by day, start and ID; never drafts. `from` and `to` are days (YYYY-MM-DD, both included) of the contest's own time zone: without either, the organisation's today; with one, the other end is open. The answer's `from` and `to` are the days it covers: send them with `cursor` for the next page. `status`, `venueId` and `teamId` (either side) narrow it; an unknown one matches nothing. A postponed contest has no `schedule` and stays on the last day it had (`localDate`), with that start in `previousStartsAt`. `startingSoon`: it hasn't started and does so within the organisation's setting; `late`: it hasn't started more than 15 minutes after its planned start. `limit` is 1–100 (50). Available while the tenant is read-only.
+         */
+        get: operations["ListContests"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/v1/competitions/{competitionId}/contests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List a competition's contests
+         * @description The match board of one competition: its published contests, by day, start and ID; never drafts. `from` and `to` are days (YYYY-MM-DD, both included) of the contest's own time zone: without either, the organisation's today; with one, the other end is open. The answer's `from` and `to` are the days it covers: send them with `cursor` for the next page. `status`, `venueId` and `teamId` (either side) narrow it; an unknown one matches nothing. A postponed contest has no `schedule` and stays on the last day it had (`localDate`), with that start in `previousStartsAt`. `startingSoon`: it hasn't started and does so within the organisation's setting; `late`: it hasn't started more than 15 minutes after its planned start. `limit` is 1–100 (50). Available while the tenant is read-only. A competition that isn't the organisation's is FIXTURE_COMPETITION_NOT_FOUND.
+         */
+        get: operations["ListCompetitionContests"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/v1/tenant/sports": {
         parameters: {
             query?: never;
@@ -5360,6 +5400,34 @@ export interface components {
             label: string;
         };
         /**
+         * @description A published contest on the board. `localDate` is its day in `timeZone`. A postponed one has no `schedule`; it
+         *     stays on the last day it had, and `previousStartsAt` is when it was to start. `rescheduled` says it was moved since
+         *     it was published, with `previousStartsAt` when its time changed. `startingSoon` and `late` are derived, as of
+         *     the answer.
+         */
+        ContestListItemResponse: {
+            /** Format: uuid */
+            id: string;
+            competition: components["schemas"]["ContestCompetitionResponse"];
+            edition: components["schemas"]["ContestEditionResponse"];
+            stageCode: string;
+            roundCode: string;
+            home: components["schemas"]["TeamFixtureSideResponse"];
+            away: components["schemas"]["TeamFixtureSideResponse"];
+            /** Format: date */
+            localDate: string;
+            timeZone: string;
+            schedule: null | components["schemas"]["FixtureScheduleResponse"];
+            venue: null | components["schemas"]["FixtureVenueResponse"];
+            status: components["schemas"]["ContestStatus"];
+            startingSoon: boolean;
+            late: boolean;
+            rescheduled: boolean;
+            /** Format: date-time */
+            previousStartsAt: null | string;
+            publicNote: null | string;
+        };
+        /**
          * @description A published contest as its own page shows it (S11 D2). `schedule` is null while it is postponed, or when it was cancelled then. `startingSoon` and
          *     `late` are derived, as of the answer. `rulesVersion`: the version of the edition's rules in force at its planned
          *     start, or the current one without a schedule. The histories are newest first.
@@ -6613,6 +6681,18 @@ export interface components {
         };
         ListCompetitionStatusChangesResponse: {
             items: components["schemas"]["CompetitionStatusChangeResponse"][];
+        };
+        /**
+         * @description A page of the match board (S11 D2). `from` and `to` are the days it covers, null for an open end: the tenant's
+         *     today when the request named neither.
+         */
+        ListContestsResponse: {
+            /** Format: date */
+            from: null | string;
+            /** Format: date */
+            to: null | string;
+            items: components["schemas"]["ContestListItemResponse"][];
+            page: components["schemas"]["PageInfo"];
         };
         ListCountriesResponse: {
             items: components["schemas"]["CountryResponse"][];
@@ -11123,6 +11203,127 @@ export interface operations {
                 };
             };
             /** @description Problem Details; `code`: `FIXTURE_TEAM_NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ListContests: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+                status?: "NOT_STARTED" | "DELAYED" | "POSTPONED" | "CANCELLED" | "LIVE" | "INTERRUPTED" | "SUSPENDED" | "ABANDONED" | "ENDED" | "CLOSED";
+                venueId?: string;
+                teamId?: string;
+                limit?: number;
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListContestsResponse"];
+                };
+            };
+            /** @description Problem Details; `code`: `VALIDATION_INVALID_QUERY` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ListCompetitionContests: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+                status?: "NOT_STARTED" | "DELAYED" | "POSTPONED" | "CANCELLED" | "LIVE" | "INTERRUPTED" | "SUSPENDED" | "ABANDONED" | "ENDED" | "CLOSED";
+                venueId?: string;
+                teamId?: string;
+                limit?: number;
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                competitionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListContestsResponse"];
+                };
+            };
+            /** @description Problem Details; `code`: `VALIDATION_INVALID_QUERY` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `FIXTURE_COMPETITION_NOT_FOUND` */
             404: {
                 headers: {
                     [name: string]: unknown;

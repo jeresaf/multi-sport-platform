@@ -44,6 +44,9 @@ public static class MatchOperationsErrors
     public static readonly Error FixtureStageInvalid = new(
         "FIXTURE_STAGE_INVALID", "Extra fixtures can only be added to a league stage.", ErrorKind.Unprocessable);
 
+    public static readonly Error FixtureCompetitionNotFound = new(
+        "FIXTURE_COMPETITION_NOT_FOUND", "The competition was not found.", ErrorKind.NotFound);
+
     public static readonly Error FixtureEditionNotFound = new(
         "FIXTURE_EDITION_NOT_FOUND", "The edition was not found in this competition.", ErrorKind.NotFound);
 

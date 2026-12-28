@@ -36,7 +36,7 @@ public sealed class ListPublicFixturesHandler(
         }
 
         return query.IsByDay
-            ? await ByDayAsync(fixtures, query.Date ?? await TodayAsync(cancellationToken), cancellationToken)
+            ? await ByDayAsync(fixtures, query.Date ?? await tenantAccess.GetDayAsync(TenantId, timeProvider.GetUtcNow(), cancellationToken), cancellationToken)
             : await PageAsync(fixtures, query, cancellationToken);
     }
 
@@ -125,10 +125,4 @@ public sealed class ListPublicFixturesHandler(
             : null);
 
     private Guid TenantId => tenantContext.TenantId ?? throw new InvalidOperationException("Public fixtures are read under a tenant.");
-
-    private async Task<DateOnly> TodayAsync(CancellationToken cancellationToken)
-    {
-        var zone = TimeZoneInfo.FindSystemTimeZoneById(await tenantAccess.GetTimeZoneAsync(TenantId, cancellationToken));
-        return DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(timeProvider.GetUtcNow(), zone).DateTime);
-    }
 }

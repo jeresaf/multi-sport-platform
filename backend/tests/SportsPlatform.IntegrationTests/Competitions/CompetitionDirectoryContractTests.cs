@@ -91,6 +91,19 @@ public sealed class CompetitionDirectoryContractTests(PostgresFixture fixture) :
         (await ReadAsync(elssc, directory => directory.ListArchivedIdsAsync(Ct))).ShouldBeEmpty();
     }
 
+    [Fact]
+    public async Task A_competition_exists_in_its_own_tenant_whatever_its_status()
+    {
+        var (kmsa, owner) = await FootballTenantAsync("kmsa", IdentityRoles.TenantOwner);
+        var archived = await LeagueAsync(owner, "Metro Challenge Cup");
+        await MoveCompetitionAsync(owner, archived, "ARCHIVED", "No longer played");
+        var (elssc, _) = await FootballTenantAsync("elssc", IdentityRoles.TenantOwner);
+
+        (await ReadAsync(kmsa, directory => directory.ExistsAsync(archived, Ct))).ShouldBeTrue();
+        (await ReadAsync(kmsa, directory => directory.ExistsAsync(Guid.CreateVersion7(), Ct))).ShouldBeFalse();
+        (await ReadAsync(elssc, directory => directory.ExistsAsync(archived, Ct))).ShouldBeFalse();
+    }
+
     // The mapping is written by hand; S13 adds statuses.
     [Fact]
     public void Every_edition_status_has_a_contract_state_of_its_name() =>

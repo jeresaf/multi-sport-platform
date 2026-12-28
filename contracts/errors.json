@@ -343,6 +343,12 @@
       "owner": "Match Operations"
     },
     {
+      "code": "FIXTURE_COMPETITION_NOT_FOUND",
+      "status": 404,
+      "message": "The competition was not found.",
+      "owner": "Match Operations"
+    },
+    {
       "code": "FIXTURE_CONFLICT",
       "status": 409,
       "message": "Some fixtures clash, and the organisation's fixture rules don't allow it.",

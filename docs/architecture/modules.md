@@ -454,7 +454,7 @@ pairings with their IDs). `Competitions.Contracts` references `SportsConfigurati
 stage and pairing kinds.
 **S10-T1a:** Contracts `ICompetitionDirectory`, no action checked: `GetEditionsAsync(ids)` and
 `FindEditionAsync(competitionSlug, editionSlug)` (label, slug, dates and status, with the competition's names, slug,
-variant, logo and whether it is archived; any status) and `ListArchivedIdsAsync()` (the archived competitions, for
+variant, logo and whether it is archived; any status), `ExistsAsync(competitionId)` (any status, S11-T2b2) and `ListArchivedIdsAsync()` (the archived competitions, for
 public reads to leave out). A pairing's entrant side gives its team, a removed entrant's too. Contracts event
 `EditionCancelled.V1`, published by `edition.cancel` after a draft's `EditionRulesFrozen.V1` (consumed by
 Match Operations' `operations.edition_cancelled`, S10-T3b2).
@@ -540,6 +540,9 @@ doesn't, and rounds count it on its own. The public read's `startingSoon` uses T
 (`contest.read`, at the tenant, the competition or the contest) answers one published contest with its place, sides, schedule,
 venue, status, rules version and history. `ContestTiming` derives `startingSoon` and `late` (`NOT_STARTED` more than 15
 minutes past its planned start), never stored. The rules version is the one in force at the planned start, until T5 stores it.
+**As built (S11-T2b2):** the match board, `GET /api/admin/v1/contests` and `GET /api/admin/v1/competitions/{competitionId}/contests`
+(`contest.read`): published contests by day, the tenant's today by default, through `PublishedFixtureReader`, in a number of
+queries that doesn't grow with the page.
 **DEMO seed (S10-T8a):** `operations.demo.fixtures` (order 60, after Competitions' editions) from the embedded
 `Seed/Demo/Data/demo-fixtures.json`, through the module's own commands as the system (docs/product/pilot-customer.md,
 "Demo fixtures").

@@ -35,6 +35,9 @@ internal sealed class CompetitionDirectory(CompetitionsDbContext context) : ICom
             edition => edition.Slug == editionSlug, competition => competition.Slug == competitionSlug, cancellationToken)).SingleOrDefault();
     }
 
+    public async Task<bool> ExistsAsync(Guid competitionId, CancellationToken cancellationToken) =>
+        await context.Set<Competition>().AsNoTracking().AnyAsync(c => c.Id == competitionId, cancellationToken);
+
     public async Task<IReadOnlyList<Guid>> ListArchivedIdsAsync(CancellationToken cancellationToken) =>
         await context.Set<Competition>().AsNoTracking()
             .Where(c => c.Status == CompetitionStatus.Archived)

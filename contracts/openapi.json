@@ -1738,6 +1738,292 @@
         }
       }
     },
+    "/api/admin/v1/contests": {
+      "get": {
+        "tags": [
+          "Contests"
+        ],
+        "summary": "List the organisation's contests",
+        "description": "The match board: the published contests of every competition, archived ones included, by day, start and ID; never drafts. `from` and `to` are days (YYYY-MM-DD, both included) of the contest's own time zone: without either, the organisation's today; with one, the other end is open. The answer's `from` and `to` are the days it covers: send them with `cursor` for the next page. `status`, `venueId` and `teamId` (either side) narrow it; an unknown one matches nothing. A postponed contest has no `schedule` and stays on the last day it had (`localDate`), with that start in `previousStartsAt`. `startingSoon`: it hasn't started and does so within the organisation's setting; `late`: it hasn't started more than 15 minutes after its planned start. `limit` is 1–100 (50). Available while the tenant is read-only.",
+        "operationId": "ListContests",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "enum": [
+                "NOT_STARTED",
+                "DELAYED",
+                "POSTPONED",
+                "CANCELLED",
+                "LIVE",
+                "INTERRUPTED",
+                "SUSPENDED",
+                "ABANDONED",
+                "ENDED",
+                "CLOSED"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "venueId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "teamId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer",
+              "default": 50
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListContestsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem Details; `code`: `VALIDATION_INVALID_QUERY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "VALIDATION_INVALID_QUERY"
+            ]
+          },
+          "401": {
+            "description": "Problem Details; `code`: `AUTH_UNAUTHENTICATED`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_UNAUTHENTICATED"
+            ]
+          },
+          "403": {
+            "description": "Problem Details; `code`: `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_FORBIDDEN",
+              "AUTH_TENANT_FORBIDDEN",
+              "TENANT_BLOCKED",
+              "TENANT_PROVISIONING"
+            ]
+          }
+        }
+      }
+    },
+    "/api/admin/v1/competitions/{competitionId}/contests": {
+      "get": {
+        "tags": [
+          "Contests"
+        ],
+        "summary": "List a competition's contests",
+        "description": "The match board of one competition: its published contests, by day, start and ID; never drafts. `from` and `to` are days (YYYY-MM-DD, both included) of the contest's own time zone: without either, the organisation's today; with one, the other end is open. The answer's `from` and `to` are the days it covers: send them with `cursor` for the next page. `status`, `venueId` and `teamId` (either side) narrow it; an unknown one matches nothing. A postponed contest has no `schedule` and stays on the last day it had (`localDate`), with that start in `previousStartsAt`. `startingSoon`: it hasn't started and does so within the organisation's setting; `late`: it hasn't started more than 15 minutes after its planned start. `limit` is 1–100 (50). Available while the tenant is read-only. A competition that isn't the organisation's is FIXTURE_COMPETITION_NOT_FOUND.",
+        "operationId": "ListCompetitionContests",
+        "parameters": [
+          {
+            "name": "competitionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "enum": [
+                "NOT_STARTED",
+                "DELAYED",
+                "POSTPONED",
+                "CANCELLED",
+                "LIVE",
+                "INTERRUPTED",
+                "SUSPENDED",
+                "ABANDONED",
+                "ENDED",
+                "CLOSED"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "venueId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "teamId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer",
+              "default": 50
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListContestsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem Details; `code`: `VALIDATION_INVALID_QUERY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "VALIDATION_INVALID_QUERY"
+            ]
+          },
+          "404": {
+            "description": "Problem Details; `code`: `FIXTURE_COMPETITION_NOT_FOUND`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "FIXTURE_COMPETITION_NOT_FOUND"
+            ]
+          },
+          "401": {
+            "description": "Problem Details; `code`: `AUTH_UNAUTHENTICATED`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_UNAUTHENTICATED"
+            ]
+          },
+          "403": {
+            "description": "Problem Details; `code`: `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_FORBIDDEN",
+              "AUTH_TENANT_FORBIDDEN",
+              "TENANT_BLOCKED",
+              "TENANT_PROVISIONING"
+            ]
+          }
+        }
+      }
+    },
     "/api/admin/v1/tenant/sports": {
       "get": {
         "tags": [
@@ -31227,6 +31513,105 @@
           }
         }
       },
+      "ContestListItemResponse": {
+        "required": [
+          "id",
+          "competition",
+          "edition",
+          "stageCode",
+          "roundCode",
+          "home",
+          "away",
+          "localDate",
+          "timeZone",
+          "schedule",
+          "venue",
+          "status",
+          "startingSoon",
+          "late",
+          "rescheduled",
+          "previousStartsAt",
+          "publicNote"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "competition": {
+            "$ref": "#/components/schemas/ContestCompetitionResponse"
+          },
+          "edition": {
+            "$ref": "#/components/schemas/ContestEditionResponse"
+          },
+          "stageCode": {
+            "type": "string"
+          },
+          "roundCode": {
+            "type": "string"
+          },
+          "home": {
+            "$ref": "#/components/schemas/TeamFixtureSideResponse"
+          },
+          "away": {
+            "$ref": "#/components/schemas/TeamFixtureSideResponse"
+          },
+          "localDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "timeZone": {
+            "type": "string"
+          },
+          "schedule": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/FixtureScheduleResponse"
+              }
+            ]
+          },
+          "venue": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/FixtureVenueResponse"
+              }
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/ContestStatus"
+          },
+          "startingSoon": {
+            "type": "boolean"
+          },
+          "late": {
+            "type": "boolean"
+          },
+          "rescheduled": {
+            "type": "boolean"
+          },
+          "previousStartsAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "publicNote": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "description": "A published contest on the board. `localDate` is its day in `timeZone`. A postponed one has no `schedule`; it\nstays on the last day it had, and `previousStartsAt` is when it was to start. `rescheduled` says it was moved since\nit was published, with `previousStartsAt` when its time changed. `startingSoon` and `late` are derived, as of\nthe answer."
+      },
       "ContestResponse": {
         "required": [
           "id",
@@ -35262,6 +35647,41 @@
             }
           }
         }
+      },
+      "ListContestsResponse": {
+        "required": [
+          "from",
+          "to",
+          "items",
+          "page"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "to": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ContestListItemResponse"
+            }
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageInfo"
+          }
+        },
+        "description": "A page of the match board (S11 D2). `from` and `to` are the days it covers, null for an open end: the tenant's\ntoday when the request named neither."
       },
       "ListCountriesResponse": {
         "required": [
@@ -46575,6 +46995,9 @@
       "name": "Fixtures"
     },
     {
+      "name": "Contests"
+    },
+    {
       "name": "Tenant sports"
     },
     {
@@ -46621,9 +47044,6 @@
     },
     {
       "name": "Competitions"
-    },
-    {
-      "name": "Contests"
     },
     {
       "name": "Fixture policies"
