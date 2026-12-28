@@ -28,6 +28,7 @@ from definitions (Match, Game, Bout, Innings…). New terms are added here first
 | Athlete profile | A person's participation identity in one sport variant | Person biodata |
 | Staff profile | A person's staff capability (coach, physio…) | Staff assignment to a team |
 | Official profile | A person's officiating capability, grades, licences | Contest assignment |
+| Official assignment | A person officiating one contest in one role, with the grade and licence day it was judged on | Official profile |
 | Guardian consent | Recorded consent for a minor's data/public exposure | Registration approval |
 | Organisation | Long-lived institution: club, school, academy, federation, company | Team, tenant |
 | Team | Persistent playing identity (e.g. Ntinda Swifts FC Senior Men) | Roster, organisation |

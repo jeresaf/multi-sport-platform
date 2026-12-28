@@ -57,15 +57,11 @@ public sealed class GetContestHandler(
             fixture.Status,
             ContestTiming.IsStartingSoon(fixture.Status, fixture.Schedule?.StartsAt, now, window),
             ContestTiming.IsLate(fixture.Status, fixture.Schedule?.StartsAt, now),
-            RulesVersionAt(structure.RulesVersions, fixture.Schedule?.StartsAt),
+            ContestRulesVersion.At(structure.RulesVersions, fixture.Schedule?.StartsAt).Version,
             await reader.VersionsAsync(contestId, cancellationToken),
             await reader.StatusChangesAsync(contestId, cancellationToken),
             fixture.Version));
     }
-
-    // The first version froze before any fixture was published; a contest planned for an earlier instant has that one.
-    private static int RulesVersionAt(IReadOnlyList<EditionRulesView> versions, DateTimeOffset? startsAt) =>
-        (startsAt is { } start ? versions.LastOrDefault(v => v.EffectiveFrom <= start) ?? versions[0] : versions[^1]).Version;
 }
 
 /// <summary><c>GET /api/admin/v1/contests/{contestId}</c>.</summary>

@@ -10,15 +10,34 @@ namespace SportsPlatform.Modules.MatchOperations;
 public static class MatchOperationsActions
 {
     private static readonly AssignmentScope[] _competitionScopes = [AssignmentScope.Tenant, AssignmentScope.Competition];
+    private static readonly AssignmentScope[] _contestScopes = [AssignmentScope.Tenant, AssignmentScope.Competition, AssignmentScope.Contest];
 
     public static readonly ActionDefinition ContestRead = new(
         "contest.read",
-        "View the match board, and a published fixture on its own: its sides, schedule, venue, status, rules version and history.",
+        "View the match board, and a published fixture on its own: its sides, schedule, venue, status, rules version, history and officials.",
         ActionScope.Tenant,
         AuditRequirement.None,
         since: "S11",
-        scopableBy: [AssignmentScope.Tenant, AssignmentScope.Competition, AssignmentScope.Contest],
+        scopableBy: _contestScopes,
         availableWhenReadOnly: true);
+
+    public static readonly ActionDefinition ContestOfficialAssign = new(
+        "contest.official.assign",
+        "Assign an official to a published fixture that isn't over or off, in one of the sport's official roles.",
+        ActionScope.Tenant,
+        AuditRequirement.Required,
+        since: "S11",
+        scopableBy: _contestScopes,
+        grantedWith: ["contest.read"]);
+
+    public static readonly ActionDefinition ContestOfficialRemove = new(
+        "contest.official.remove",
+        "Remove an official from a published fixture that isn't over or off, with a reason; the assignment is kept.",
+        ActionScope.Tenant,
+        AuditRequirement.RequiredWithReason,
+        since: "S11",
+        scopableBy: _contestScopes,
+        grantedWith: ["contest.read"]);
 
     // Scopable by TEAM as well: a team manager reads their team's fixtures through the team's door (S10-T5c).
     public static readonly ActionDefinition FixtureRead = new(

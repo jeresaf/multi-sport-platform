@@ -6,15 +6,15 @@ at the start of every review.
 ## Now
 
 - **Current slice:** S11 — Match day (docs/build/slices/S11-match-day.md, written by the S10 slice review). S00–S10 are done
-- **Current task:** S11-T2b2 — the match board's read (in review)
-- **Next:** S11-T3a — officials: assign and remove
+- **Current task:** S11-T3a — officials: assign and remove (in review)
+- **Next:** S11-T3b — officials: candidates, reviews and flags
 - **Blocked on:** —
 
 ## Next up
 
-1. S11-T3a — officials: assign and remove (S11 D4, D5)
-2. S11-T3b — officials: candidates, reviews and flags (S11 D5)
-3. S11-T4a — lineups: the model, drafts, candidates and the checks (S11 D6, D7)
+1. S11-T3b — officials: candidates, reviews and flags (S11 D5)
+2. S11-T4a — lineups: the model, drafts, candidates and the checks (S11 D6, D7)
+3. S11-T4b — lineups: submit, approve, return, late change and revisions (S11 D8)
 
 ## Log
 
@@ -241,6 +241,7 @@ at the start of every review.
 | 2026-12-28 | S11-T2a | #228 | Match Operations' `ContestStatus` has all ten statuses, mapped once to the engines' own (`EngineStatuses`); migration `LiveContestStatuses` (two check constraints); started contests hold their teams, venue and kick-off, abandoned ones don't; rounds count `abandoned`; the public read's `startingSoon`; words, icons and tones for every status on both sites | Owner's choice: "Starting soon" from the tenant's setting, not the edition's rules (D2, D23, D26 corrected). No contest can reach a new status before T5 |
 | 2026-12-28 | S11-T2b1 | #229 | A role can be held at one contest: `ContestScopeChain` (its competition above it, never its teams), assigning and inviting at a published contest that isn't over or off, its name in invitations; `contest.read` and `GET /contests/{contestId}` with `startingSoon`, `late`, the rules version and the history; the Host requires `.ScopedBy` on admin routes with `{contestId}` | T2b split in two (owner). Start and end times wait for T5b. No migration, event, error code or package; `CONTEST_NOT_FOUND`'s message no longer says "in this edition" |
 | 2026-12-28 | S11-T2b2 | #230 | The match board: `GET /contests` (tenant-wide) and `GET /competitions/{competitionId}/contests`, published contests by day (the tenant's today by default) with `status`, `venueId`, `teamId`, cursor, `startingSoon` and `late`; the number of queries is the same for any page (test) | The answer names the days it covers (`from`, `to`), beyond the spec. New error `FIXTURE_COMPETITION_NOT_FOUND` and `ICompetitionDirectory.ExistsAsync`, not in the plan (pre-review: an unknown ID in the path is 404). No migration, action, event or package. T2 complete |
+| 2026-12-28 | S11-T3a | #231 | A contest's officials: `GET` and `POST /contests/{contestId}/officials` and `POST …/{assignmentId}/remove`; roles and their maximum from the definition the rules pin, no two contests at once, the grade and licence day kept as they were; actions `contest.official.assign` and `.remove`; migration `ContestOfficials` (one table) | Owner's choices: the read (not in the spec), no maximum for referees (Q102), an expired licence accepted until T3b, a new role is a new assignment. Seven new error codes, four beyond the spec. No event or package |
 
 ## Deviations from spec (agreed)
 
@@ -925,9 +926,6 @@ S11 are with the S11 spec's "Carried over from S10" and listed below. Each item 
 from S10")
 - `operations.edition_cancelled` cancels every published contest of the edition: it throws on one that is delayed or has started, so it
   changes in the PR that builds `contest.start` (S11-T5b, D15).
-- Official licences are overwritten in place (S06-T4b2): a renewal replaces the grade, licence number and valid-until,
-  and the audit entry leaves them out, so nothing records which licence held on a past date (AR-18). S11-T3a keeps on each
-  assignment what it was judged on (D4; owner, review #103 Q1).
 - Rosters lock by hand only, whatever the rules' `FIRST_CONTEST` policy (Q75): S11-T5d (D16).
 
 **From S11** (each names its trigger)

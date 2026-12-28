@@ -474,6 +474,12 @@ cricket `FIRST_INNINGS`, `INNINGS_BREAK`, `SECOND_INNINGS`, `SUPER_OVER`). Betwe
 the phase is a `BREAK` such as `AWAITING_EXTRA_TIME`. Never combine status and phase (`LIVE_SECOND_HALF` is
 forbidden).
 
+### Official assignment (stored, as built in S11-T3a)
+
+`ASSIGNED ──contest.official.remove (reason)──► REMOVED`, for good: the row stays, and the person can be assigned again as
+another assignment. Both changes need a published contest that isn't `ENDED`, `CLOSED`, `ABANDONED` or `CANCELLED`. A
+postponed contest keeps its officials.
+
 ### Lineup
 
 ```text

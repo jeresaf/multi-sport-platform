@@ -14,6 +14,27 @@ public static class MatchOperationsErrors
     public static readonly Error ContestStatusInvalid = new(
         "CONTEST_STATUS_INVALID", "The fixture's status doesn't allow this change.", ErrorKind.Conflict);
 
+    public static readonly Error OfficialAlreadyAssigned = new(
+        "OFFICIAL_ALREADY_ASSIGNED", "This person is already an official of this fixture. Remove them first to change their role.", ErrorKind.Conflict);
+
+    public static readonly Error OfficialAssignmentNotFound = new(
+        "OFFICIAL_ASSIGNMENT_NOT_FOUND", "The official wasn't found on this fixture.", ErrorKind.NotFound);
+
+    public static readonly Error OfficialAssignmentRemoved = new(
+        "OFFICIAL_ASSIGNMENT_REMOVED", "This official was already removed from the fixture.", ErrorKind.Conflict);
+
+    public static readonly Error OfficialConflict = new(
+        "OFFICIAL_CONFLICT", "This person officiates another fixture at that time.", ErrorKind.Conflict);
+
+    public static readonly Error OfficialNotQualified = new(
+        "OFFICIAL_NOT_QUALIFIED", "The person isn't active, or has no active official profile with this role in this sport.", ErrorKind.Unprocessable);
+
+    public static readonly Error OfficialRoleFull = new(
+        "OFFICIAL_ROLE_FULL", "The fixture already has as many officials in this role as the sport allows.", ErrorKind.Conflict);
+
+    public static readonly Error OfficialRoleUnknown = new(
+        "OFFICIAL_ROLE_UNKNOWN", "The sport has no such official role.", ErrorKind.Unprocessable);
+
     public static readonly Error FixtureScheduleUnchanged = new(
         "FIXTURE_SCHEDULE_UNCHANGED", "The fixture already has this time and venue.", ErrorKind.Unprocessable);
 

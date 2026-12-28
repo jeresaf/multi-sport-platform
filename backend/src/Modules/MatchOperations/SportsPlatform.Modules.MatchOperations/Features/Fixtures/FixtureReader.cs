@@ -101,12 +101,35 @@ public sealed class FixtureReader(
         IReadOnlyDictionary<Guid, IReadOnlyList<FixtureConflict>> conflicts, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(conflicts);
-        var others = await OthersAsync(conflicts, cancellationToken);
-        var editions = others.Count == 0
+        var others = await ReadOthersAsync(
+            [.. conflicts.Values.SelectMany(found => found).Select(conflict => conflict.OtherContestId).OfType<Guid>().Distinct()], cancellationToken);
+        return conflicts.ToDictionary(
+            pair => pair.Key,
+            pair => (IReadOnlyList<FixtureConflictResponse>)
+            [
+                .. pair.Value.Where(c => c.OtherContestId is not { } id || others.ContainsKey(id))
+                    .Select(c => new FixtureConflictResponse(c.Code, c.Severity, c.OtherContestId is { } id ? others[id] : null)),
+            ]);
+    }
+
+    /// <summary>The contests a clash names, by ID, those that still have a date.</summary>
+    public async Task<IReadOnlyDictionary<Guid, ConflictingFixtureResponse>> ReadOthersAsync(
+        IReadOnlyCollection<Guid> contestIds, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(contestIds);
+        var others = contestIds.Count == 0
             ? []
-            : (await competitions.GetEditionsAsync([.. others.Values.Select(o => o.EditionId).Distinct()], cancellationToken))
-                .ToDictionary(e => e.Id);
-        var sides = others.Values
+            : await context.Set<Contest>().AsNoTracking().Include(c => c.Participants)
+                .Where(c => contestIds.Contains(c.Id) && c.StartsAt != null)
+                .ToListAsync(cancellationToken);
+        if (others.Count == 0)
+        {
+            return new Dictionary<Guid, ConflictingFixtureResponse>();
+        }
+
+        var editions = (await competitions.GetEditionsAsync([.. others.Select(o => o.EditionId).Distinct()], cancellationToken))
+            .ToDictionary(e => e.Id);
+        var sides = others
             .SelectMany(o => o.Participants, (o, side) => (o.LocalDate, side.TeamId))
             .Where(s => s.TeamId is not null)
             .Select(s => new TeamOnDate(s.TeamId!.Value, s.LocalDate!.Value))
@@ -114,13 +137,7 @@ public sealed class FixtureReader(
         var names = sides.Count == 0
             ? new Dictionary<TeamOnDate, TeamSummary>()
             : await teams.GetSummariesOnDatesAsync(sides, cancellationToken);
-        return conflicts.ToDictionary(
-            pair => pair.Key,
-            pair => (IReadOnlyList<FixtureConflictResponse>)
-            [
-                .. pair.Value.Where(c => c.OtherContestId is not { } id || others.ContainsKey(id))
-                    .Select(c => new FixtureConflictResponse(c.Code, c.Severity, c.OtherContestId is { } id ? OtherOf(others[id]) : null)),
-            ]);
+        return others.ToDictionary(o => o.Id, OtherOf);
 
         ConflictingFixtureResponse OtherOf(Contest other)
         {
@@ -212,18 +229,6 @@ public sealed class FixtureReader(
             ? []
             : (await venues.GetSummariesAsync(ids, cancellationToken))
                 .ToDictionary(v => v.Id, ToResponse);
-    }
-
-    /// <summary>The other contests the conflicts name, by ID, those that still have a date.</summary>
-    private async Task<Dictionary<Guid, Contest>> OthersAsync(
-        IReadOnlyDictionary<Guid, IReadOnlyList<FixtureConflict>> conflicts, CancellationToken cancellationToken)
-    {
-        var ids = conflicts.Values.SelectMany(found => found).Select(conflict => conflict.OtherContestId).OfType<Guid>().Distinct().ToList();
-        return ids.Count == 0
-            ? []
-            : await context.Set<Contest>().AsNoTracking().Include(c => c.Participants)
-                .Where(c => ids.Contains(c.Id) && c.StartsAt != null)
-                .ToDictionaryAsync(c => c.Id, cancellationToken);
     }
 
     /// <summary>The contest's schedule, or null while it has no date.</summary>

@@ -254,6 +254,10 @@ public sealed class Contest : AggregateRoot, ITenantOwned
     public bool CanReschedule =>
         Publication == FixturePublication.Published && Status is (ContestStatus.NotStarted or ContestStatus.Postponed);
 
+    /// <summary>Whether officials can be assigned and removed now (S11 D5): published, and neither over nor off.</summary>
+    public bool CanChangeOfficials => Publication == FixturePublication.Published
+        && Status is not (ContestStatus.Ended or ContestStatus.Closed or ContestStatus.Abandoned or ContestStatus.Cancelled);
+
     private void Require(ContestStatus status)
     {
         if (!CanChangeTo(status))

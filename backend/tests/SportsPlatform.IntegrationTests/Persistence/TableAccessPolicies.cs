@@ -169,6 +169,9 @@ public static class TableAccessPolicies
         ["operations.contest_participants"] = TableAccess.ReadWrite,
         ["operations.contest_schedule_versions"] = TableAccess.AppendOnly,
         ["operations.contest_status_changes"] = TableAccess.AppendOnly,
+
+        // Officials' assignments (S11-T3a, RLS): removed, never deleted.
+        ["operations.contest_officials"] = TableAccess.ReadWrite,
         ["operations.fixture_policies"] = TableAccess.ReadWrite,
         ["operations.fixture_generation_runs"] = TableAccess.AppendOnly,
 

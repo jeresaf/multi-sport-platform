@@ -92,6 +92,13 @@ the message is the default title and may change.
 | `MEDIA_NOT_FOUND` | 404 | The file doesn't exist, was removed, or its link has expired. | Platform |
 | `MEDIA_TOO_LARGE` | 413 | The file is too large. Photos: up to 5 MB. Logos and badges: up to 2 MB. Documents: up to 10 MB. | Platform |
 | `MEDIA_TYPE_NOT_ALLOWED` | 422 | The file's type isn't accepted here. Photos, logos and badges: JPEG, PNG or WebP. Documents: PDF, JPEG or PNG. | Platform |
+| `OFFICIAL_ALREADY_ASSIGNED` | 409 | This person is already an official of this fixture. Remove them first to change their role. | Match Operations |
+| `OFFICIAL_ASSIGNMENT_NOT_FOUND` | 404 | The official wasn't found on this fixture. | Match Operations |
+| `OFFICIAL_ASSIGNMENT_REMOVED` | 409 | This official was already removed from the fixture. | Match Operations |
+| `OFFICIAL_CONFLICT` | 409 | This person officiates another fixture at that time. | Match Operations |
+| `OFFICIAL_NOT_QUALIFIED` | 422 | The person isn't active, or has no active official profile with this role in this sport. | Match Operations |
+| `OFFICIAL_ROLE_FULL` | 409 | The fixture already has as many officials in this role as the sport allows. | Match Operations |
+| `OFFICIAL_ROLE_UNKNOWN` | 422 | The sport has no such official role. | Match Operations |
 | `ORGANISATION_ALIAS_EXISTS` | 409 | The organisation is already known by this name: its display, legal or short name or a current alias gives the same name key. | Registry |
 | `ORGANISATION_ALIAS_NOT_FOUND` | 404 | The organisation has no such alias. | Registry |
 | `ORGANISATION_ALIAS_REMOVED` | 409 | The alias is already removed. | Registry |
