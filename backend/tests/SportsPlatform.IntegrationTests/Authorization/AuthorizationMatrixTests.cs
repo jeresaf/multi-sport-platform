@@ -109,6 +109,20 @@ public sealed class AuthorizationMatrixTests(PostgresFixture fixture) : Database
     }
 
     /// <summary>
+    /// S11 D25: every endpoint scoped by a contest passes authorization for a <c>SCORER</c> of the route's contest and is
+    /// <c>403 AUTH_FORBIDDEN</c> for one of another contest; every endpoint above it, its competition's among them, is refused.
+    /// </summary>
+    [Fact]
+    public async Task A_scorer_of_one_contest_is_authorized_only_on_that_contests_endpoints()
+    {
+        var endpoints = MatrixEndpoints();
+        endpoints.ShouldContain(endpoint => endpoint.Path == "/api/admin/v1/contests/{contestId}" && endpoint.Method == "GET"
+            && endpoint.Scope != null && endpoint.Scope.Type == AssignmentScope.Contest);
+
+        await OnlyTheirOwnScopeAsync(endpoints, AssignmentScope.Contest, IdentityRoles.Scorer, "patrick.opio@kmsa.example");
+    }
+
+    /// <summary>
     /// A member holding only <paramref name="role"/> at one resource of <paramref name="scope"/>: each endpoint scoped by
     /// that type passes for their resource and is <c>403</c> for another; an action granted to every member passes; every
     /// other admin and platform endpoint is <c>403</c>. The role must grant every action of the endpoints scoped by the type.

@@ -4,11 +4,21 @@ namespace SportsPlatform.Modules.MatchOperations;
 
 /// <summary>
 /// The Match Operations module's actions; exported to docs/generated/actions.md by the CLI. The fixture actions are
-/// scopable by <c>COMPETITION</c> as well as the tenant, the policy's by the tenant alone (S10 D18).
+/// scopable by <c>COMPETITION</c> as well as the tenant, the policy's by the tenant alone (S10 D18). Match day's are scopable
+/// by <c>CONTEST</c> too (S11 D19).
 /// </summary>
 public static class MatchOperationsActions
 {
     private static readonly AssignmentScope[] _competitionScopes = [AssignmentScope.Tenant, AssignmentScope.Competition];
+
+    public static readonly ActionDefinition ContestRead = new(
+        "contest.read",
+        "View a published fixture on its own: its sides, schedule, venue, status, rules version and history.",
+        ActionScope.Tenant,
+        AuditRequirement.None,
+        since: "S11",
+        scopableBy: [AssignmentScope.Tenant, AssignmentScope.Competition, AssignmentScope.Contest],
+        availableWhenReadOnly: true);
 
     // Scopable by TEAM as well: a team manager reads their team's fixtures through the team's door (S10-T5c).
     public static readonly ActionDefinition FixtureRead = new(

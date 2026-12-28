@@ -118,9 +118,9 @@ public static class IdentityRoles
     private const string _fixtureRead = "fixture.read";
 
     // A competition's, its editions' and their registrations' reads and changes (S09 D14): every role that reads
-    // competitions gets the reads; the tenant's administrators and the competition manager hold the changes, all
+    // competitions gets the reads, a contest's own among them (S11 D19); the tenant's administrators and the competition manager hold the changes, all
     // scopable by COMPETITION but the create.
-    private static readonly string[] _competitionReads = ["competition.read", "edition.read", "registration.read", "roster.read", "stage.read", _fixtureRead];
+    private static readonly string[] _competitionReads = ["competition.read", "edition.read", "registration.read", "roster.read", "stage.read", _fixtureRead, "contest.read"];
 
     // The team's side of a registration (S09 D14, D15): a team manager applies, submits and withdraws through the team's
     // routes; those who run competitions may do the same for any team.

@@ -437,3 +437,13 @@ The rest of S10's tech debt keeps its trigger in PROGRESS.md.
   semi-final isn't warned about.
 - The public "Starting soon" has no countdown (design-system.md): the page is rendered on the server and a minute old at most.
 - No contest can reach a new status yet: the moves come with T5. The admin list's `status` filter takes all ten values.
+
+**S11-T2b1** (owner's choices on the plan, 2026-12-28)
+- T2b is two PRs: this one has the `CONTEST` scope and the contest's own read; T2b2 has the match board's read.
+- The read leaves out when the contest started and ended until T5b stores them. Its rules version is the one in force at the
+  planned start, or the current one while it is postponed; T5b fixes it at the start.
+- `late` is for a `NOT_STARTED` contest only: a delayed one already says so.
+- An archived competition's contests can still be read, but take no new role.
+- `contest.read` goes with `edition.read`: every role that reads editions has it, and the team manager doesn't.
+- The history names who made each change by ID, as the fixture's own read does.
+- Until T6's screens, a role is given at a contest through the API. The members and invitations screens already show one.

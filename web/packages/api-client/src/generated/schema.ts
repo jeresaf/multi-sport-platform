@@ -639,7 +639,7 @@ export interface paths {
         put?: never;
         /**
          * Give a member a role
-         * @description Assigns a tenant role (`roleCode`, e.g. REGISTRAR) to an active or suspended member, tenant-wide (`scopeType` TENANT, the default, without `scopeId`), at a team (`scopeType` TEAM and the team's `scopeId`; TEAM_MANAGER only) or at a competition (`scopeType` COMPETITION and its `scopeId`; COMPETITION_MANAGER, RESULTS_OFFICER, SCORER, DATA_ENTRY). A team or competition that isn't in the tenant, or is archived, is AUTH_SCOPE_NOT_FOUND on `scopeId`; contests take no roles yet. A role held tenant-wide and at a team are two assignments. Only an owner grants TENANT_OWNER. Returns the member. Send `version` or `If-Match` from the last read to get 409 AUTH_CONCURRENCY_CONFLICT if the member changed since.
+         * @description Assigns a tenant role (`roleCode`, e.g. REGISTRAR) to an active or suspended member, tenant-wide (`scopeType` TENANT, the default, without `scopeId`), at a team (`scopeType` TEAM and the team's `scopeId`; TEAM_MANAGER only), at a competition (`scopeType` COMPETITION and its `scopeId`; COMPETITION_MANAGER, RESULTS_OFFICER, SCORER, DATA_ENTRY) or at a contest (`scopeType` CONTEST and its `scopeId`; SCORER only). A team or competition that isn't in the tenant, or is archived, is AUTH_SCOPE_NOT_FOUND on `scopeId`, as is a contest that is a draft, over or off, or of an archived competition. A role held tenant-wide and at a team are two assignments. Only an owner grants TENANT_OWNER. Returns the member. Send `version` or `If-Match` from the last read to get 409 AUTH_CONCURRENCY_CONFLICT if the member changed since.
          */
         post: operations["AssignRole"];
         delete?: never;
@@ -683,7 +683,7 @@ export interface paths {
         put?: never;
         /**
          * Invite a person to the tenant
-         * @description Invites `email` to join the tenant named by `X-Tenant-Id` with either `roleCodes` (tenant roles, tenant-wide) or `roles` (each `code` with its `scopeType`: TENANT, the default, without `scopeId`; TEAM with the team's `scopeId`, TEAM_MANAGER only; or COMPETITION with the competition's `scopeId`, COMPETITION_MANAGER, RESULTS_OFFICER, SCORER or DATA_ENTRY); an invitation may carry a team or competition role alone. A role that can't be held at its scope is AUTH_ROLE_NOT_ASSIGNABLE on `roles[i].code` (or `roleCodes[i]`). A team or competition that isn't in the tenant, or is archived, is AUTH_SCOPE_NOT_FOUND on that role's `scopeId`; contests take no roles yet. Accepting grants each role as invited. Only an owner invites with TENANT_OWNER or replaces a pending invitation that has it. A person who is already a member (active or suspended) can't be invited. Every member who isn't removed and every pending invitation takes one of the plan's staff users (MAX_STAFF_USERS); an invitation past the limit is ENTITLEMENT_QUOTA_EXCEEDED, and one that replaces a pending invitation to the same email adds no one. The invitation lasts 7 days; the email with its link goes out shortly after (one link at a time: a resent email's link replaces the earlier one). A pending invitation to the same email is revoked and replaced.
+         * @description Invites `email` to join the tenant named by `X-Tenant-Id` with either `roleCodes` (tenant roles, tenant-wide) or `roles` (each `code` with its `scopeType`: TENANT, the default, without `scopeId`; TEAM with the team's `scopeId`, TEAM_MANAGER only; COMPETITION with the competition's `scopeId`, COMPETITION_MANAGER, RESULTS_OFFICER, SCORER or DATA_ENTRY; or CONTEST with the contest's `scopeId`, SCORER only); an invitation may carry such a role alone. A role that can't be held at its scope is AUTH_ROLE_NOT_ASSIGNABLE on `roles[i].code` (or `roleCodes[i]`). A team or competition that isn't in the tenant, or is archived, is AUTH_SCOPE_NOT_FOUND on that role's `scopeId`, as is a contest that is a draft, over or off, or of an archived competition. Accepting grants each role as invited. Only an owner invites with TENANT_OWNER or replaces a pending invitation that has it. A person who is already a member (active or suspended) can't be invited. Every member who isn't removed and every pending invitation takes one of the plan's staff users (MAX_STAFF_USERS); an invitation past the limit is ENTITLEMENT_QUOTA_EXCEEDED, and one that replaces a pending invitation to the same email adds no one. The invitation lasts 7 days; the email with its link goes out shortly after (one link at a time: a resent email's link replaces the earlier one). A pending invitation to the same email is revoked and replaced.
          */
         post: operations["InviteMember"];
         delete?: never;
@@ -3854,6 +3854,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/v1/contests/{contestId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a contest
+         * @description One published contest with its competition, edition, place in the structure, sides, schedule, venue and status, and its `version` (also the `ETag`). A postponed one has no `schedule`. `startingSoon`: it hasn't started and does so within the organisation's setting; `late`: it hasn't started more than 15 minutes after its planned start. `rulesVersion` is the version of the edition's rules in force at its planned start, or the current one while it is postponed. `scheduleVersions` and `statusChanges` are its history, newest first. A draft, or an unknown one, is CONTEST_NOT_FOUND. Available while the tenant is read-only.
+         */
+        get: operations["GetContest"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/v1/fixture-policies": {
         parameters: {
             query?: never;
@@ -5327,6 +5347,44 @@ export interface components {
          * @enum {unknown}
          */
         ConsentStatus: "ACTIVE" | "WITHDRAWN";
+        ContestCompetitionResponse: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            shortName: null | string;
+            variant: string;
+        };
+        ContestEditionResponse: {
+            /** Format: uuid */
+            id: string;
+            label: string;
+        };
+        /**
+         * @description A published contest as its own page shows it (S11 D2). `schedule` is null while it is postponed. `startingSoon` and
+         *     `late` are derived, as of the answer. `rulesVersion`: the version of the edition's rules in force at its planned
+         *     start, or the current one while it is postponed. The histories are newest first.
+         */
+        ContestResponse: {
+            /** Format: uuid */
+            id: string;
+            competition: components["schemas"]["ContestCompetitionResponse"];
+            edition: components["schemas"]["ContestEditionResponse"];
+            stage: components["schemas"]["FixtureStageResponse"];
+            round: components["schemas"]["FixtureRoundResponse"];
+            home: components["schemas"]["FixtureSideResponse"];
+            away: components["schemas"]["FixtureSideResponse"];
+            schedule: null | components["schemas"]["FixtureScheduleResponse"];
+            venue: null | components["schemas"]["FixtureVenueResponse"];
+            status: components["schemas"]["ContestStatus"];
+            startingSoon: boolean;
+            late: boolean;
+            /** Format: int32 */
+            rulesVersion: number;
+            scheduleVersions: components["schemas"]["FixtureScheduleVersionResponse"][];
+            statusChanges: components["schemas"]["FixtureStatusChangeResponse"][];
+            /** Format: uint32 */
+            version: number;
+        };
         /** @enum {unknown} */
         ContestShape: "HEAD_TO_HEAD" | "FIELD";
         /**
@@ -24334,6 +24392,57 @@ export interface operations {
             };
             /** @description Problem Details; `code`: `CONTEST_CONCURRENCY_CONFLICT`, `CONTEST_STATUS_INVALID`, `FIXTURE_COMPETITION_ARCHIVED`, `FIXTURE_EDITION_STATUS_INVALID`, `FIXTURE_PUBLICATION_INVALID` */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetContest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contestId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    /** @description The resource's `version`, quoted (a strong entity tag). Send it back as `If-Match`. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContestResponse"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `CONTEST_NOT_FOUND` */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

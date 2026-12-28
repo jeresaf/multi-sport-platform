@@ -2568,7 +2568,7 @@
           "Members"
         ],
         "summary": "Give a member a role",
-        "description": "Assigns a tenant role (`roleCode`, e.g. REGISTRAR) to an active or suspended member, tenant-wide (`scopeType` TENANT, the default, without `scopeId`), at a team (`scopeType` TEAM and the team's `scopeId`; TEAM_MANAGER only) or at a competition (`scopeType` COMPETITION and its `scopeId`; COMPETITION_MANAGER, RESULTS_OFFICER, SCORER, DATA_ENTRY). A team or competition that isn't in the tenant, or is archived, is AUTH_SCOPE_NOT_FOUND on `scopeId`; contests take no roles yet. A role held tenant-wide and at a team are two assignments. Only an owner grants TENANT_OWNER. Returns the member. Send `version` or `If-Match` from the last read to get 409 AUTH_CONCURRENCY_CONFLICT if the member changed since.",
+        "description": "Assigns a tenant role (`roleCode`, e.g. REGISTRAR) to an active or suspended member, tenant-wide (`scopeType` TENANT, the default, without `scopeId`), at a team (`scopeType` TEAM and the team's `scopeId`; TEAM_MANAGER only), at a competition (`scopeType` COMPETITION and its `scopeId`; COMPETITION_MANAGER, RESULTS_OFFICER, SCORER, DATA_ENTRY) or at a contest (`scopeType` CONTEST and its `scopeId`; SCORER only). A team or competition that isn't in the tenant, or is archived, is AUTH_SCOPE_NOT_FOUND on `scopeId`, as is a contest that is a draft, over or off, or of an archived competition. A role held tenant-wide and at a team are two assignments. Only an owner grants TENANT_OWNER. Returns the member. Send `version` or `If-Match` from the last read to get 409 AUTH_CONCURRENCY_CONFLICT if the member changed since.",
         "operationId": "AssignRole",
         "parameters": [
           {
@@ -2863,7 +2863,7 @@
           "Invitations"
         ],
         "summary": "Invite a person to the tenant",
-        "description": "Invites `email` to join the tenant named by `X-Tenant-Id` with either `roleCodes` (tenant roles, tenant-wide) or `roles` (each `code` with its `scopeType`: TENANT, the default, without `scopeId`; TEAM with the team's `scopeId`, TEAM_MANAGER only; or COMPETITION with the competition's `scopeId`, COMPETITION_MANAGER, RESULTS_OFFICER, SCORER or DATA_ENTRY); an invitation may carry a team or competition role alone. A role that can't be held at its scope is AUTH_ROLE_NOT_ASSIGNABLE on `roles[i].code` (or `roleCodes[i]`). A team or competition that isn't in the tenant, or is archived, is AUTH_SCOPE_NOT_FOUND on that role's `scopeId`; contests take no roles yet. Accepting grants each role as invited. Only an owner invites with TENANT_OWNER or replaces a pending invitation that has it. A person who is already a member (active or suspended) can't be invited. Every member who isn't removed and every pending invitation takes one of the plan's staff users (MAX_STAFF_USERS); an invitation past the limit is ENTITLEMENT_QUOTA_EXCEEDED, and one that replaces a pending invitation to the same email adds no one. The invitation lasts 7 days; the email with its link goes out shortly after (one link at a time: a resent email's link replaces the earlier one). A pending invitation to the same email is revoked and replaced.",
+        "description": "Invites `email` to join the tenant named by `X-Tenant-Id` with either `roleCodes` (tenant roles, tenant-wide) or `roles` (each `code` with its `scopeType`: TENANT, the default, without `scopeId`; TEAM with the team's `scopeId`, TEAM_MANAGER only; COMPETITION with the competition's `scopeId`, COMPETITION_MANAGER, RESULTS_OFFICER, SCORER or DATA_ENTRY; or CONTEST with the contest's `scopeId`, SCORER only); an invitation may carry such a role alone. A role that can't be held at its scope is AUTH_ROLE_NOT_ASSIGNABLE on `roles[i].code` (or `roleCodes[i]`). A team or competition that isn't in the tenant, or is archived, is AUTH_SCOPE_NOT_FOUND on that role's `scopeId`, as is a contest that is a draft, over or off, or of an archived competition. Accepting grants each role as invited. Only an owner invites with TENANT_OWNER or replaces a pending invitation that has it. A person who is already a member (active or suspended) can't be invited. Every member who isn't removed and every pending invitation takes one of the plan's staff users (MAX_STAFF_USERS); an invitation past the limit is ENTITLEMENT_QUOTA_EXCEEDED, and one that replaces a pending invitation to the same email adds no one. The invitation lasts 7 days; the email with its link goes out shortly after (one link at a time: a resent email's link replaces the earlier one). A pending invitation to the same email is revoked and replaced.",
         "operationId": "InviteMember",
         "requestBody": {
           "content": {
@@ -25233,6 +25233,89 @@
         }
       }
     },
+    "/api/admin/v1/contests/{contestId}": {
+      "get": {
+        "tags": [
+          "Contests"
+        ],
+        "summary": "Get a contest",
+        "description": "One published contest with its competition, edition, place in the structure, sides, schedule, venue and status, and its `version` (also the `ETag`). A postponed one has no `schedule`. `startingSoon`: it hasn't started and does so within the organisation's setting; `late`: it hasn't started more than 15 minutes after its planned start. `rulesVersion` is the version of the edition's rules in force at its planned start, or the current one while it is postponed. `scheduleVersions` and `statusChanges` are its history, newest first. A draft, or an unknown one, is CONTEST_NOT_FOUND. Available while the tenant is read-only.",
+        "operationId": "GetContest",
+        "parameters": [
+          {
+            "name": "contestId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "The resource's `version`, quoted (a strong entity tag). Send it back as `If-Match`.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContestResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem Details; `code`: `CONTEST_NOT_FOUND`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "CONTEST_NOT_FOUND"
+            ]
+          },
+          "401": {
+            "description": "Problem Details; `code`: `AUTH_UNAUTHENTICATED`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_UNAUTHENTICATED"
+            ]
+          },
+          "403": {
+            "description": "Problem Details; `code`: `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_FORBIDDEN",
+              "AUTH_TENANT_FORBIDDEN",
+              "TENANT_BLOCKED",
+              "TENANT_PROVISIONING"
+            ]
+          }
+        }
+      }
+    },
     "/api/admin/v1/fixture-policies": {
       "get": {
         "tags": [
@@ -31100,6 +31183,144 @@
           "WITHDRAWN"
         ],
         "description": "A consent record's states (S06 D14, Q39; docs/domain/state-machines.md, Registry)."
+      },
+      "ContestCompetitionResponse": {
+        "required": [
+          "id",
+          "name",
+          "shortName",
+          "variant"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "shortName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "variant": {
+            "type": "string"
+          }
+        }
+      },
+      "ContestEditionResponse": {
+        "required": [
+          "id",
+          "label"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "label": {
+            "type": "string"
+          }
+        }
+      },
+      "ContestResponse": {
+        "required": [
+          "id",
+          "competition",
+          "edition",
+          "stage",
+          "round",
+          "home",
+          "away",
+          "schedule",
+          "venue",
+          "status",
+          "startingSoon",
+          "late",
+          "rulesVersion",
+          "scheduleVersions",
+          "statusChanges",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "competition": {
+            "$ref": "#/components/schemas/ContestCompetitionResponse"
+          },
+          "edition": {
+            "$ref": "#/components/schemas/ContestEditionResponse"
+          },
+          "stage": {
+            "$ref": "#/components/schemas/FixtureStageResponse"
+          },
+          "round": {
+            "$ref": "#/components/schemas/FixtureRoundResponse"
+          },
+          "home": {
+            "$ref": "#/components/schemas/FixtureSideResponse"
+          },
+          "away": {
+            "$ref": "#/components/schemas/FixtureSideResponse"
+          },
+          "schedule": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/FixtureScheduleResponse"
+              }
+            ]
+          },
+          "venue": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/FixtureVenueResponse"
+              }
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/ContestStatus"
+          },
+          "startingSoon": {
+            "type": "boolean"
+          },
+          "late": {
+            "type": "boolean"
+          },
+          "rulesVersion": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "scheduleVersions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FixtureScheduleVersionResponse"
+            }
+          },
+          "statusChanges": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FixtureStatusChangeResponse"
+            }
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
+          }
+        },
+        "description": "A published contest as its own page shows it (S11 D2). `schedule` is null while it is postponed. `startingSoon` and\n`late` are derived, as of the answer. `rulesVersion`: the version of the edition's rules in force at its planned\nstart, or the current one while it is postponed. The histories are newest first."
       },
       "ContestShape": {
         "enum": [
@@ -46400,6 +46621,9 @@
     },
     {
       "name": "Competitions"
+    },
+    {
+      "name": "Contests"
     },
     {
       "name": "Fixture policies"

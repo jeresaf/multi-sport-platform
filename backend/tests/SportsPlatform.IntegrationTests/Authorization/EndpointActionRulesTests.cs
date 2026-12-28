@@ -23,6 +23,7 @@ public sealed class EndpointActionRulesTests
         new(AuthorizationTestActions.FixtureCreate, "Fixtures"),
         new(AuthorizationTestActions.AccountPreferencesUpdate, "Accounts"),
         new(AuthorizationTestActions.RosterRead, "Rosters"),
+        new(AuthorizationTestActions.ContestRead, "Contests"),
     ];
 
     // S01-T4 acceptance: an endpoint without an action fails the startup check.
@@ -224,6 +225,21 @@ public sealed class EndpointActionRulesTests
             "must declare .ScopedBy(AssignmentScope.Team, \"teamId\").");
     }
 
+    // S11 D2: likewise a contest.
+    [Fact]
+    public async Task Admin_route_naming_a_contest_with_an_action_a_contest_can_grant_must_be_scoped_by_it()
+    {
+        await using var app = WebApplication.CreateSlimBuilder().Build();
+        app.MapGet("/api/admin/v1/contests/{contestId:guid}", (Guid contestId) => Results.Ok(contestId))
+            .RequireAction(AuthorizationTestActions.ContestRead);
+        app.MapGet("/api/admin/v1/contests/{contestId:guid}/fixture", (Guid contestId) => Results.Ok(contestId))
+            .RequireAction(AuthorizationTestActions.ContestRead).ScopedBy(AssignmentScope.Contest, "contestId");
+
+        Validate(app).ShouldHaveSingleItem().ShouldBe(
+            "GET /api/admin/v1/contests/{contestId:guid} names a contest in its route and its action is scopable by CONTEST, so it " +
+            "must declare .ScopedBy(AssignmentScope.Contest, \"contestId\").");
+    }
+
     private static IReadOnlyList<string> Validate(WebApplication app) => EndpointActionRules.Validate(Endpoints(app), _catalogue);
 
     private static IEnumerable<Endpoint> Endpoints(WebApplication app) =>
@@ -242,8 +258,8 @@ public sealed class EndpointActionRulesTests
         public void MapEndpoints(ApiEndpointGroups groups)
         {
             groups.Public.MapGet("/reference/countries", () => Results.Ok());
-            groups.Public.MapGet("/fixtures/{id}", (Guid id) => Results.Ok(id)).RequireAction(AuthorizationTestActions.FixtureRead);
-            groups.Admin.MapGet("/fixtures", () => Results.Ok()).RequireAction(AuthorizationTestActions.FixtureRead);
+            groups.Public.MapGet("/fixtures/{id}", (Guid id) => Results.Ok(id)).RequireAction(AuthorizationTestActions.ContestRead);
+            groups.Admin.MapGet("/fixtures", () => Results.Ok()).RequireAction(AuthorizationTestActions.ContestRead);
             groups.Platform.MapGet("/probes", () => Results.Ok());
             groups.Account.MapGet("/probes", () => Results.Ok());
         }

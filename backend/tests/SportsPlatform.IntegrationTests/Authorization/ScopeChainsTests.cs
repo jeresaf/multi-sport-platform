@@ -71,13 +71,12 @@ public sealed class ScopeChainsTests
         using var app = new HostOnlyApp().WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
         {
             services.AddScoped<IScopeChainProvider>(_ => new FakeScopeChain(AssignmentScope.Contest, _metroFootballLeagueOpener, _competition));
-            services.AddScoped<IScopeChainProvider>(_ => new FakeScopeChain(AssignmentScope.Contest, _metroFootballLeagueOpener));
-            // The modules' own providers (TEAM, COMPETITION since S09-T1b) stay: a type with one provider isn't listed.
+            // Beside the module's own (S11-T2b1). TEAM's and COMPETITION's stay alone: a type with one provider isn't listed.
         }));
 
         var exception = Should.Throw<InvalidOperationException>(() => app.Services);
 
         exception.Message.ShouldBe(
-            "Each resource type has at most one scope chain provider:\nResource type CONTEST has 2 scope chain providers: FakeScopeChain, FakeScopeChain.");
+            "Each resource type has at most one scope chain provider:\nResource type CONTEST has 2 scope chain providers: ContestScopeChain, FakeScopeChain.");
     }
 }

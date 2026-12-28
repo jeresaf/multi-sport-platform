@@ -1,6 +1,7 @@
 using FluentValidation;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using SportsPlatform.BuildingBlocks.Actions;
 using SportsPlatform.BuildingBlocks.Modules;
 using SportsPlatform.BuildingBlocks.Persistence;
 using SportsPlatform.BuildingBlocks.Persistence.Messaging;
@@ -8,6 +9,8 @@ using SportsPlatform.BuildingBlocks.Persistence.Seeding;
 using SportsPlatform.Modules.Competitions.Contracts.Editions;
 using SportsPlatform.Modules.Competitions.Contracts.Stages;
 using SportsPlatform.Modules.MatchOperations.Domain;
+using SportsPlatform.Modules.MatchOperations.Features.Contests;
+using SportsPlatform.Modules.MatchOperations.Features.Contests.GetContest;
 using SportsPlatform.Modules.MatchOperations.Features.FixturePolicies;
 using SportsPlatform.Modules.MatchOperations.Features.FixturePolicies.GetFixturePolicy;
 using SportsPlatform.Modules.MatchOperations.Features.FixturePolicies.UpdateFixturePolicy;
@@ -38,6 +41,7 @@ namespace SportsPlatform.Modules.MatchOperations;
 /// S10-T3a1: publishing with conflicts checked, and schedule versions. S10-T3a2: rescheduling. S10-T3b1: postponing,
 /// cancelling and replacing. S10-T3b2: what a published fixture stops in Competitions, and a cancelled edition's fixtures.
 /// S10-T5b: the public read. S10-T5c: the team's door. S10-T8a: the DEMO fixtures.
+/// S11-T2b1: the CONTEST scope and a contest's own read.
 /// </summary>
 public sealed class MatchOperationsModule : IModule
 {
@@ -85,6 +89,8 @@ public sealed class MatchOperationsModule : IModule
         services.AddScoped<ListTeamFixturesHandler>();
         services.AddSingleton<IValidator<ListPublicFixturesRequest>, ListPublicFixturesRequestValidator>();
         services.AddScoped<ListPublicFixturesHandler>();
+        services.AddScoped<IScopeChainProvider, ContestScopeChain>();
+        services.AddScoped<GetContestHandler>();
         services.AddScoped<GetFixturePolicyHandler>();
         services.AddSingleton<IValidator<UpdateFixturePolicyRequest>, UpdateFixturePolicyRequestValidator>();
         services.AddScoped<UpdateFixturePolicyHandler>();
@@ -110,6 +116,8 @@ public sealed class MatchOperationsModule : IModule
         ChangeContestStatusEndpoints.Map(fixtures);
 
         ListTeamFixturesEndpoint.Map(groups.Admin);
+
+        GetContestEndpoint.Map(ContestsEndpoints.Group(groups.Admin));
 
         var policies = FixturePoliciesEndpoints.Group(groups.Admin);
         GetFixturePolicyEndpoint.Map(policies);

@@ -11,6 +11,9 @@ public static class AuthorizationTestActions
     public static readonly ActionDefinition FixtureCreate = new(
         "test_fixture.create", "Create a fixture.", ActionScope.Tenant, AuditRequirement.Required, "S10", [AssignmentScope.Tenant, AssignmentScope.Competition]);
 
+    public static readonly ActionDefinition ContestRead = new(
+        "test_contest.read", "View a contest.", ActionScope.Tenant, AuditRequirement.None, "S11", [AssignmentScope.Tenant, AssignmentScope.Contest]);
+
     public static readonly ActionDefinition RosterRead = new(
         "roster.read", "View a team's rosters.", ActionScope.Tenant, AuditRequirement.None, "S09", [AssignmentScope.Tenant, AssignmentScope.Team]);
 
