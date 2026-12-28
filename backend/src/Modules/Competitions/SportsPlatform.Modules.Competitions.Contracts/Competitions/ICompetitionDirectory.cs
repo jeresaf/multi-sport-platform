@@ -46,6 +46,12 @@ public interface ICompetitionDirectory
     Task<EditionSummary?> FindEditionAsync(string competitionSlug, string editionSlug, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Whether <paramref name="competitionId"/> is a competition of the scope's tenant, whatever its status, so a read under a
+    /// competition can refuse an unknown one or another tenant's (S11 D2).
+    /// </summary>
+    Task<bool> ExistsAsync(Guid competitionId, CancellationToken cancellationToken);
+
+    /// <summary>
     /// The IDs of the scope's tenant's archived competitions, in no particular order, so a public read leaves out what
     /// belongs to them in its query, before it pages (S10 D21).
     /// </summary>

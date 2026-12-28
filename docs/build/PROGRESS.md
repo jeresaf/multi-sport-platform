@@ -240,7 +240,7 @@ at the start of every review.
 | 2026-12-27 | S11-T1 | #227 | Contracts only, no endpoint or migration: Registry's `GetRoleProfilesAsync` answers official capabilities (role, grade, licence day, status) and `PeopleSearchFilter.Officials(variant, role)` searches them; Competitions' `IRosters.CheckEligibilityAsync` judges entries on a contest's day and stores nothing (`RosterEligibility.JudgeAsync`, shared with the recheck) | Owner's choices: the contest's own day, the result without reasons, the edition's current rules. The S10 slice review's note on main's CI corrected (all green) |
 | 2026-12-28 | S11-T2a | #228 | Match Operations' `ContestStatus` has all ten statuses, mapped once to the engines' own (`EngineStatuses`); migration `LiveContestStatuses` (two check constraints); started contests hold their teams, venue and kick-off, abandoned ones don't; rounds count `abandoned`; the public read's `startingSoon`; words, icons and tones for every status on both sites | Owner's choice: "Starting soon" from the tenant's setting, not the edition's rules (D2, D23, D26 corrected). No contest can reach a new status before T5 |
 | 2026-12-28 | S11-T2b1 | #229 | A role can be held at one contest: `ContestScopeChain` (its competition above it, never its teams), assigning and inviting at a published contest that isn't over or off, its name in invitations; `contest.read` and `GET /contests/{contestId}` with `startingSoon`, `late`, the rules version and the history; the Host requires `.ScopedBy` on admin routes with `{contestId}` | T2b split in two (owner). Start and end times wait for T5b. No migration, event, error code or package; `CONTEST_NOT_FOUND`'s message no longer says "in this edition" |
-| 2026-12-28 | S11-T2b2 | #PRNUM | The match board: `GET /contests` (tenant-wide) and `GET /competitions/{competitionId}/contests`, published contests by day (the tenant's today by default) with `status`, `venueId`, `teamId`, cursor, `startingSoon` and `late`; the number of queries is the same for any page (test) | The answer names the days it covers (`from`, `to`), beyond the spec. No migration, action, event, error code or package. T2 complete |
+| 2026-12-28 | S11-T2b2 | #PRNUM | The match board: `GET /contests` (tenant-wide) and `GET /competitions/{competitionId}/contests`, published contests by day (the tenant's today by default) with `status`, `venueId`, `teamId`, cursor, `startingSoon` and `late`; the number of queries is the same for any page (test) | The answer names the days it covers (`from`, `to`), beyond the spec. New error `FIXTURE_COMPETITION_NOT_FOUND` and `ICompetitionDirectory.ExistsAsync`, not in the plan (pre-review: an unknown ID in the path is 404). No migration, action, event or package. T2 complete |
 
 ## Deviations from spec (agreed)
 
@@ -934,6 +934,8 @@ from S10")
 - The rules templates' `operations.starting_soon_minutes` is editable for an edition and has no effect, though the rules screens show it: "Starting soon"
   follows the tenant's setting (owner, S11-T2a). Remove it, or let an edition override the tenant, when a template next
   gets a new version.
+- The match board has no index by competition or venue: with an open end it reads the tenant's contests of those days and then
+  filters (S11-T2b2 pre-review). Add `(tenant_id, competition_id)` when a tenant has several thousand published contests.
 
 **From S10** (each names its trigger)
 - A publish refused for conflicts lists every one, each from both sides with the other fixture in full, without a limit:

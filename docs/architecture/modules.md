@@ -454,7 +454,7 @@ pairings with their IDs). `Competitions.Contracts` references `SportsConfigurati
 stage and pairing kinds.
 **S10-T1a:** Contracts `ICompetitionDirectory`, no action checked: `GetEditionsAsync(ids)` and
 `FindEditionAsync(competitionSlug, editionSlug)` (label, slug, dates and status, with the competition's names, slug,
-variant, logo and whether it is archived; any status) and `ListArchivedIdsAsync()` (the archived competitions, for
+variant, logo and whether it is archived; any status), `ExistsAsync(competitionId)` (any status, S11-T2b2) and `ListArchivedIdsAsync()` (the archived competitions, for
 public reads to leave out). A pairing's entrant side gives its team, a removed entrant's too. Contracts event
 `EditionCancelled.V1`, published by `edition.cancel` after a draft's `EditionRulesFrozen.V1` (consumed by
 Match Operations' `operations.edition_cancelled`, S10-T3b2).

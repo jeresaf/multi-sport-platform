@@ -450,10 +450,12 @@ The rest of S10's tech debt keeps its trigger in PROGRESS.md.
 - The history names who made each change by ID, as the fixture's own read does.
 - Until T6's screens, a role is given at a contest through the API. The members and invitations screens already show one.
 
-**S11-T2b2** (owner's choices on the plan, 2026-12-28)
+**S11-T2b2** (2026-12-28; the default day, the open end and the archived competitions are the owner's choices on the plan, the
+rest the builder's)
 - Without `from` and `to` the board is the tenant's today; with one of them, the other end is open. The answer says which days
   it covers, so a next page asked for after midnight can stay on the same day.
 - A contest's day is by its own time zone, as on the public site. A postponed contest stays on the last day it had.
-- Archived competitions' contests stay on it. An unknown competition, venue or team matches nothing.
+- Archived competitions' contests stay on it. An unknown competition in the path is `404
+  FIXTURE_COMPETITION_NOT_FOUND`; an unknown venue or team in a filter matches nothing.
 - Someone whose only role is at one contest has no board: they open the contest itself.
 - The board leaves out the reasons of changes; the contest's own read has them. Readiness comes with T5a.

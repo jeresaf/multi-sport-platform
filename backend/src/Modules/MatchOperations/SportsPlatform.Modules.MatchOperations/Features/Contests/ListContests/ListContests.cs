@@ -7,6 +7,7 @@ using SportsPlatform.BuildingBlocks.Api;
 using SportsPlatform.BuildingBlocks.Privacy;
 using SportsPlatform.BuildingBlocks.Results;
 using SportsPlatform.BuildingBlocks.Tenancy;
+using SportsPlatform.Modules.Competitions.Contracts.Competitions;
 using SportsPlatform.Modules.MatchOperations.Contracts.Fixtures;
 using SportsPlatform.Modules.MatchOperations.Domain;
 using SportsPlatform.Modules.MatchOperations.Features.Fixtures;
@@ -58,14 +59,20 @@ public sealed record ContestListItemResponse(
 /// </summary>
 public sealed class ListContestsHandler(
     PublishedFixtureReader reader,
+    ICompetitionDirectory competitions,
     ITenantAccess tenantAccess,
     ITenantSettings settings,
     ITenantContext tenantContext,
     TimeProvider timeProvider)
 {
-    public async Task<ListContestsResponse> HandleAsync(Guid? competitionId, ContestsQuery query, CancellationToken cancellationToken)
+    public async Task<Result<ListContestsResponse>> HandleAsync(Guid? competitionId, ContestsQuery query, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
+        if (competitionId is { } named && !await competitions.ExistsAsync(named, cancellationToken))
+        {
+            return MatchOperationsErrors.FixtureCompetitionNotFound;
+        }
+
         var tenantId = tenantContext.TenantId ?? throw new InvalidOperationException("The match board is read under a tenant.");
         var now = timeProvider.GetUtcNow();
         var (from, to) = (query.From, query.To);
@@ -97,7 +104,8 @@ public sealed class ListContestsHandler(
 
         var (items, next) = await reader.ReadPageAsync(contests, query.Limit, query.After, cancellationToken);
         var window = TimeSpan.FromMinutes(await settings.GetStartingSoonMinutesAsync(tenantId, cancellationToken));
-        return new ListContestsResponse(from, to, [.. items.Select(item => ToResponse(item, now, window))], new PageInfo(next, next is not null));
+        return Result.Success(new ListContestsResponse(
+            from, to, [.. items.Select(item => ToResponse(item, now, window))], new PageInfo(next, next is not null)));
     }
 
     private static ContestListItemResponse ToResponse(PublishedFixtureView fixture, DateTimeOffset now, TimeSpan window)
@@ -133,7 +141,7 @@ internal static class ListContestsEndpoints
     private const string _description =
         "by day, start and ID; never drafts. `from` and `to` are days (YYYY-MM-DD, both included) of the contest's own time zone: " +
         "without either, the organisation's today; with one, the other end is open. The answer's `from` and `to` are the days it " +
-        "covers: send them with `cursor` for the next page. `status`, `venueId` and `teamId` (either side) narrow it; an unknown ID " +
+        "covers: send them with `cursor` for the next page. `status`, `venueId` and `teamId` (either side) narrow it; an unknown one " +
         "matches nothing. A postponed contest has no `schedule` and stays on the last day it had (`localDate`), with that start in " +
         "`previousStartsAt`. `startingSoon`: it hasn't started and does so within the organisation's setting; `late`: it hasn't " +
         "started more than 15 minutes after its planned start. `limit` is 1–100 (50). Available while the tenant is read-only.";
@@ -154,8 +162,9 @@ internal static class ListContestsEndpoints
             .WithSummary("List a competition's contests")
             .WithDescription(
                 $"The match board of one competition: its published contests, {_description} A competition that isn't the " +
-                "organisation's has none.")
-            .ScopedBy(AssignmentScope.Competition, FixturesEndpoints.CompetitionIdRouteValue);
+                "organisation's is FIXTURE_COMPETITION_NOT_FOUND.")
+            .ScopedBy(AssignmentScope.Competition, FixturesEndpoints.CompetitionIdRouteValue)
+            .ProducesErrors(MatchOperationsErrors.FixtureCompetitionNotFound);
     }
 
     private static RouteHandlerBuilder Describe(RouteHandlerBuilder endpoint) => endpoint
@@ -167,7 +176,10 @@ internal static class ListContestsEndpoints
         .DocumentsQueryUuid("teamId")
         .DocumentsQueryInteger("limit", 1, ListFixturesRequest.MaxLimit, ListFixturesRequest.DefaultLimit);
 
-    private static async Task<Ok<ListContestsResponse>> HandleAsync(
-        Guid? competitionId, ListContestsRequest request, ListContestsHandler handler, CancellationToken cancellationToken) =>
-        TypedResults.Ok(await handler.HandleAsync(competitionId, request.ToQuery(), cancellationToken));
+    private static async Task<Results<Ok<ListContestsResponse>, ProblemHttpResult>> HandleAsync(
+        Guid? competitionId, ListContestsRequest request, ListContestsHandler handler, CancellationToken cancellationToken)
+    {
+        var result = await handler.HandleAsync(competitionId, request.ToQuery(), cancellationToken);
+        return result.IsSuccess ? TypedResults.Ok(result.Value) : result.Error.ToProblem();
+    }
 }

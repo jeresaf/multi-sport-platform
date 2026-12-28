@@ -51,10 +51,10 @@ public sealed class MatchBoardTests(PostgresFixture fixture) : FixturesTest(fixt
         var (_, stranger) = await FootballTenantAsync("elssc", IdentityRoles.TenantOwner);
 
         Ids(await manager.ReadJsonAsync(BoardOf(setup.League) + _all, Ct)).ShouldBe([league[0].Id]);
-        await ForbiddenAsync(manager, _board);
-        await ForbiddenAsync(manager, BoardOf(cup.League));
-        await ForbiddenAsync(scorer, _board);
-        await ForbiddenAsync(scorer, BoardOf(setup.League));
+        await RefusedAsync(manager, _board, HttpStatusCode.Forbidden, "AUTH_FORBIDDEN");
+        await RefusedAsync(manager, BoardOf(cup.League), HttpStatusCode.Forbidden, "AUTH_FORBIDDEN");
+        await RefusedAsync(scorer, _board, HttpStatusCode.Forbidden, "AUTH_FORBIDDEN");
+        await RefusedAsync(scorer, BoardOf(setup.League), HttpStatusCode.Forbidden, "AUTH_FORBIDDEN");
         foreach (var reader in new[] { setup.Owner, viewer })
         {
             Ids(await reader.ReadJsonAsync(_board + _all, Ct)).ShouldBe([league[0].Id, cupContest.Id]);
@@ -62,12 +62,13 @@ public sealed class MatchBoardTests(PostgresFixture fixture) : FixturesTest(fixt
         }
 
         Ids(await stranger.ReadJsonAsync(_board + _all, Ct)).ShouldBeEmpty();
-        Ids(await stranger.ReadJsonAsync(BoardOf(setup.League) + _all, Ct)).ShouldBeEmpty();
-        Ids(await setup.Owner.ReadJsonAsync(BoardOf(Guid.CreateVersion7()) + _all, Ct)).ShouldBeEmpty();
+        await RefusedAsync(stranger, BoardOf(setup.League), HttpStatusCode.NotFound, "FIXTURE_COMPETITION_NOT_FOUND");
+        await RefusedAsync(setup.Owner, BoardOf(Guid.CreateVersion7()), HttpStatusCode.NotFound, "FIXTURE_COMPETITION_NOT_FOUND");
 
         // Owner, T2b plan: an archived competition's contests stay.
         await MoveCompetitionAsync(setup.Owner, setup.League, "ARCHIVED", "Merged into the new league");
         Ids(await setup.Owner.ReadJsonAsync(_board + _all, Ct)).ShouldBe([league[0].Id, cupContest.Id]);
+        Ids(await setup.Owner.ReadJsonAsync(BoardOf(setup.League) + _all, Ct)).ShouldBe([league[0].Id]);
     }
 
     [Fact]
@@ -81,6 +82,13 @@ public sealed class MatchBoardTests(PostgresFixture fixture) : FixturesTest(fixt
         var today = await ReadBoardAsync(setup);
         (Text(today, "from"), Text(today, "to")).ShouldBe(("2027-02-13", "2027-02-13"));
         Ids(today).ShouldBe(all[2..4]);
+
+        // The next page, asked for after midnight with the days the first one covered, is still the 13th's.
+        var first = await ReadBoardAsync(setup, "?limit=1");
+        App.Clock.SetUtcNow(At("2027-02-13T21:30Z"));
+        Ids(await ReadBoardAsync(setup)).ShouldBeEmpty();
+        Ids(await ReadBoardAsync(
+            setup, $"?from={Text(first, "from")}&to={Text(first, "to")}&cursor={Text(first.GetProperty("page"), "nextCursor")}")).ShouldBe([all[3]]);
 
         var from = await ReadBoardAsync(setup, "?from=2027-02-20");
         (Text(from, "from"), Text(from, "to")).ShouldBe(("2027-02-20", null));
@@ -114,7 +122,7 @@ public sealed class MatchBoardTests(PostgresFixture fixture) : FixturesTest(fixt
         string? cursor = null;
         do
         {
-            var page = await ReadBoardAsync(setup, $"{_all}&limit=5{(cursor is null ? null : $"&cursor={cursor}")}");
+            var page = await setup.Owner.ReadJsonAsync($"{BoardOf(setup.League)}{_all}&limit=5{(cursor is null ? null : $"&cursor={cursor}")}", Ct);
             Items(page).Count.ShouldBeLessThanOrEqualTo(5);
             paged.AddRange(Ids(page));
             cursor = Text(page.GetProperty("page"), "nextCursor");
@@ -185,15 +193,27 @@ public sealed class MatchBoardTests(PostgresFixture fixture) : FixturesTest(fixt
     [Fact]
     public async Task The_number_of_queries_doesnt_grow_with_the_page()
     {
+        // Two competitions and two venues, one of them the first contest's.
         var setup = await PublishedAsync(entrants: 4);
-        await QueriesAsync(limit: 1); // Fills the caches of settings and access.
+        var all = await OrderAsync(setup);
+        foreach (var (contest, name) in new[] { (all[0], "Bukoto Community Stadium"), (all[1], "Kiwatule Meadow Ground") })
+        {
+            var ground = await GroundAsync(setup, name);
+            await PostOkAsync(setup.Owner, $"{FixturesPath(setup)}/{contest}/reschedule", new { date = "2027-02-06", time = "14:00", venueId = ground, reason = "A ground is free" });
+        }
+
+        var cup = await SecondEditionAsync(setup);
+        await StartAsync(cup);
+        var cupContest = (await ContestsAsync(setup.Tenant)).First(c => c.EditionId == cup.Edition).Id;
+        await ScheduleAsync(cup, cupContest, "2027-03-27", "14:00");
+        await PostOkAsync(setup.Owner, PublishPath(cup), new { contestIds = new[] { cupContest } });
 
         var one = await QueriesAsync(limit: 1);
-        var all = await QueriesAsync(limit: 100);
+        var many = await QueriesAsync(limit: 100);
 
-        (one.Items, all.Items).ShouldBe((1, 12));
+        (one.Items, many.Items).ShouldBe((1, 13));
         one.Queries.ShouldBeGreaterThan(0);
-        all.Queries.ShouldBe(one.Queries);
+        many.Queries.ShouldBe(one.Queries);
 
         async Task<(int Items, int Queries)> QueriesAsync(int limit)
         {
@@ -211,7 +231,7 @@ public sealed class MatchBoardTests(PostgresFixture fixture) : FixturesTest(fixt
             scope.ServiceProvider.GetRequiredService<TenantContext>().Set(setup.Tenant);
             var page = await scope.ServiceProvider.GetRequiredService<ListContestsHandler>()
                 .HandleAsync(null, new ContestsQuery(new DateOnly(2027, 1, 1), null, null, null, null, limit, null), Ct);
-            return (page.Items.Count, queries);
+            return (page.Value.Items.Count, queries);
         }
     }
 
@@ -236,9 +256,9 @@ public sealed class MatchBoardTests(PostgresFixture fixture) : FixturesTest(fixt
     private async Task<HttpClient> ScopedAsync(Setup setup, string email, string role, AssignmentScope scope, Guid id) =>
         App.ClientFor((await CreateMemberAsync(App.Services, setup.Tenant, email, Ct, (role, scope, id))).UserId, setup.Tenant);
 
-    private static async Task ForbiddenAsync(HttpClient client, string path)
+    private static async Task RefusedAsync(HttpClient client, string path, HttpStatusCode status, string code)
     {
         using var response = await client.GetAsync(path, Ct);
-        await response.ShouldBeProblemAsync(HttpStatusCode.Forbidden, "AUTH_FORBIDDEN");
+        await response.ShouldBeProblemAsync(status, code);
     }
 }
