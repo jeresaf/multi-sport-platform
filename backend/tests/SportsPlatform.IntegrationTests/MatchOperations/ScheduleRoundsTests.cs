@@ -86,13 +86,15 @@ public sealed class ScheduleRoundsTests(PostgresFixture fixture) : FixturesTest(
             .ShouldBe([(venue, "14:00"), (venue, "16:30"), (venue, "16:30")]);
     }
 
-    [Fact]
-    public async Task Published_fixtures_never_change_and_hold_their_kick_off_unless_they_are_off()
+    [Theory]
+    [InlineData("NOT_STARTED", "CANCELLED")]
+    [InlineData("LIVE", "ABANDONED")]
+    public async Task Published_fixtures_never_change_and_hold_their_kick_off_unless_they_are_off(string on, string off)
     {
         var setup = await GeneratedAsync(entrants: 6);
         var venue = await VenueAsync(setup.Tenant, "Bukoto Community Stadium");
         var contests = await ContestsAsync(setup.Tenant);
-        foreach (var (contest, status) in new[] { (contests[0], "NOT_STARTED"), (contests[3], "CANCELLED") })
+        foreach (var (contest, status) in new[] { (contests[0], on), (contests[3], off) })
         {
             await ScheduleAsync(setup, contest.Id, contest.RoundNumber == 1 ? "2027-02-06" : "2027-02-13", "14:00", venue);
             await ExecuteAsync(setup.Tenant, context => context.Database.ExecuteSqlAsync(

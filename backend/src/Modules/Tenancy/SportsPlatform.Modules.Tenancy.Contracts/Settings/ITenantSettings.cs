@@ -19,4 +19,9 @@ public interface ITenantSettings
 {
     /// <summary>The tenant's <c>minor_registration_consent</c>.</summary>
     Task<MinorRegistrationConsent> GetMinorRegistrationConsentAsync(Guid tenantId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The tenant's <c>starting_soon_minutes</c>: how long before its planned start a contest is said to start soon (S11 D23).
+    /// </summary>
+    Task<int> GetStartingSoonMinutesAsync(Guid tenantId, CancellationToken cancellationToken);
 }

@@ -118,7 +118,9 @@ public sealed class FixtureConflictFinder(MatchOperationsDbContext context, IVen
             var feeders = fixtures.SelectMany(d => d.FeederCodes).Distinct().ToList();
             var filled = fixtures.Select(d => d.PairingCode).OfType<string>().Distinct().ToList();
             return await compared
-                .Where(c => c.Status != ContestStatus.Postponed && c.Status != ContestStatus.Cancelled && c.StartsAt != null)
+                // One that has started holds its teams and venue still; one abandoned no longer does (S11 D17).
+                .Where(c => c.Status != ContestStatus.Postponed && c.Status != ContestStatus.Cancelled
+                    && c.Status != ContestStatus.Abandoned && c.StartsAt != null)
                 .Where(c =>
                     (c.StartsAt < to && c.PlannedEndAt > from
                         && ((c.VenueId != null && venueIds.Contains(c.VenueId.Value))

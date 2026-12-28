@@ -164,13 +164,17 @@ public sealed class ScheduleRoundsHandler(
             : null;
     }
 
-    /// <summary>The kick-offs of the edition's fixtures this plan leaves as they are; one that is off holds none.</summary>
+    /// <summary>The kick-offs of the edition's fixtures this plan leaves as they are; one that is off or abandoned holds none.</summary>
     private static HashSet<TakenKickOff> TakenKickOffs(IEnumerable<Contest> others)
     {
         var taken = new HashSet<TakenKickOff>();
         foreach (var contest in others)
         {
-            if (contest is { Status: not (ContestStatus.Postponed or ContestStatus.Cancelled), VenueId: { } venue, StartsAt: { } startsAt, LocalDate: { } date, TimeZone: { } timeZone })
+            if (contest is
+                {
+                    Status: not (ContestStatus.Postponed or ContestStatus.Cancelled or ContestStatus.Abandoned),
+                    VenueId: { } venue, StartsAt: { } startsAt, LocalDate: { } date, TimeZone: { } timeZone,
+                })
             {
                 taken.Add(new(venue, date, ContestSchedule.LocalTimeOf(startsAt, timeZone)));
             }

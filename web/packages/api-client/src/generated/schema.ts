@@ -3659,7 +3659,7 @@ export interface paths {
         };
         /**
          * List an edition's rounds with their fixtures counted
-         * @description Every round of the edition's published structure in playing order, with its `byes` and its fixtures counted once each: `drafts`, `published` (neither postponed nor cancelled), `postponed` and `cancelled`. `undated` counts the drafts without a date and `conflicts` the drafts with a conflict; `firstDay` and `lastDay` are the days of those neither postponed nor cancelled. A round of an earlier draw that still has fixtures is listed too, with `structureChanged`. While no structure is published (`structurePublished` false) only those are listed. An edition of another competition is FIXTURE_EDITION_NOT_FOUND. Available while the tenant is read-only.
+         * @description Every round of the edition's published structure in playing order, with its `byes` and its fixtures counted once each: `drafts`, `published` (neither postponed, cancelled nor abandoned), `postponed`, `cancelled` and `abandoned`. `undated` counts the drafts without a date and `conflicts` the drafts with a conflict; `firstDay` and `lastDay` are the days of those neither postponed nor cancelled. A round of an earlier draw that still has fixtures is listed too, with `structureChanged`. While no structure is published (`structurePublished` false) only those are listed. An edition of another competition is FIXTURE_EDITION_NOT_FOUND. Available while the tenant is read-only.
          */
         get: operations["ListFixtureRounds"];
         put?: never;
@@ -5335,11 +5335,11 @@ export interface components {
          */
         ContestSource: "GENERATED" | "MANUAL";
         /**
-         * @description A contest's status (docs/domain/state-machines.md, Contest status), never its sport phase or result. S11 and S12 add the
-         *     live ones. The engines keep their own (`Engines.ContestStatus` in Sports Configuration), with every live status.
+         * @description A contest's status (docs/domain/state-machines.md, Contest status), never its sport phase or result. The engines
+         *     keep their own with the same names (`Engines.ContestStatus` in Sports Configuration, S11 D17).
          * @enum {unknown}
          */
-        ContestStatus: "NOT_STARTED" | "POSTPONED" | "CANCELLED";
+        ContestStatus: "NOT_STARTED" | "DELAYED" | "POSTPONED" | "CANCELLED" | "LIVE" | "INTERRUPTED" | "SUSPENDED" | "ABANDONED" | "ENDED" | "CLOSED";
         CountRangeResponse: {
             /** Format: int32 */
             min: number;
@@ -6253,9 +6253,10 @@ export interface components {
             code: string;
         };
         /**
-         * @description A round with its byes and its fixtures counted once each: a draft, published (neither postponed nor cancelled),
-         *     postponed or cancelled. `undated` counts the drafts without a date. `firstDay` and `lastDay` are the days of the
-         *     fixtures that are neither postponed nor cancelled, null while none has one. `structureChanged` marks a round that isn't
+         * @description A round with its byes and its fixtures counted once each: a draft, published (neither postponed, cancelled nor
+         *     abandoned), postponed, cancelled or abandoned. `undated` counts the drafts without a date. `firstDay` and
+         *     `lastDay` are the days of the fixtures that are neither postponed nor cancelled (an abandoned one was played on its
+         *     day), null while none has one. `structureChanged` marks a round that isn't
          *     of the published structure. `conflicts` counts the drafts that have one (D10).
          */
         FixtureRoundSummaryResponse: {
@@ -6271,6 +6272,8 @@ export interface components {
             postponed: number;
             /** Format: int32 */
             cancelled: number;
+            /** Format: int32 */
+            abandoned: number;
             /** Format: int32 */
             undated: number;
             /** Format: int32 */
@@ -7547,6 +7550,7 @@ export interface components {
          * @description A published fixture: its `PUBLIC` fields only (D22). `localDate` is its day in `timeZone`. A postponed one
          *     has no `startsAt`; it stays on the last day it had, and `previousStartsAt` is when it was to start.
          *     `rescheduled` says it was moved since it was published, with `previousStartsAt` when its time changed.
+         *     `startingSoon`: it hasn't started and does so within the tenant's window (S11 D23), as of the answer.
          */
         PublicFixtureResponse: {
             /** Format: uuid */
@@ -7564,6 +7568,7 @@ export interface components {
             timeZone: string;
             venue: null | components["schemas"]["PublicFixtureVenueResponse"];
             status: components["schemas"]["ContestStatus"];
+            startingSoon: boolean;
             rescheduled: boolean;
             /** Format: date-time */
             previousStartsAt: null | string;
@@ -23405,7 +23410,7 @@ export interface operations {
                 stageId?: string;
                 roundId?: string;
                 publication?: "DRAFT" | "PUBLISHED";
-                status?: "NOT_STARTED" | "POSTPONED" | "CANCELLED";
+                status?: "NOT_STARTED" | "DELAYED" | "POSTPONED" | "CANCELLED" | "LIVE" | "INTERRUPTED" | "SUSPENDED" | "ABANDONED" | "ENDED" | "CLOSED";
                 teamId?: string;
                 from?: string;
                 to?: string;

@@ -2,10 +2,13 @@ using Microsoft.EntityFrameworkCore;
 using SportsPlatform.BuildingBlocks.Api;
 using SportsPlatform.BuildingBlocks.Tenancy;
 using SportsPlatform.Modules.Competitions.Contracts.Competitions;
+using SportsPlatform.Modules.MatchOperations.Contracts.Fixtures;
+using SportsPlatform.Modules.MatchOperations.Domain;
 using SportsPlatform.Modules.Platform.Contracts.Media;
 using SportsPlatform.Modules.Registry.Contracts.Teams;
 using SportsPlatform.Modules.Registry.Contracts.Venues;
 using SportsPlatform.Modules.Tenancy.Contracts.Access;
+using SportsPlatform.Modules.Tenancy.Contracts.Settings;
 
 namespace SportsPlatform.Modules.MatchOperations.Features.Fixtures.PublicFixtures;
 
@@ -19,6 +22,7 @@ public sealed class ListPublicFixturesHandler(
     ITeamDirectory teams,
     IMediaAssets media,
     ITenantAccess tenantAccess,
+    ITenantSettings settings,
     ITenantContext tenantContext,
     TimeProvider timeProvider)
 {
@@ -46,7 +50,7 @@ public sealed class ListPublicFixturesHandler(
             .Select(f => (DateOnly?)f.Version.LocalDate).FirstOrDefaultAsync(cancellationToken);
         var items = await reader.ReadAllAsync(fixtures.Where(f => f.Version.LocalDate == date), cancellationToken);
         return new ListPublicFixturesResponse(
-            new PublicFixtureDayResponse(date, previous, next), [.. items.Select(ToResponse)], new PublicPageInfo(null, HasMore: false));
+            new PublicFixtureDayResponse(date, previous, next), await ToResponsesAsync(items, cancellationToken), new PublicPageInfo(null, HasMore: false));
     }
 
     private async Task<ListPublicFixturesResponse> PageAsync(
@@ -69,10 +73,27 @@ public sealed class ListPublicFixturesHandler(
         }
 
         var (items, next) = await reader.ReadPageAsync(fixtures.Between(query.From, query.To), query.Limit, query.After, cancellationToken);
-        return new ListPublicFixturesResponse(null, [.. items.Select(ToResponse)], new PublicPageInfo(next, next is not null));
+        return new ListPublicFixturesResponse(null, await ToResponsesAsync(items, cancellationToken), new PublicPageInfo(next, next is not null));
     }
 
-    private PublicFixtureResponse ToResponse(PublishedFixtureView fixture)
+    private async Task<IReadOnlyList<PublicFixtureResponse>> ToResponsesAsync(
+        IReadOnlyList<PublishedFixtureView> fixtures, CancellationToken cancellationToken)
+    {
+        if (fixtures.Count == 0)
+        {
+            return [];
+        }
+
+        var window = TimeSpan.FromMinutes(await settings.GetStartingSoonMinutesAsync(TenantId, cancellationToken));
+        var now = timeProvider.GetUtcNow();
+        return [.. fixtures.Select(fixture => ToResponse(fixture, IsStartingSoon(fixture.Contest)))];
+
+        // Derived, never stored (ADR-0007): from the window's first instant until the planned start.
+        bool IsStartingSoon(Contest contest) =>
+            contest is { Status: ContestStatus.NotStarted, StartsAt: { } startsAt } && startsAt > now && startsAt - now <= window;
+    }
+
+    private PublicFixtureResponse ToResponse(PublishedFixtureView fixture, bool startingSoon)
     {
         var (contest, edition, competition) = (fixture.Contest, fixture.Edition, fixture.Edition.Competition);
         return new PublicFixtureResponse(
@@ -90,6 +111,7 @@ public sealed class ListPublicFixturesHandler(
                 ? new PublicFixtureVenueResponse(venue.Id, venue.Name, venue.Status == VenueStatus.Archived ? null : venue.Slug, venue.City)
                 : null,
             contest.Status,
+            startingSoon,
             fixture.Rescheduled,
             fixture.PreviousStartsAt,
             fixture.PublicNote);
@@ -107,10 +129,11 @@ public sealed class ListPublicFixturesHandler(
             ? new PublicFixtureBadgeResponse(media.GetPublicPath(badge, MediaVariant.Thumbnail), media.GetPublicPath(badge, MediaVariant.Medium))
             : null);
 
+    private Guid TenantId => tenantContext.TenantId ?? throw new InvalidOperationException("Public fixtures are read under a tenant.");
+
     private async Task<DateOnly> TodayAsync(CancellationToken cancellationToken)
     {
-        var tenantId = tenantContext.TenantId ?? throw new InvalidOperationException("The tenant's date needs a tenant.");
-        var zone = TimeZoneInfo.FindSystemTimeZoneById(await tenantAccess.GetTimeZoneAsync(tenantId, cancellationToken));
+        var zone = TimeZoneInfo.FindSystemTimeZoneById(await tenantAccess.GetTimeZoneAsync(TenantId, cancellationToken));
         return DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(timeProvider.GetUtcNow(), zone).DateTime);
     }
 }
