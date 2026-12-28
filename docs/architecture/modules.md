@@ -23,7 +23,7 @@ Sports Configuration ──► Platform
 Registry             ──► Platform, Tenancy, Sports Configuration
 Team Operations      ──► Registry, Sports Configuration, Tenancy (the tenant's date, Q64)
 Competitions         ──► Registry, Team Operations, Sports Configuration, Tenancy
-Match Operations     ──► Competitions, Team Operations, Registry, Sports Configuration, Tenancy (the tenant's date, Q88)
+Match Operations     ──► Competitions, Team Operations, Registry, Sports Configuration, Tenancy (the tenant's date, Q88; its settings, S11-T2a)
 Standings & Progression ──► Competitions, Match Operations, Sports Configuration
 Insights             ──► (reads) all modules above via Contracts + events; writes only its own projections
 Data Exchange        ──► approved command/query Contracts of Registry, Team Ops, Competitions, Match Ops
@@ -94,7 +94,7 @@ public visibility, policies such as "minor consent required for registration"), 
 entitlement definitions, plans, plan entitlements, subscriptions (periods), tenant entitlement overrides, usage
 counters.
 **Provides:** `ITenantDirectory` (resolve by host/slug/id), `ITenantAccess` (computed access mode:
-`FULL | READ_ONLY | BLOCKED`; step 1 for an action, asking Identity's `ITenantSetupAccess` for a `PROVISIONING` tenant; `GetAccessAsync`: status, mode, time zone and current subscription period, S04-T2b), `IEntitlements` (effective value with its source, `CanUse`, `GetLimit`, `CheckQuota`; for the scope's tenant, cached inputs, S04-T3a2), enabled sports; `ITenantSettings` (S09-T4b1: the tenant's `minor_registration_consent`, under the scope's tenant); `IQuotaUsage` with `AddQuotaUsage<TCounter>(code)`, which a module implements to count a quota's items for the usage reads (Identity: `MAX_STAFF_USERS`, S04-T3b1; Tenancy: `MAX_ENABLED_SPORTS`, S05-T5a2); `IEnabledSports` (the scope's tenant's enabled variants and since when, `IsEnabledAsync`; S05-T5a2: `tenancy.tenant_sports`, one row per enablement, variants checked through Sports Configuration's `ISportDefinitions`). Usage-counter tables wait for a count too costly to take live (storage); until then the module that owns the items counts them under a per-tenant lock (S04 D12).
+`FULL | READ_ONLY | BLOCKED`; step 1 for an action, asking Identity's `ITenantSetupAccess` for a `PROVISIONING` tenant; `GetAccessAsync`: status, mode, time zone and current subscription period, S04-T2b), `IEntitlements` (effective value with its source, `CanUse`, `GetLimit`, `CheckQuota`; for the scope's tenant, cached inputs, S04-T3a2), enabled sports; `ITenantSettings` (the tenant's `minor_registration_consent`, S09-T4b1, and `starting_soon_minutes`, S11-T2a, under the scope's tenant); `IQuotaUsage` with `AddQuotaUsage<TCounter>(code)`, which a module implements to count a quota's items for the usage reads (Identity: `MAX_STAFF_USERS`, S04-T3b1; Tenancy: `MAX_ENABLED_SPORTS`, S05-T5a2); `IEnabledSports` (the scope's tenant's enabled variants and since when, `IsEnabledAsync`; S05-T5a2: `tenancy.tenant_sports`, one row per enablement, variants checked through Sports Configuration's `ISportDefinitions`). Usage-counter tables wait for a count too costly to take live (storage); until then the module that owns the items counts them under a per-tenant lock (S04 D12).
 **Does not own:** branding (module 13), users (module 2), billing/payment processing (out of scope).
 **First slice:** S02 (tenants), S04 (plans & entitlements), S05 (sport enablement).
 **Absorbs:** pack specs 06, 07. Owner's managers: **Tenant, Subscription/Feature**.
@@ -532,6 +532,10 @@ version's, which a postponed one keeps. Badges are linked by `IMediaAssets.GetPu
 **As built (S10-T5c):** the team's door, `GET /api/admin/v1/teams/{teamId}/fixtures` (`fixture.read` at the team): the
 team's published contests in every competition, archived ones included, paged by day (`from`, `to`), with what the public read
 shows and the planned end. Both lists read through `PublishedFixtureReader`.
+**As built (S11-T2a):** `ContestStatus` (Contracts) has all ten statuses; `EngineStatuses.ToEngine` is the one mapping to the
+engines' own. A contest that has started holds its teams, venue and kick-off for conflicts and planning; an abandoned one
+doesn't, and rounds count it on its own. The public read's `startingSoon` uses Tenancy's
+`ITenantSettings.GetStartingSoonMinutesAsync`. The moves to the new statuses come with S11-T5.
 **DEMO seed (S10-T8a):** `operations.demo.fixtures` (order 60, after Competitions' editions) from the embedded
 `Seed/Demo/Data/demo-fixtures.json`, through the module's own commands as the system (docs/product/pilot-customer.md,
 "Demo fixtures").

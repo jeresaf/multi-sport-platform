@@ -80,7 +80,7 @@ specifications 24 and 25.
   - `GET /contests` (tenant-wide) and `GET /competitions/{competitionId}/contests` (that competition): the match board.
     Published contests only; `from` and `to` (default the tenant's today), `status`, `venueId`, `teamId`, cursor; each
     with its readiness in short (which checks fail). Readiness is computed for the page in a fixed number of queries.
-  - `startingSoon` is `NOT_STARTED` with the start within the rules' `starting_soon_minutes`; `late` is `NOT_STARTED`
+  - `startingSoon` is `NOT_STARTED` with the start within the tenant's `starting_soon_minutes`; `late` is `NOT_STARTED`
     more than 15 minutes past the start. Both are derived, never stored (ADR-0007).
 - **D3 — Contracts added upstream.**
   - *Registry:* `PersonRoleProfiles` gains the open official profile's capabilities for the variant (role, grade, last
@@ -266,7 +266,7 @@ specifications 24 and 25.
     contest page's **Scorers** panel assign `SCORER` at a contest. The edition's checklist gains officials.
 - **D23 — Public site (Q100).** S10's fixture reads and pages show the new statuses in words (Delayed, Live,
   Interrupted, Suspended, Abandoned, Ended) and "Starting soon" (a derived `startingSoon` in the public read, from the
-  edition's rules), never by colour alone and never with a score, which isn't known until S12. The home page stays by
+  tenant's setting), never by colour alone and never with a score, which isn't known until S12. The home page stays by
   day. `startedAt` and `endedAt` aren't shown. The existing screens and helpers that switch on a status must handle all
   ten before any contest can start (T2).
 - **D24 — Seeds.** KMSA's league starts on 6 February 2027 and its squads have fewer than eleven players, so no demo
@@ -279,7 +279,7 @@ specifications 24 and 25.
   scorer of one contest is refused at another, also in the same competition); the whole transition table, allowed and
   refused, from one test source; `SportLiteralTests` and `ModuleDependencyTests` over the new code.
 - **D26 — Docs.** state-machines.md (the lineup machine: late changes before the lock, return from `APPROVED`; an
-  edition started by hand only; "starting soon" from the rules, not a tenant setting; late after 15 minutes; as built),
+  edition started by hand only; late after 15 minutes; as built),
   authorization.md (the contest's chain without teams; roles), modules.md (as built; the two commands and reads in
   Contracts), rulesets.md (readiness), sport-engine.md (who sets coverage), events-and-jobs.md, data-conventions.md (row
   locks and the officials key), glossary.md (official assignment, override), admin-app.md, public-app.md,
@@ -310,7 +310,7 @@ Deliver:
 - T2b: D1's scope chain, D2's contest and board reads without readiness, lineups and officials.
 
 Acceptance:
-- [ ] The two enums can't drift apart (test); every status has its words on the admin and public screens (Vitest); the
+- [x] The two enums can't drift apart (test); every status has its words on the admin and public screens (Vitest); the
       public read says when a fixture starts soon (test).
 - [ ] A scorer assigned at one contest reads it and gets `403` at another; an owner can assign and invite there; a
       cancelled contest is `422 AUTH_SCOPE_NOT_FOUND` (tests).
@@ -422,3 +422,15 @@ The rest of S10's tech debt keeps its trigger in PROGRESS.md.
   registration holds the place, or the newest when none does; `GetRosterAsync` would have thrown (pre-review).
 - A search answers an official's profile status, not the grade or licence: D5's candidates read those with
   `GetRoleProfilesAsync` for the people found.
+
+**S11-T2a** (owner's choices on the plan, 2026-12-28)
+- "Starting soon" follows the tenant's setting `starting_soon_minutes` (S02-T4a), as state-machines.md and the Settings
+  screen already said, not the edition's rules. D2, D23 and D26 are corrected. The rules' `starting_soon_minutes` is read
+  by nothing (PROGRESS.md, "From S11").
+- It is true from the window's first instant until the planned start, for a contest that is `NOT_STARTED`. The public
+  answer is cached for a minute, so it can appear or go up to a minute late.
+- A round counts its abandoned contests on their own (`abandoned`); they keep the round's first and last day. One that is
+  delayed, started or over counts as `published`.
+- The public site calls a `CLOSED` contest "Ended": the approval of its result is the organisation's step. One that has
+  started, abandoned or not, keeps its time without a line through it, and no longer says that it was moved.
+- No contest can reach a new status yet: the moves come with T5. The admin list's `status` filter takes all ten values.
