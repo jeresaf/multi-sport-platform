@@ -25681,7 +25681,7 @@
           "Contests"
         ],
         "summary": "Assign an official",
-        "description": "Assigns a person to a published contest in one of the sport's official roles, and keeps the grade and the licence's last day they have now. The person must be active and hold that role in an active official profile for the sport (422 OFFICIAL_NOT_QUALIFIED); a role the sport doesn't have is 422 OFFICIAL_ROLE_UNKNOWN. 409: OFFICIAL_ALREADY_ASSIGNED (one role each), OFFICIAL_ROLE_FULL (the sport's most for it), OFFICIAL_CONFLICT (another contest at that time, in `conflict`; its `contest` is null when you may not read it). A contest that has ended, or is abandoned or cancelled, is CONTEST_STATUS_INVALID; a postponed one takes officials without a check of its time. An archived competition (FIXTURE_COMPETITION_ARCHIVED) and a cancelled edition (FIXTURE_EDITION_STATUS_INVALID) take no change. An expired licence isn't refused.",
+        "description": "Assigns a person to a published contest in one of the sport's official roles, and keeps the grade and the licence's last day they have now. The person must be active and hold that role in an active official profile for the sport (422 OFFICIAL_NOT_QUALIFIED); a role the sport doesn't have is 422 OFFICIAL_ROLE_UNKNOWN. 409: OFFICIAL_ALREADY_ASSIGNED (one role each), OFFICIAL_ROLE_FULL (the sport's most for it), OFFICIAL_CONFLICT (another contest at that time, in `conflict`; its `contest` is null when you may not read it). A contest that has ended, or is abandoned or cancelled, is CONTEST_STATUS_INVALID; a postponed one takes officials without a check of its time. An archived competition (FIXTURE_COMPETITION_ARCHIVED) and a cancelled edition (FIXTURE_EDITION_STATUS_INVALID) take no change. When nothing refuses, 422 OFFICIAL_REVIEW_REQUIRED lists in `reviews` what is to be confirmed, until it is sent again with `reviewed: true`: LICENCE_EXPIRED (before the contest's day; today without one) and TEAM_INVOLVED (a player or staff member of `team`, one of the two, on that day).",
         "operationId": "AssignContestOfficial",
         "parameters": [
           {
@@ -25742,20 +25742,6 @@
               "CONTEST_NOT_FOUND"
             ]
           },
-          "422": {
-            "description": "Problem Details; `code`: `OFFICIAL_NOT_QUALIFIED`, `OFFICIAL_ROLE_UNKNOWN`",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            },
-            "x-error-codes": [
-              "OFFICIAL_NOT_QUALIFIED",
-              "OFFICIAL_ROLE_UNKNOWN"
-            ]
-          },
           "409": {
             "description": "Problem Details; `code`: `CONTEST_STATUS_INVALID`, `FIXTURE_COMPETITION_ARCHIVED`, `FIXTURE_EDITION_STATUS_INVALID`, `OFFICIAL_ALREADY_ASSIGNED`, `OFFICIAL_CONFLICT`, `OFFICIAL_ROLE_FULL`",
             "content": {
@@ -25772,6 +25758,21 @@
               "OFFICIAL_ALREADY_ASSIGNED",
               "OFFICIAL_CONFLICT",
               "OFFICIAL_ROLE_FULL"
+            ]
+          },
+          "422": {
+            "description": "Problem Details; `code`: `OFFICIAL_NOT_QUALIFIED`, `OFFICIAL_REVIEW_REQUIRED`, `OFFICIAL_ROLE_UNKNOWN`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfficialReviewProblem"
+                }
+              }
+            },
+            "x-error-codes": [
+              "OFFICIAL_NOT_QUALIFIED",
+              "OFFICIAL_REVIEW_REQUIRED",
+              "OFFICIAL_ROLE_UNKNOWN"
             ]
           },
           "401": {
@@ -25798,6 +25799,128 @@
             },
             "x-error-codes": [
               "AUTH_CSRF_REQUIRED",
+              "AUTH_FORBIDDEN",
+              "AUTH_TENANT_FORBIDDEN",
+              "TENANT_BLOCKED",
+              "TENANT_PROVISIONING",
+              "TENANT_READ_ONLY"
+            ]
+          }
+        }
+      }
+    },
+    "/api/admin/v1/contests/{contestId}/officials/candidates": {
+      "get": {
+        "tags": [
+          "Contests"
+        ],
+        "summary": "Search officials for a contest",
+        "description": "The people who hold `role` (required, an official role's code of the sport) in an official profile that isn't archived, matching `q` (required, at most 100 characters) as the People directory does, in its order: at most 20, with `hasMore`. Each with their status and their profile's (both must be ACTIVE to be assigned), grade, the licence's last day, the role they already have in this contest (`assignedRole`), another contest at that time (`conflict`; its `contest` is null when you may not read it) and what an assignment needs confirmed (`reviews`, as OFFICIAL_REVIEW_REQUIRED lists them). A role the sport doesn't have is 422 OFFICIAL_ROLE_UNKNOWN; a draft, or an unknown contest, is CONTEST_NOT_FOUND.",
+        "operationId": "ListContestOfficialCandidates",
+        "parameters": [
+          {
+            "name": "contestId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "role",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "maxLength": 50,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfficialCandidatesResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem Details; `code`: `VALIDATION_INVALID_QUERY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "VALIDATION_INVALID_QUERY"
+            ]
+          },
+          "404": {
+            "description": "Problem Details; `code`: `CONTEST_NOT_FOUND`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "CONTEST_NOT_FOUND"
+            ]
+          },
+          "422": {
+            "description": "Problem Details; `code`: `OFFICIAL_ROLE_UNKNOWN`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "OFFICIAL_ROLE_UNKNOWN"
+            ]
+          },
+          "401": {
+            "description": "Problem Details; `code`: `AUTH_UNAUTHENTICATED`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_UNAUTHENTICATED"
+            ]
+          },
+          "403": {
+            "description": "Problem Details; `code`: `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`, `TENANT_READ_ONLY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
               "AUTH_FORBIDDEN",
               "AUTH_TENANT_FORBIDDEN",
               "TENANT_BLOCKED",
@@ -29966,10 +30089,16 @@
               "null",
               "string"
             ]
+          },
+          "reviewed": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         },
         "additionalProperties": false,
-        "description": "Who officiates (S11 D5): the person, and an official role's code of the sport definition."
+        "description": "Who officiates (S11 D5): the person, and an official role's code of the sport definition. `reviewed` confirms what\n`OFFICIAL_REVIEW_REQUIRED` lists."
       },
       "AssignPeriodRequest": {
         "required": [
@@ -37095,6 +37224,85 @@
         ],
         "description": "Whether an official's assignment stands (docs/domain/state-machines.md, Official assignment)."
       },
+      "OfficialCandidateResponse": {
+        "required": [
+          "person",
+          "status",
+          "profileStatus",
+          "grade",
+          "licenceValidUntil",
+          "assignedRole",
+          "conflict",
+          "reviews"
+        ],
+        "type": "object",
+        "properties": {
+          "person": {
+            "$ref": "#/components/schemas/OfficialPersonResponse"
+          },
+          "status": {
+            "$ref": "#/components/schemas/PersonStatus"
+          },
+          "profileStatus": {
+            "$ref": "#/components/schemas/RoleProfileStatus"
+          },
+          "grade": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "licenceValidUntil": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "assignedRole": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "conflict": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/OfficialConflictResponse"
+              }
+            ]
+          },
+          "reviews": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OfficialReviewResponse"
+            }
+          }
+        },
+        "description": "A person with the role (S11 D5): only an `ACTIVE` one with an `ACTIVE` profile can be assigned. `assignedRole` is\nthe role they already have in this contest, `conflict` the contest that refuses them, `reviews` what to confirm."
+      },
+      "OfficialCandidatesResponse": {
+        "required": [
+          "items",
+          "hasMore"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OfficialCandidateResponse"
+            }
+          },
+          "hasMore": {
+            "type": "boolean"
+          }
+        },
+        "description": "The people found (at most 20) and whether more matched."
+      },
       "OfficialCapabilityRequest": {
         "required": [
           "variant",
@@ -37372,6 +37580,113 @@
           }
         },
         "description": "When, by whom and why an official was removed."
+      },
+      "OfficialReviewCode": {
+        "enum": [
+          "LICENCE_EXPIRED",
+          "TEAM_INVOLVED"
+        ],
+        "description": "What a manager confirms before assigning someone (S11 D5)."
+      },
+      "OfficialReviewProblem": {
+        "required": [
+          "code",
+          "correlationId"
+        ],
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "detail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "instance": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "reviews": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/OfficialReviewResponse"
+            }
+          },
+          "code": {
+            "type": "string",
+            "description": "Stable error code, `<AREA>_<CONDITION>` (contracts/errors.json). Clients branch on it."
+          },
+          "correlationId": {
+            "type": "string",
+            "description": "The request's correlation ID (also the `X-Correlation-Id` response header)."
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "required": [
+                "field",
+                "code"
+              ],
+              "type": "object",
+              "properties": {
+                "field": {
+                  "type": "string"
+                },
+                "code": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Validation failures, one per field: `field` (camelCase) and `code`."
+          }
+        },
+        "description": "`OFFICIAL_REVIEW_REQUIRED`: everything there is to confirm."
+      },
+      "OfficialReviewResponse": {
+        "required": [
+          "code",
+          "team"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/OfficialReviewCode"
+          },
+          "team": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/FixtureTeamResponse"
+              }
+            ]
+          }
+        },
+        "description": "Something to confirm on the contest's day: their licence's last day is before it, or they are a player or staff member of\n`team`, one of the two (null for a licence)."
       },
       "OpenEditionListResponse": {
         "required": [

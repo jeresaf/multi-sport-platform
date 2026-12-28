@@ -547,6 +547,9 @@ queries that doesn't grow with the page.
 with the removed ones, assign and remove. Roles and their maximum come from the definition version the contest's rules pin; the
 person and capability from Registry's `IPeopleDirectory`. An assignment keeps the grade and the licence's last day it was
 judged on (owner, Q92), never the licence number.
+**As built (S11-T3b1):** `OfficialChecks`, one place for what stands against someone officiating a contest: another contest at
+that time, an expired licence and a tie to one of the two teams, read from Team Operations' `ITeamMembers`. The assignment
+refuses the first and asks to confirm the others (`reviewed`); `GET …/officials/candidates` shows them all.
 **DEMO seed (S10-T8a):** `operations.demo.fixtures` (order 60, after Competitions' editions) from the embedded
 `Seed/Demo/Data/demo-fixtures.json`, through the module's own commands as the system (docs/product/pilot-customer.md,
 "Demo fixtures").

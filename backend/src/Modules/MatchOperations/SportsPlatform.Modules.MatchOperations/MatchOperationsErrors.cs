@@ -29,6 +29,9 @@ public static class MatchOperationsErrors
     public static readonly Error OfficialNotQualified = new(
         "OFFICIAL_NOT_QUALIFIED", "The person isn't active, or has no active official profile with this role in this sport.", ErrorKind.Unprocessable);
 
+    public static readonly Error OfficialReviewRequired = new(
+        "OFFICIAL_REVIEW_REQUIRED", "Their licence has expired by the fixture's day, or they belong to one of its teams. Review it and confirm.", ErrorKind.Unprocessable);
+
     public static readonly Error OfficialRoleFull = new(
         "OFFICIAL_ROLE_FULL", "The fixture already has as many officials in this role as the sport allows.", ErrorKind.Conflict);
 

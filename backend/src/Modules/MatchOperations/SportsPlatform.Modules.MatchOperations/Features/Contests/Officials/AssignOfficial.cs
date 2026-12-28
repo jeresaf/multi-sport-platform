@@ -11,18 +11,18 @@ using SportsPlatform.BuildingBlocks.Api;
 using SportsPlatform.BuildingBlocks.Auditing;
 using SportsPlatform.BuildingBlocks.Results;
 using SportsPlatform.BuildingBlocks.Tenancy;
-using SportsPlatform.Modules.MatchOperations.Contracts.Fixtures;
 using SportsPlatform.Modules.MatchOperations.Domain;
-using SportsPlatform.Modules.MatchOperations.Features.Fixtures;
 using SportsPlatform.Modules.MatchOperations.Infrastructure;
 using SportsPlatform.Modules.Registry.Contracts.People;
-using SportsPlatform.Modules.SportsConfiguration.Contracts.Sports;
 
 namespace SportsPlatform.Modules.MatchOperations.Features.Contests.Officials;
 
-/// <summary>Who officiates (S11 D5): the person, and an official role's code of the sport definition.</summary>
+/// <summary>
+/// Who officiates (S11 D5): the person, and an official role's code of the sport definition. <c>reviewed</c> confirms what
+/// <c>OFFICIAL_REVIEW_REQUIRED</c> lists.
+/// </summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-public sealed record AssignOfficialRequest(Guid? PersonId = null, string? Role = null);
+public sealed record AssignOfficialRequest(Guid? PersonId = null, string? Role = null, bool? Reviewed = null);
 
 public sealed class AssignOfficialRequestValidator : AbstractValidator<AssignOfficialRequest>
 {
@@ -37,15 +37,13 @@ public sealed class AssignOfficialRequestValidator : AbstractValidator<AssignOff
 /// <summary>
 /// <c>contest.official.assign</c> (S11 D4, D5), under <c>operations.officials:&lt;tenantId&gt;</c>: a person in one of the
 /// definition's official roles, at most its <c>max</c> of them, who isn't at another contest at that time. A contest without
-/// a time overlaps none.
+/// a time overlaps none. What <see cref="OfficialChecks.ReviewsAsync"/> finds needs confirming, and is audited either way.
 /// </summary>
 public sealed class AssignOfficialHandler(
     MatchOperationsDbContext context,
     OfficialChanges changes,
-    ISportDefinitions definitions,
+    OfficialChecks checks,
     IPeopleDirectory people,
-    FixtureReader reader,
-    IAuthorizationEvaluator authorization,
     ITenantContext tenantContext,
     ICurrentActor actor,
     AuditScope audit,
@@ -68,15 +66,12 @@ public sealed class AssignOfficialHandler(
             return (null, refusal);
         }
 
-        var sport = ContestRulesVersion.At(edition!.RulesVersions, contest!.StartsAt).Snapshot.Sport;
-        var definition = await definitions.GetAsync(sport.Variant, sport.Version, cancellationToken)
-            ?? throw new InvalidOperationException($"Frozen rules pin the unknown definition {sport.Variant} v{sport.Version}.");
-        if (definition.OfficialRoles.SingleOrDefault(r => r.Code == role) is not { } defined)
+        if (await checks.FindRoleAsync(edition!.RulesVersions, contest!, role, cancellationToken) is not { } defined)
         {
             return Refuse(MatchOperationsErrors.OfficialRoleUnknown, "role");
         }
 
-        if (await CapabilityAsync(personId, contest.Variant, role, cancellationToken) is not { } capability)
+        if (await CapabilityAsync(personId, contest!.Variant, role, cancellationToken) is not { } capability)
         {
             return Refuse(MatchOperationsErrors.OfficialNotQualified, "personId");
         }
@@ -95,10 +90,27 @@ public sealed class AssignOfficialHandler(
             return Refuse(MatchOperationsErrors.OfficialRoleFull, "role");
         }
 
-        if (await ConflictAsync(contest, personId, tenantId, cancellationToken) is { } conflict)
+        if ((await checks.ConflictsAsync(contest, [personId], cancellationToken)).GetValueOrDefault(personId) is { } conflict)
         {
             var problem = new FieldRefusal(MatchOperationsErrors.OfficialConflict, "personId").ToProblem();
             problem.ProblemDetails.Extensions[OfficialConflictProblem.ConflictExtension] = conflict;
+            return (null, problem);
+        }
+
+        var reviews = (await checks.ReviewsAsync(
+            contest, new Dictionary<Guid, DateOnly?> { [personId] = capability.LicenceValidUntil }, cancellationToken)).GetValueOrDefault(personId) ?? [];
+        audit.Describe(metadata: new
+        {
+            contestId,
+            personId,
+            role,
+            reviewed = request.Reviewed == true,
+            reviews = reviews.Select(r => new { r.Code, teamId = r.Team?.Id }),
+        });
+        if (reviews.Count > 0 && request.Reviewed != true)
+        {
+            var problem = new FieldRefusal(MatchOperationsErrors.OfficialReviewRequired, "reviewed").ToProblem();
+            problem.ProblemDetails.Extensions[OfficialReviewProblem.ReviewsExtension] = reviews;
             return (null, problem);
         }
 
@@ -128,38 +140,6 @@ public sealed class AssignOfficialHandler(
             : (await people.GetRoleProfilesAsync([personId], variant, cancellationToken)).SingleOrDefault()?.OfficialCapabilities
                 .SingleOrDefault(c => c.Role == role && c.Status == RoleProfileStatus.Active);
     }
-
-    /// <summary>
-    /// The earliest other contest the person officiates between this one's start and planned end, touching ones apart. The
-    /// caller may hold a role at this contest alone, so the other is named only when they may read it.
-    /// </summary>
-    private async Task<OfficialConflictResponse?> ConflictAsync(Contest contest, Guid personId, Guid tenantId, CancellationToken cancellationToken)
-    {
-        if (contest is not { StartsAt: { } start, PlannedEndAt: { } end })
-        {
-            return null;
-        }
-
-        var theirs = context.Set<ContestOfficial>()
-            .Where(o => o.PersonId == personId && o.Status == OfficialAssignmentStatus.Assigned)
-            .Select(o => o.ContestId);
-        var other = await context.Set<Contest>().AsNoTracking()
-            .Where(c => c.Id != contest.Id && theirs.Contains(c.Id) && c.StartsAt < end && c.PlannedEndAt > start
-                && c.Status != ContestStatus.Postponed && c.Status != ContestStatus.Cancelled && c.Status != ContestStatus.Abandoned)
-            .OrderBy(c => c.StartsAt).ThenBy(c => c.Id)
-            .FirstOrDefaultAsync(cancellationToken);
-        if (other is null)
-        {
-            return null;
-        }
-
-        var readable = await authorization.AuthorizeAsync(
-            new AuthorizationRequest(MatchOperationsActions.ContestRead, actor, tenantId, new ScopeRef(AssignmentScope.Contest, other.Id)),
-            cancellationToken);
-        return new(
-            FixtureReader.ScheduleOf(other)!,
-            readable.IsSuccess ? (await reader.ReadOthersAsync([other.Id], cancellationToken)).GetValueOrDefault(other.Id) : null);
-    }
 }
 
 /// <summary><c>POST /api/admin/v1/contests/{contestId}/officials</c>.</summary>
@@ -176,8 +156,10 @@ internal static class AssignOfficialEndpoint
             "role each), OFFICIAL_ROLE_FULL (the sport's most for it), OFFICIAL_CONFLICT (another contest at that time, in `conflict`; its " +
             "`contest` is null when you may not read it). A contest that has ended, or is abandoned or cancelled, is " +
             "CONTEST_STATUS_INVALID; a postponed one takes officials without a check of its time. An archived competition " +
-            "(FIXTURE_COMPETITION_ARCHIVED) and a cancelled edition (FIXTURE_EDITION_STATUS_INVALID) take no change. An expired " +
-            "licence isn't refused.")
+            "(FIXTURE_COMPETITION_ARCHIVED) and a cancelled edition (FIXTURE_EDITION_STATUS_INVALID) take no change. When nothing " +
+            "refuses, 422 OFFICIAL_REVIEW_REQUIRED lists in `reviews` what is to be confirmed, until it is sent again with `reviewed: " +
+            "true`: LICENCE_EXPIRED (before the contest's day; today without one) and TEAM_INVOLVED (a player or staff member of " +
+            "`team`, one of the two, on that day).")
         .RequireAction(MatchOperationsActions.ContestOfficialAssign)
         .ScopedBy(AssignmentScope.Contest, ContestsEndpoints.ContestIdRouteValue)
         .ValidateRequest<AssignOfficialRequest>(CommonErrors.InvalidRequest)
@@ -185,8 +167,10 @@ internal static class AssignOfficialEndpoint
             CommonErrors.InvalidRequest, MatchOperationsErrors.ContestNotFound, MatchOperationsErrors.FixtureCompetitionArchived,
             MatchOperationsErrors.FixtureEditionStatusInvalid, MatchOperationsErrors.ContestStatusInvalid,
             MatchOperationsErrors.OfficialRoleUnknown, MatchOperationsErrors.OfficialNotQualified,
-            MatchOperationsErrors.OfficialAlreadyAssigned, MatchOperationsErrors.OfficialRoleFull, MatchOperationsErrors.OfficialConflict)
-        .ProducesProblem<OfficialConflictProblem>(StatusCodes.Status409Conflict);
+            MatchOperationsErrors.OfficialAlreadyAssigned, MatchOperationsErrors.OfficialRoleFull, MatchOperationsErrors.OfficialConflict,
+            MatchOperationsErrors.OfficialReviewRequired)
+        .ProducesProblem<OfficialConflictProblem>(StatusCodes.Status409Conflict)
+        .ProducesProblem<OfficialReviewProblem>(StatusCodes.Status422UnprocessableEntity);
 
     private static async Task<Results<Created<ContestOfficialResponse>, ProblemHttpResult>> HandleAsync(
         Guid contestId, AssignOfficialRequest request, AssignOfficialHandler handler, ListOfficialsHandler read, CancellationToken cancellationToken)

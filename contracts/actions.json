@@ -286,6 +286,25 @@
       "since": "S11"
     },
     {
+      "code": "contest.official.candidates",
+      "module": "Match Operations",
+      "description": "Search the people who hold an official role, with their grade, licence day, clashes and ties to a published fixture's teams.",
+      "scope": "TENANT",
+      "scopableBy": [
+        "TENANT",
+        "COMPETITION",
+        "CONTEST"
+      ],
+      "audit": "NONE",
+      "entitlement": null,
+      "idempotent": false,
+      "allowsAnonymous": false,
+      "availableWhenBlocked": false,
+      "availableWhenReadOnly": false,
+      "grantedToEveryMember": false,
+      "since": "S11"
+    },
+    {
       "code": "contest.official.remove",
       "module": "Match Operations",
       "description": "Remove an official from a published fixture that isn't over or off, with a reason; the assignment is kept.",

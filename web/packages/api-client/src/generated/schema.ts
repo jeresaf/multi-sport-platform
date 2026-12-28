@@ -3929,9 +3929,29 @@ export interface paths {
         put?: never;
         /**
          * Assign an official
-         * @description Assigns a person to a published contest in one of the sport's official roles, and keeps the grade and the licence's last day they have now. The person must be active and hold that role in an active official profile for the sport (422 OFFICIAL_NOT_QUALIFIED); a role the sport doesn't have is 422 OFFICIAL_ROLE_UNKNOWN. 409: OFFICIAL_ALREADY_ASSIGNED (one role each), OFFICIAL_ROLE_FULL (the sport's most for it), OFFICIAL_CONFLICT (another contest at that time, in `conflict`; its `contest` is null when you may not read it). A contest that has ended, or is abandoned or cancelled, is CONTEST_STATUS_INVALID; a postponed one takes officials without a check of its time. An archived competition (FIXTURE_COMPETITION_ARCHIVED) and a cancelled edition (FIXTURE_EDITION_STATUS_INVALID) take no change. An expired licence isn't refused.
+         * @description Assigns a person to a published contest in one of the sport's official roles, and keeps the grade and the licence's last day they have now. The person must be active and hold that role in an active official profile for the sport (422 OFFICIAL_NOT_QUALIFIED); a role the sport doesn't have is 422 OFFICIAL_ROLE_UNKNOWN. 409: OFFICIAL_ALREADY_ASSIGNED (one role each), OFFICIAL_ROLE_FULL (the sport's most for it), OFFICIAL_CONFLICT (another contest at that time, in `conflict`; its `contest` is null when you may not read it). A contest that has ended, or is abandoned or cancelled, is CONTEST_STATUS_INVALID; a postponed one takes officials without a check of its time. An archived competition (FIXTURE_COMPETITION_ARCHIVED) and a cancelled edition (FIXTURE_EDITION_STATUS_INVALID) take no change. When nothing refuses, 422 OFFICIAL_REVIEW_REQUIRED lists in `reviews` what is to be confirmed, until it is sent again with `reviewed: true`: LICENCE_EXPIRED (before the contest's day; today without one) and TEAM_INVOLVED (a player or staff member of `team`, one of the two, on that day).
          */
         post: operations["AssignContestOfficial"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/v1/contests/{contestId}/officials/candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search officials for a contest
+         * @description The people who hold `role` (required, an official role's code of the sport) in an official profile that isn't archived, matching `q` (required, at most 100 characters) as the People directory does, in its order: at most 20, with `hasMore`. Each with their status and their profile's (both must be ACTIVE to be assigned), grade, the licence's last day, the role they already have in this contest (`assignedRole`), another contest at that time (`conflict`; its `contest` is null when you may not read it) and what an assignment needs confirmed (`reviews`, as OFFICIAL_REVIEW_REQUIRED lists them). A role the sport doesn't have is 422 OFFICIAL_ROLE_UNKNOWN; a draft, or an unknown contest, is CONTEST_NOT_FOUND.
+         */
+        get: operations["ListContestOfficialCandidates"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4843,11 +4863,15 @@ export interface components {
          * @enum {unknown}
          */
         AssignmentScope: "TENANT" | "COMPETITION" | "TEAM" | "CONTEST";
-        /** @description Who officiates (S11 D5): the person, and an official role's code of the sport definition. */
+        /**
+         * @description Who officiates (S11 D5): the person, and an official role's code of the sport definition. `reviewed` confirms what
+         *     `OFFICIAL_REVIEW_REQUIRED` lists.
+         */
         AssignOfficialRequest: {
             /** Format: uuid */
             personId?: null | string;
             role?: null | string;
+            reviewed?: null | boolean;
         };
         /**
          * @description A new period: `planCode` from `startsOn` to `endsOn` (both included, the tenant's dates). The windows
@@ -7060,6 +7084,26 @@ export interface components {
          */
         OfficialAssignmentStatus: "ASSIGNED" | "REMOVED";
         /**
+         * @description A person with the role (S11 D5): only an `ACTIVE` one with an `ACTIVE` profile can be assigned. `assignedRole` is
+         *     the role they already have in this contest, `conflict` the contest that refuses them, `reviews` what to confirm.
+         */
+        OfficialCandidateResponse: {
+            person: components["schemas"]["OfficialPersonResponse"];
+            status: components["schemas"]["PersonStatus"];
+            profileStatus: components["schemas"]["RoleProfileStatus"];
+            grade: null | string;
+            /** Format: date */
+            licenceValidUntil: null | string;
+            assignedRole: null | string;
+            conflict: null | components["schemas"]["OfficialConflictResponse"];
+            reviews: components["schemas"]["OfficialReviewResponse"][];
+        };
+        /** @description The people found (at most 20) and whether more matched. */
+        OfficialCandidatesResponse: {
+            items: components["schemas"]["OfficialCandidateResponse"][];
+            hasMore: boolean;
+        };
+        /**
          * @description One official capability as sent: a variant's code, an official role code of its definition, and an optional grade,
          *     licence number and licence end date (each optional on its own).
          */
@@ -7142,6 +7186,38 @@ export interface components {
             actorId: string;
             /** Format: date-time */
             occurredAt: string;
+        };
+        /**
+         * @description What a manager confirms before assigning someone (S11 D5).
+         * @enum {unknown}
+         */
+        OfficialReviewCode: "LICENCE_EXPIRED" | "TEAM_INVOLVED";
+        /** @description `OFFICIAL_REVIEW_REQUIRED`: everything there is to confirm. */
+        OfficialReviewProblem: {
+            type?: null | string;
+            title?: null | string;
+            /** Format: int32 */
+            status?: null | number;
+            detail?: null | string;
+            instance?: null | string;
+            reviews?: null | components["schemas"]["OfficialReviewResponse"][];
+            /** @description Stable error code, `<AREA>_<CONDITION>` (contracts/errors.json). Clients branch on it. */
+            code: string;
+            /** @description The request's correlation ID (also the `X-Correlation-Id` response header). */
+            correlationId: string;
+            /** @description Validation failures, one per field: `field` (camelCase) and `code`. */
+            errors?: {
+                field: string;
+                code: string;
+            }[];
+        };
+        /**
+         * @description Something to confirm on the contest's day: their licence's last day is before it, or they are a player or staff member of
+         *     `team`, one of the two (null for a licence).
+         */
+        OfficialReviewResponse: {
+            code: components["schemas"]["OfficialReviewCode"];
+            team: null | components["schemas"]["FixtureTeamResponse"];
         };
         /** @description `GET /teams/{teamId}/open-editions`. */
         OpenEditionListResponse: {
@@ -24893,7 +24969,77 @@ export interface operations {
                     "application/problem+json": components["schemas"]["OfficialConflictProblem"];
                 };
             };
-            /** @description Problem Details; `code`: `OFFICIAL_NOT_QUALIFIED`, `OFFICIAL_ROLE_UNKNOWN` */
+            /** @description Problem Details; `code`: `OFFICIAL_NOT_QUALIFIED`, `OFFICIAL_REVIEW_REQUIRED`, `OFFICIAL_ROLE_UNKNOWN` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["OfficialReviewProblem"];
+                };
+            };
+        };
+    };
+    ListContestOfficialCandidates: {
+        parameters: {
+            query: {
+                role: string;
+                q: string;
+            };
+            header?: never;
+            path: {
+                contestId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfficialCandidatesResponse"];
+                };
+            };
+            /** @description Problem Details; `code`: `VALIDATION_INVALID_QUERY` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`, `TENANT_READ_ONLY` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `CONTEST_NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `OFFICIAL_ROLE_UNKNOWN` */
             422: {
                 headers: {
                     [name: string]: unknown;
