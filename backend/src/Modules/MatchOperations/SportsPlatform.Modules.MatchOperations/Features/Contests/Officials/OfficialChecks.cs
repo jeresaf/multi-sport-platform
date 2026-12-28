@@ -7,6 +7,7 @@ using SportsPlatform.Modules.MatchOperations.Contracts.Fixtures;
 using SportsPlatform.Modules.MatchOperations.Domain;
 using SportsPlatform.Modules.MatchOperations.Features.Fixtures;
 using SportsPlatform.Modules.MatchOperations.Infrastructure;
+using SportsPlatform.Modules.Registry.Contracts.People;
 using SportsPlatform.Modules.Registry.Contracts.Teams;
 using SportsPlatform.Modules.SportsConfiguration.Contracts.Sports;
 using SportsPlatform.Modules.TeamOperations.Contracts.Members;
@@ -15,13 +16,14 @@ using SportsPlatform.Modules.Tenancy.Contracts.Access;
 namespace SportsPlatform.Modules.MatchOperations.Features.Contests.Officials;
 
 /// <summary>
-/// What stands against people officiating a contest (S11 D5), the same for the search and the assignment: another contest at
-/// that time, which refuses, and what a manager confirms. The number of queries doesn't grow with the people, except one
-/// permission check for each other contest.
+/// What stands against people officiating a contest (S11 D5), the same for the search, the assignment and the flags of those
+/// assigned: another contest at that time, which refuses, and what a manager confirms. The number of queries doesn't grow with
+/// the people, except one permission check for each other contest.
 /// </summary>
 public sealed class OfficialChecks(
     MatchOperationsDbContext context,
     ISportDefinitions definitions,
+    IPeopleDirectory people,
     ITeamMembers members,
     ITeamDirectory teams,
     FixtureReader reader,
@@ -31,6 +33,9 @@ public sealed class OfficialChecks(
     ICurrentActor actor,
     TimeProvider timeProvider)
 {
+    // A contest in one of these takes nobody's time.
+    private static readonly ContestStatus[] _off = [ContestStatus.Postponed, ContestStatus.Cancelled, ContestStatus.Abandoned];
+
     private Guid TenantId => tenantContext.TenantId ?? throw new InvalidOperationException("Officials are checked under a tenant.");
 
     /// <summary>The official role <paramref name="code"/> of the definition the contest's rules pin, or null.</summary>
@@ -61,8 +66,7 @@ public sealed class OfficialChecks(
         var overlapping = await context.Set<ContestOfficial>().AsNoTracking()
             .Where(o => personIds.Contains(o.PersonId) && o.Status == OfficialAssignmentStatus.Assigned && o.ContestId != contest.Id)
             .Join(
-                context.Set<Contest>().Where(c => c.StartsAt < end && c.PlannedEndAt > start
-                    && c.Status != ContestStatus.Postponed && c.Status != ContestStatus.Cancelled && c.Status != ContestStatus.Abandoned),
+                context.Set<Contest>().Where(c => c.StartsAt < end && c.PlannedEndAt > start && !_off.Contains(c.Status)),
                 o => o.ContestId,
                 c => c.Id,
                 (o, c) => new { o.PersonId, Contest = c })
@@ -104,7 +108,7 @@ public sealed class OfficialChecks(
             return new Dictionary<Guid, IReadOnlyList<OfficialReviewResponse>>();
         }
 
-        var day = contest.LocalDate ?? await tenantAccess.GetDayAsync(TenantId, timeProvider.GetUtcNow(), cancellationToken);
+        var day = contest.LocalDate ?? await TodayAsync(cancellationToken);
         var participants = await context.Set<Contest>().AsNoTracking()
             .Where(c => c.Id == contest.Id)
             .SelectMany(c => c.Participants)
@@ -118,18 +122,122 @@ public sealed class OfficialChecks(
         var tied = new List<(HashSet<Guid> People, FixtureTeamResponse Team)>();
         foreach (var team in sides)
         {
-            var people = (await members.GetPlayersAsync(team, day, cancellationToken)).Select(p => p.PersonId)
+            var theirs = (await members.GetPlayersAsync(team, day, cancellationToken)).Select(p => p.PersonId)
                 .Concat((await members.GetStaffAsync(team, day, cancellationToken)).Select(s => s.PersonId));
-            tied.Add(([.. people], FixtureReader.ToResponse(names[team])));
+            tied.Add(([.. theirs], FixtureReader.ToResponse(names[team])));
         }
 
         return licences
             .Select(l => (Person: l.Key, Found: (IReadOnlyList<OfficialReviewResponse>)
             [
-                .. l.Value < day ? [new OfficialReviewResponse(OfficialReviewCode.LicenceExpired, null)] : Array.Empty<OfficialReviewResponse>(),
+                .. HasExpired(l.Value, day) ? [new OfficialReviewResponse(OfficialReviewCode.LicenceExpired, null)] : Array.Empty<OfficialReviewResponse>(),
                 .. tied.Where(t => t.People.Contains(l.Key)).Select(t => new OfficialReviewResponse(OfficialReviewCode.TeamInvolved, t.Team)),
             ]))
             .Where(r => r.Found.Count > 0)
             .ToDictionary(r => r.Person, r => r.Found);
+    }
+
+    /// <summary>
+    /// The flags of a contest's assigned officials, by person, by the licence they have now (<see cref="CurrentLicencesAsync"/>).
+    /// None once the contest is over or off.
+    /// </summary>
+    public async Task<IReadOnlyDictionary<Guid, IReadOnlyList<OfficialFlagResponse>>> FlagsAsync(
+        Contest contest, IReadOnlyCollection<ContestOfficial> assigned, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(contest);
+        ArgumentNullException.ThrowIfNull(assigned);
+        if (!contest.CanChangeOfficials || assigned.Count == 0)
+        {
+            return new Dictionary<Guid, IReadOnlyList<OfficialFlagResponse>>();
+        }
+
+        var conflicts = await ConflictsAsync(contest, [.. assigned.Select(o => o.PersonId)], cancellationToken);
+        var licences = await CurrentLicencesAsync(contest.Variant, [.. assigned.Select(LicenceHeld.Of)], cancellationToken);
+        var reviews = await ReviewsAsync(contest, assigned.ToDictionary(o => o.PersonId, o => licences[LicenceHeld.Of(o)]), cancellationToken);
+        return assigned.ToDictionary(
+            o => o.PersonId,
+            o => (IReadOnlyList<OfficialFlagResponse>)
+            [
+                .. conflicts.TryGetValue(o.PersonId, out var conflict)
+                    ? [new OfficialFlagResponse(OfficialFlagCode.Conflict, conflict, null)]
+                    : Array.Empty<OfficialFlagResponse>(),
+                .. (reviews.GetValueOrDefault(o.PersonId) ?? []).Select(r => new OfficialFlagResponse(
+                    r.Code == OfficialReviewCode.LicenceExpired ? OfficialFlagCode.LicenceExpired : OfficialFlagCode.TeamInvolved, null, r.Team)),
+            ]);
+    }
+
+    /// <summary>
+    /// Which kinds of flag each contest's officials have, for the match board: clashes and expired licences. Ties to a team are
+    /// left out, since each team's members would be read apart. The number of queries grows with the sports, not the contests.
+    /// </summary>
+    public async Task<IReadOnlyDictionary<Guid, IReadOnlyList<OfficialFlagCode>>> FlagCodesAsync(
+        IReadOnlyCollection<Contest> contests, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(contests);
+        var open = contests.Where(c => c.CanChangeOfficials).ToDictionary(c => c.Id);
+        var ids = open.Keys.ToList();
+        var assigned = ids.Count == 0
+            ? []
+            : await context.Set<ContestOfficial>().AsNoTracking()
+                .Where(o => ids.Contains(o.ContestId) && o.Status == OfficialAssignmentStatus.Assigned)
+                .Select(o => new { o.ContestId, Held = new LicenceHeld(o.PersonId, o.Role, o.LicenceValidUntil) })
+                .ToListAsync(cancellationToken);
+        if (assigned.Count == 0)
+        {
+            return new Dictionary<Guid, IReadOnlyList<OfficialFlagCode>>();
+        }
+
+        // As ConflictsAsync finds them, for every contest at once.
+        var clashing = await (
+            from own in context.Set<ContestOfficial>()
+            join contest in context.Set<Contest>() on own.ContestId equals contest.Id
+            join also in context.Set<ContestOfficial>() on own.PersonId equals also.PersonId
+            join other in context.Set<Contest>() on also.ContestId equals other.Id
+            where ids.Contains(contest.Id) && other.Id != contest.Id
+                && own.Status == OfficialAssignmentStatus.Assigned && also.Status == OfficialAssignmentStatus.Assigned
+                && other.StartsAt < contest.PlannedEndAt && other.PlannedEndAt > contest.StartsAt && !_off.Contains(other.Status)
+            select contest.Id).Distinct().ToListAsync(cancellationToken);
+
+        var today = open.Values.Any(c => c.LocalDate is null) ? await TodayAsync(cancellationToken) : default;
+        var expired = new HashSet<Guid>();
+        foreach (var sport in assigned.GroupBy(o => open[o.ContestId].Variant))
+        {
+            var licences = await CurrentLicencesAsync(sport.Key, [.. sport.Select(o => o.Held).Distinct()], cancellationToken);
+            expired.UnionWith(sport
+                .Where(o => HasExpired(licences[o.Held], open[o.ContestId].LocalDate ?? today))
+                .Select(o => o.ContestId));
+        }
+
+        return ids.Where(id => clashing.Contains(id) || expired.Contains(id)).ToDictionary(
+            id => id,
+            id => (IReadOnlyList<OfficialFlagCode>)
+            [
+                .. clashing.Contains(id) ? [OfficialFlagCode.Conflict] : Array.Empty<OfficialFlagCode>(),
+                .. expired.Contains(id) ? [OfficialFlagCode.LicenceExpired] : Array.Empty<OfficialFlagCode>(),
+            ]);
+    }
+
+    private static bool HasExpired(DateOnly? lastDay, DateOnly day) => lastDay < day;
+
+    /// <summary>
+    /// The last day of the licence each has for their role now, so that a renewal clears the flag; the one they were assigned with
+    /// when they no longer hold the role.
+    /// </summary>
+    private async Task<IReadOnlyDictionary<LicenceHeld, DateOnly?>> CurrentLicencesAsync(
+        string variant, IReadOnlyCollection<LicenceHeld> assigned, CancellationToken cancellationToken)
+    {
+        var now = (await people.GetRoleProfilesAsync([.. assigned.Select(o => o.PersonId).Distinct()], variant, cancellationToken))
+            .SelectMany(p => p.OfficialCapabilities, (p, c) => (Key: (p.PersonId, c.Role), c.LicenceValidUntil))
+            .ToDictionary(c => c.Key, c => c.LicenceValidUntil);
+        return assigned.ToDictionary(o => o, o => now.TryGetValue((o.PersonId, o.Role), out var current) ? current : o.LicenceValidUntil);
+    }
+
+    private Task<DateOnly> TodayAsync(CancellationToken cancellationToken) =>
+        tenantAccess.GetDayAsync(TenantId, timeProvider.GetUtcNow(), cancellationToken);
+
+    /// <summary>What an official was assigned with.</summary>
+    private sealed record LicenceHeld(Guid PersonId, string Role, DateOnly? LicenceValidUntil)
+    {
+        public static LicenceHeld Of(ContestOfficial official) => new(official.PersonId, official.Role, official.LicenceValidUntil);
     }
 }

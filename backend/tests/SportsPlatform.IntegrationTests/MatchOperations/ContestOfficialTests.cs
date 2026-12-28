@@ -37,7 +37,7 @@ public sealed class ContestOfficialTests(PostgresFixture fixture) : OfficialsTes
             person.OfficialProfiles.Single().Id, [new(Football, Referee, "Class 2", null, null), new(Football, Assistant, "Class 3", null, null)]));
 
         first.EnumerateObject().Select(p => p.Name).ShouldBe(
-            ["id", "person", "role", "status", "grade", "licenceValidUntil", "assignedByKind", "assignedById", "assignedAt", "removal"]);
+            ["id", "person", "role", "status", "grade", "licenceValidUntil", "assignedByKind", "assignedById", "assignedAt", "flags", "removal"]);
         first.GetProperty("person").EnumerateObject().Select(p => p.Name).ShouldBe(["id", "displayName"]);
         var listed = await ListAsync(setup.Owner, contest);
         listed.Select(Summary).ShouldBe(

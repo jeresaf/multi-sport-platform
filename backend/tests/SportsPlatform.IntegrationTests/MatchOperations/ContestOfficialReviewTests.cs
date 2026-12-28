@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -263,20 +262,9 @@ public sealed class ContestOfficialReviewTests(PostgresFixture fixture) : Offici
 
         async Task<(int Found, int Queries)> QueriesAsync(string text)
         {
-            using var request = new Activity("official-candidates-queries").SetIdFormat(ActivityIdFormat.W3C);
-            var queries = 0;
-            using var listener = new ActivityListener
-            {
-                ShouldListenTo = source => source.Name == "Npgsql",
-                Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllData,
-                ActivityStarted = started => queries += started.TraceId == request.TraceId ? 1 : 0,
-            };
-            ActivitySource.AddActivityListener(listener);
-            request.Start();
-            await using var scope = App.Services.CreateAsyncScope();
-            scope.ServiceProvider.GetRequiredService<TenantContext>().Set(setup.Tenant);
-            var (found, _) = await scope.ServiceProvider.GetRequiredService<ListOfficialCandidatesHandler>().HandleAsync(contest, Referee, text, Ct);
-            return (found!.Items.Count, queries);
+            var (answer, queries) = await CountQueriesAsync(setup.Tenant, services => services.GetRequiredService<ListOfficialCandidatesHandler>()
+                .HandleAsync(contest, Referee, text, Ct));
+            return (answer.Found!.Items.Count, queries);
         }
     }
 

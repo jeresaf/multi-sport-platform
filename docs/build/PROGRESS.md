@@ -6,15 +6,15 @@ at the start of every review.
 ## Now
 
 - **Current slice:** S11 — Match day (docs/build/slices/S11-match-day.md, written by the S10 slice review). S00–S10 are done
-- **Current task:** S11-T3b1 — officials: confirmations and the search (in review)
-- **Next:** S11-T3b2 — officials: flags on the contest's list and the match board (plan approved with T3b1's)
+- **Current task:** S11-T3b2 — officials: flags on the contest's list and the match board (in review)
+- **Next:** S11-T4a — lineups: the model, drafts, candidates and the checks
 - **Blocked on:** —
 
 ## Next up
 
-1. S11-T3b2 — officials: flags (S11 D5)
-2. S11-T4a — lineups: the model, drafts, candidates and the checks (S11 D6, D7)
-3. S11-T4b — lineups: submit, approve, return, late change and revisions (S11 D8)
+1. S11-T4a — lineups: the model, drafts, candidates and the checks (S11 D6, D7)
+2. S11-T4b — lineups: submit, approve, return, late change and revisions (S11 D8)
+3. S11-T4c — lineups: the team's door (S11 D9)
 
 ## Log
 
@@ -243,6 +243,7 @@ at the start of every review.
 | 2026-12-28 | S11-T2b2 | #230 | The match board: `GET /contests` (tenant-wide) and `GET /competitions/{competitionId}/contests`, published contests by day (the tenant's today by default) with `status`, `venueId`, `teamId`, cursor, `startingSoon` and `late`; the number of queries is the same for any page (test) | The answer names the days it covers (`from`, `to`), beyond the spec. New error `FIXTURE_COMPETITION_NOT_FOUND` and `ICompetitionDirectory.ExistsAsync`, not in the plan (pre-review: an unknown ID in the path is 404). No migration, action, event or package. T2 complete |
 | 2026-12-28 | S11-T3a | #231 | A contest's officials: `GET` and `POST /contests/{contestId}/officials` and `POST …/{assignmentId}/remove`; roles and their maximum from the definition the rules pin, no two contests at once, the grade and licence day kept as they were; actions `contest.official.assign` and `.remove`; migration `ContestOfficials` (one table) | Owner's choices: the read (not in the spec), no maximum for referees (Q102), an expired licence accepted until T3b, a new role is a new assignment. Seven new error codes, four beyond the spec. No event or package |
 | 2026-12-28 | S11-T3b1 | #232 | Assigning an official asks to confirm a licence expired by the match's day and a tie to one of the teams (`422 OFFICIAL_REVIEW_REQUIRED`, `reviewed`); `GET /contests/{contestId}/officials/candidates` with action `contest.official.candidates`; Match Operations reads Team Operations' Contracts | Owner's choices: T3b in two PRs, confirmations in the audit entry only, a postponed match judged on today, `q` required. No migration, event or package |
+| 2026-12-28 | S11-T3b2 | #233 | Assigned officials are flagged when something changes later: `flags` (another match at that time, an expired licence, a tie to a team) on `GET /contests/{contestId}/officials`, `officialFlags` (the first two) on the match board; found on read, never stored | Owner's choices: the current licence decides, team ties on the list alone. No migration, action, error, event or package |
 
 ## Deviations from spec (agreed)
 
