@@ -12,7 +12,8 @@ public sealed record ContestOfficialsResponse(
 
 /// <summary>
 /// An official's assignment (S11 D4). <c>role</c> is an official role's code of the sport definition; <c>grade</c> and
-/// <c>licenceValidUntil</c> are as they were when assigned. <c>removal</c> is null while it stands.
+/// <c>licenceValidUntil</c> are as they were when assigned. <c>flags</c> is what stands against it now, whether or not it was
+/// confirmed; empty once it is removed or the contest is over or off. <c>removal</c> is null while it stands.
 /// </summary>
 public sealed record ContestOfficialResponse(
     [property: PersonalData(PersonalDataClass.Internal)] Guid Id,
@@ -24,6 +25,7 @@ public sealed record ContestOfficialResponse(
     [property: PersonalData(PersonalDataClass.Internal)] ActorKind AssignedByKind,
     [property: PersonalData(PersonalDataClass.Internal)] Guid AssignedById,
     [property: PersonalData(PersonalDataClass.Internal)] DateTimeOffset AssignedAt,
+    [property: PersonalData(PersonalDataClass.Internal)] IReadOnlyList<OfficialFlagResponse> Flags,
     [property: PersonalData(PersonalDataClass.Internal)] OfficialRemovalResponse? Removal);
 
 /// <summary>The official, by the name they have now.</summary>
@@ -56,6 +58,23 @@ public enum OfficialReviewCode
 /// </summary>
 public sealed record OfficialReviewResponse(
     [property: PersonalData(PersonalDataClass.Internal)] OfficialReviewCode Code,
+    [property: PersonalData(PersonalDataClass.Internal)] FixtureTeamResponse? Team);
+
+/// <summary>What can stand against an assigned official (S11 D5), found on read: a later change never fails because of one.</summary>
+public enum OfficialFlagCode
+{
+    Conflict,
+    LicenceExpired,
+    TeamInvolved,
+}
+
+/// <summary>
+/// A flag of an assigned official: <c>conflict</c> is the other contest of a <c>CONFLICT</c>, <c>team</c> the team of a
+/// <c>TEAM_INVOLVED</c>; null otherwise.
+/// </summary>
+public sealed record OfficialFlagResponse(
+    [property: PersonalData(PersonalDataClass.Internal)] OfficialFlagCode Code,
+    [property: PersonalData(PersonalDataClass.Internal)] OfficialConflictResponse? Conflict,
     [property: PersonalData(PersonalDataClass.Internal)] FixtureTeamResponse? Team);
 
 /// <summary><c>OFFICIAL_REVIEW_REQUIRED</c>: everything there is to confirm.</summary>

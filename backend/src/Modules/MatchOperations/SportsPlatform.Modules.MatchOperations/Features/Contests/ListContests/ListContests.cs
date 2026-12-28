@@ -10,6 +10,7 @@ using SportsPlatform.BuildingBlocks.Tenancy;
 using SportsPlatform.Modules.Competitions.Contracts.Competitions;
 using SportsPlatform.Modules.MatchOperations.Contracts.Fixtures;
 using SportsPlatform.Modules.MatchOperations.Domain;
+using SportsPlatform.Modules.MatchOperations.Features.Contests.Officials;
 using SportsPlatform.Modules.MatchOperations.Features.Fixtures;
 using SportsPlatform.Modules.MatchOperations.Features.Fixtures.ListFixtures;
 using SportsPlatform.Modules.MatchOperations.Features.Fixtures.TeamFixtures;
@@ -32,7 +33,7 @@ public sealed record ListContestsResponse(
 /// A published contest on the board. <c>localDate</c> is its day in <c>timeZone</c>. A postponed one has no <c>schedule</c>; it
 /// stays on the last day it had, and <c>previousStartsAt</c> is when it was to start. <c>rescheduled</c> says it was moved since
 /// it was published, with <c>previousStartsAt</c> when its time changed. <c>startingSoon</c> and <c>late</c> are derived, as of
-/// the answer.
+/// the answer. <c>officialFlags</c> are the kinds of problem its officials have (S11 D5), which their list details.
 /// </summary>
 public sealed record ContestListItemResponse(
     [property: PersonalData(PersonalDataClass.Internal)] Guid Id,
@@ -51,7 +52,8 @@ public sealed record ContestListItemResponse(
     [property: PersonalData(PersonalDataClass.Internal)] bool Late,
     [property: PersonalData(PersonalDataClass.Internal)] bool Rescheduled,
     [property: PersonalData(PersonalDataClass.Internal)] DateTimeOffset? PreviousStartsAt,
-    [property: PersonalData(PersonalDataClass.Internal)] string? PublicNote);
+    [property: PersonalData(PersonalDataClass.Internal)] string? PublicNote,
+    [property: PersonalData(PersonalDataClass.Internal)] IReadOnlyList<OfficialFlagCode> OfficialFlags);
 
 /// <summary>
 /// The tenant's published contests, or one competition's (<c>contest.read</c>, S11 D2), by day, start and ID, archived
@@ -59,6 +61,7 @@ public sealed record ContestListItemResponse(
 /// </summary>
 public sealed class ListContestsHandler(
     PublishedFixtureReader reader,
+    OfficialChecks checks,
     ICompetitionDirectory competitions,
     ITenantAccess tenantAccess,
     ITenantSettings settings,
@@ -103,12 +106,14 @@ public sealed class ListContestsHandler(
         }
 
         var (items, next) = await reader.ReadPageAsync(contests, query.Limit, query.After, cancellationToken);
+        var flags = await checks.FlagCodesAsync([.. items.Select(i => i.Contest)], cancellationToken);
         var window = TimeSpan.FromMinutes(await settings.GetStartingSoonMinutesAsync(tenantId, cancellationToken));
         return Result.Success(new ListContestsResponse(
-            from, to, [.. items.Select(item => ToResponse(item, now, window))], new PageInfo(next, next is not null)));
+            from, to, [.. items.Select(item => ToResponse(item, now, window, flags.GetValueOrDefault(item.Contest.Id) ?? []))], new PageInfo(next, next is not null)));
     }
 
-    private static ContestListItemResponse ToResponse(PublishedFixtureView fixture, DateTimeOffset now, TimeSpan window)
+    private static ContestListItemResponse ToResponse(
+        PublishedFixtureView fixture, DateTimeOffset now, TimeSpan window, IReadOnlyList<OfficialFlagCode> officialFlags)
     {
         var (contest, edition, competition) = (fixture.Contest, fixture.Edition, fixture.Edition.Competition);
         return new ContestListItemResponse(
@@ -128,7 +133,8 @@ public sealed class ListContestsHandler(
             ContestTiming.IsLate(contest.Status, contest.StartsAt, now),
             fixture.Rescheduled,
             fixture.PreviousStartsAt,
-            fixture.PublicNote);
+            fixture.PublicNote,
+            officialFlags);
     }
 }
 
@@ -144,7 +150,9 @@ internal static class ListContestsEndpoints
         "covers: send them with `cursor` for the next page. `status`, `venueId` and `teamId` (either side) narrow it; an unknown one " +
         "matches nothing. A postponed contest has no `schedule` and stays on the last day it had (`localDate`), with that start in " +
         "`previousStartsAt`. `startingSoon`: it hasn't started and does so within the organisation's setting; `late`: it hasn't " +
-        "started more than 15 minutes after its planned start. `limit` is 1–100 (50). Available while the tenant is read-only.";
+        "started more than 15 minutes after its planned start. `officialFlags`: CONFLICT when one of its officials has another contest " +
+        "at that time, LICENCE_EXPIRED when one's licence ends before its day; the contest's officials say whose, and ties to its " +
+        "teams. `limit` is 1–100 (50). Available while the tenant is read-only.";
 
     public static void Map(IEndpointRouteBuilder admin)
     {

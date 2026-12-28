@@ -477,7 +477,7 @@ export interface paths {
         };
         /**
          * List the organisation's contests
-         * @description The match board: the published contests of every competition, archived ones included, by day, start and ID; never drafts. `from` and `to` are days (YYYY-MM-DD, both included) of the contest's own time zone: without either, the organisation's today; with one, the other end is open. The answer's `from` and `to` are the days it covers: send them with `cursor` for the next page. `status`, `venueId` and `teamId` (either side) narrow it; an unknown one matches nothing. A postponed contest has no `schedule` and stays on the last day it had (`localDate`), with that start in `previousStartsAt`. `startingSoon`: it hasn't started and does so within the organisation's setting; `late`: it hasn't started more than 15 minutes after its planned start. `limit` is 1–100 (50). Available while the tenant is read-only.
+         * @description The match board: the published contests of every competition, archived ones included, by day, start and ID; never drafts. `from` and `to` are days (YYYY-MM-DD, both included) of the contest's own time zone: without either, the organisation's today; with one, the other end is open. The answer's `from` and `to` are the days it covers: send them with `cursor` for the next page. `status`, `venueId` and `teamId` (either side) narrow it; an unknown one matches nothing. A postponed contest has no `schedule` and stays on the last day it had (`localDate`), with that start in `previousStartsAt`. `startingSoon`: it hasn't started and does so within the organisation's setting; `late`: it hasn't started more than 15 minutes after its planned start. `officialFlags`: CONFLICT when one of its officials has another contest at that time, LICENCE_EXPIRED when one's licence ends before its day; the contest's officials say whose, and ties to its teams. `limit` is 1–100 (50). Available while the tenant is read-only.
          */
         get: operations["ListContests"];
         put?: never;
@@ -497,7 +497,7 @@ export interface paths {
         };
         /**
          * List a competition's contests
-         * @description The match board of one competition: its published contests, by day, start and ID; never drafts. `from` and `to` are days (YYYY-MM-DD, both included) of the contest's own time zone: without either, the organisation's today; with one, the other end is open. The answer's `from` and `to` are the days it covers: send them with `cursor` for the next page. `status`, `venueId` and `teamId` (either side) narrow it; an unknown one matches nothing. A postponed contest has no `schedule` and stays on the last day it had (`localDate`), with that start in `previousStartsAt`. `startingSoon`: it hasn't started and does so within the organisation's setting; `late`: it hasn't started more than 15 minutes after its planned start. `limit` is 1–100 (50). Available while the tenant is read-only. A competition that isn't the organisation's is FIXTURE_COMPETITION_NOT_FOUND.
+         * @description The match board of one competition: its published contests, by day, start and ID; never drafts. `from` and `to` are days (YYYY-MM-DD, both included) of the contest's own time zone: without either, the organisation's today; with one, the other end is open. The answer's `from` and `to` are the days it covers: send them with `cursor` for the next page. `status`, `venueId` and `teamId` (either side) narrow it; an unknown one matches nothing. A postponed contest has no `schedule` and stays on the last day it had (`localDate`), with that start in `previousStartsAt`. `startingSoon`: it hasn't started and does so within the organisation's setting; `late`: it hasn't started more than 15 minutes after its planned start. `officialFlags`: CONFLICT when one of its officials has another contest at that time, LICENCE_EXPIRED when one's licence ends before its day; the contest's officials say whose, and ties to its teams. `limit` is 1–100 (50). Available while the tenant is read-only. A competition that isn't the organisation's is FIXTURE_COMPETITION_NOT_FOUND.
          */
         get: operations["ListCompetitionContests"];
         put?: never;
@@ -3923,7 +3923,7 @@ export interface paths {
         };
         /**
          * List a contest's officials
-         * @description The officials assigned to a published contest, in the order they were assigned, then the removed ones, the latest first, with the reason. `grade` and `licenceValidUntil` are as they were when the official was assigned. A draft, or an unknown contest, is CONTEST_NOT_FOUND. Available while the tenant is read-only.
+         * @description The officials assigned to a published contest, in the order they were assigned, then the removed ones, the latest first, with the reason. `grade` and `licenceValidUntil` are as they were when the official was assigned. `flags` says what stands against each one assigned now, whether or not it was confirmed: CONFLICT (another contest at that time, in `conflict`; its `contest` is null when you may not read it), LICENCE_EXPIRED (the licence they have now, before the contest's day; today without one) and TEAM_INVOLVED (they belong to `team`). A contest that has ended, or is abandoned or cancelled, flags none. A draft, or an unknown contest, is CONTEST_NOT_FOUND. Available while the tenant is read-only.
          */
         get: operations["ListContestOfficials"];
         put?: never;
@@ -5477,7 +5477,7 @@ export interface components {
          * @description A published contest on the board. `localDate` is its day in `timeZone`. A postponed one has no `schedule`; it
          *     stays on the last day it had, and `previousStartsAt` is when it was to start. `rescheduled` says it was moved since
          *     it was published, with `previousStartsAt` when its time changed. `startingSoon` and `late` are derived, as of
-         *     the answer.
+         *     the answer. `officialFlags` are the kinds of problem its officials have (S11 D5), which their list details.
          */
         ContestListItemResponse: {
             /** Format: uuid */
@@ -5500,10 +5500,12 @@ export interface components {
             /** Format: date-time */
             previousStartsAt: null | string;
             publicNote: null | string;
+            officialFlags: components["schemas"]["OfficialFlagCode"][];
         };
         /**
          * @description An official's assignment (S11 D4). `role` is an official role's code of the sport definition; `grade` and
-         *     `licenceValidUntil` are as they were when assigned. `removal` is null while it stands.
+         *     `licenceValidUntil` are as they were when assigned. `flags` is what stands against it now, whether or not it was
+         *     confirmed; empty once it is removed or the contest is over or off. `removal` is null while it stands.
          */
         ContestOfficialResponse: {
             /** Format: uuid */
@@ -5519,6 +5521,7 @@ export interface components {
             assignedById: string;
             /** Format: date-time */
             assignedAt: string;
+            flags: components["schemas"]["OfficialFlagResponse"][];
             removal: null | components["schemas"]["OfficialRemovalResponse"];
         };
         /** @description A contest's officials: those assigned, in the order they were, then those removed, the latest first. */
@@ -7152,6 +7155,20 @@ export interface components {
         OfficialConflictResponse: {
             schedule: components["schemas"]["FixtureScheduleResponse"];
             contest: null | components["schemas"]["ConflictingFixtureResponse"];
+        };
+        /**
+         * @description What can stand against an assigned official (S11 D5), found on read: a later change never fails because of one.
+         * @enum {unknown}
+         */
+        OfficialFlagCode: "CONFLICT" | "LICENCE_EXPIRED" | "TEAM_INVOLVED";
+        /**
+         * @description A flag of an assigned official: `conflict` is the other contest of a `CONFLICT`, `team` the team of a
+         *     `TEAM_INVOLVED`; null otherwise.
+         */
+        OfficialFlagResponse: {
+            code: components["schemas"]["OfficialFlagCode"];
+            conflict: null | components["schemas"]["OfficialConflictResponse"];
+            team: null | components["schemas"]["FixtureTeamResponse"];
         };
         /** @description The official, by the name they have now. */
         OfficialPersonResponse: {

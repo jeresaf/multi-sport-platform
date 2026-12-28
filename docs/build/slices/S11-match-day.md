@@ -483,3 +483,12 @@ choices on the plan, the rest the builder's)
 - `reviewed: true` confirms whatever is found at that moment, as `conflictsReviewed` does, and gets past no refusal.
 - The search also shows people who can't be assigned (inactive, a retired profile, another match, already here), so that a
   manager sees why. It has no birth year (D20): the grade tells namesakes apart. It answers for a contest that is over too.
+
+**S11-T3b2** (2026-12-28; the first two are the owner's choices on T3b's plan, the rest the builder's)
+- A flag goes by the licence they have now, so a renewal clears it; by the day kept on the assignment when they no longer hold
+  the role. That they no longer hold it isn't flagged itself.
+- Ties to a team are flagged on the contest's officials, which D5 doesn't ask, and not on the board.
+- The flags stay after a confirmation: the next reader hasn't seen it. A clash flags both contests.
+- A contest that is over or off flags none; a postponed one has no clash and is judged on the tenant's today.
+- `contest.read` holders see the flags, a scorer included. The other contest of a clash is named as in T3a.
+- The board's number of queries grows with the sports on the page, not its contests or officials.

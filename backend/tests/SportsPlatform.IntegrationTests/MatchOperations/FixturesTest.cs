@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Encodings.Web;
@@ -222,6 +223,25 @@ public abstract class FixturesTest(PostgresFixture fixture) : EditionsTest(fixtu
         await PostOkAsync(setup.Owner, PublishPath(setup), new { });
         await (prepare?.Invoke(setup) ?? Task.CompletedTask);
         return setup;
+    }
+
+    /// <summary>Runs <paramref name="work"/> in a scope of the tenant and counts the statements it sends to the database.</summary>
+    protected async Task<(T Result, int Queries)> CountQueriesAsync<T>(Guid tenantId, Func<IServiceProvider, Task<T>> work)
+    {
+        using var request = new Activity("counted-queries").SetIdFormat(ActivityIdFormat.W3C);
+        var queries = 0;
+        using var listener = new ActivityListener
+        {
+            ShouldListenTo = source => source.Name == "Npgsql",
+            Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllData,
+            ActivityStarted = started => queries += started.TraceId == request.TraceId ? 1 : 0,
+        };
+        ActivitySource.AddActivityListener(listener);
+        request.Start();
+        await using var scope = App.Services.CreateAsyncScope();
+        scope.ServiceProvider.GetRequiredService<TenantContext>().Set(tenantId);
+        var result = await work(scope.ServiceProvider);
+        return (result, queries);
     }
 
     protected sealed record Setup(Guid Tenant, HttpClient Owner, Guid League, Guid Edition, List<Guid> Teams, List<Guid> Registrations);

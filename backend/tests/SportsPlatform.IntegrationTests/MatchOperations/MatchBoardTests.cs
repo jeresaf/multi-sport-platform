@@ -1,11 +1,9 @@
-using System.Diagnostics;
 using System.Globalization;
 using System.Net;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SportsPlatform.BuildingBlocks.Actions;
-using SportsPlatform.BuildingBlocks.Tenancy;
 using SportsPlatform.IntegrationTests.Api;
 using SportsPlatform.IntegrationTests.Identity;
 using SportsPlatform.IntegrationTests.Infrastructure;
@@ -28,7 +26,7 @@ public sealed class MatchBoardTests(PostgresFixture fixture) : FixturesTest(fixt
     private static readonly string[] _fields =
     [
         "id", "competition", "edition", "stageCode", "roundCode", "home", "away", "localDate", "timeZone", "schedule", "venue", "status",
-        "startingSoon", "late", "rescheduled", "previousStartsAt", "publicNote",
+        "startingSoon", "late", "rescheduled", "previousStartsAt", "publicNote", "officialFlags",
     ];
 
     // Spec T2: a competition manager gets only their competition's contests, and nobody a draft.
@@ -217,20 +215,8 @@ public sealed class MatchBoardTests(PostgresFixture fixture) : FixturesTest(fixt
 
         async Task<(int Items, int Queries)> QueriesAsync(int limit)
         {
-            using var request = new Activity("match-board-queries").SetIdFormat(ActivityIdFormat.W3C);
-            var queries = 0;
-            using var listener = new ActivityListener
-            {
-                ShouldListenTo = source => source.Name == "Npgsql",
-                Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllData,
-                ActivityStarted = started => queries += started.TraceId == request.TraceId ? 1 : 0,
-            };
-            ActivitySource.AddActivityListener(listener);
-            request.Start();
-            await using var scope = App.Services.CreateAsyncScope();
-            scope.ServiceProvider.GetRequiredService<TenantContext>().Set(setup.Tenant);
-            var page = await scope.ServiceProvider.GetRequiredService<ListContestsHandler>()
-                .HandleAsync(null, new ContestsQuery(new DateOnly(2027, 1, 1), null, null, null, null, limit, null), Ct);
+            var (page, queries) = await CountQueriesAsync(setup.Tenant, services => services.GetRequiredService<ListContestsHandler>()
+                .HandleAsync(null, new ContestsQuery(new DateOnly(2027, 1, 1), null, null, null, null, limit, null), Ct));
             return (page.Value.Items.Count, queries);
         }
     }
