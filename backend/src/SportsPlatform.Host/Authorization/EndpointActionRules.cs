@@ -21,9 +21,9 @@ public static class EndpointActionRules
 
     private static readonly string[] _protectedFamilies = ["admin", "platform", _accountFamily];
 
-    // The route value that names each scope's resource in admin routes (S08 D14; the competition's, S09 D15).
+    // The route value that names each scope's resource in admin routes (S08 D14; the competition's, S09 D15; the contest's, S11 D2).
     private static readonly (AssignmentScope Type, string RouteValue)[] _scopeRouteValues =
-        [(AssignmentScope.Team, "teamId"), (AssignmentScope.Competition, "competitionId")];
+        [(AssignmentScope.Team, "teamId"), (AssignmentScope.Competition, "competitionId"), (AssignmentScope.Contest, "contestId")];
 
     public static IReadOnlyList<string> Validate(IEnumerable<Endpoint> endpoints, IReadOnlyList<ActionCatalogueEntry> catalogue)
     {

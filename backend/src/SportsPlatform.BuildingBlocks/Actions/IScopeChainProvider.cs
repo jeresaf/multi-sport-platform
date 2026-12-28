@@ -2,7 +2,7 @@ namespace SportsPlatform.BuildingBlocks.Actions;
 
 /// <summary>
 /// The scope chain of one resource type (docs/architecture/authorization.md, "Roles and scopes"), implemented by the
-/// module that owns the resource (from S06): given a contest, its competition and participating teams, and so on. The
+/// module that owns the resource (from S06): given a contest, its competition. The
 /// evaluator grants a tenant action on a resource when an assignment's scope is the resource itself or one of these.
 /// </summary>
 public interface IScopeChainProvider

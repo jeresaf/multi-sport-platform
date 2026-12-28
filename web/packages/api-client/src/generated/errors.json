@@ -237,7 +237,7 @@
     {
       "code": "CONTEST_NOT_FOUND",
       "status": 404,
-      "message": "The fixture was not found in this edition.",
+      "message": "The fixture was not found.",
       "owner": "Match Operations"
     },
     {

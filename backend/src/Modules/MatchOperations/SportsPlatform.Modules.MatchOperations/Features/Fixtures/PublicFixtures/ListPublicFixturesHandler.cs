@@ -2,7 +2,6 @@ using Microsoft.EntityFrameworkCore;
 using SportsPlatform.BuildingBlocks.Api;
 using SportsPlatform.BuildingBlocks.Tenancy;
 using SportsPlatform.Modules.Competitions.Contracts.Competitions;
-using SportsPlatform.Modules.MatchOperations.Contracts.Fixtures;
 using SportsPlatform.Modules.MatchOperations.Domain;
 using SportsPlatform.Modules.Platform.Contracts.Media;
 using SportsPlatform.Modules.Registry.Contracts.Teams;
@@ -86,11 +85,7 @@ public sealed class ListPublicFixturesHandler(
 
         var window = TimeSpan.FromMinutes(await settings.GetStartingSoonMinutesAsync(TenantId, cancellationToken));
         var now = timeProvider.GetUtcNow();
-        return [.. fixtures.Select(fixture => ToResponse(fixture, IsStartingSoon(fixture.Contest)))];
-
-        // Derived, never stored (ADR-0007): from the window's first instant until the planned start.
-        bool IsStartingSoon(Contest contest) =>
-            contest is { Status: ContestStatus.NotStarted, StartsAt: { } startsAt } && startsAt > now && startsAt - now <= window;
+        return [.. fixtures.Select(fixture => ToResponse(fixture, ContestTiming.IsStartingSoon(fixture.Contest.Status, fixture.Contest.StartsAt, now, window)))];
     }
 
     private PublicFixtureResponse ToResponse(PublishedFixtureView fixture, bool startingSoon)

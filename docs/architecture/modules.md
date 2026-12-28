@@ -536,6 +536,10 @@ shows and the planned end. Both lists read through `PublishedFixtureReader`.
 engines' own. A contest that has started holds its teams, venue and kick-off for conflicts and planning; an abandoned one
 doesn't, and rounds count it on its own. The public read's `startingSoon` uses Tenancy's
 `ITenantSettings.GetStartingSoonMinutesAsync`. The moves to the new statuses come with S11-T5.
+**As built (S11-T2b1):** `ContestScopeChain` provides the `CONTEST` scope (authorization.md). `GET /api/admin/v1/contests/{contestId}`
+(`contest.read`, at the tenant, the competition or the contest) answers one published contest with its place, sides, schedule,
+venue, status, rules version and history. `ContestTiming` derives `startingSoon` and `late` (`NOT_STARTED` more than 15
+minutes past its planned start), never stored. The rules version is the one in force at the planned start, until T5 stores it.
 **DEMO seed (S10-T8a):** `operations.demo.fixtures` (order 60, after Competitions' editions) from the embedded
 `Seed/Demo/Data/demo-fixtures.json`, through the module's own commands as the system (docs/product/pilot-customer.md,
 "Demo fixtures").
