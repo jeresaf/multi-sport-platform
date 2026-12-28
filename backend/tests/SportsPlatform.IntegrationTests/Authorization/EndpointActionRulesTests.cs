@@ -258,8 +258,8 @@ public sealed class EndpointActionRulesTests
         public void MapEndpoints(ApiEndpointGroups groups)
         {
             groups.Public.MapGet("/reference/countries", () => Results.Ok());
-            groups.Public.MapGet("/fixtures/{id}", (Guid id) => Results.Ok(id)).RequireAction(AuthorizationTestActions.ContestRead);
-            groups.Admin.MapGet("/fixtures", () => Results.Ok()).RequireAction(AuthorizationTestActions.ContestRead);
+            groups.Public.MapGet("/fixtures/{id}", (Guid id) => Results.Ok(id)).RequireAction(AuthorizationTestActions.FixtureRead);
+            groups.Admin.MapGet("/fixtures", () => Results.Ok()).RequireAction(AuthorizationTestActions.FixtureRead);
             groups.Platform.MapGet("/probes", () => Results.Ok());
             groups.Account.MapGet("/probes", () => Results.Ok());
         }

@@ -89,7 +89,7 @@ such that: the role includes the action; the assignment's scope type is in the a
 competition-scoped `COMPETITION_MANAGER` gets no `TENANT`-only action, #45 N1); and the scope is the tenant
 (`TENANT`, no scope ID) or appears in the scope chain of the request's resource (`AuthorizationRequest.Scope`): the
 resource itself plus what its module's `IScopeChainProvider` returns above it (Registry provides `TEAM` from S08-T3a,
-Competitions `COMPETITION` from S09-T1b; `ScopeChains` holds them, one per resource type, checked when the Host
+Competitions `COMPETITION` from S09-T1b, Match Operations `CONTEST` from S11-T2b1; `ScopeChains` holds them, one per resource type, checked when the Host
 starts).
 
 **The scope in requests (S08-T3a, D14).** An endpoint that works on one resource names where its ID comes from:
@@ -138,11 +138,11 @@ Scoped invitations (S08-T3b, D14, Q61): the body takes either `roleCodes` (each 
 code, scopeType, scopeId }]` (`scopeType` `TENANT` by default), exactly one of the two. Each role is checked as when
 assigning: one that can't be held at its scope is `400 AUTH_ROLE_NOT_ASSIGNABLE` on `roles[i].code` (or `roleCodes[i]`;
 #153 review, owner), and a team or (S09-T1b) competition that isn't in the tenant or is `ARCHIVED`, or a contest that takes no role (above), is `422
-AUTH_SCOPE_NOT_FOUND` on that role's `roles[i].scopeId`. An invitation may carry a team or competition role alone, and
+AUTH_SCOPE_NOT_FOUND` on that role's `roles[i].scopeId`. An invitation may carry a team, competition or contest role alone, and
 it takes a staff user's seat as any other. Each role is stored with its scope (`identity.invitation_roles`,
 append-only); the responses, the invitee's lookup and the audit metadata keep `roleCodes` and add `roles`. Accepting
 grants each role as invited, at a team or competition archived since the invitation as well, as an assignment stays
-when its scope is archived later (owner, S08-T3b).
+when its scope is archived later (owner, S08-T3b); so too at a contest that is over or off since.
 
 **Authorization matrix (S03-T5b).** `AuthorizationMatrixTests` reads the app's endpoints and, for every admin and
 platform endpoint with an action, checks that a user holding every other role of the action's scope gets
@@ -350,6 +350,10 @@ roles of `fixture.generate`. S10-T2a2's bulk plan is `fixture.schedule` too. S10
 S10-T3a1: `fixture.publish` (as `fixture.generate`). S10-T3a2: `fixture.reschedule` (`REQUIRED_WITH_REASON`, granted with
 `fixture.read` and `fixture.venue_candidates`; the same roles and scopes). S10-T3b1: `contest.postpone` and `contest.cancel`
 (`REQUIRED_WITH_REASON`, granted with `fixture.read`; the same roles and scopes).
+
+Match day (S11 D19): `contest.read` (S11-T2b1; audit `NONE`, available while read-only) for every role holding `edition.read`, so not
+`TEAM_MANAGER`, scopable by `TENANT`, `COMPETITION` and `CONTEST`. A draft or unknown contest is `404 CONTEST_NOT_FOUND` to a
+tenant-wide role and `403` to one held at a competition or contest, since nothing is above it.
 
 Team operations (S08 D11, D13): `player_membership.read` and `staff_assignment.read` (audit `NONE`, available while
 read-only) for every role holding `team.read`; `player_membership.create`, `.update`, `.reinstate`, `.end` and

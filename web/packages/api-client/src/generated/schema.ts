@@ -3863,7 +3863,7 @@ export interface paths {
         };
         /**
          * Get a contest
-         * @description One published contest with its competition, edition, place in the structure, sides, schedule, venue and status, and its `version` (also the `ETag`). A postponed one has no `schedule`. `startingSoon`: it hasn't started and does so within the organisation's setting; `late`: it hasn't started more than 15 minutes after its planned start. `rulesVersion` is the version of the edition's rules in force at its planned start, or the current one while it is postponed. `scheduleVersions` and `statusChanges` are its history, newest first. A draft, or an unknown one, is CONTEST_NOT_FOUND. Available while the tenant is read-only.
+         * @description One published contest with its competition, edition, place in the structure, sides, schedule, venue and status, and its `version` (also the `ETag`). One postponed, or cancelled while postponed, has no `schedule`. `startingSoon`: it hasn't started and does so within the organisation's setting; `late`: it hasn't started more than 15 minutes after its planned start. `rulesVersion` is the version of the edition's rules in force at its planned start, or the current one without a `schedule`. `scheduleVersions` and `statusChanges` are its history, newest first. A draft, or an unknown one, is CONTEST_NOT_FOUND, or AUTH_FORBIDDEN to someone whose role isn't tenant-wide: neither is under a competition. Available while the tenant is read-only.
          */
         get: operations["GetContest"];
         put?: never;
@@ -5360,9 +5360,9 @@ export interface components {
             label: string;
         };
         /**
-         * @description A published contest as its own page shows it (S11 D2). `schedule` is null while it is postponed. `startingSoon` and
+         * @description A published contest as its own page shows it (S11 D2). `schedule` is null while it is postponed, or when it was cancelled then. `startingSoon` and
          *     `late` are derived, as of the answer. `rulesVersion`: the version of the edition's rules in force at its planned
-         *     start, or the current one while it is postponed. The histories are newest first.
+         *     start, or the current one without a schedule. The histories are newest first.
          */
         ContestResponse: {
             /** Format: uuid */

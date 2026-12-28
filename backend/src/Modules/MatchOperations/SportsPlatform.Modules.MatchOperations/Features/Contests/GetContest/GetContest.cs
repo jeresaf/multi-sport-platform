@@ -63,7 +63,7 @@ public sealed class GetContestHandler(
             fixture.Version));
     }
 
-    // An edition's rules are frozen before its fixtures are published; one played before they were has the first version.
+    // The first version froze before any fixture was published; a contest planned for an earlier instant has that one.
     private static int RulesVersionAt(IReadOnlyList<EditionRulesView> versions, DateTimeOffset? startsAt) =>
         (startsAt is { } start ? versions.LastOrDefault(v => v.EffectiveFrom <= start) ?? versions[0] : versions[^1]).Version;
 }
@@ -77,11 +77,11 @@ internal static class GetContestEndpoint
         .WithSummary("Get a contest")
         .WithDescription(
             "One published contest with its competition, edition, place in the structure, sides, schedule, venue and status, and its " +
-            "`version` (also the `ETag`). A postponed one has no `schedule`. `startingSoon`: it hasn't started and does so within the " +
+            "`version` (also the `ETag`). One postponed, or cancelled while postponed, has no `schedule`. `startingSoon`: it hasn't started and does so within the " +
             "organisation's setting; `late`: it hasn't started more than 15 minutes after its planned start. `rulesVersion` is the " +
-            "version of the edition's rules in force at its planned start, or the current one while it is postponed. " +
-            "`scheduleVersions` and `statusChanges` are its history, newest first. A draft, or an unknown one, is CONTEST_NOT_FOUND. " +
-            "Available while the tenant is read-only.")
+            "version of the edition's rules in force at its planned start, or the current one without a `schedule`. " +
+            "`scheduleVersions` and `statusChanges` are its history, newest first. A draft, or an unknown one, is CONTEST_NOT_FOUND, " +
+            "or AUTH_FORBIDDEN to someone whose role isn't tenant-wide: neither is under a competition. Available while the tenant is read-only.")
         .RequireAction(MatchOperationsActions.ContestRead)
         .ScopedBy(AssignmentScope.Contest, ContestsEndpoints.ContestIdRouteValue)
         .ReturnsETag()

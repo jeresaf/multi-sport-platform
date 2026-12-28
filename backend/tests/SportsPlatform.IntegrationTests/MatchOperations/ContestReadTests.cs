@@ -64,6 +64,13 @@ public sealed class ContestReadTests(PostgresFixture fixture) : FixturesTest(fix
 
         await RefusedAsync(setup.Owner, contests[1].Id, HttpStatusCode.NotFound, "CONTEST_NOT_FOUND");
         await RefusedAsync(setup.Owner, Guid.CreateVersion7(), HttpStatusCode.NotFound, "CONTEST_NOT_FOUND");
+
+        // Nothing is above a draft, so its competition's own manager is refused as for an unknown contest.
+        var moses = await CreateMemberAsync(
+            App.Services, setup.Tenant, "moses.okello@kmsa.example", Ct,
+            (IdentityRoles.CompetitionManager, AssignmentScope.Competition, setup.League));
+        using var manager = App.ClientFor(moses.UserId, setup.Tenant);
+        await RefusedAsync(manager, contests[1].Id, HttpStatusCode.Forbidden, "AUTH_FORBIDDEN");
         await MoveCompetitionAsync(setup.Owner, setup.League, "ARCHIVED", "Merged into the new league");
         Id(await ContestAsync(setup.Owner, contests[0].Id)).ShouldBe(contests[0].Id);
     }
@@ -132,6 +139,8 @@ public sealed class ContestReadTests(PostgresFixture fixture) : FixturesTest(fix
         (await VersionAsync(contests[1].Id)).ShouldBe(2);
         await MoveAsync(setup, contests[0].Id, "postpone", new { reason = "The ground is flooded" });
         (await VersionAsync(contests[0].Id)).ShouldBe(2);
+        await MoveAsync(setup, contests[0].Id, "cancel", new { reason = "Both clubs agreed" });
+        (await VersionAsync(contests[0].Id)).ShouldBe(2, "cancelled without a date");
 
         async Task<int> VersionAsync(Guid id) => (await ContestAsync(setup.Owner, id)).GetProperty("rulesVersion").GetInt32();
     }

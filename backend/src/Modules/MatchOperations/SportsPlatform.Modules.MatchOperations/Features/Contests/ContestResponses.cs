@@ -7,9 +7,9 @@ using SportsPlatform.Modules.MatchOperations.Features.Fixtures;
 namespace SportsPlatform.Modules.MatchOperations.Features.Contests;
 
 /// <summary>
-/// A published contest as its own page shows it (S11 D2). <c>schedule</c> is null while it is postponed. <c>startingSoon</c> and
+/// A published contest as its own page shows it (S11 D2). <c>schedule</c> is null while it is postponed, or when it was cancelled then. <c>startingSoon</c> and
 /// <c>late</c> are derived, as of the answer. <c>rulesVersion</c>: the version of the edition's rules in force at its planned
-/// start, or the current one while it is postponed. The histories are newest first.
+/// start, or the current one without a schedule. The histories are newest first.
 /// </summary>
 public sealed record ContestResponse(
     [property: PersonalData(PersonalDataClass.Internal)] Guid Id,

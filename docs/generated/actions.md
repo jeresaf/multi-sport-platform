@@ -116,7 +116,7 @@ admin endpoint requires one of these; the code is stable and is what roles grant
 | `registration.submit` | Competitions | TENANT | TENANT, TEAM | REQUIRED | — | no | no | no | no | no | S09 | Submit a team's draft registration for the competition's decision, while the edition's registration is open. |
 | `registration.waitlist` | Competitions | TENANT | TENANT, COMPETITION | REQUIRED | — | no | no | no | no | no | S09 | Put a submitted registration on the waiting list; it can be approved later. |
 | `registration.withdraw` | Competitions | TENANT | TENANT, COMPETITION, TEAM | REQUIRED | — | no | no | no | no | no | S09 | Withdraw a registration that is a draft, submitted, waitlisted or approved (an entrant leaves the edition). |
-| `role.assign` | Identity | TENANT | TENANT | REQUIRED | — | no | no | no | no | no | S03 | Give a member a role, tenant-wide or at a team or competition. Only an owner grants TENANT_OWNER. |
+| `role.assign` | Identity | TENANT | TENANT | REQUIRED | — | no | no | no | no | no | S03 | Give a member a role, tenant-wide or at a team, competition or contest. Only an owner grants TENANT_OWNER. |
 | `role.revoke` | Identity | TENANT | TENANT | REQUIRED | — | no | no | no | no | no | S03 | Revoke a member's role (the assignment is kept as history). Only an owner revokes TENANT_OWNER; never the last owner's. |
 | `roster.approve` | Competitions | TENANT | TENANT, COMPETITION | REQUIRED | — | no | no | no | no | no | S09 | Approve a submitted roster. |
 | `roster.candidates` | Competitions | TENANT | TENANT, COMPETITION, TEAM | NONE | — | no | no | no | no | no | S09 | List the team's players on the roster's day who could be added to its roster, with their membership's number and position and whether they are already on it. |
