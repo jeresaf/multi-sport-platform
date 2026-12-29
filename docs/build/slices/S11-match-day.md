@@ -508,3 +508,15 @@ plan, the rest the builder's)
   a version is refused, unlike elsewhere (D8: nobody overwrites a selection they haven't seen);
   `If-Match: *` stays the explicit way to replace whatever is there.
 - A postponed contest takes no change, as D8 says, and keeps the draft it had.
+
+**S11-T4a2** (2026-12-29; showing problems while drafting is the owner's choice on T4a's plan, the rest the builder's)
+- `LineupCheck` is the pure function T4b's submit, approve and late change use too, and T5's readiness. Codes besides D7's:
+  `LINEUP_STARTERS_TOO_MANY`, `LINEUP_STARTERS_TOO_FEW`, `LINEUP_SHORT` (Q97: only a confirmation is missing),
+  `LINEUP_BENCH_TOO_MANY`, `LINEUP_POSITION_COUNT`, `LINEUP_SPECIAL_ROLE_NOT_ONE`, `LINEUP_PLAYER_INELIGIBLE` and
+  `LINEUP_PLAYER_NOT_ACTIVE`.
+- Position limits are the frozen rules' (`lineup.positions`), not the definition's defaults, as rulesets.md says. A limit names
+  a position or a group; a starter without a position counts for none.
+- A draft's `problems` are judged at each read, never stored. They are null without a draft, and for a contest whose lineups
+  can't change. The answer has codes, not why someone is ineligible: the roster shows that.
+- Candidates are the roster's active entries, picked already or not; nobody is left out for being ineligible, so that a manager
+  sees why someone is missing. They are refused, like a save, for a side without a team and a contest that can't change.

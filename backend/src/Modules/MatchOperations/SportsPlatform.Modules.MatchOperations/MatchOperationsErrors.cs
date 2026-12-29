@@ -14,23 +14,50 @@ public static class MatchOperationsErrors
     public static readonly Error ContestStatusInvalid = new(
         "CONTEST_STATUS_INVALID", "The fixture's status doesn't allow this change.", ErrorKind.Conflict);
 
+    public static readonly Error LineupBenchTooMany = new(
+        "LINEUP_BENCH_TOO_MANY", "There are more players on the bench than the rules allow.", ErrorKind.Unprocessable);
+
     public static readonly Error LineupConcurrencyConflict = new(
         "LINEUP_CONCURRENCY_CONFLICT", "The lineup was changed by someone else. Reload and try again.", ErrorKind.Conflict);
 
     public static readonly Error LineupInvalid = new(
         "LINEUP_INVALID", "The lineup can't be accepted as it is. See what is wrong with it.", ErrorKind.Unprocessable);
 
+    public static readonly Error LineupPlayerIneligible = new(
+        "LINEUP_PLAYER_INELIGIBLE", "The player isn't eligible on the fixture's day.", ErrorKind.Unprocessable);
+
+    public static readonly Error LineupPlayerNotActive = new(
+        "LINEUP_PLAYER_NOT_ACTIVE", "The player's record isn't active.", ErrorKind.Unprocessable);
+
     public static readonly Error LineupPlayerNotOnRoster = new(
         "LINEUP_PLAYER_NOT_ON_ROSTER", "The player isn't on the team's roster on the fixture's day.", ErrorKind.Unprocessable);
 
+    public static readonly Error LineupPositionCount = new(
+        "LINEUP_POSITION_COUNT", "The rules ask for another number of starters in this position.", ErrorKind.Unprocessable);
+
     public static readonly Error LineupPositionUnknown = new(
         "LINEUP_POSITION_UNKNOWN", "The sport has no such position.", ErrorKind.Unprocessable);
+
+    public static readonly Error LineupRosterNotApproved = new(
+        "LINEUP_ROSTER_NOT_APPROVED", "The team's roster isn't approved.", ErrorKind.Unprocessable);
+
+    public static readonly Error LineupShort = new(
+        "LINEUP_SHORT", "The team starts short of players. Confirm to go on.", ErrorKind.Unprocessable);
+
+    public static readonly Error LineupSpecialRoleNotOne = new(
+        "LINEUP_SPECIAL_ROLE_NOT_ONE", "Exactly one starter must have this special role.", ErrorKind.Unprocessable);
 
     public static readonly Error LineupSpecialRoleUnknown = new(
         "LINEUP_SPECIAL_ROLE_UNKNOWN", "The sport has no such special role.", ErrorKind.Unprocessable);
 
     public static readonly Error LineupStaffNotAtTeam = new(
         "LINEUP_STAFF_NOT_AT_TEAM", "This person isn't active staff of the team in that role on the fixture's day.", ErrorKind.Unprocessable);
+
+    public static readonly Error LineupStartersTooFew = new(
+        "LINEUP_STARTERS_TOO_FEW", "There are fewer starters than the sport can be played with.", ErrorKind.Unprocessable);
+
+    public static readonly Error LineupStartersTooMany = new(
+        "LINEUP_STARTERS_TOO_MANY", "There are more starters than the rules allow.", ErrorKind.Unprocessable);
 
     public static readonly Error LineupStatusInvalid = new(
         "LINEUP_STATUS_INVALID", "The lineup's status doesn't allow this change.", ErrorKind.Conflict);

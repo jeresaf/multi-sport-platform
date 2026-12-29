@@ -123,7 +123,7 @@ public static class IdentityRoles
     private static readonly string[] _competitionReads = ["competition.read", "edition.read", "registration.read", "roster.read", "stage.read", _fixtureRead, "contest.read", "lineup.read"];
 
     // Entering a lineup at the contest's door (S11 D19): who runs the competition, and the contest's scorer, who may have it on paper.
-    private static readonly string[] _lineupChanges = ["lineup.update"];
+    private static readonly string[] _lineupChanges = ["lineup.candidates", "lineup.update"];
 
     // The team's side of a registration (S09 D14, D15): a team manager applies, submits and withdraws through the team's
     // routes; those who run competitions may do the same for any team.

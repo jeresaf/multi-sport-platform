@@ -70,6 +70,18 @@ public sealed class ContestLineup : AggregateRoot, ITenantOwned
     /// <summary>In no particular order: each has its place.</summary>
     public IReadOnlyList<ContestLineupStaff> Staff => _staff;
 
+    /// <summary>The selection as saved, each list in its order.</summary>
+    public LineupSelection ToSelection()
+    {
+        return new(In(LineupRole.Starter), In(LineupRole.Bench), [.. _staff.OrderBy(s => s.Sequence).Select(s => new SelectedStaff(s.PersonId, s.Role))]);
+
+        List<SelectedPlayer> In(LineupRole role) =>
+        [
+            .. _players.Where(p => p.Role == role).OrderBy(p => p.Sequence)
+                .Select(p => new SelectedPlayer(p.PersonId, p.RosterEntryId, p.ShirtNumber, p.Position, p.SpecialRoles)),
+        ];
+    }
+
     /// <summary>An empty draft for a side whose entrant is known (<c>lineup.update</c>, the first save).</summary>
     public static ContestLineup Create(ContestParticipant participant)
     {

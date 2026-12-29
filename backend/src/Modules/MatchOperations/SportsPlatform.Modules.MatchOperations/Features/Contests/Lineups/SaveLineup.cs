@@ -15,7 +15,6 @@ using SportsPlatform.Modules.MatchOperations.Domain;
 using SportsPlatform.Modules.MatchOperations.Features.Fixtures;
 using SportsPlatform.Modules.MatchOperations.Infrastructure;
 using SportsPlatform.Modules.SportsConfiguration.Contracts.Sports;
-using SportsPlatform.Modules.TeamOperations.Contracts.Members;
 
 namespace SportsPlatform.Modules.MatchOperations.Features.Contests.Lineups;
 
@@ -93,15 +92,15 @@ public sealed class LineupPlayerRequestValidator : AbstractValidator<LineupPlaye
 }
 
 /// <summary>
-/// <c>lineup.update</c> (S11 D7): replaces a draft's selection, or creates the draft, under the contest's row lock (D14). What
-/// the rules ask of a whole lineup isn't checked here; that each person and code belongs to the team and the sport is, and
-/// every one that doesn't is answered at once. A save of the same selection changes nothing.
+/// <c>lineup.update</c> (S11 D7): replaces a draft's selection, or creates the draft, under the contest's row lock (D14). Each
+/// person and code must belong to the team and the sport, and every one that doesn't is answered at once. What the rules ask of
+/// a whole lineup doesn't stop a draft (<see cref="LineupCheck"/>). A save of the same selection changes nothing.
 /// </summary>
 public sealed class SaveLineupHandler(
     MatchOperationsDbContext context,
     FixtureEditions editions,
     IRosters rosters,
-    ITeamMembers members,
+    LineupTeam team,
     ISportDefinitions definitions,
     GetLineupHandler read,
     AuditScope audit)
@@ -180,7 +179,7 @@ public sealed class SaveLineupHandler(
         }
         else if (!lineup.Replace(selection))
         {
-            return (await read.DescribeAsync(contest, participant, lineup, cancellationToken), null);
+            return (await read.DescribeAsync(contest, participant, lineup, edition.Value.RulesVersions, cancellationToken), null);
         }
 
         Describe(lineup.Id, teamId);
@@ -192,14 +191,14 @@ public sealed class SaveLineupHandler(
 
         // The audit counts as recorded once saved: a client hanging up now must not roll the change back unaudited.
         await transaction.CommitAsync(CancellationToken.None);
-        return (await read.DescribeAsync(contest, participant, lineup, CancellationToken.None), null);
+        return (await read.DescribeAsync(contest, participant, lineup, edition.Value.RulesVersions, CancellationToken.None), null);
 
         // A replaced selection isn't kept, so the audit has who was in it.
-        void Describe(Guid? lineupId, Guid? team) => audit.Describe(EntityType, lineupId, metadata: new
+        void Describe(Guid? lineupId, Guid? ofTeam) => audit.Describe(EntityType, lineupId, metadata: new
         {
             contestId,
             side,
-            teamId = team,
+            teamId = ofTeam,
             starters = request.Starters!.Select(p => p.PersonId),
             bench = request.Bench!.Select(p => p.PersonId),
             staff = request.Staff!.Select(s => new { s.PersonId, s.Role }),
@@ -210,13 +209,9 @@ public sealed class SaveLineupHandler(
     private async Task<(LineupSelection Selection, List<FieldError> Errors)> ResolveAsync(
         Contest contest, Guid teamId, SportDefinition definition, SaveLineupRequest request, CancellationToken cancellationToken)
     {
-        var day = contest.LocalDate ?? throw new InvalidOperationException("A contest that can start has a day.");
-        var roster = await rosters.GetRosterAsync(contest.EditionId, teamId, day, cancellationToken);
+        var roster = await rosters.GetRosterAsync(contest.EditionId, teamId, LineupTeam.DayOf(contest), cancellationToken);
         var entries = (roster?.Entries ?? []).ToDictionary(e => e.PersonId, e => e.EntryId);
-        var staff = request.Staff!.Count == 0
-            ? []
-            : (await members.GetStaffAsync(teamId, day, cancellationToken))
-                .Where(s => s.Status == MembershipStatus.Active).Select(s => (s.PersonId, s.Role)).ToHashSet();
+        var staff = await team.StaffAsync(contest, teamId, cancellationToken);
         var positions = definition.Positions.Select(p => p.Code).ToHashSet(StringComparer.Ordinal);
         var errors = new List<FieldError>();
         var selection = new LineupSelection(Players(request.Starters!, "starters"), Players(request.Bench!, "bench"), Staff());
@@ -280,7 +275,7 @@ internal static class SaveLineupEndpoint
         .WithSummary("Save a side's lineup")
         .WithDescription(
             "Replaces the `home` or `away` side's whole selection while it is a draft; the first save creates it. It may be " +
-            "incomplete: what the rules ask of a whole lineup isn't checked here. `starters`, `bench` and `staff` are required, may be " +
+            "incomplete: what the rules ask of a whole lineup doesn't stop a save, and the answer's `problems` lists it. `starters`, `bench` and `staff` are required, may be " +
             "empty and keep their order. 422 LINEUP_INVALID lists in `errors` everyone and everything that doesn't belong: " +
             "LINEUP_PLAYER_NOT_ON_ROSTER (no active entry on the team's roster on the contest's day), LINEUP_STAFF_NOT_AT_TEAM (not " +
             "active staff of the team in that role on that day), LINEUP_POSITION_UNKNOWN and LINEUP_SPECIAL_ROLE_UNKNOWN (the sport has " +

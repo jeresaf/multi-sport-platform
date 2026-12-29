@@ -9,7 +9,8 @@ namespace SportsPlatform.Modules.MatchOperations.Features.Contests.Lineups;
 
 /// <summary>
 /// One side's lineup (S11 D6): <c>team</c> is null while the side is still a slot; <c>status</c> is null, and <c>version</c>
-/// 0, until the first save. Each list is in the order it was saved.
+/// 0, until the first save. Each list is in the order it was saved. <c>problems</c> is what keeps a draft from being submitted,
+/// judged now, and null when there is no draft or the contest's lineups can't change.
 /// </summary>
 public sealed record ContestLineupResponse(
     [property: PersonalData(PersonalDataClass.Internal)] ContestSide Side,
@@ -18,6 +19,7 @@ public sealed record ContestLineupResponse(
     [property: PersonalData(PersonalDataClass.Internal)] IReadOnlyList<LineupPlayerResponse> Starters,
     [property: PersonalData(PersonalDataClass.Internal)] IReadOnlyList<LineupPlayerResponse> Bench,
     [property: PersonalData(PersonalDataClass.Internal)] IReadOnlyList<LineupStaffResponse> Staff,
+    [property: PersonalData(PersonalDataClass.Internal)] IReadOnlyList<LineupProblem>? Problems,
     [property: PersonalData(PersonalDataClass.Internal)] uint Version)
 {
     /// <summary>The version of a lineup nobody has saved.</summary>
@@ -47,4 +49,11 @@ public sealed record LineupStaffResponse(
 public sealed record LineupPersonResponse(
     [property: PersonalData(PersonalDataClass.Internal)] Guid Id,
     [property: PersonalData(PersonalDataClass.Internal)] string DisplayName,
-    [property: PersonalData(PersonalDataClass.Internal)] AgeStatus AgeStatus);
+    [property: PersonalData(PersonalDataClass.Internal)] AgeStatus AgeStatus)
+{
+    public static LineupPersonResponse Of(PersonSummary person)
+    {
+        ArgumentNullException.ThrowIfNull(person);
+        return new(person.Id, person.DisplayName, person.AgeStatus);
+    }
+}

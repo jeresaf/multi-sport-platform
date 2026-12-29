@@ -832,6 +832,25 @@
       "since": "S03"
     },
     {
+      "code": "lineup.candidates",
+      "module": "Match Operations",
+      "description": "List the roster's players, with number, position and eligibility, and the team's staff a side of a published fixture can pick.",
+      "scope": "TENANT",
+      "scopableBy": [
+        "TENANT",
+        "COMPETITION",
+        "CONTEST"
+      ],
+      "audit": "NONE",
+      "entitlement": null,
+      "idempotent": false,
+      "allowsAnonymous": false,
+      "availableWhenBlocked": false,
+      "availableWhenReadOnly": false,
+      "grantedToEveryMember": false,
+      "since": "S11"
+    },
+    {
       "code": "lineup.read",
       "module": "Match Operations",
       "description": "View both sides' lineups for a published fixture: starters, bench, captain and staff.",

@@ -30,7 +30,7 @@ public sealed class ContestLineupTests(PostgresFixture fixture) : LineupsTest(fi
         var path = LineupPath(contest.Id);
 
         var none = await setup.Owner.ReadJsonAsync(path, Ct);
-        none.EnumerateObject().Select(p => p.Name).ShouldBe(["side", "team", "status", "starters", "bench", "staff", "version"]);
+        none.EnumerateObject().Select(p => p.Name).ShouldBe(["side", "team", "status", "starters", "bench", "staff", "problems", "version"]);
         (Text(none, "side"), Text(none, "status"), VersionOf(none)).ShouldBe(("HOME", null, 0u));
         Id(none.GetProperty("team")).ShouldBe(home.Team);
 

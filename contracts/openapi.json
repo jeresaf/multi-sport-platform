@@ -26066,7 +26066,7 @@
           "Contests"
         ],
         "summary": "Get a side's lineup",
-        "description": "The `home` or `away` side's lineup for a published contest: starters, bench and staff, each in the order they were saved, and its `version` (also the `ETag`). `status` is null and `version` 0 until the first save; `team` is null while the side is still to be decided. Names, and whether someone is a minor, are as they are now. A draft, or an unknown contest, is CONTEST_NOT_FOUND. Available while the tenant is read-only.",
+        "description": "The `home` or `away` side's lineup for a published contest: starters, bench and staff, each in the order they were saved, and its `version` (also the `ETag`). `status` is null and `version` 0 until the first save; `team` is null while the side is still to be decided. `problems` lists what keeps a draft from being submitted, judged now against the rules, the roster and the staff on the contest's day; each has a LINEUP_* code, its `field` as in a save, and for a count its `subject` (a position, group or special role), `count`, `min` and `max`. LINEUP_SHORT alone needs only a confirmation. It is null without a draft, or when the contest's lineups can't change. Names, and whether someone is a minor, are as they are now. A draft, or an unknown contest, is CONTEST_NOT_FOUND. Available while the tenant is read-only.",
         "operationId": "GetContestLineup",
         "parameters": [
           {
@@ -26156,7 +26156,7 @@
           "Contests"
         ],
         "summary": "Save a side's lineup",
-        "description": "Replaces the `home` or `away` side's whole selection while it is a draft; the first save creates it. It may be incomplete: what the rules ask of a whole lineup isn't checked here. `starters`, `bench` and `staff` are required, may be empty and keep their order. 422 LINEUP_INVALID lists in `errors` everyone and everything that doesn't belong: LINEUP_PLAYER_NOT_ON_ROSTER (no active entry on the team's roster on the contest's day), LINEUP_STAFF_NOT_AT_TEAM (not active staff of the team in that role on that day), LINEUP_POSITION_UNKNOWN and LINEUP_SPECIAL_ROLE_UNKNOWN (the sport has no such code). `shirtNumber` may differ from the roster's, but not repeat; someone may be both player and staff. Send `version` or `If-Match` from the last read: once there is a lineup, a save without either, or with an old one, is 409 LINEUP_CONCURRENCY_CONFLICT; `If-Match: *` replaces whatever is there. 409 too: LINEUP_TEAM_UNDECIDED (the side's team isn't known yet), LINEUP_STATUS_INVALID (no longer a draft) and CONTEST_STATUS_INVALID (the contest has started, is over, postponed or cancelled). An archived competition (FIXTURE_COMPETITION_ARCHIVED) and a cancelled edition (FIXTURE_EDITION_STATUS_INVALID) take no change. Answers the lineup as GET does.",
+        "description": "Replaces the `home` or `away` side's whole selection while it is a draft; the first save creates it. It may be incomplete: what the rules ask of a whole lineup doesn't stop a save, and the answer's `problems` lists it. `starters`, `bench` and `staff` are required, may be empty and keep their order. 422 LINEUP_INVALID lists in `errors` everyone and everything that doesn't belong: LINEUP_PLAYER_NOT_ON_ROSTER (no active entry on the team's roster on the contest's day), LINEUP_STAFF_NOT_AT_TEAM (not active staff of the team in that role on that day), LINEUP_POSITION_UNKNOWN and LINEUP_SPECIAL_ROLE_UNKNOWN (the sport has no such code). `shirtNumber` may differ from the roster's, but not repeat; someone may be both player and staff. Send `version` or `If-Match` from the last read: once there is a lineup, a save without either, or with an old one, is 409 LINEUP_CONCURRENCY_CONFLICT; `If-Match: *` replaces whatever is there. 409 too: LINEUP_TEAM_UNDECIDED (the side's team isn't known yet), LINEUP_STATUS_INVALID (no longer a draft) and CONTEST_STATUS_INVALID (the contest has started, is over, postponed or cancelled). An archived competition (FIXTURE_COMPETITION_ARCHIVED) and a cancelled edition (FIXTURE_EDITION_STATUS_INVALID) take no change. Answers the lineup as GET does.",
         "operationId": "SaveContestLineup",
         "parameters": [
           {
@@ -26297,6 +26297,105 @@
             },
             "x-error-codes": [
               "AUTH_CSRF_REQUIRED",
+              "AUTH_FORBIDDEN",
+              "AUTH_TENANT_FORBIDDEN",
+              "TENANT_BLOCKED",
+              "TENANT_PROVISIONING",
+              "TENANT_READ_ONLY"
+            ]
+          }
+        }
+      }
+    },
+    "/api/admin/v1/contests/{contestId}/lineups/{side}/candidates": {
+      "get": {
+        "tags": [
+          "Contests"
+        ],
+        "summary": "List whom a side can pick",
+        "description": "Whom the `home` or `away` side can pick for a published contest, on the contest's day. `players`: everyone on the team's roster, by shirt number, with the roster's number and position, their `status` and their `eligibility` judged now for that day; only an ACTIVE person who isn't INELIGIBLE can be in a submitted lineup. `rosterStatus` is null, and `players` empty, when the team has no roster; it must be APPROVED or LOCKED to submit. `staff`: the team's active staff, once for each role, in the sport's order. 409 LINEUP_TEAM_UNDECIDED while the side's team isn't known, and CONTEST_STATUS_INVALID when the contest has started, is over, postponed or cancelled. A draft, or an unknown contest, is CONTEST_NOT_FOUND.",
+        "operationId": "ListContestLineupCandidates",
+        "parameters": [
+          {
+            "name": "contestId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "side",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^(home|away)$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LineupCandidatesResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem Details; `code`: `CONTEST_NOT_FOUND`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "CONTEST_NOT_FOUND"
+            ]
+          },
+          "409": {
+            "description": "Problem Details; `code`: `CONTEST_STATUS_INVALID`, `LINEUP_TEAM_UNDECIDED`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "CONTEST_STATUS_INVALID",
+              "LINEUP_TEAM_UNDECIDED"
+            ]
+          },
+          "401": {
+            "description": "Problem Details; `code`: `AUTH_UNAUTHENTICATED`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_UNAUTHENTICATED"
+            ]
+          },
+          "403": {
+            "description": "Problem Details; `code`: `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`, `TENANT_READ_ONLY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
               "AUTH_FORBIDDEN",
               "AUTH_TENANT_FORBIDDEN",
               "TENANT_BLOCKED",
@@ -32252,6 +32351,7 @@
           "starters",
           "bench",
           "staff",
+          "problems",
           "version"
         ],
         "type": "object",
@@ -32297,12 +32397,21 @@
               "$ref": "#/components/schemas/LineupStaffResponse"
             }
           },
+          "problems": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/LineupProblem"
+            }
+          },
           "version": {
             "type": "integer",
             "format": "uint32"
           }
         },
-        "description": "One side's lineup (S11 D6): `team` is null while the side is still a slot; `status` is null, and `version`\n0, until the first save. Each list is in the order it was saved."
+        "description": "One side's lineup (S11 D6): `team` is null while the side is still a slot; `status` is null, and `version`\n0, until the first save. Each list is in the order it was saved. `problems` is what keeps a draft from being submitted,\njudged now, and null when there is no draft or the contest's lineups can't change."
       },
       "ContestListItemResponse": {
         "required": [
@@ -36490,6 +36599,39 @@
         },
         "description": "An ISO 639-1 language: two-letter `code` (`sw`) and English name."
       },
+      "LineupCandidatesResponse": {
+        "required": [
+          "rosterStatus",
+          "players",
+          "staff"
+        ],
+        "type": "object",
+        "properties": {
+          "rosterStatus": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RosterState"
+              }
+            ]
+          },
+          "players": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LineupPlayerCandidateResponse"
+            }
+          },
+          "staff": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LineupStaffCandidateResponse"
+            }
+          }
+        },
+        "description": "Whom a side can pick on the contest's day (S11 D9): the team's roster, with its status (null without one), and the\nteam's active staff."
+      },
       "LineupPersonResponse": {
         "required": [
           "id",
@@ -36510,6 +36652,45 @@
           }
         },
         "description": "A person as Registry names them now, and whether they are a minor: never their age or date of birth."
+      },
+      "LineupPlayerCandidateResponse": {
+        "required": [
+          "person",
+          "status",
+          "rosterEntryId",
+          "shirtNumber",
+          "position",
+          "eligibility"
+        ],
+        "type": "object",
+        "properties": {
+          "person": {
+            "$ref": "#/components/schemas/LineupPersonResponse"
+          },
+          "status": {
+            "$ref": "#/components/schemas/PersonStatus"
+          },
+          "rosterEntryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "shirtNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "position": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "eligibility": {
+            "$ref": "#/components/schemas/RosterEligibilityState"
+          }
+        },
+        "description": "Someone on the roster, with its number and position; `status` is the person's own."
       },
       "LineupPlayerRequest": {
         "type": "object",
@@ -36583,6 +36764,75 @@
           }
         },
         "description": "A selected player, with what they wear, play and hold in this contest."
+      },
+      "LineupProblem": {
+        "required": [
+          "code",
+          "field"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "field": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "personId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "subject": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "count": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "min": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "max": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        },
+        "description": "One thing wrong with a lineup (S11 D7): an error code, and where it is in the lineup as saved (`starters[0].personId`;\nnull for the team's roster). `subject` is the position, group or special role a count is about, with how many there\nare (`count`) and the limit it breaks."
+      },
+      "LineupStaffCandidateResponse": {
+        "required": [
+          "person",
+          "role"
+        ],
+        "type": "object",
+        "properties": {
+          "person": {
+            "$ref": "#/components/schemas/LineupPersonResponse"
+          },
+          "role": {
+            "type": "string"
+          }
+        },
+        "description": "A staff member in one of their roles at the team."
       },
       "LineupStaffRequest": {
         "type": "object",
@@ -42487,6 +42737,16 @@
         },
         "description": "A roster's active entries counted by their current eligibility (an overridden entry counts only as `overridden`);\n`notEvaluated` never were."
       },
+      "RosterEligibilityState": {
+        "enum": [
+          "ELIGIBLE",
+          "CONDITIONAL",
+          "INELIGIBLE",
+          "OVERRIDDEN",
+          "NOT_EVALUATED"
+        ],
+        "description": "An entry's eligibility (S09 D11): its latest evaluation's result, RosterEligibilityState.Overridden while an override holds on the\nday asked for, or RosterEligibilityState.NotEvaluated. Lineups refuse RosterEligibilityState.Ineligible."
+      },
       "RosterEntryEligibilityResponse": {
         "required": [
           "result",
@@ -42924,6 +43184,16 @@
           }
         },
         "description": "A roster as the admin reads it (S09 D18): its team named on the edition's start, the limits of the edition's current\nrules, the active entries (by shirt number, those without one last) and the removed ones apart, and the status\nhistory, oldest first. The entries' person, number and position are what the public pages may show once published\n(D19); the rest, eligibility included, is `INTERNAL`."
+      },
+      "RosterState": {
+        "enum": [
+          "DRAFT",
+          "SUBMITTED",
+          "APPROVED",
+          "LOCKED",
+          "REOPENED",
+          null
+        ]
       },
       "RosterStatus": {
         "enum": [
