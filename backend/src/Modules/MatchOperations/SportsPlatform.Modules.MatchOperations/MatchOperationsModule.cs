@@ -47,6 +47,7 @@ namespace SportsPlatform.Modules.MatchOperations;
 /// S11-T2b1: the CONTEST scope and a contest's own read. S11-T2b2: the match board's read. S11-T3a: officials. S11-T3b1: their search and what is confirmed. S11-T3b2: their flags.
 /// S11-T4a1: lineups and their drafts. S11-T4a2: whom they can name, and what the rules ask of them.
 /// S11-T4b1: submitting, approving and returning them. S11-T4b2: late changes and their history.
+/// S11-T4c: the team's own door to its lineup.
 /// </summary>
 public sealed class MatchOperationsModule : IModule
 {
@@ -122,6 +123,7 @@ public sealed class MatchOperationsModule : IModule
         services.AddSingleton<IValidator<LateLineupChangeRequest>, LateLineupChangeRequestValidator>();
         services.AddScoped<MoveLineupHandler>();
         services.AddScoped<ListLineupHistoryHandler>();
+        services.AddScoped<TeamLineupHandler>();
         services.AddSeeder<DemoFixtureSeeder>();
     }
 
@@ -144,6 +146,7 @@ public sealed class MatchOperationsModule : IModule
         ChangeContestStatusEndpoints.Map(fixtures);
 
         ListTeamFixturesEndpoint.Map(groups.Admin);
+        TeamLineupEndpoints.Map(groups.Admin);
 
         var contest = ContestsEndpoints.Group(groups.Admin);
         GetContestEndpoint.Map(contest);

@@ -858,6 +858,7 @@
       "scopableBy": [
         "TENANT",
         "COMPETITION",
+        "TEAM",
         "CONTEST"
       ],
       "audit": "NONE",
@@ -891,11 +892,12 @@
     {
       "code": "lineup.read",
       "module": "Match Operations",
-      "description": "View both sides' lineups for a published fixture: starters, bench, captain and staff.",
+      "description": "View both sides' lineups for a published fixture: starters, bench, captain and staff; at a team, its own, and the other side's once play has begun.",
       "scope": "TENANT",
       "scopableBy": [
         "TENANT",
         "COMPETITION",
+        "TEAM",
         "CONTEST"
       ],
       "audit": "NONE",
@@ -934,6 +936,7 @@
       "scopableBy": [
         "TENANT",
         "COMPETITION",
+        "TEAM",
         "CONTEST"
       ],
       "audit": "REQUIRED",
@@ -953,6 +956,7 @@
       "scopableBy": [
         "TENANT",
         "COMPETITION",
+        "TEAM",
         "CONTEST"
       ],
       "audit": "REQUIRED",

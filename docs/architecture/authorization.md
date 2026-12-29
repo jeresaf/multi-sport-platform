@@ -361,12 +361,16 @@ competition; a role held at one contest reaches neither. S11-T3a: `contest.offic
 with `contest.read` at it. S11-T3b1: `contest.official.candidates` (`NONE`), scopable and granted to the same roles, so that a
 manager of one competition, who holds no tenant-wide `person.read`, can look for officials. S11-T4a1: `lineup.read` (`NONE`,
 available while read-only) for every role holding `edition.read`, and `lineup.update` (`REQUIRED`, granted with it) for
-`TENANT_OWNER`, `TENANT_ADMIN`, `COMPETITION_MANAGER` and `SCORER`, both scopable as `contest.read`; `TEAM` comes with the
-team's own door (T4c). S11-T4a2: `lineup.candidates` (`NONE`), granted with `lineup.update` to the same roles, so that a scorer
+`TENANT_OWNER`, `TENANT_ADMIN`, `COMPETITION_MANAGER` and `SCORER`, both scopable as `contest.read`, and by `TEAM` since
+T4c. S11-T4a2: `lineup.candidates` (`NONE`), granted with `lineup.update` to the same roles, so that a scorer
 or a manager of one competition sees whom a side can pick. S11-T4b1: `lineup.submit` (`REQUIRED`) for the same roles;
 `lineup.approve` (`REQUIRED`) and `lineup.return` (`REQUIRED_WITH_REASON`) for the first three, never a scorer (Q91). All are
 granted with `lineup.read` and scopable as it is. S11-T4b2: `lineup.late_change` (`REQUIRED_WITH_REASON`), granted with
 `lineup.candidates` to the roles that hold `lineup.submit`; the history is read with `lineup.read`.
+S11-T4c: `TEAM_MANAGER` holds `lineup.read`, `.candidates`, `.update` and `.submit` at its team, for the team's own door
+`/teams/{teamId}/contests/{contestId}/lineup`, and never `.approve`, `.return` or `.late_change`. A role at a team doesn't reach the
+contest's door (Q99): that is `403 AUTH_FORBIDDEN`, and a contest the team isn't in is `404 CONTEST_NOT_FOUND` at the team's. The
+opponent's lineup is null there until play has begun, and after that too if it wasn't approved.
 
 Team operations (S08 D11, D13): `player_membership.read` and `staff_assignment.read` (audit `NONE`, available while
 read-only) for every role holding `team.read`; `player_membership.create`, `.update`, `.reinstate`, `.end` and
@@ -396,7 +400,7 @@ AUTH_FORBIDDEN` and asks the registrar (owner, review #152 R1). Another team's e
 | `COMPETITION_MANAGER` | TENANT / COMPETITION | competitions, editions, registrations, rosters approval, stages, fixtures, officials, contest admin, standings recalculation |
 | `RESULTS_OFFICER` | TENANT / COMPETITION | result approve/reject/reopen/correct, progression overrides (with reason) |
 | `SCORER` | TENANT / COMPETITION / CONTEST | contest check-in/start/periods/clock, timeline record/correct (during and shortly after the contest), result submit |
-| `TEAM_MANAGER` | TEAM | team profile (read, logo, badge), memberships, staff assignments (S08); registrations: read, create, submit, withdraw (S09-T3b); roster draft/submit, lineup draft/submit (S09+) |
+| `TEAM_MANAGER` | TEAM | team profile (read, logo, badge), memberships, staff assignments (S08); registrations: read, create, submit, withdraw (S09-T3b); roster draft/submit (S09); lineup draft/submit (S11-T4c) |
 | `DATA_ENTRY` | TENANT / COMPETITION | historical results entry, import dry runs (execution needs COMPETITION_MANAGER or TENANT_ADMIN) |
 | `VIEWER` | TENANT | read-only admin |
 

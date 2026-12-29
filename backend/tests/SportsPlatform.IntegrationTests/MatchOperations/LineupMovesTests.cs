@@ -3,30 +3,20 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
 using SportsPlatform.BuildingBlocks.Actions;
-using SportsPlatform.BuildingBlocks.Actors;
 using SportsPlatform.BuildingBlocks.Auditing;
-using SportsPlatform.BuildingBlocks.Tenancy;
 using SportsPlatform.IntegrationTests.Api;
 using SportsPlatform.IntegrationTests.Competitions;
 using SportsPlatform.IntegrationTests.Infrastructure;
 using SportsPlatform.IntegrationTests.Registry;
-using SportsPlatform.Modules.Competitions.Domain.Editions;
-using SportsPlatform.Modules.Competitions.Infrastructure;
 using SportsPlatform.Modules.Identity.Domain.Roles;
 using SportsPlatform.Modules.MatchOperations.Domain;
-using SportsPlatform.Modules.MatchOperations.Infrastructure;
-using SportsPlatform.Modules.SportsConfiguration.Contracts.Hashing;
 
 namespace SportsPlatform.IntegrationTests.MatchOperations;
 
 /// <summary>Submitting, approving, returning and changing a lineup late, and the history each leaves (S11-T4b; D6, D8).</summary>
 public sealed class LineupMovesTests(PostgresFixture fixture) : LineupsTest(fixture)
 {
-    private static readonly string[] _firstNames =
-        ["John", "Brian", "Isaac", "Samuel", "Patrick", "Daniel", "Moses", "Joseph", "Emmanuel", "Ronald", "Ivan", "Henry"];
-
     [Fact]
     public async Task Without_approval_a_submitted_lineup_is_approved_and_can_be_returned()
     {
@@ -304,66 +294,6 @@ public sealed class LineupMovesTests(PostgresFixture fixture) : LineupsTest(fixt
         (await HistoryAsync(setup)).Count.ShouldBe(1);
     }
 
-    /// <summary>A published contest whose home side has twelve eligible players on an approved roster.</summary>
-    private async Task<Team> TeamAsync(bool requiresApproval = false)
-    {
-        var setup = await PublishedAsync(entrants: 2);
-        var contest = (await ContestsAsync(setup.Tenant))[0];
-        var home = SideOf(setup, contest);
-        var players = new List<Guid>();
-        foreach (var (index, name) in _firstNames.Index())
-        {
-            players.Add(await PlayerAsync(home, name, "Okello", $"{index + 1}", new DateOnly(1998, 4, 2)));
-        }
-
-        if (requiresApproval)
-        {
-            await AmendAsync(setup, "requires_approval", true);
-        }
-
-        await RosterRequests.LowerRosterMinimumAsync(App.Services, setup.Tenant, setup.Edition);
-        await ApproveRosterAsync(home);
-        return new Team(home, contest.Id, LineupPath(contest.Id), players);
-    }
-
-    /// <summary>
-    /// A new version of the edition's rules with one <c>lineup</c> value changed. Through the domain: the templates let a tenant
-    /// amend the bench only, and none asks for approval.
-    /// </summary>
-    private async Task AmendAsync(Setup setup, string rule, JsonNode value)
-    {
-        await using var scope = App.Services.CreateAsyncScope();
-        scope.ServiceProvider.GetRequiredService<TenantContext>().Set(setup.Tenant);
-        var context = scope.ServiceProvider.GetRequiredService<CompetitionsDbContext>();
-        var edition = await context.Set<Edition>().SingleAsync(e => e.Id == setup.Edition, Ct);
-        var rules = JsonNode.Parse(edition.RulesCanonicalJson)!;
-        rules["lineup"]![rule] = value;
-        edition.AmendRules(
-            new EditionRules(
-                edition.RulesTemplateCode, edition.RulesTemplateVersion, edition.RulesFormatCode, edition.RulesFormatVersion,
-                edition.RulesParametersJson, edition.RulesOverridesJson, CanonicalJson.Serialize(rules), CanonicalJson.Hash(rules)),
-            "Board decision, 12 October", SystemActor.Instance, App.Clock.GetUtcNow()).IsSuccess.ShouldBeTrue();
-        await context.SaveChangesAsync(Ct);
-    }
-
-    private async Task<T> InTenantAsync<T>(Guid tenant, Func<MatchOperationsDbContext, Task<T>> query)
-    {
-        T found = default!;
-        await ExecuteAsync(tenant, async context => found = await query(context));
-        return found;
-    }
-
-    private static object[] Starters(List<Guid> players) => [Player(players[0], "1", "GK", "CAPTAIN"), .. players[1..11].Select(p => Player(p))];
-
-    private static Task<JsonElement> MovedAsync(HttpClient client, string path, string move, JsonElement lineup) =>
-        PostOkAsync(client, $"{path}/{move}", new { version = VersionOf(lineup) });
-
-    private static async Task<JsonElement> RefusedAsync(HttpClient client, string path, object body, HttpStatusCode status, string code)
-    {
-        using var response = await client.PostAsJsonAsync(path, body, Ct);
-        return await response.ShouldBeProblemAsync(status, code);
-    }
-
     private Task<string> RevisionAsync(Setup setup, int revision) => InTenantAsync(setup.Tenant, context => context.Database
         .SqlQuery<string>($"SELECT r::text AS \"Value\" FROM operations.contest_lineup_revisions r WHERE revision = {revision}")
         .SingleAsync(Ct));
@@ -372,6 +302,4 @@ public sealed class LineupMovesTests(PostgresFixture fixture) : LineupsTest(fixt
         setup.Tenant,
         async context => (await context.Set<ContestLineupStatusChange>().AsNoTracking().OrderBy(c => c.Id).ToListAsync(Ct))
             .Select(c => (c.Revision, c.FromStatus, c.ToStatus, c.Reason)).ToList());
-
-    private sealed record Team(Side Side, Guid Contest, string Path, List<Guid> Players);
 }

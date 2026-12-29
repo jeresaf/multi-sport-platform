@@ -12,6 +12,9 @@ public static class MatchOperationsActions
     private static readonly AssignmentScope[] _competitionScopes = [AssignmentScope.Tenant, AssignmentScope.Competition];
     private static readonly AssignmentScope[] _contestScopes = [AssignmentScope.Tenant, AssignmentScope.Competition, AssignmentScope.Contest];
 
+    // A team manager reads, saves and submits their own team's lineup through the team's door (S11 D9).
+    private static readonly AssignmentScope[] _lineupScopes = [.. _contestScopes, AssignmentScope.Team];
+
     public static readonly ActionDefinition ContestRead = new(
         "contest.read",
         "View the match board, and a published fixture on its own: its sides, schedule, venue, status, rules version, history and officials.",
@@ -57,22 +60,22 @@ public static class MatchOperationsActions
         scopableBy: _contestScopes,
         grantedWith: ["lineup.read"]);
 
-    // For a competition's manager and a scorer: whom their lineups can name, without a read of the team or its people.
+    // For a competition's manager, a scorer and a team's manager: whom their lineups can name, without a read of the team or its people.
     public static readonly ActionDefinition LineupCandidates = new(
         "lineup.candidates",
         "List the roster's players, with number, position and eligibility, and the team's staff a side of a published fixture can pick.",
         ActionScope.Tenant,
         AuditRequirement.None,
         since: "S11",
-        scopableBy: _contestScopes);
+        scopableBy: _lineupScopes);
 
     public static readonly ActionDefinition LineupRead = new(
         "lineup.read",
-        "View both sides' lineups for a published fixture: starters, bench, captain and staff.",
+        "View both sides' lineups for a published fixture: starters, bench, captain and staff; at a team, its own, and the other side's once play has begun.",
         ActionScope.Tenant,
         AuditRequirement.None,
         since: "S11",
-        scopableBy: _contestScopes,
+        scopableBy: _lineupScopes,
         availableWhenReadOnly: true);
 
     public static readonly ActionDefinition LineupLateChange = new(
@@ -99,7 +102,7 @@ public static class MatchOperationsActions
         ActionScope.Tenant,
         AuditRequirement.Required,
         since: "S11",
-        scopableBy: _contestScopes,
+        scopableBy: _lineupScopes,
         grantedWith: ["lineup.read"]);
 
     public static readonly ActionDefinition LineupUpdate = new(
@@ -108,7 +111,7 @@ public static class MatchOperationsActions
         ActionScope.Tenant,
         AuditRequirement.Required,
         since: "S11",
-        scopableBy: _contestScopes,
+        scopableBy: _lineupScopes,
         grantedWith: ["lineup.candidates", "lineup.read"]);
 
     // Scopable by TEAM as well: a team manager reads their team's fixtures through the team's door (S10-T5c).
