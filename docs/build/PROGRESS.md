@@ -6,13 +6,13 @@ at the start of every review.
 ## Now
 
 - **Current slice:** S11 — Match day (docs/build/slices/S11-match-day.md, written by the S10 slice review). S00–S10 are done
-- **Current task:** S11-T4a2 — lineups: candidates and the checks (in review)
-- **Next:** S11-T4b — lineups: submit, approve, return, late change and revisions
+- **Current task:** S11-T4b1 — lineups: submit, approve and return (in review)
+- **Next:** S11-T4b2 — lineups: late changes and reading the history
 - **Blocked on:** —
 
 ## Next up
 
-1. S11-T4b — lineups: submit, approve, return, late change and revisions (S11 D8)
+1. S11-T4b2 — lineups: late changes and reading the history (S11 D8; plan approved with T4b)
 2. S11-T4c — lineups: the team's door (S11 D9)
 
 ## Log
@@ -245,6 +245,7 @@ at the start of every review.
 | 2026-12-28 | S11-T3b2 | #233 | Assigned officials are flagged when something changes later: `flags` (another match at that time, an expired licence, a tie to a team) on `GET /contests/{contestId}/officials`, `officialFlags` (the first two) on the match board; found on read, never stored | Owner's choices: the current licence decides, team ties on the list alone. No migration, action, error, event or package |
 | 2026-12-28 | S11-T4a1 | #234 | Lineups: `GET` and `PUT /contests/{contestId}/lineups/{side}` (`home` or `away`) read and save a side's draft (starters, bench, staff, special roles); three tenant tables; actions `lineup.read` and `lineup.update` (the scorer too); eight `LINEUP_*` errors | T4a split in two PRs (owner). A save needs the version it replaces; people off the roster or staff are refused, an incomplete lineup isn't. No event or package |
 | 2026-12-29 | S11-T4a2 | #235 | `GET /contests/{contestId}/lineups/{side}/candidates` (`lineup.candidates`): the roster's players with eligibility for the day, and the team's staff; `LineupCheck`, a pure function answering every problem at once; a draft answers its `problems`; nine new `LINEUP_*` errors | Problems don't stop a draft (owner); T4b's submit refuses on them. No migration, event or package |
+| 2026-12-29 | S11-T4b1 | #236 | `POST /contests/{contestId}/lineups/{side}/submit`, `/approve` and `/return` (`lineup.submit`, the scorer too; `lineup.approve` and `lineup.return`, managers only); two append-only tables: `contest_lineup_revisions` and `contest_lineup_status_changes`; the lineup answers its `revision` and `shortConfirmed` | T4b split in two PRs (owner). A short team is confirmed once, by whoever submits; `problems` also for a submitted lineup |
 
 ## Deviations from spec (agreed)
 

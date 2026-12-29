@@ -9,12 +9,12 @@ namespace SportsPlatform.Modules.MatchOperations.Features.Contests.Lineups;
 
 /// <summary>
 /// One thing wrong with a lineup (S11 D7): an error code, and where it is in the lineup as saved (<c>starters[0].personId</c>;
-/// null for the team's roster). <c>subject</c> is the position, group or special role a count is about, with how many there
+/// <c>roster</c> for the team's roster). <c>subject</c> is the position, group or special role a count is about, with how many there
 /// are (<c>count</c>) and the limit it breaks.
 /// </summary>
 public sealed record LineupProblem(
     [property: PersonalData(PersonalDataClass.Internal)] string Code,
-    [property: PersonalData(PersonalDataClass.Internal)] string? Field,
+    [property: PersonalData(PersonalDataClass.Internal)] string Field,
     [property: PersonalData(PersonalDataClass.Internal)] Guid? PersonId = null,
     [property: PersonalData(PersonalDataClass.Internal)] string? Subject = null,
     [property: PersonalData(PersonalDataClass.Internal)] int? Count = null,
@@ -45,7 +45,7 @@ public static class LineupCheck
         var problems = new List<LineupProblem>();
         if (facts.Roster is not (RosterState.Approved or RosterState.Locked))
         {
-            problems.Add(new(MatchOperationsErrors.LineupRosterNotApproved.Code, null));
+            problems.Add(new(MatchOperationsErrors.LineupRosterNotApproved.Code, "roster"));
         }
 
         Counts(lineup, requirements, problems);

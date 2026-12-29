@@ -484,10 +484,12 @@ postponed contest keeps its officials.
 
 ```text
 DRAFT ──submit──► SUBMITTED ──approve──► APPROVED ──lock (at start)──► LOCKED
-                      └──return──► DRAFT
-LOCKED: late changes before start via lineup.late_change (reason) — history kept
+SUBMITTED | APPROVED ──return (reason)──► DRAFT
+APPROVED: late changes before the start via lineup.late_change (reason) — stays APPROVED, every revision kept
 ```
-If rules say lineup approval isn't required, `submit` goes straight to `APPROVED`.
+If rules say lineup approval isn't required, `submit` goes straight to `APPROVED`. Every move and late change needs a published
+contest that is `NOT_STARTED` or `DELAYED`; after the start only match events change who plays (Q90). Submitting and approving
+check the whole lineup. The start locks an `APPROVED` lineup (S11-T5); one that isn't approved keeps its status.
 
 ### Timeline event (derived effective status — ADR-0002)
 

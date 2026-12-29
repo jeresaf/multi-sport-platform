@@ -85,7 +85,7 @@ public sealed class LineupCheckTests
     [InlineData(null, false)]
     public void The_roster_is_approved(RosterState? state, bool good) =>
         Problems(_football, new(Eleven(), [], []), f => f with { Roster = state })
-            .ShouldBe(good ? [] : [new LineupProblem("LINEUP_ROSTER_NOT_APPROVED", null)]);
+            .ShouldBe(good ? [] : [new LineupProblem("LINEUP_ROSTER_NOT_APPROVED", "roster")]);
 
     [Fact]
     public void Everyone_who_can_t_be_in_it_is_answered_at_once()

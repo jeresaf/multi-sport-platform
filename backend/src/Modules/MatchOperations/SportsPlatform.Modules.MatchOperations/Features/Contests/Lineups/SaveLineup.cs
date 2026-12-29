@@ -4,15 +4,12 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Routing;
-using Microsoft.EntityFrameworkCore;
 using SportsPlatform.BuildingBlocks.Actions;
 using SportsPlatform.BuildingBlocks.Api;
 using SportsPlatform.BuildingBlocks.Auditing;
-using SportsPlatform.BuildingBlocks.Persistence;
 using SportsPlatform.BuildingBlocks.Results;
 using SportsPlatform.Modules.Competitions.Contracts.Rosters;
 using SportsPlatform.Modules.MatchOperations.Domain;
-using SportsPlatform.Modules.MatchOperations.Features.Fixtures;
 using SportsPlatform.Modules.MatchOperations.Infrastructure;
 using SportsPlatform.Modules.SportsConfiguration.Contracts.Sports;
 
@@ -98,7 +95,7 @@ public sealed class LineupPlayerRequestValidator : AbstractValidator<LineupPlaye
 /// </summary>
 public sealed class SaveLineupHandler(
     MatchOperationsDbContext context,
-    FixtureEditions editions,
+    LineupChanges changes,
     IRosters rosters,
     LineupTeam team,
     ISportDefinitions definitions,
@@ -118,41 +115,15 @@ public sealed class SaveLineupHandler(
         Describe(null, null);
 
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
-        var contest = await context.Set<Contest>()
-            .FromSql($"SELECT *, xmin FROM operations.contests WHERE id = {contestId} FOR UPDATE")
-            .AsNoTracking()
-            .SingleOrDefaultAsync(cancellationToken);
-        if (contest is null || contest.Publication != FixturePublication.Published)
+        var locked = await changes.LockAsync(contestId, side, cancellationToken);
+        if (locked.IsFailure)
         {
-            return Refuse(MatchOperationsErrors.ContestNotFound);
+            return Refuse(locked.Error);
         }
 
-        var edition = await editions.FindForChangeAsync(contest.CompetitionId, contest.EditionId, cancellationToken);
-        if (edition.IsFailure)
-        {
-            return Refuse(edition.Error);
-        }
-
-        if (!contest.CanChangeLineups)
-        {
-            return Refuse(MatchOperationsErrors.ContestStatusInvalid);
-        }
-
-        var participant = await context.Set<ContestParticipant>().AsNoTracking()
-            .SingleAsync(p => p.ContestId == contestId && p.Side == side, cancellationToken);
-        if (participant.TeamId is not { } teamId)
-        {
-            return Refuse(MatchOperationsErrors.LineupTeamUndecided);
-        }
-
-        var lineup = await context.Set<ContestLineup>().Include(l => l.Players).Include(l => l.Staff).AsSplitQuery()
-            .SingleOrDefaultAsync(l => l.ContestId == contestId && l.Side == side, cancellationToken);
+        var (contest, participant, teamId, lineup, rules) = locked.Value;
         Describe(lineup?.Id, teamId);
-
-        // Once there is a lineup, a save says which one it replaces: nobody overwrites
-        // a selection they haven't seen by accident (D8). "*" says to replace whatever is there.
-        var version = lineup is null ? ContestLineupResponse.UnsavedVersion : context.Entry(lineup).Property<uint>(AuditColumns.Version).CurrentValue;
-        if (!RowVersion.IsSatisfied(version, request.Version, ifMatch) || (lineup is not null && request.Version is null && !ifMatch.IsPresent))
+        if (!changes.IsCurrent(lineup, request.Version, ifMatch))
         {
             return Refuse(MatchOperationsErrors.LineupConcurrencyConflict);
         }
@@ -162,7 +133,7 @@ public sealed class SaveLineupHandler(
             return Refuse(MatchOperationsErrors.LineupStatusInvalid);
         }
 
-        var definition = await ContestRulesVersion.DefinitionAsync(definitions, edition.Value.RulesVersions, contest, cancellationToken);
+        var definition = await ContestRulesVersion.DefinitionAsync(definitions, rules, contest, cancellationToken);
         var (selection, errors) = await ResolveAsync(contest, teamId, definition, request, cancellationToken);
         if (errors.Count > 0)
         {
@@ -179,7 +150,7 @@ public sealed class SaveLineupHandler(
         }
         else if (!lineup.Replace(selection))
         {
-            return (await read.DescribeAsync(contest, participant, lineup, edition.Value.RulesVersions, cancellationToken), null);
+            return (await read.DescribeAsync(contest, participant, lineup, rules, cancellationToken), null);
         }
 
         Describe(lineup.Id, teamId);
@@ -191,7 +162,7 @@ public sealed class SaveLineupHandler(
 
         // The audit counts as recorded once saved: a client hanging up now must not roll the change back unaudited.
         await transaction.CommitAsync(CancellationToken.None);
-        return (await read.DescribeAsync(contest, participant, lineup, edition.Value.RulesVersions, CancellationToken.None), null);
+        return (await read.DescribeAsync(contest, participant, lineup, rules, CancellationToken.None), null);
 
         // A replaced selection isn't kept, so the audit has who was in it.
         void Describe(Guid? lineupId, Guid? ofTeam) => audit.Describe(EntityType, lineupId, metadata: new

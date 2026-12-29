@@ -67,17 +67,19 @@ public sealed class GetLineupHandler(
             ? []
             : (await people.GetSummariesAsync(ids, cancellationToken)).ToDictionary(p => p.Id);
         IReadOnlyList<LineupProblem>? problems = null;
-        if (lineup is { Status: LineupStatus.Draft } && contest.CanChangeLineups)
+        if (lineup is { Status: LineupStatus.Draft or LineupStatus.Submitted } && contest.CanChangeLineups)
         {
             rules ??= (await structures.GetAsync(contest.EditionId, cancellationToken))?.RulesVersions
                 ?? throw new InvalidOperationException($"Contest {contest.Id} is of an unknown edition.");
-            problems = await lineupTeam.ProblemsAsync(contest, lineup, rules, named.ToDictionary(p => p.Key, p => p.Value.Status), cancellationToken);
+            problems = (await lineupTeam.CheckAsync(contest, lineup, rules, cancellationToken)).Problems;
         }
 
         return new ContestLineupResponse(
             participant.Side,
             team is null ? null : new FixtureTeamResponse(team.Id, team.Name, team.ShortName, team.Code),
             lineup?.Status,
+            lineup?.Revision ?? 0,
+            lineup?.ShortConfirmed ?? false,
             In(LineupRole.Starter),
             In(LineupRole.Bench),
             [.. staff.OrderBy(s => s.Sequence).Select(s => new LineupStaffResponse(LineupPersonResponse.Of(named[s.PersonId]), s.Role))],
@@ -102,11 +104,12 @@ internal static class GetLineupEndpoint
         .WithSummary("Get a side's lineup")
         .WithDescription(
             "The `home` or `away` side's lineup for a published contest: starters, bench and staff, each in the order they were " +
-            "saved, and its `version` (also the `ETag`). `status` is null and `version` 0 until the first save; `team` is null while " +
-            "the side is still to be decided. `problems` lists what keeps a draft lineup from being submitted, judged now against the " +
+            "saved, and its `version` (also the `ETag`). `revision` is the number of the selection last submitted, 0 before that, and " +
+            "`shortConfirmed` whether a team short of starters was confirmed. `status` is null and `version` 0 until the first save; `team` is null while " +
+            "the side is still to be decided. `problems` lists what keeps a DRAFT from being submitted or a SUBMITTED lineup from being approved, judged now against the " +
             "rules, the roster and the staff on the contest's day; each has a LINEUP_* code, its `field` as in a save, and for a count " +
             "its `subject` (a position, group or special role), `count`, `min` and `max`. LINEUP_SHORT alone needs only a confirmation. " +
-            "`problems` is null when the lineup isn't a draft, or when the contest has started, is over, postponed or cancelled. Names, " +
+            "`problems` is null for any other status, or when the contest has started, is over, postponed or cancelled. Names, " +
             "and whether someone is a minor, are as they are now. A contest that isn't published, or an unknown one, is " +
             "CONTEST_NOT_FOUND. Available while the tenant is read-only.")
         .RequireAction(MatchOperationsActions.LineupRead)

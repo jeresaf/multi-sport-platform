@@ -177,6 +177,8 @@ public static class TableAccessPolicies
         ["operations.contest_lineups"] = TableAccess.ReadWrite,
         ["operations.contest_lineup_players"] = TableAccess.ReadWrite,
         ["operations.contest_lineup_staff"] = TableAccess.ReadWrite,
+        ["operations.contest_lineup_revisions"] = TableAccess.AppendOnly,
+        ["operations.contest_lineup_status_changes"] = TableAccess.AppendOnly,
         ["operations.fixture_policies"] = TableAccess.ReadWrite,
         ["operations.fixture_generation_runs"] = TableAccess.AppendOnly,
 

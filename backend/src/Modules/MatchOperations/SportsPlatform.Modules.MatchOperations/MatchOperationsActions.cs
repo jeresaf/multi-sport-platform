@@ -48,6 +48,15 @@ public static class MatchOperationsActions
         scopableBy: _contestScopes,
         grantedWith: ["contest.read"]);
 
+    public static readonly ActionDefinition LineupApprove = new(
+        "lineup.approve",
+        "Approve a side's submitted lineup for a published fixture that hasn't started, checked again.",
+        ActionScope.Tenant,
+        AuditRequirement.Required,
+        since: "S11",
+        scopableBy: _contestScopes,
+        grantedWith: ["lineup.read"]);
+
     // For a competition's manager and a scorer: whom their lineups can name, without a read of the team or its people.
     public static readonly ActionDefinition LineupCandidates = new(
         "lineup.candidates",
@@ -65,6 +74,24 @@ public static class MatchOperationsActions
         since: "S11",
         scopableBy: _contestScopes,
         availableWhenReadOnly: true);
+
+    public static readonly ActionDefinition LineupReturn = new(
+        "lineup.return",
+        "Return a side's submitted or approved lineup to draft before the start, with a reason.",
+        ActionScope.Tenant,
+        AuditRequirement.RequiredWithReason,
+        since: "S11",
+        scopableBy: _contestScopes,
+        grantedWith: ["lineup.read"]);
+
+    public static readonly ActionDefinition LineupSubmit = new(
+        "lineup.submit",
+        "Submit a side's draft lineup for a published fixture that hasn't started; approved at once when the rules ask for no approval.",
+        ActionScope.Tenant,
+        AuditRequirement.Required,
+        since: "S11",
+        scopableBy: _contestScopes,
+        grantedWith: ["lineup.read"]);
 
     public static readonly ActionDefinition LineupUpdate = new(
         "lineup.update",

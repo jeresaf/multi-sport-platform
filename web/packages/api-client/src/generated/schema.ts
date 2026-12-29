@@ -3987,7 +3987,7 @@ export interface paths {
         };
         /**
          * Get a side's lineup
-         * @description The `home` or `away` side's lineup for a published contest: starters, bench and staff, each in the order they were saved, and its `version` (also the `ETag`). `status` is null and `version` 0 until the first save; `team` is null while the side is still to be decided. `problems` lists what keeps a draft lineup from being submitted, judged now against the rules, the roster and the staff on the contest's day; each has a LINEUP_* code, its `field` as in a save, and for a count its `subject` (a position, group or special role), `count`, `min` and `max`. LINEUP_SHORT alone needs only a confirmation. `problems` is null when the lineup isn't a draft, or when the contest has started, is over, postponed or cancelled. Names, and whether someone is a minor, are as they are now. A contest that isn't published, or an unknown one, is CONTEST_NOT_FOUND. Available while the tenant is read-only.
+         * @description The `home` or `away` side's lineup for a published contest: starters, bench and staff, each in the order they were saved, and its `version` (also the `ETag`). `revision` is the number of the selection last submitted, 0 before that, and `shortConfirmed` whether a team short of starters was confirmed. `status` is null and `version` 0 until the first save; `team` is null while the side is still to be decided. `problems` lists what keeps a DRAFT from being submitted or a SUBMITTED lineup from being approved, judged now against the rules, the roster and the staff on the contest's day; each has a LINEUP_* code, its `field` as in a save, and for a count its `subject` (a position, group or special role), `count`, `min` and `max`. LINEUP_SHORT alone needs only a confirmation. `problems` is null for any other status, or when the contest has started, is over, postponed or cancelled. Names, and whether someone is a minor, are as they are now. A contest that isn't published, or an unknown one, is CONTEST_NOT_FOUND. Available while the tenant is read-only.
          */
         get: operations["GetContestLineup"];
         /**
@@ -4016,6 +4016,66 @@ export interface paths {
         get: operations["ListContestLineupCandidates"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/v1/contests/{contestId}/lineups/{side}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Submit a side's lineup
+         * @description DRAFT → SUBMITTED, or straight to APPROVED when the rules don't ask for approval (`lineup.requires_approval`). The whole lineup is checked on the contest's day: 422 LINEUP_INVALID lists in `errors` everything GET answers as `problems`. LINEUP_SHORT (fewer starters than the rules' number, but enough for the sport) passes with `shortConfirmed: true`. Keeps the selection as the lineup's next `revision`. Any other move is 409 LINEUP_STATUS_INVALID. Send `version` or `If-Match` from the last read: without either, or with an old one, it is 409 LINEUP_CONCURRENCY_CONFLICT. 409 too: LINEUP_TEAM_UNDECIDED, and CONTEST_STATUS_INVALID when the contest has started, is over, postponed or cancelled. An archived competition (FIXTURE_COMPETITION_ARCHIVED) and a cancelled edition (FIXTURE_EDITION_STATUS_INVALID) take no change. Answers the lineup as GET does.
+         */
+        post: operations["SubmitContestLineup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/v1/contests/{contestId}/lineups/{side}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve a side's lineup
+         * @description SUBMITTED → APPROVED. The lineup is checked again, as at submission (422 LINEUP_INVALID); a short team confirmed then needs no other word, one that became short since is refused. Any other move is 409 LINEUP_STATUS_INVALID. Send `version` or `If-Match` from the last read: without either, or with an old one, it is 409 LINEUP_CONCURRENCY_CONFLICT. 409 too: LINEUP_TEAM_UNDECIDED, and CONTEST_STATUS_INVALID when the contest has started, is over, postponed or cancelled. An archived competition (FIXTURE_COMPETITION_ARCHIVED) and a cancelled edition (FIXTURE_EDITION_STATUS_INVALID) take no change. Answers the lineup as GET does.
+         */
+        post: operations["ApproveContestLineup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/v1/contests/{contestId}/lineups/{side}/return": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Return a side's lineup to draft
+         * @description SUBMITTED or APPROVED → DRAFT, with its `reason` (1–500 characters, kept permanently, no personal data). The selection stays, to be changed and submitted again. Any other move is 409 LINEUP_STATUS_INVALID. Send `version` or `If-Match` from the last read: without either, or with an old one, it is 409 LINEUP_CONCURRENCY_CONFLICT. 409 too: LINEUP_TEAM_UNDECIDED, and CONTEST_STATUS_INVALID when the contest has started, is over, postponed or cancelled. An archived competition (FIXTURE_COMPETITION_ARCHIVED) and a cancelled edition (FIXTURE_EDITION_STATUS_INVALID) take no change. Answers the lineup as GET does.
+         */
+        post: operations["ReturnContestLineup"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4902,6 +4962,10 @@ export interface components {
             editionId: null | string;
             note?: null | string;
         };
+        ApproveLineupRequest: {
+            /** Format: uint32 */
+            version?: null | number;
+        };
         /**
          * @description A role assignment scope that can grant a tenant action.
          * @enum {unknown}
@@ -5519,13 +5583,16 @@ export interface components {
         };
         /**
          * @description One side's lineup (S11 D6): `team` is null while the side is still a slot; `status` is null, and `version`
-         *     0, until the first save. Each list is in the order it was saved. `problems` is what keeps a draft from being submitted,
-         *     judged now, and null when there is no draft or the contest's lineups can't change.
+         *     0, until the first save. Each list is in the order it was saved. `problems` is what keeps it from being submitted
+         *     or approved, judged now, and null when it is neither a draft nor submitted, or the contest's lineups can't change.
          */
         ContestLineupResponse: {
             side: components["schemas"]["ContestSide"];
             team: null | components["schemas"]["FixtureTeamResponse"];
             status: null | components["schemas"]["LineupStatus"];
+            /** Format: int32 */
+            revision: number;
+            shortConfirmed: boolean;
             starters: components["schemas"]["LineupPlayerResponse"][];
             bench: components["schemas"]["LineupPlayerResponse"][];
             staff: components["schemas"]["LineupStaffResponse"][];
@@ -6882,12 +6949,12 @@ export interface components {
         };
         /**
          * @description One thing wrong with a lineup (S11 D7): an error code, and where it is in the lineup as saved (`starters[0].personId`;
-         *     null for the team's roster). `subject` is the position, group or special role a count is about, with how many there
+         *     `roster` for the team's roster). `subject` is the position, group or special role a count is about, with how many there
          *     are (`count`) and the limit it breaks.
          */
         LineupProblem: {
             code: string;
-            field: null | string;
+            field: string;
             /** Format: uuid */
             personId?: null | string;
             subject?: null | string;
@@ -8572,6 +8639,12 @@ export interface components {
             token: null | string;
             newPassword: null | string;
         };
+        /** @description Why a lineup goes back to draft: kept permanently, so it must not contain personal data. */
+        ReturnLineupRequest: {
+            reason?: null | string;
+            /** Format: uint32 */
+            version?: null | number;
+        };
         /**
          * @description Why a submitted roster goes back to the team (`notes`, audit `REQUIRED_WITH_REASON`): kept permanently in its
          *     history and the audit trail and not redacted, so no personal data.
@@ -9509,6 +9582,13 @@ export interface components {
          * @enum {unknown}
          */
         StructureStatus: "NONE" | "DRAFT" | "PUBLISHED";
+        /** @description Submits a lineup; `shortConfirmed` says that a team short of starters is meant to be (Q97). */
+        SubmitLineupRequest: {
+            /** @default false */
+            shortConfirmed: boolean;
+            /** Format: uint32 */
+            version?: null | number;
+        };
         /**
          * @description How a period was granted; for reporting only, never affects its status or access (state-machines.md).
          * @enum {unknown}
@@ -25489,6 +25569,255 @@ export interface operations {
                 };
             };
             /** @description Problem Details; `code`: `CONTEST_STATUS_INVALID`, `LINEUP_TEAM_UNDECIDED` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    SubmitContestLineup: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The `ETag` of the last read (or `*`). If the resource changed since, the change fails with 409 `*_CONCURRENCY_CONFLICT`; a body `version`, if also sent, must match too. */
+                "If-Match"?: string;
+            };
+            path: {
+                contestId: string;
+                side: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": null | components["schemas"]["SubmitLineupRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    /** @description The resource's `version`, quoted (a strong entity tag). Send it back as `If-Match`. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContestLineupResponse"];
+                };
+            };
+            /** @description Problem Details; `code`: `VALIDATION_INVALID_REQUEST`, `VALIDATION_MALFORMED_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_CSRF_REQUIRED`, `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`, `TENANT_READ_ONLY` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `CONTEST_NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `CONTEST_STATUS_INVALID`, `FIXTURE_COMPETITION_ARCHIVED`, `FIXTURE_EDITION_STATUS_INVALID`, `LINEUP_CONCURRENCY_CONFLICT`, `LINEUP_STATUS_INVALID`, `LINEUP_TEAM_UNDECIDED` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `LINEUP_INVALID` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ApproveContestLineup: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The `ETag` of the last read (or `*`). If the resource changed since, the change fails with 409 `*_CONCURRENCY_CONFLICT`; a body `version`, if also sent, must match too. */
+                "If-Match"?: string;
+            };
+            path: {
+                contestId: string;
+                side: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": null | components["schemas"]["ApproveLineupRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    /** @description The resource's `version`, quoted (a strong entity tag). Send it back as `If-Match`. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContestLineupResponse"];
+                };
+            };
+            /** @description Problem Details; `code`: `VALIDATION_INVALID_REQUEST`, `VALIDATION_MALFORMED_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_CSRF_REQUIRED`, `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`, `TENANT_READ_ONLY` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `CONTEST_NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `CONTEST_STATUS_INVALID`, `FIXTURE_COMPETITION_ARCHIVED`, `FIXTURE_EDITION_STATUS_INVALID`, `LINEUP_CONCURRENCY_CONFLICT`, `LINEUP_STATUS_INVALID`, `LINEUP_TEAM_UNDECIDED` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `LINEUP_INVALID` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ReturnContestLineup: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The `ETag` of the last read (or `*`). If the resource changed since, the change fails with 409 `*_CONCURRENCY_CONFLICT`; a body `version`, if also sent, must match too. */
+                "If-Match"?: string;
+            };
+            path: {
+                contestId: string;
+                side: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReturnLineupRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    /** @description The resource's `version`, quoted (a strong entity tag). Send it back as `If-Match`. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContestLineupResponse"];
+                };
+            };
+            /** @description Problem Details; `code`: `VALIDATION_INVALID_REQUEST`, `VALIDATION_MALFORMED_REQUEST`, `VALIDATION_REASON_REQUIRED` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_CSRF_REQUIRED`, `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`, `TENANT_READ_ONLY` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `CONTEST_NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `CONTEST_STATUS_INVALID`, `FIXTURE_COMPETITION_ARCHIVED`, `FIXTURE_EDITION_STATUS_INVALID`, `LINEUP_CONCURRENCY_CONFLICT`, `LINEUP_STATUS_INVALID`, `LINEUP_TEAM_UNDECIDED` */
             409: {
                 headers: {
                     [name: string]: unknown;

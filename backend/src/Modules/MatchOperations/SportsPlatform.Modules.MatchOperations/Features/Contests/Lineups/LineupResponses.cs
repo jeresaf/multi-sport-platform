@@ -9,13 +9,15 @@ namespace SportsPlatform.Modules.MatchOperations.Features.Contests.Lineups;
 
 /// <summary>
 /// One side's lineup (S11 D6): <c>team</c> is null while the side is still a slot; <c>status</c> is null, and <c>version</c>
-/// 0, until the first save. Each list is in the order it was saved. <c>problems</c> is what keeps a draft from being submitted,
-/// judged now, and null when there is no draft or the contest's lineups can't change.
+/// 0, until the first save. Each list is in the order it was saved. <c>problems</c> is what keeps it from being submitted
+/// or approved, judged now, and null when it is neither a draft nor submitted, or the contest's lineups can't change.
 /// </summary>
 public sealed record ContestLineupResponse(
     [property: PersonalData(PersonalDataClass.Internal)] ContestSide Side,
     [property: PersonalData(PersonalDataClass.Internal)] FixtureTeamResponse? Team,
     [property: PersonalData(PersonalDataClass.Internal)] LineupStatus? Status,
+    [property: PersonalData(PersonalDataClass.Internal)] int Revision,
+    [property: PersonalData(PersonalDataClass.Internal)] bool ShortConfirmed,
     [property: PersonalData(PersonalDataClass.Internal)] IReadOnlyList<LineupPlayerResponse> Starters,
     [property: PersonalData(PersonalDataClass.Internal)] IReadOnlyList<LineupPlayerResponse> Bench,
     [property: PersonalData(PersonalDataClass.Internal)] IReadOnlyList<LineupStaffResponse> Staff,

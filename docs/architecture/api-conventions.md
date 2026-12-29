@@ -202,7 +202,8 @@ Modules call each other in-process through Contracts, never over HTTP.
   `If-Match` uses strong comparison (a `W/` tag never matches) and `*` matches any current version
   (`IfMatch`, `SportsPlatform.BuildingBlocks.Api`); a header that doesn't parse is `VALIDATION_MALFORMED_REQUEST`. A
   change saved by someone else between the read and the save also conflicts (`xmin` is the concurrency token).
-  A lineup's save must send one of them once there is a lineup (S11-T4a1); `*` still replaces whatever is there.
+  A lineup's save (S11-T4a1) and every move of it (S11-T4b1) must send one of them once there is a lineup; `*` still takes
+  whatever is there.
 - Published configuration (sport definitions, S05) is never edited, so it has no row version and no `If-Match`: there
   `version` is the published version (an integer from 1; `?version=` picks one) and the `ETag` is the content hash.
 
