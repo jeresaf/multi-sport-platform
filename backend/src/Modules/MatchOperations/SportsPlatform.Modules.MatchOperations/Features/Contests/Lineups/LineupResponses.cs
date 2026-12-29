@@ -40,7 +40,15 @@ public sealed record LineupPlayerResponse(
     [property: PersonalData(PersonalDataClass.Internal)] Guid RosterEntryId,
     [property: PersonalData(PersonalDataClass.Internal)] string? ShirtNumber,
     [property: PersonalData(PersonalDataClass.Internal)] string? Position,
-    [property: PersonalData(PersonalDataClass.Internal)] IReadOnlyList<string> SpecialRoles);
+    [property: PersonalData(PersonalDataClass.Internal)] IReadOnlyList<string> SpecialRoles)
+{
+    public static LineupPlayerResponse Of(SelectedPlayer player, IReadOnlyDictionary<Guid, PersonSummary> people)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(people);
+        return new(LineupPersonResponse.Of(people[player.PersonId]), player.RosterEntryId, player.ShirtNumber, player.Position, player.SpecialRoles);
+    }
+}
 
 /// <summary>A selected staff member and their role at the team.</summary>
 public sealed record LineupStaffResponse(

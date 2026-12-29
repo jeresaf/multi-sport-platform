@@ -21,6 +21,28 @@ public sealed record ApproveLineupRequest(uint? Version = null);
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record ReturnLineupRequest(string? Reason = null, uint? Version = null);
 
+/// <summary>
+/// The whole selection an approved lineup has from now on, and why: the reason is kept permanently, so it must not contain
+/// personal data. <c>shortConfirmed</c> is as for a submission.
+/// </summary>
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record LateLineupChangeRequest(
+    string? Reason = null,
+    IReadOnlyList<LineupPlayerRequest>? Starters = null,
+    IReadOnlyList<LineupPlayerRequest>? Bench = null,
+    IReadOnlyList<LineupStaffRequest>? Staff = null,
+    bool ShortConfirmed = false,
+    uint? Version = null) : ILineupSelectionRequest;
+
+public sealed class LateLineupChangeRequestValidator : AbstractValidator<LateLineupChangeRequest>
+{
+    public LateLineupChangeRequestValidator()
+    {
+        Include(new LineupSelectionRequestValidator());
+        RuleFor(request => request.Reason).ChangeReason();
+    }
+}
+
 /// <summary>Nothing beyond the types to check.</summary>
 public sealed class SubmitLineupRequestValidator : AbstractValidator<SubmitLineupRequest>;
 
@@ -33,8 +55,8 @@ public sealed class ReturnLineupRequestValidator : AbstractValidator<ReturnLineu
 }
 
 /// <summary>
-/// <c>lineup.submit</c>, <c>lineup.approve</c> and <c>lineup.return</c> (S11 D8), under the contest's row lock (D14). Submitting and
-/// approving check the whole lineup on the contest's day, as it is then, and answer every problem at once.
+/// <c>lineup.submit</c>, <c>lineup.approve</c>, <c>lineup.return</c> and <c>lineup.late_change</c> (S11 D8), under the contest's row
+/// lock (D14). All but a return check the whole lineup on the contest's day, as it is then, and answer every problem at once.
 /// </summary>
 public sealed class MoveLineupHandler(
     MatchOperationsDbContext context,
@@ -50,14 +72,12 @@ public sealed class MoveLineupHandler(
         MoveAsync(contestId, side, request?.Version, ifMatch, reason: null, [LineupStatus.Draft], async (locked, lineup) =>
         {
             var check = await team.CheckAsync(locked.Contest, lineup, locked.RulesVersions, cancellationToken);
-            var isShort = check.Problems.Any(IsShort);
-            var confirmed = request?.ShortConfirmed == true;
-            if (check.Problems.Any(p => !confirmed || !IsShort(p)))
+            if (!Passes(check, request?.ShortConfirmed == true))
             {
                 return Invalid(check.Problems);
             }
 
-            lineup.Submit(check.EntryIds, check.RequiresApproval, check.RulesVersion, isShort, actor, timeProvider.GetUtcNow());
+            lineup.Submit(check.EntryIds, check.RequiresApproval, check.RulesVersion, check.Problems.Any(IsShort), actor, timeProvider.GetUtcNow());
             return null;
         }, cancellationToken);
 
@@ -85,6 +105,34 @@ public sealed class MoveLineupHandler(
             lineup.Return(request.Reason!, actor, timeProvider.GetUtcNow());
             return Task.FromResult<ProblemHttpResult?>(null);
         }, cancellationToken);
+    }
+
+    public Task<(ContestLineupResponse? Lineup, ProblemHttpResult? Refusal)> ChangeLateAsync(
+        Guid contestId, ContestSide side, LateLineupChangeRequest request, IfMatch ifMatch, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return MoveAsync(contestId, side, request.Version, ifMatch, request.Reason, [LineupStatus.Approved], async (locked, lineup) =>
+        {
+            // The check names whoever isn't on the roster, so their entry is only looked up once there are no problems.
+            var asked = Selection(_ => Guid.Empty);
+            var check = await team.CheckAsync(locked.Contest, locked.TeamId, asked, locked.RulesVersions, cancellationToken);
+            if (!Passes(check, request.ShortConfirmed))
+            {
+                return Invalid(check.Problems);
+            }
+
+            lineup.ChangeLate(
+                Selection(person => check.EntryIds[person]), check.RulesVersion, check.Problems.Any(IsShort), request.Reason!, actor, timeProvider.GetUtcNow());
+            return null;
+        }, cancellationToken);
+
+        LineupSelection Selection(Func<Guid, Guid> entryOf) => new(
+            Players(request.Starters!, entryOf),
+            Players(request.Bench!, entryOf),
+            [.. request.Staff!.Select(s => new SelectedStaff(s.PersonId!.Value, s.Role!))]);
+
+        static List<SelectedPlayer> Players(IReadOnlyList<LineupPlayerRequest> players, Func<Guid, Guid> entryOf) =>
+            [.. players.Select(p => new SelectedPlayer(p.PersonId!.Value, entryOf(p.PersonId.Value), p.ShirtNumber, p.Position, p.SpecialRoles ?? []))];
     }
 
     private async Task<(ContestLineupResponse? Lineup, ProblemHttpResult? Refusal)> MoveAsync(
@@ -148,6 +196,9 @@ public sealed class MoveLineupHandler(
             await read.DescribeAsync(locked.Value.Contest, locked.Value.Participant, lineup, locked.Value.RulesVersions, CancellationToken.None),
             null);
     }
+
+    /// <summary>No problems, or only that the team is short and whoever sends it says so (Q97).</summary>
+    private static bool Passes(LineupChecked check, bool shortConfirmed) => check.Problems.All(p => shortConfirmed && IsShort(p));
 
     private static bool IsShort(LineupProblem problem) => problem.Code == MatchOperationsErrors.LineupShort.Code;
 

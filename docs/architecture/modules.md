@@ -565,6 +565,8 @@ answers its `problems`; submitting (T4b) refuses on them.
 keeps the whole selection as canonical JSON (IDs and codes) in `contest_lineup_revisions`; every move is a row of
 `contest_lineup_status_changes`. Both are append-only. The lineup has its `revision`, the rules version it was last checked under
 and whether a short team was confirmed.
+**As built (S11-T4b2):** `POST …/lineups/{home|away}/late-change` replaces an approved lineup's selection before the start, checked
+as a submission, as the next revision. `GET …/lineups/{home|away}/history` answers the revisions and the moves, newest first.
 **DEMO seed (S10-T8a):** `operations.demo.fixtures` (order 60, after Competitions' editions) from the embedded
 `Seed/Demo/Data/demo-fixtures.json`, through the module's own commands as the system (docs/product/pilot-customer.md,
 "Demo fixtures").

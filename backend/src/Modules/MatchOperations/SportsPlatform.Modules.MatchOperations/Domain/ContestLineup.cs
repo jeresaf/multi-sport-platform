@@ -121,6 +121,11 @@ public sealed class ContestLineup : AggregateRoot, ITenantOwned
             throw new InvalidOperationException("Only a draft's selection is replaced.");
         }
 
+        return ReplaceSelection(selection);
+    }
+
+    private bool ReplaceSelection(LineupSelection selection)
+    {
         List<ContestLineupPlayer> players =
         [
             .. selection.Starters.Select((p, i) => new ContestLineupPlayer(Id, LineupRole.Starter, i + 1, p)),
@@ -181,6 +186,29 @@ public sealed class ContestLineup : AggregateRoot, ITenantOwned
         Expect(LineupStatus.Submitted, LineupStatus.Approved);
         ShortConfirmed = false;
         MoveTo(LineupStatus.Draft, reason.Trim(), actor, now);
+    }
+
+    /// <summary>
+    /// Replaces an approved lineup's selection before the start (<c>lineup.late_change</c>, D8): it stays approved, and the new
+    /// selection is the next revision. The use case has checked it, and its entries are the players' now. False, with nothing
+    /// kept, when neither the selection nor the confirmation of a short team changes.
+    /// </summary>
+    public bool ChangeLate(LineupSelection selection, int rulesVersion, bool isShort, string reason, ICurrentActor actor, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(selection);
+        ArgumentException.ThrowIfNullOrWhiteSpace(reason);
+        ArgumentNullException.ThrowIfNull(actor);
+        Expect(LineupStatus.Approved);
+        if (!ReplaceSelection(selection) && ShortConfirmed == isShort)
+        {
+            return false;
+        }
+
+        Revision++;
+        RulesVersion = rulesVersion;
+        ShortConfirmed = isShort;
+        _revisions.Add(new ContestLineupRevision(this, LineupRevisionKind.LateChange, reason.Trim(), actor, now));
+        return true;
     }
 
     private void MoveTo(LineupStatus status, string? reason, ICurrentActor actor, DateTimeOffset now)
