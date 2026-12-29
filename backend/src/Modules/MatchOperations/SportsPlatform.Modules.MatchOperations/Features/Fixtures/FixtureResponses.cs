@@ -101,12 +101,12 @@ public sealed record FixtureScheduleVersionResponse(
 
 /// <summary>
 /// A change of a published fixture's status (S10 D14): postponed, cancelled, or on again by a reschedule, with its
-/// <c>reason</c> (never public) and the <c>publicNote</c> fans may read.
+/// <c>reason</c> (never public; null for a start, S11 D13) and the <c>publicNote</c> fans may read.
 /// </summary>
 public sealed record FixtureStatusChangeResponse(
     [property: PersonalData(PersonalDataClass.Internal)] ContestStatus From,
     [property: PersonalData(PersonalDataClass.Internal)] ContestStatus To,
-    [property: PersonalData(PersonalDataClass.Internal)] string Reason,
+    [property: PersonalData(PersonalDataClass.Internal)] string? Reason,
     [property: PersonalData(PersonalDataClass.Internal)] string? PublicNote,
     [property: PersonalData(PersonalDataClass.Internal)] ActorKind ActorKind,
     [property: PersonalData(PersonalDataClass.Internal)] Guid ActorId,

@@ -82,11 +82,16 @@ public sealed class ContestLineupTests
         lineup.Submit(Entries(), requiresApproval: false, rulesVersion: 3, isShort: false, SystemActor.Instance, _now);
         (lineup.Status, lineup.Revision).ShouldBe((LineupStatus.Approved, 2));
         first.CanonicalJson.ShouldBe(kept);
+        lineup.Lock(SystemActor.Instance, _now);
+        (lineup.Status, lineup.Revision, lineup.Revisions.Count).ShouldBe((LineupStatus.Locked, 2, 2));
+        Should.Throw<InvalidOperationException>(() => lineup.Lock(SystemActor.Instance, _now));
+        Should.Throw<InvalidOperationException>(() => lineup.Return("Wrong captain", SystemActor.Instance, _now));
 
         lineup.StatusChanges.Select(c => (c.Revision, c.FromStatus, c.ToStatus, c.Reason)).ShouldBe(
         [
             (1, LineupStatus.Draft, LineupStatus.Submitted, null), (1, LineupStatus.Submitted, LineupStatus.Approved, null),
             (1, LineupStatus.Approved, LineupStatus.Draft, "Wrong captain"), (2, LineupStatus.Draft, LineupStatus.Approved, null),
+            (2, LineupStatus.Approved, LineupStatus.Locked, null),
         ]);
     }
 

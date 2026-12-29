@@ -466,12 +466,17 @@ window (default 30 min); **Late** = `NOT_STARTED` past start + tolerance. Walkov
 the contest goes to `ENDED → CLOSED` with no timeline. An abandoned contest's outcome (awarded, void + replay) is
 set by the result workflow; a replay is a new contest linked by `replay_of_contest_id`.
 
+**As built (S11-T5b):** `contest.start` moves `NOT_STARTED` or `DELAYED` to `LIVE` once the contest is ready (`409 CONTEST_NOT_READY`) and its
+day has come where it is played (`409 CONTEST_START_TOO_EARLY`). It fixes the start time, the rules version and the coverage. Cancelling an edition
+cancels its contests that haven't started and moves those being played to `ABANDONED`, as the system. A start has no reason. The other moves come with S11-T5c.
+
 ### Readiness (derived, as built in S11-T5a)
 
 For a contest that is `NOT_STARTED` or `DELAYED`, each check is `PASSED`, `FAILED` or `OVERRIDDEN`; it is ready when none is
 `FAILED`. `PARTICIPANTS_CONFIRMED` and `EDITION_IN_PROGRESS` are always checked and never overridden. `LINEUPS_APPROVED`,
 `OFFICIALS_MINIMUM` and `VENUE_SET` are checked when the rules name them, and `contest.readiness.override` (reason) lets the
-contest start without one that fails, whatever the cause. An override can't be withdrawn; a reschedule ends it. Starting on readiness comes with S11-T5b.
+contest start without one that fails, whatever the cause. An override can't be withdrawn; a reschedule ends it. The start judges
+readiness again, by the rules in force at that moment.
 
 ### Sport phase (derived from PERIOD events, stored for convenience)
 
@@ -496,7 +501,7 @@ APPROVED: late changes before the start via lineup.late_change (reason) — stay
 ```
 If rules say lineup approval isn't required, `submit` goes straight to `APPROVED`. Every move and late change needs a published
 contest that is `NOT_STARTED` or `DELAYED`; after the start only match events change who plays (Q90). Submitting, approving
-and changing late check the whole lineup. The start locks an `APPROVED` lineup (S11-T5); one that isn't approved keeps its status.
+and changing late check the whole lineup. The start locks an `APPROVED` lineup (S11-T5b); one that isn't approved keeps its status.
 
 ### Timeline event (derived effective status — ADR-0002)
 

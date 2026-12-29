@@ -191,6 +191,14 @@ public sealed class ContestLineup : AggregateRoot, ITenantOwned
         MoveTo(LineupStatus.Draft, reason.Trim(), actor, now);
     }
 
+    /// <summary>The contest starts, so the approved selection is the one played, whatever has changed since (S11 D8, D12).</summary>
+    public void Lock(ICurrentActor actor, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(actor);
+        Expect(LineupStatus.Approved);
+        MoveTo(LineupStatus.Locked, null, actor, now);
+    }
+
     /// <summary>
     /// Replaces an approved lineup's selection before the start (<c>lineup.late_change</c>, D8): it stays approved, and the new
     /// selection is the next revision. The use case has checked it, and its entries are the players' now. False, with nothing

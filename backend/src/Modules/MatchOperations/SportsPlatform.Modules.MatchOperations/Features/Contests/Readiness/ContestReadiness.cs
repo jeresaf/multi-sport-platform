@@ -22,8 +22,19 @@ public sealed class ContestReadiness(
     {
         ArgumentNullException.ThrowIfNull(contest);
         return contest.CanStart
-            ? ContestReadinessResponse.Of((await JudgeAsync([contest], recheckLineups: true, cancellationToken))[contest.Id])
+            ? ContestReadinessResponse.Of((await JudgeAsync([contest], recheckLineups: true, rules: null, cancellationToken))[contest.Id])
             : null;
+    }
+
+    /// <summary>
+    /// As <see cref="OfAsync"/>, for a contest that starts now, judged by the <paramref name="rules"/> its start fixes: an amendment
+    /// stored meanwhile can't come between the two.
+    /// </summary>
+    public async Task<ContestReadinessResponse> AtStartAsync(Contest contest, EditionRulesView rules, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(contest);
+        ArgumentNullException.ThrowIfNull(rules);
+        return ContestReadinessResponse.Of((await JudgeAsync([contest], recheckLineups: true, rules, cancellationToken))[contest.Id]);
     }
 
     /// <summary>
@@ -34,13 +45,13 @@ public sealed class ContestReadiness(
         IReadOnlyCollection<Contest> contests, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(contests);
-        return (await JudgeAsync([.. contests.Where(c => c.CanStart)], recheckLineups: false, cancellationToken)).ToDictionary(
+        return (await JudgeAsync([.. contests.Where(c => c.CanStart)], recheckLineups: false, rules: null, cancellationToken)).ToDictionary(
             pair => pair.Key,
             pair => (IReadOnlyList<ContestCheck>)[.. pair.Value.Where(c => c.Status == ContestCheckStatus.Failed).Select(c => c.Check)]);
     }
 
     private async Task<Dictionary<Guid, IReadOnlyList<ContestCheckResponse>>> JudgeAsync(
-        List<Contest> contests, bool recheckLineups, CancellationToken cancellationToken)
+        List<Contest> contests, bool recheckLineups, EditionRulesView? rules, CancellationToken cancellationToken)
     {
         if (contests.Count == 0)
         {
@@ -68,13 +79,14 @@ public sealed class ContestReadiness(
         foreach (var contest in contests)
         {
             var edition = editions[contest.EditionId];
+            IReadOnlyList<EditionRulesView> versions = rules is null ? edition.RulesVersions : [rules];
             var entrants = edition.Entrants.Select(e => e.RegistrationId).ToHashSet();
             var sides = new List<ReadinessSide>();
             foreach (var side in participants[contest.Id].OrderBy(p => p.Side))
             {
                 var lineup = lineups.GetValueOrDefault((contest.Id, side.Side));
                 IReadOnlyList<LineupProblem> problems = recheckLineups && lineup is { Status: LineupStatus.Approved }
-                    ? (await team.CheckAsync(contest, lineup, edition.RulesVersions, cancellationToken)).Problems
+                    ? (await team.CheckAsync(contest, lineup, versions, cancellationToken)).Problems
                     : [];
                 sides.Add(new ReadinessSide(
                     side.Side, side.TeamId is not null, side.RegistrationId is { } entrant && entrants.Contains(entrant), lineup?.Status, problems));
@@ -82,7 +94,7 @@ public sealed class ContestReadiness(
 
             judged.Add(contest.Id, ReadinessChecks.Judge(new ReadinessFacts(
                 edition.Status,
-                ContestRulesVersion.For(edition.RulesVersions, contest, now).Snapshot.Values.Operations,
+                ContestRulesVersion.For(versions, contest, now).Snapshot.Values.Operations,
                 sides,
                 counts.GetValueOrDefault(contest.Id) ?? new Dictionary<string, int>(),
                 contest.VenueId is { } venue ? places[venue] : null,

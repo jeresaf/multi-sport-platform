@@ -40,6 +40,15 @@ internal sealed class ContestConfiguration : IEntityTypeConfiguration<Contest>
                 "(publication = 'DRAFT' AND status = 'NOT_STARTED' AND published_at IS NULL AND schedule_version IS NULL) " +
                 "OR (publication = 'PUBLISHED' AND published_at IS NOT NULL AND schedule_version IS NOT NULL AND schedule_version >= 1 " +
                 "AND ((status = 'POSTPONED' AND starts_at IS NULL) OR status = 'CANCELLED' OR (status <> 'POSTPONED' AND starts_at IS NOT NULL)))");
+
+            // What the start fixes comes at once, and never before it (S11 D12).
+            table.HasCheckConstraint(
+                "ck_contests_started",
+                "num_nulls(started_at, rules_version, coverage) IN (0, 3) " +
+                "AND (started_at IS NULL OR status NOT IN ('NOT_STARTED', 'DELAYED', 'POSTPONED', 'CANCELLED'))");
+            table.HasCheckConstraint("ck_contests_ended", "ended_at IS NULL OR (started_at IS NOT NULL AND ended_at >= started_at)");
+            table.HasCheckConstraint("ck_contests_rules_version", "rules_version >= 1");
+            table.HasCheckConstraint("ck_contests_coverage", $"coverage IN ({EnumColumns.SqlList<CoverageLevel>()})");
         });
         builder.HasAlternateKey(c => new { c.TenantId, c.Id }).HasName("ak_contests_tenant_id_id");
 
@@ -71,6 +80,11 @@ internal sealed class ContestConfiguration : IEntityTypeConfiguration<Contest>
         builder.Property(c => c.PlannedEndAt).IsPersonalData(PersonalDataClass.Internal);
         builder.Property(c => c.VenueId).IsPersonalData(PersonalDataClass.Public);
         builder.Property(c => c.ScheduleVersion).IsPersonalData(PersonalDataClass.Internal);
+        builder.Property(c => c.StartedAt).IsPersonalData(PersonalDataClass.Internal);
+        builder.Property(c => c.EndedAt).IsPersonalData(PersonalDataClass.Internal);
+        builder.Property(c => c.RulesVersion).IsPersonalData(PersonalDataClass.Internal);
+        builder.Property(c => c.Coverage).HasConversion(EnumColumns.UpperSnake<CoverageLevel>()).HasMaxLength(20)
+            .IsPersonalData(PersonalDataClass.Internal);
 
         // Deleted with its contest: only drafts are ever deleted (D4, AR-18).
         builder.HasMany(c => c.Participants).WithOne()
