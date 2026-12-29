@@ -8,7 +8,7 @@ using SportsPlatform.BuildingBlocks.Results;
 
 namespace SportsPlatform.Modules.MatchOperations.Features.Contests.Lineups;
 
-/// <summary><c>POST /api/admin/v1/contests/{contestId}/lineups/{home|away}/{submit|approve|return}</c> (S11 D8): one action each.</summary>
+/// <summary><c>POST /api/admin/v1/contests/{contestId}/lineups/{home|away}/{submit|approve|return|late-change}</c> (S11 D8): one action each.</summary>
 internal static class MoveLineupEndpoints
 {
     private const string _common =
@@ -60,6 +60,20 @@ internal static class MoveLineupEndpoints
                 "stays, to be changed and submitted again. " + _common)
             .Move(MatchOperationsActions.LineupReturn, CommonErrors.ReasonRequired, [.. _errors, CommonErrors.InvalidRequest])
             .ValidateRequest<ReturnLineupRequest>(CommonErrors.InvalidRequest);
+
+        contest.MapPost(LineupRoutes.OfSide + "/late-change", (
+                    Guid contestId, string side, LateLineupChangeRequest request, MoveLineupHandler handler, HttpContext httpContext, CancellationToken cancellationToken) =>
+                AnswerAsync(httpContext, ifMatch => handler.ChangeLateAsync(contestId, LineupRoutes.SideOf(side), request, ifMatch, cancellationToken)))
+            .WithName("ChangeContestLineupLate")
+            .WithSummary("Change an approved lineup before the start")
+            .WithDescription(
+                "Replaces an APPROVED lineup's whole selection (`starters`, `bench` and `staff`, as a save takes them) with its `reason` " +
+                "(1–500 characters, kept permanently, no personal data). It is checked as at submission: 422 LINEUP_INVALID lists every " +
+                "problem in `errors`, and a short team needs `shortConfirmed: true` again. It stays APPROVED, whatever the rules say " +
+                "about approval, and is the next `revision`; the earlier ones are kept. Sending the selection it has, if " +
+                "it still passes, changes nothing, unless a short team is confirmed for the first time or a player has a new roster entry. " + _common)
+            .Move(MatchOperationsActions.LineupLateChange, CommonErrors.ReasonRequired, [.. _errors, CommonErrors.InvalidRequest, MatchOperationsErrors.LineupInvalid])
+            .ValidateRequest<LateLineupChangeRequest>(CommonErrors.InvalidRequest);
     }
 
     private static RouteHandlerBuilder Move(this RouteHandlerBuilder builder, ActionDefinition action, Error bodyError, Error[] errors) => builder

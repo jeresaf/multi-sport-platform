@@ -333,10 +333,10 @@ Deliver:
 - T4c: D9's team door.
 
 Acceptance:
-- [ ] The checks follow the snapshot: 11 starters, exactly one goalkeeper, at most the bench's size, one captain; a
+- [x] The checks follow the snapshot: 11 starters, exactly one goalkeeper, at most the bench's size, one captain; a
       changed rule changes the answer (unit tests with two definitions, so that nothing assumes football).
-- [ ] An ineligible, unregistered or inactive player is refused; every problem comes in one answer (tests).
-- [ ] A late change needs a reason and keeps the earlier revision unchanged (test, including the row's bytes).
+- [x] An ineligible, unregistered or inactive player is refused; every problem comes in one answer (tests).
+- [x] A late change needs a reason and keeps the earlier revision unchanged (test, including the row's bytes).
 - [ ] A team manager works on their own lineup only and can't see the opponent's before the start (authorization tests).
 
 ### T5 — Readiness and the status machine (~4 PRs, about 2,000 lines)
@@ -536,3 +536,13 @@ plan, the rest the builder's)
 - `problems` are now also given for a `SUBMITTED` lineup, so that a manager sees why it can't be approved. A problem with the roster
   itself has the field `roster`, as an answer's `errors` need one.
 - Moving a side nobody has saved is `409 LINEUP_STATUS_INVALID`.
+
+**S11-T4b2** (2026-12-29; the defaults are the owner's on T4b's plan)
+- A late change sends the whole selection with its reason, and stays `APPROVED` whatever the rules say about approval, a scorer's
+  too. A short team is confirmed again each time.
+- One that changes nothing keeps no revision. A confirmation counts as a change: when amended rules made the same players a short
+  team, confirming it is a new revision. So does a player's new roster entry. Otherwise the lineup's `rules_version` stays too, and
+  the audit entry shows it: `fromRevision` equals `revision`.
+- It is refused with `LINEUP_INVALID` like a submission, which also names people off the roster and codes the sport doesn't have.
+- The history is its own read, `GET …/history`, so that a lineup's own answer stays small. It has a submission's and a late change's
+  selections, not the drafts between them, and names people as Registry does now.

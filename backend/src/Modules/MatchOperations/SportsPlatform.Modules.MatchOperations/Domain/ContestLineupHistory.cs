@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using SportsPlatform.BuildingBlocks.Actors;
 using SportsPlatform.BuildingBlocks.Domain;
@@ -61,6 +62,9 @@ public sealed class ContestLineupRevision : Entity, ITenantOwned
     public Guid ActorId { get; private set; }
 
     public DateTimeOffset OccurredAt { get; private set; }
+
+    /// <summary>The selection it keeps.</summary>
+    public LineupSelection ToSelection() => JsonSerializer.Deserialize<LineupSelection>(CanonicalJson, JsonSerializerOptions.Web)!;
 
     private static string Write(LineupSelection selection)
     {

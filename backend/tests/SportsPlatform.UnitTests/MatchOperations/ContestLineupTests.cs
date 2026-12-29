@@ -106,6 +106,35 @@ public sealed class ContestLineupTests
         draft.Revisions.Count.ShouldBe(1);
     }
 
+    [Fact]
+    public void A_late_change_is_the_next_revision_of_an_approved_lineup()
+    {
+        var lineup = Lineup();
+        lineup.Replace(new([_john], [_brian], [_charles]));
+        Should.Throw<InvalidOperationException>(() => Change(new([_brian], [], [])));
+        lineup.Submit(Entries(), requiresApproval: false, rulesVersion: 1, isShort: false, SystemActor.Instance, _now);
+
+        Change(new([_john], [_brian], [_charles])).ShouldBeFalse();
+        lineup.Revision.ShouldBe(1);
+        Should.Throw<ArgumentException>(() => Change(new([_brian], [], []), reason: " "));
+
+        Change(new([_brian], [_john], [])).ShouldBeTrue();
+        (lineup.Status, lineup.Revision, lineup.RulesVersion).ShouldBe((LineupStatus.Approved, 2, 2));
+        var change = lineup.Revisions[1];
+        (change.Kind, change.Reason, change.RulesVersion).ShouldBe((LineupRevisionKind.LateChange, "Hurt in the warm-up", 2));
+        var bench = change.ToSelection().Bench.ShouldHaveSingleItem();
+        (bench.PersonId, bench.RosterEntryId, bench.ShirtNumber, bench.Position).ShouldBe((_john.PersonId, _john.RosterEntryId, "1", "GK"));
+        bench.SpecialRoles.ShouldBe(["CAPTAIN", "WICKET_KEEPER"]);
+        lineup.Revisions[0].ToSelection().Staff.ShouldBe([_charles]);
+        lineup.StatusChanges.Count.ShouldBe(1, "it stays approved");
+
+        Change(new([_brian], [_john], []), isShort: true).ShouldBeTrue("the same players, now confirmed as short");
+        (lineup.Revision, lineup.ShortConfirmed).ShouldBe((3, true));
+
+        bool Change(LineupSelection selection, bool isShort = false, string reason = " Hurt in the warm-up ") =>
+            lineup.ChangeLate(selection, 2, isShort, reason, SystemActor.Instance, _now);
+    }
+
     private static Dictionary<Guid, Guid> Entries(Guid? john = null) =>
         new() { [_john.PersonId] = john ?? _john.RosterEntryId, [_brian.PersonId] = _brian.RosterEntryId };
 

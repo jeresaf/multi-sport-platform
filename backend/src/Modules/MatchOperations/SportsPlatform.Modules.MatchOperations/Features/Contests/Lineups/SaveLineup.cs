@@ -15,6 +15,16 @@ using SportsPlatform.Modules.SportsConfiguration.Contracts.Sports;
 
 namespace SportsPlatform.Modules.MatchOperations.Features.Contests.Lineups;
 
+/// <summary>A side's whole selection, as a save or a late change sends it.</summary>
+public interface ILineupSelectionRequest
+{
+    IReadOnlyList<LineupPlayerRequest>? Starters { get; }
+
+    IReadOnlyList<LineupPlayerRequest>? Bench { get; }
+
+    IReadOnlyList<LineupStaffRequest>? Staff { get; }
+}
+
 /// <summary>
 /// A side's whole selection (S11 D7); every list may be empty. <c>version</c>, or <c>If-Match</c>, is that of the lineup
 /// read last: needed once there is one.
@@ -24,7 +34,7 @@ public sealed record SaveLineupRequest(
     IReadOnlyList<LineupPlayerRequest>? Starters = null,
     IReadOnlyList<LineupPlayerRequest>? Bench = null,
     IReadOnlyList<LineupStaffRequest>? Staff = null,
-    uint? Version = null);
+    uint? Version = null) : ILineupSelectionRequest;
 
 /// <summary>A player: on the team's roster; the number as worn in this contest, and codes of the sport.</summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
@@ -37,10 +47,15 @@ public sealed record LineupStaffRequest(Guid? PersonId = null, string? Role = nu
 
 public sealed class SaveLineupRequestValidator : AbstractValidator<SaveLineupRequest>
 {
+    public SaveLineupRequestValidator() => Include(new LineupSelectionRequestValidator());
+}
+
+public sealed class LineupSelectionRequestValidator : AbstractValidator<ILineupSelectionRequest>
+{
     /// <summary>More than any sport's; the rules' own numbers are checked when the lineup is submitted.</summary>
     public const int ListMaxLength = 50;
 
-    public SaveLineupRequestValidator()
+    public LineupSelectionRequestValidator()
     {
         RuleFor(request => request.Starters).NotNull().WithMessage("'starters' is required, and may be empty.")
             .Must(list => list is null || list.Count <= ListMaxLength).WithMessage($"'starters' has at most {ListMaxLength} players.");
@@ -64,7 +79,7 @@ public sealed class SaveLineupRequestValidator : AbstractValidator<SaveLineupReq
             .OverridePropertyName("starters").WithMessage("Two players can't wear the same shirt number.");
     }
 
-    private static IEnumerable<LineupPlayerRequest> PlayersOf(SaveLineupRequest request) =>
+    private static IEnumerable<LineupPlayerRequest> PlayersOf(ILineupSelectionRequest request) =>
         (request.Starters ?? []).Concat(request.Bench ?? []).Where(p => p is not null);
 
     private static bool Unique<T>(IEnumerable<T> values)

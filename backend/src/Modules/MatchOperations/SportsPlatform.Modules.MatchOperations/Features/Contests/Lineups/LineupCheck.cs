@@ -120,7 +120,7 @@ public static class LineupCheck
                 problems.Add(new(MatchOperationsErrors.LineupPlayerIneligible.Code, $"{at}.personId", player.PersonId));
             }
 
-            if (facts.People[player.PersonId] != PersonStatus.Active)
+            if (facts.People.TryGetValue(player.PersonId, out var status) && status != PersonStatus.Active)
             {
                 problems.Add(new(MatchOperationsErrors.LineupPlayerNotActive.Code, $"{at}.personId", player.PersonId));
             }

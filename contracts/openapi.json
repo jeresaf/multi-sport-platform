@@ -26066,7 +26066,7 @@
           "Contests"
         ],
         "summary": "Get a side's lineup",
-        "description": "The `home` or `away` side's lineup for a published contest: starters, bench and staff, each in the order they were saved, and its `version` (also the `ETag`). `revision` is the number of the selection last submitted, 0 before that, and `shortConfirmed` whether a team short of starters was confirmed. `status` is null and `version` 0 until the first save; `team` is null while the side is still to be decided. `problems` lists what keeps a DRAFT from being submitted or a SUBMITTED lineup from being approved, judged now against the rules, the roster and the staff on the contest's day; each has a LINEUP_* code, its `field` as in a save, and for a count its `subject` (a position, group or special role), `count`, `min` and `max`. LINEUP_SHORT alone needs only a confirmation. `problems` is null for any other status, or when the contest has started, is over, postponed or cancelled. Names, and whether someone is a minor, are as they are now. A contest that isn't published, or an unknown one, is CONTEST_NOT_FOUND. Available while the tenant is read-only.",
+        "description": "The `home` or `away` side's lineup for a published contest: starters, bench and staff, each in the order they were saved, and its `version` (also the `ETag`). `revision` is the number of the selection last submitted or changed late, 0 before that, and `shortConfirmed` whether a team short of starters was confirmed. `status` is null and `version` 0 until the first save; `team` is null while the side is still to be decided. `problems` lists what keeps a DRAFT from being submitted or a SUBMITTED lineup from being approved, judged now against the rules, the roster and the staff on the contest's day; each has a LINEUP_* code, its `field` as in a save, and for a count its `subject` (a position, group or special role), `count`, `min` and `max`. LINEUP_SHORT alone needs only a confirmation. `problems` is null for any other status, or when the contest has started, is over, postponed or cancelled. Names, and whether someone is a minor, are as they are now. A contest that isn't published, or an unknown one, is CONTEST_NOT_FOUND. Available while the tenant is read-only.",
         "operationId": "GetContestLineup",
         "parameters": [
           {
@@ -26872,6 +26872,248 @@
               "TENANT_BLOCKED",
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
+            ]
+          }
+        }
+      }
+    },
+    "/api/admin/v1/contests/{contestId}/lineups/{side}/late-change": {
+      "post": {
+        "tags": [
+          "Contests"
+        ],
+        "summary": "Change an approved lineup before the start",
+        "description": "Replaces an APPROVED lineup's whole selection (`starters`, `bench` and `staff`, as a save takes them) with its `reason` (1–500 characters, kept permanently, no personal data). It is checked as at submission: 422 LINEUP_INVALID lists every problem in `errors`, and a short team needs `shortConfirmed: true` again. It stays APPROVED, whatever the rules say about approval, and is the next `revision`; the earlier ones are kept. Sending the selection it has, if it still passes, changes nothing, unless a short team is confirmed for the first time or a player has a new roster entry. Any other move is 409 LINEUP_STATUS_INVALID. Send `version` or `If-Match` from the last read: without either, or with an old one, it is 409 LINEUP_CONCURRENCY_CONFLICT. 409 too: LINEUP_TEAM_UNDECIDED, and CONTEST_STATUS_INVALID when the contest has started, is over, postponed or cancelled. An archived competition (FIXTURE_COMPETITION_ARCHIVED) and a cancelled edition (FIXTURE_EDITION_STATUS_INVALID) take no change. Answers the lineup as GET does.",
+        "operationId": "ChangeContestLineupLate",
+        "parameters": [
+          {
+            "name": "contestId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "side",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^(home|away)$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "The `ETag` of the last read (or `*`). If the resource changed since, the change fails with 409 `*_CONCURRENCY_CONFLICT`; a body `version`, if also sent, must match too.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LateLineupChangeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "The resource's `version`, quoted (a strong entity tag). Send it back as `If-Match`.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContestLineupResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem Details; `code`: `CONTEST_NOT_FOUND`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "CONTEST_NOT_FOUND"
+            ]
+          },
+          "409": {
+            "description": "Problem Details; `code`: `CONTEST_STATUS_INVALID`, `FIXTURE_COMPETITION_ARCHIVED`, `FIXTURE_EDITION_STATUS_INVALID`, `LINEUP_CONCURRENCY_CONFLICT`, `LINEUP_STATUS_INVALID`, `LINEUP_TEAM_UNDECIDED`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "CONTEST_STATUS_INVALID",
+              "FIXTURE_COMPETITION_ARCHIVED",
+              "FIXTURE_EDITION_STATUS_INVALID",
+              "LINEUP_CONCURRENCY_CONFLICT",
+              "LINEUP_STATUS_INVALID",
+              "LINEUP_TEAM_UNDECIDED"
+            ]
+          },
+          "400": {
+            "description": "Problem Details; `code`: `VALIDATION_INVALID_REQUEST`, `VALIDATION_MALFORMED_REQUEST`, `VALIDATION_REASON_REQUIRED`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "VALIDATION_INVALID_REQUEST",
+              "VALIDATION_MALFORMED_REQUEST",
+              "VALIDATION_REASON_REQUIRED"
+            ]
+          },
+          "422": {
+            "description": "Problem Details; `code`: `LINEUP_INVALID`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "LINEUP_INVALID"
+            ]
+          },
+          "401": {
+            "description": "Problem Details; `code`: `AUTH_UNAUTHENTICATED`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_UNAUTHENTICATED"
+            ]
+          },
+          "403": {
+            "description": "Problem Details; `code`: `AUTH_CSRF_REQUIRED`, `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`, `TENANT_READ_ONLY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_CSRF_REQUIRED",
+              "AUTH_FORBIDDEN",
+              "AUTH_TENANT_FORBIDDEN",
+              "TENANT_BLOCKED",
+              "TENANT_PROVISIONING",
+              "TENANT_READ_ONLY"
+            ]
+          }
+        }
+      }
+    },
+    "/api/admin/v1/contests/{contestId}/lineups/{side}/history": {
+      "get": {
+        "tags": [
+          "Contests"
+        ],
+        "summary": "Get a side's lineup history",
+        "description": "The `home` or `away` side's lineup over time, newest first: `revisions`, each a whole selection as it was submitted (SUBMIT) or changed late (LATE_CHANGE), with the rules version it was checked under, and `statusChanges`, every move with a return's reason. Who did it is `actorKind` and `actorId`. Names, and whether someone is a minor, are as they are now. Both lists are empty until the first submission; a draft's saves aren't kept. A contest that isn't published, or an unknown one, is CONTEST_NOT_FOUND. Available while the tenant is read-only.",
+        "operationId": "ListContestLineupHistory",
+        "parameters": [
+          {
+            "name": "contestId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "side",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^(home|away)$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LineupHistoryResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem Details; `code`: `CONTEST_NOT_FOUND`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "CONTEST_NOT_FOUND"
+            ]
+          },
+          "401": {
+            "description": "Problem Details; `code`: `AUTH_UNAUTHENTICATED`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_UNAUTHENTICATED"
+            ]
+          },
+          "403": {
+            "description": "Problem Details; `code`: `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_FORBIDDEN",
+              "AUTH_TENANT_FORBIDDEN",
+              "TENANT_BLOCKED",
+              "TENANT_PROVISIONING"
             ]
           }
         }
@@ -37092,6 +37334,57 @@
         },
         "description": "An ISO 639-1 language: two-letter `code` (`sw`) and English name."
       },
+      "LateLineupChangeRequest": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "starters": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/LineupPlayerRequest"
+            }
+          },
+          "bench": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/LineupPlayerRequest"
+            }
+          },
+          "staff": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/LineupStaffRequest"
+            }
+          },
+          "shortConfirmed": {
+            "type": "boolean",
+            "default": false
+          },
+          "version": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "uint32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "The whole selection an approved lineup has from now on, and why: the reason is kept permanently, so it must not contain\npersonal data. `shortConfirmed` is as for a submission."
+      },
       "LineupCandidatesResponse": {
         "required": [
           "rosterStatus",
@@ -37124,6 +37417,28 @@
           }
         },
         "description": "Whom a side can pick on the contest's day (S11 D9): the team's roster, with its status (null without one), and the\nteam's active staff."
+      },
+      "LineupHistoryResponse": {
+        "required": [
+          "revisions",
+          "statusChanges"
+        ],
+        "type": "object",
+        "properties": {
+          "revisions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LineupRevisionResponse"
+            }
+          },
+          "statusChanges": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LineupStatusChangeResponse"
+            }
+          }
+        },
+        "description": "A side's lineup over time (S11 D6), newest first; both lists are empty until the first submission."
       },
       "LineupPersonResponse": {
         "required": [
@@ -37308,6 +37623,81 @@
         },
         "description": "One thing wrong with a lineup (S11 D7): an error code, and where it is in the lineup as saved (`starters[0].personId`;\n`roster` for the team's roster). `subject` is the position, group or special role a count is about, with how many there\nare (`count`) and the limit it breaks."
       },
+      "LineupRevisionKind": {
+        "enum": [
+          "SUBMIT",
+          "LATE_CHANGE"
+        ],
+        "description": "What made a revision of a lineup."
+      },
+      "LineupRevisionResponse": {
+        "required": [
+          "revision",
+          "kind",
+          "rulesVersion",
+          "shortConfirmed",
+          "starters",
+          "bench",
+          "staff",
+          "reason",
+          "actorKind",
+          "actorId",
+          "occurredAt"
+        ],
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/LineupRevisionKind"
+          },
+          "rulesVersion": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "shortConfirmed": {
+            "type": "boolean"
+          },
+          "starters": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LineupPlayerResponse"
+            }
+          },
+          "bench": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LineupPlayerResponse"
+            }
+          },
+          "staff": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LineupStaffResponse"
+            }
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "actorKind": {
+            "$ref": "#/components/schemas/ActorKind"
+          },
+          "actorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "description": "A selection as submitted or changed late; `reason` is a late change's."
+      },
       "LineupStaffCandidateResponse": {
         "required": [
           "person",
@@ -37368,6 +37758,48 @@
           "LOCKED",
           null
         ]
+      },
+      "LineupStatusChangeResponse": {
+        "required": [
+          "revision",
+          "from",
+          "to",
+          "reason",
+          "actorKind",
+          "actorId",
+          "occurredAt"
+        ],
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "from": {
+            "$ref": "#/components/schemas/LineupStatus"
+          },
+          "to": {
+            "$ref": "#/components/schemas/LineupStatus"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "actorKind": {
+            "$ref": "#/components/schemas/ActorKind"
+          },
+          "actorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "description": "A move of the lineup at `revision`; `reason` is a return's."
       },
       "ListAuditEntriesResponse": {
         "required": [

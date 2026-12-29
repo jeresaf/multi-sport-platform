@@ -21,7 +21,7 @@ using SportsPlatform.Modules.SportsConfiguration.Contracts.Hashing;
 
 namespace SportsPlatform.IntegrationTests.MatchOperations;
 
-/// <summary>Submitting, approving and returning a lineup, and the history each leaves (S11-T4b1; D6, D8).</summary>
+/// <summary>Submitting, approving, returning and changing a lineup late, and the history each leaves (S11-T4b; D6, D8).</summary>
 public sealed class LineupMovesTests(PostgresFixture fixture) : LineupsTest(fixture)
 {
     private static readonly string[] _firstNames =
@@ -165,6 +165,18 @@ public sealed class LineupMovesTests(PostgresFixture fixture) : LineupsTest(fixt
         var revision = await InTenantAsync(setup.Tenant, context => context.Set<ContestLineupRevision>().AsNoTracking().SingleAsync(Ct));
         JsonNode.Parse(revision.CanonicalJson)!["starters"]![1]!["rosterEntryId"]!.GetValue<Guid>().ShouldBe(atSubmission);
 
+        await AddAgainAsync();
+        var late = await PostOkAsync(setup.Owner, path + "/late-change", new
+        {
+            reason = "Entered on the roster again",
+            starters = Starters(team.Players),
+            bench = Array.Empty<object>(),
+            staff = Array.Empty<object>(),
+            version = VersionOf(approved),
+        });
+        late.GetProperty("revision").GetInt32().ShouldBe(2);
+        EntryOf(late).ShouldNotBe(EntryOf(approved));
+
         static Guid EntryOf(JsonElement lineup) => Items(lineup, "starters")[1].GetProperty("rosterEntryId").GetGuid();
 
         async Task AddAgainAsync()
@@ -177,6 +189,95 @@ public sealed class LineupMovesTests(PostgresFixture fixture) : LineupsTest(fixt
             await RosterRequests.AddEntryAsync(setup.Owner, roster, new { personId = brian });
             await ApproveRosterAsync(team.Side);
         }
+    }
+
+    [Fact]
+    public async Task A_late_change_needs_a_reason_and_leaves_the_earlier_revision_as_it_was()
+    {
+        var team = await TeamAsync(requiresApproval: true);
+        var (setup, path, players) = (team.Side.Setup, team.Path, team.Players);
+        using var patrick = await MemberAsync(setup, "patrick.opio@kmsa.example", IdentityRoles.Scorer, AssignmentScope.Contest, team.Contest);
+        using var ruth = await MemberAsync(setup, "ruth.akello@kmsa.example", IdentityRoles.Viewer, AssignmentScope.Tenant);
+        var history = await setup.Owner.ReadJsonAsync(path + "/history", Ct);
+        (Items(history, "revisions").Count, Items(history, "statusChanges").Count).ShouldBe((0, 0));
+        var submitted = await MovedAsync(
+            patrick, path, "submit", await SavedAsync(patrick, path, Selection(Starters(players), [Player(players[11])])));
+        object[] changed = [.. Starters(players)[..10], Player(players[11])];
+        await RefusedAsync(patrick, path + "/late-change", Late(changed, submitted), HttpStatusCode.Conflict, "LINEUP_STATUS_INVALID");
+        var approved = await MovedAsync(setup.Owner, path, "approve", submitted);
+        var first = await RevisionAsync(setup, 1);
+
+        await RefusedAsync(ruth, path + "/late-change", Late(changed, approved), HttpStatusCode.Forbidden, "AUTH_FORBIDDEN");
+        await RefusedAsync(patrick, path + "/late-change", Late(changed, submitted), HttpStatusCode.Conflict, "LINEUP_CONCURRENCY_CONFLICT");
+        ErrorsOf(await RefusedAsync(
+                patrick, path + "/late-change", Late(changed, approved, reason: null), HttpStatusCode.BadRequest, "VALIDATION_INVALID_REQUEST"))
+            .ShouldBe([("reason", "VALIDATION_REASON_REQUIRED")]);
+
+        // Someone nobody knows, an unknown position and a short team: one answer.
+        var stranger = Guid.CreateVersion7();
+        object[] wrong = [.. Starters(players)[..8], Player(players[8], position: "SWEEPER_KEEPER"), Player(stranger)];
+        ErrorsOf(await RefusedAsync(patrick, path + "/late-change", Late(wrong, approved), HttpStatusCode.UnprocessableEntity, "LINEUP_INVALID"))
+            .ShouldBe([("starters", "LINEUP_SHORT"), ("starters[8].position", "LINEUP_POSITION_UNKNOWN"), ("starters[9].personId", "LINEUP_PLAYER_NOT_ON_ROSTER")]);
+        VersionOf(await setup.Owner.ReadJsonAsync(path, Ct)).ShouldBe(VersionOf(approved));
+
+        var late = await PostOkAsync(patrick, path + "/late-change", Late(changed, approved));
+        (Text(late, "status"), late.GetProperty("revision").GetInt32()).ShouldBe(("APPROVED", 2), "no second approval");
+        PeopleOf(late, "starters").ShouldBe([.. players[..10], players[11]]);
+        VersionOf(late).ShouldNotBe(VersionOf(approved));
+        var same = await PostOkAsync(patrick, path + "/late-change", Late(changed, late));
+        (same.GetProperty("revision").GetInt32(), VersionOf(same)).ShouldBe((2, VersionOf(late)));
+        (await RevisionAsync(setup, 1)).ShouldBe(first);
+
+        history = await ruth.ReadJsonAsync(path + "/history", Ct);
+        var revisions = Items(history, "revisions");
+        revisions.Select(r => (r.GetProperty("revision").GetInt32(), Text(r, "kind"), Text(r, "reason")))
+            .ShouldBe([(2, "LATE_CHANGE", "Hurt in the warm-up"), (1, "SUBMIT", null)]);
+        PeopleOf(revisions[0], "starters").ShouldBe(PeopleOf(late, "starters"));
+        PeopleOf(revisions[1], "starters").ShouldBe(players[..11]);
+        PeopleOf(revisions[1], "bench").ShouldBe([players[11]]);
+        Text(Items(revisions[1], "starters")[0].GetProperty("person"), "displayName").ShouldBe("John Okello");
+        Items(history, "statusChanges").Select(c => (Text(c, "from"), Text(c, "to"))).ShouldBe([("SUBMITTED", "APPROVED"), ("DRAFT", "SUBMITTED")]);
+
+        // The change, and the one that changed nothing.
+        var audit = (await LineupAuditAsync()).Where(e => e.ActionCode == "lineup.late_change" && e.Outcome == AuditOutcome.Success).ToList();
+        audit.Select(e => e.Reason).ShouldBe(["Hurt in the warm-up", "Hurt in the warm-up"]);
+        audit.Select(e => JsonNode.Parse(e.Metadata!)!).Select(m => (m["fromRevision"]!.GetValue<int>(), m["revision"]!.GetValue<int>()))
+            .ShouldBe([(1, 2), (2, 2)], ignoreOrder: true);
+
+        using var unknown = await setup.Owner.GetAsync(LineupPath(Guid.CreateVersion7()) + "/history", Ct);
+        await unknown.ShouldBeProblemAsync(HttpStatusCode.NotFound, "CONTEST_NOT_FOUND");
+        await PublishContestAsync(setup, team.Contest, "LIVE");
+        await RefusedAsync(patrick, path + "/late-change", Late(Starters(players), late), HttpStatusCode.Conflict, "CONTEST_STATUS_INVALID");
+        Items(await setup.Owner.ReadJsonAsync(path + "/history", Ct), "revisions").Count.ShouldBe(2);
+
+        static object Late(object[] starters, JsonElement lineup, string? reason = " Hurt in the warm-up ") =>
+            new { reason, starters, bench = Array.Empty<object>(), staff = Array.Empty<object>(), version = VersionOf(lineup) };
+    }
+
+    [Fact]
+    public async Task A_late_change_to_a_short_team_is_confirmed_again()
+    {
+        var team = await TeamAsync();
+        var (setup, path, players) = (team.Side.Setup, team.Path, team.Players);
+        var approved = await MovedAsync(setup.Owner, path, "submit", await SavedAsync(setup.Owner, path, Selection(Starters(players))));
+
+        ErrorsOf(await RefusedAsync(setup.Owner, path + "/late-change", Late(10, approved, confirmed: false), HttpStatusCode.UnprocessableEntity, "LINEUP_INVALID"))
+            .ShouldBe([("starters", "LINEUP_SHORT")]);
+        var ten = await PostOkAsync(setup.Owner, path + "/late-change", Late(10, approved, confirmed: true));
+        ten.GetProperty("shortConfirmed").GetBoolean().ShouldBeTrue();
+        await RefusedAsync(setup.Owner, path + "/late-change", Late(9, ten, confirmed: false), HttpStatusCode.UnprocessableEntity, "LINEUP_INVALID");
+        var full = await PostOkAsync(setup.Owner, path + "/late-change", Late(11, ten, confirmed: true));
+        (full.GetProperty("shortConfirmed").GetBoolean(), full.GetProperty("revision").GetInt32()).ShouldBe((false, 3));
+
+        object Late(int starters, JsonElement lineup, bool confirmed) => new
+        {
+            reason = "Stuck in traffic",
+            starters = Starters(players)[..starters],
+            bench = Array.Empty<object>(),
+            staff = Array.Empty<object>(),
+            shortConfirmed = confirmed,
+            version = VersionOf(lineup),
+        };
     }
 
     [Fact]

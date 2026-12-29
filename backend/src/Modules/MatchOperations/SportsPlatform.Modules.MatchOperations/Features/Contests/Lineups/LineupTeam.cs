@@ -21,24 +21,35 @@ public sealed class LineupTeam(IRosters rosters, ITeamMembers members, IPeopleDi
     public async Task<LineupChecked> CheckAsync(
         Contest contest, ContestLineup lineup, IReadOnlyList<EditionRulesView> versions, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(contest);
         ArgumentNullException.ThrowIfNull(lineup);
+        var check = await CheckAsync(contest, lineup.TeamId, lineup.ToSelection(), versions, cancellationToken);
+        return lineup.ShortConfirmed
+            ? check with { Problems = [.. check.Problems.Where(p => p.Code != MatchOperationsErrors.LineupShort.Code)] }
+            : check;
+    }
+
+    /// <summary>A whole selection judged as things are now, whoever and whatever it names.</summary>
+    public async Task<LineupChecked> CheckAsync(
+        Contest contest, Guid teamId, LineupSelection selection, IReadOnlyList<EditionRulesView> versions, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(contest);
+        ArgumentNullException.ThrowIfNull(selection);
         var day = DayOf(contest);
         var rules = ContestRulesVersion.At(versions, contest.StartsAt);
         var definition = await ContestRulesVersion.DefinitionAsync(definitions, versions, contest, cancellationToken);
-        var roster = await rosters.GetRosterAsync(contest.EditionId, lineup.TeamId, day, cancellationToken);
-        Guid[] players = [.. lineup.Players.Select(p => p.PersonId)];
-        var entries = await rosters.CheckEligibilityAsync(contest.EditionId, lineup.TeamId, players, day, cancellationToken) ?? [];
+        var roster = await rosters.GetRosterAsync(contest.EditionId, teamId, day, cancellationToken);
+        Guid[] players = [.. selection.Starters.Concat(selection.Bench).Select(p => p.PersonId)];
+        var entries = await rosters.CheckEligibilityAsync(contest.EditionId, teamId, players, day, cancellationToken) ?? [];
         var problems = LineupCheck.Problems(
-            lineup.ToSelection(),
+            selection,
             new LineupRequirements(rules.Snapshot.Values.Lineup, definition.Positions, definition.Lineup),
             new LineupFacts(
                 roster?.Status,
                 entries.ToDictionary(e => e.PersonId, e => e.Eligibility),
                 (await people.GetSummariesAsync(players, cancellationToken)).ToDictionary(p => p.Id, p => p.Status),
-                await StaffAsync(contest, lineup.TeamId, cancellationToken)));
+                await StaffAsync(contest, teamId, cancellationToken)));
         return new LineupChecked(
-            lineup.ShortConfirmed ? [.. problems.Where(p => p.Code != MatchOperationsErrors.LineupShort.Code)] : problems,
+            problems,
             entries.ToDictionary(e => e.PersonId, e => e.EntryId),
             rules.Version,
             rules.Snapshot.Values.Lineup.RequiresApproval);

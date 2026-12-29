@@ -870,6 +870,25 @@
       "since": "S11"
     },
     {
+      "code": "lineup.late_change",
+      "module": "Match Operations",
+      "description": "Change a side's approved lineup before the start, with a reason; every revision is kept.",
+      "scope": "TENANT",
+      "scopableBy": [
+        "TENANT",
+        "COMPETITION",
+        "CONTEST"
+      ],
+      "audit": "REQUIRED_WITH_REASON",
+      "entitlement": null,
+      "idempotent": false,
+      "allowsAnonymous": false,
+      "availableWhenBlocked": false,
+      "availableWhenReadOnly": false,
+      "grantedToEveryMember": false,
+      "since": "S11"
+    },
+    {
       "code": "lineup.read",
       "module": "Match Operations",
       "description": "View both sides' lineups for a published fixture: starters, bench, captain and staff.",

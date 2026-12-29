@@ -75,6 +75,15 @@ public static class MatchOperationsActions
         scopableBy: _contestScopes,
         availableWhenReadOnly: true);
 
+    public static readonly ActionDefinition LineupLateChange = new(
+        "lineup.late_change",
+        "Change a side's approved lineup before the start, with a reason; every revision is kept.",
+        ActionScope.Tenant,
+        AuditRequirement.RequiredWithReason,
+        since: "S11",
+        scopableBy: _contestScopes,
+        grantedWith: ["lineup.candidates", "lineup.read"]);
+
     public static readonly ActionDefinition LineupReturn = new(
         "lineup.return",
         "Return a side's submitted or approved lineup to draft before the start, with a reason.",
