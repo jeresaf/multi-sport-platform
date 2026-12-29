@@ -153,7 +153,7 @@ public static class IdentityRoles
     // What those who run a competition do with its fixtures (S10 D18), their officials and lineups (S11 D19), scopable by COMPETITION.
     private static readonly string[] _fixtureChanges =
         ["fixture.generate", "fixture.create", "fixture.discard", "fixture.schedule", "fixture.publish", "fixture.reschedule", "fixture.venue_candidates",
-        "contest.postpone", "contest.cancel", "contest.official.candidates", "contest.official.assign", "contest.official.remove",
+        "contest.postpone", "contest.cancel", "contest.official.candidates", "contest.official.assign", "contest.official.remove", "contest.readiness.override",
         .. _lineupChanges, "lineup.approve", "lineup.return"];
 
     // What a team manager does at their team (S08 D13, Q65): read it, set and remove its logo and badge, and every

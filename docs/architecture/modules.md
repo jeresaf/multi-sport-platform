@@ -451,7 +451,7 @@ then).
 **S09-T5b2:** Contracts `ICompetitionStructure.GetAsync(editionId)`: the edition, its frozen rules versions with their
 `RulesSnapshot`, its approved entrants and, once published, the structure (draw ID and hash; stages, rounds and
 pairings with their IDs). `Competitions.Contracts` references `SportsConfiguration.Contracts` for the snapshot and the
-stage and pairing kinds.
+stage and pairing kinds. **S11-T5a:** `GetOutlinesAsync(editionIds)`: status, rules versions and entrants of many editions at once.
 **S10-T1a:** Contracts `ICompetitionDirectory`, no action checked: `GetEditionsAsync(ids)` and
 `FindEditionAsync(competitionSlug, editionSlug)` (label, slug, dates and status, with the competition's names, slug,
 variant, logo and whether it is archived; any status), `ExistsAsync(competitionId)` (any status, S11-T2b2) and `ListArchivedIdsAsync()` (the archived competitions, for
@@ -539,7 +539,8 @@ doesn't, and rounds count it on its own. The public read's `startingSoon` uses T
 **As built (S11-T2b1):** `ContestScopeChain` provides the `CONTEST` scope (authorization.md). `GET /api/admin/v1/contests/{contestId}`
 (`contest.read`, at the tenant, the competition or the contest) answers one published contest with its place, sides, schedule,
 venue, status, rules version and history. `ContestTiming` derives `startingSoon` and `late` (`NOT_STARTED` more than 15
-minutes past its planned start), never stored. The rules version is the one in force at the planned start, until T5 stores it.
+minutes past its planned start), never stored. The rules version is the one in force at the planned start; once that has passed and the
+contest is still to start, the one in force now, until T5b stores it at the start.
 **As built (S11-T2b2):** the match board, `GET /api/admin/v1/contests` and `GET /api/admin/v1/competitions/{competitionId}/contests`
 (`contest.read`): published contests by day, the tenant's today by default, through `PublishedFixtureReader`, in a number of
 queries that doesn't grow with the page.
@@ -558,7 +559,7 @@ at `/api/admin/v1/contests/{contestId}/lineups/{home|away}`. A save replaces a d
 lock; players are matched to the team's roster on the contest's day (`IRosters`), staff to the team's (`ITeamMembers`), codes to
 the definition the rules pin. The history tables come with submitting (T4b).
 **As built (S11-T4a2):** `GET …/lineups/{home|away}/candidates` lists whom a side can pick. `LineupCheck` is a pure function that
-answers every problem of a lineup at once, from the rules version in force at the planned start, the definition it pins, the
+answers every problem of a lineup at once, from the contest's rules version (T2b1), the definition it pins, the
 roster (`IRosters`, eligibility judged for the contest's day), people's status and the team's staff. Reading or saving a draft
 answers its `problems`; submitting (T4b) refuses on them.
 **As built (S11-T4b1):** `POST …/lineups/{home|away}/submit`, `/approve` and `/return`, under the contest's row lock. Submitting
@@ -570,6 +571,11 @@ as a submission, as the next revision. `GET …/lineups/{home|away}/history` ans
 **As built (S11-T4c):** the team's door, `/teams/{teamId}/contests/{contestId}/lineup` (`GET`, `PUT`, `/submit`, `/candidates`), finds the
 team's side and uses the contest door's handlers. It adds why the lineup was returned, whether the opponent's is in and, once play
 has begun, the opponent's approved lineup.
+**As built (S11-T5a):** readiness, judged on read and never stored. `ReadinessChecks` is a pure function that answers every check with
+what is missing: the two sides and the running edition always, and the lineups, officials and venue when the rules ask for them.
+The contest's read has it as `readiness`; the board has `failedChecks`, judged without looking at an approved lineup's players
+again, in a number of queries that doesn't grow with the page. `POST /contests/{contestId}/readiness/overrides` keeps a
+manager's overrides in `operations.contest_readiness_overrides` (append-only), each for one check and one schedule version.
 **DEMO seed (S10-T8a):** `operations.demo.fixtures` (order 60, after Competitions' editions) from the embedded
 `Seed/Demo/Data/demo-fixtures.json`, through the module's own commands as the system (docs/product/pilot-customer.md,
 "Demo fixtures").

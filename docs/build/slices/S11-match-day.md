@@ -555,3 +555,16 @@ plan, the rest the builder's)
 - `returnReason` tells the team why its lineup came back, until it is submitted again. The history, with who made each move, is read
   at the contest's door only.
 - The team's fixtures don't say their lineup's state yet: T6d adds it with the tab's links.
+
+**S11-T5a** (2026-12-29; the defaults are the owner's on T5's plan, the rest the builder's)
+- T5 is the four PRs above, one after another.
+- The board judges lineups lightly: whether each side's is approved, not whether its players still may play. The contest's own read
+  judges both again, and so will the start. So the board can say nothing is missing when the contest's page does.
+- A contest still to start after its planned start is judged by the rules in force now, since that is what it would start under.
+  D7's "in force" and the read's `rulesVersion` follow it, for lineups too.
+- An override covers its check whatever fails it, also something that goes wrong later. It can't be withdrawn. It shows with
+  the check after that has passed on its own, and counts again if it fails again, until a reschedule.
+- `readiness` is null unless the contest is `NOT_STARTED` or `DELAYED`. A check the rules don't ask for isn't listed.
+- One check in a request that can't be overridden refuses them all, each named in `errors`.
+- Readiness says what is wrong with each side's lineup and how many officials are missing. The lineups and officials themselves
+  stay at their own reads, instead of D2's copy of them in the contest's.

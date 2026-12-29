@@ -13,7 +13,17 @@ public interface ICompetitionStructure
 {
     /// <summary>The edition, or null when the tenant has no edition <paramref name="editionId"/>.</summary>
     Task<EditionStructureView?> GetAsync(Guid editionId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The editions among <paramref name="editionIds"/> that exist in the scope's tenant, in no particular order, without their
+    /// structures (S11 D10): what S11's match board needs of many at once. The number of queries doesn't grow with them.
+    /// </summary>
+    Task<IReadOnlyList<EditionOutlineView>> GetOutlinesAsync(IReadOnlyCollection<Guid> editionIds, CancellationToken cancellationToken);
 }
+
+/// <summary>An edition's status, frozen rules versions and approved entrants, as <see cref="EditionStructureView"/> gives them.</summary>
+public sealed record EditionOutlineView(
+    Guid EditionId, EditionState Status, IReadOnlyList<EditionRulesView> RulesVersions, IReadOnlyList<EntrantView> Entrants);
 
 /// <summary>
 /// An edition. <see cref="CurrentRules"/> is null while its rules are a draft (not frozen: no version yet);

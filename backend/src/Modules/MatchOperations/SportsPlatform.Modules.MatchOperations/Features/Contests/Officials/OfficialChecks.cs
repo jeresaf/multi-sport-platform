@@ -43,7 +43,7 @@ public sealed class OfficialChecks(
         IReadOnlyList<EditionRulesView> rules, Contest contest, string code, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(contest);
-        var definition = await ContestRulesVersion.DefinitionAsync(definitions, rules, contest, cancellationToken);
+        var definition = await ContestRulesVersion.DefinitionAsync(definitions, rules, contest, timeProvider.GetUtcNow(), cancellationToken);
         return definition.OfficialRoles.SingleOrDefault(r => r.Code == code);
     }
 
@@ -185,16 +185,7 @@ public sealed class OfficialChecks(
             return new Dictionary<Guid, IReadOnlyList<OfficialFlagCode>>();
         }
 
-        // As ConflictsAsync finds them, for every contest at once.
-        var clashing = await (
-            from own in context.Set<ContestOfficial>()
-            join contest in context.Set<Contest>() on own.ContestId equals contest.Id
-            join also in context.Set<ContestOfficial>() on own.PersonId equals also.PersonId
-            join other in context.Set<Contest>() on also.ContestId equals other.Id
-            where ids.Contains(contest.Id) && other.Id != contest.Id
-                && own.Status == OfficialAssignmentStatus.Assigned && also.Status == OfficialAssignmentStatus.Assigned
-                && other.StartsAt < contest.PlannedEndAt && other.PlannedEndAt > contest.StartsAt && !_off.Contains(other.Status)
-            select contest.Id).Distinct().ToListAsync(cancellationToken);
+        var clashing = (await ClashingAsync(ids, cancellationToken)).Select(c => c.ContestId).ToHashSet();
 
         var today = open.Values.Any(c => c.LocalDate is null) ? await TodayAsync(cancellationToken) : default;
         var expired = new HashSet<Guid>();
@@ -214,6 +205,38 @@ public sealed class OfficialChecks(
                 .. expired.Contains(id) ? [OfficialFlagCode.LicenceExpired] : Array.Empty<OfficialFlagCode>(),
             ]);
     }
+
+    /// <summary>
+    /// How many officials each contest has in each role, by role code, without those who are at another contest at that time (S11
+    /// D10). Contests without any are left out.
+    /// </summary>
+    public async Task<IReadOnlyDictionary<Guid, IReadOnlyDictionary<string, int>>> CountsAsync(
+        IReadOnlyCollection<Guid> contestIds, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(contestIds);
+        var assigned = await context.Set<ContestOfficial>().AsNoTracking()
+            .Where(o => contestIds.Contains(o.ContestId) && o.Status == OfficialAssignmentStatus.Assigned)
+            .Select(o => new { o.ContestId, o.PersonId, o.Role })
+            .ToListAsync(cancellationToken);
+        var clashing = await ClashingAsync(contestIds, cancellationToken);
+        return assigned.Where(o => !clashing.Contains((o.ContestId, o.PersonId)))
+            .GroupBy(o => o.ContestId)
+            .ToDictionary(g => g.Key, g => (IReadOnlyDictionary<string, int>)g.CountBy(o => o.Role).ToDictionary());
+    }
+
+    /// <summary>The officials who are at another contest at that time, as <see cref="ConflictsAsync"/> finds them, for many contests at once.</summary>
+    private async Task<IReadOnlySet<(Guid ContestId, Guid PersonId)>> ClashingAsync(
+        IReadOnlyCollection<Guid> contestIds, CancellationToken cancellationToken) =>
+        (await (
+            from own in context.Set<ContestOfficial>()
+            join contest in context.Set<Contest>() on own.ContestId equals contest.Id
+            join also in context.Set<ContestOfficial>() on own.PersonId equals also.PersonId
+            join other in context.Set<Contest>() on also.ContestId equals other.Id
+            where contestIds.Contains(contest.Id) && other.Id != contest.Id
+                && own.Status == OfficialAssignmentStatus.Assigned && also.Status == OfficialAssignmentStatus.Assigned
+                && other.StartsAt < contest.PlannedEndAt && other.PlannedEndAt > contest.StartsAt && !_off.Contains(other.Status)
+            select new { ContestId = contest.Id, own.PersonId }).Distinct().ToListAsync(cancellationToken))
+        .Select(c => (c.ContestId, c.PersonId)).ToHashSet();
 
     private static bool HasExpired(DateOnly? lastDay, DateOnly day) => lastDay < day;
 

@@ -6,14 +6,16 @@ at the start of every review.
 ## Now
 
 - **Current slice:** S11 — Match day (docs/build/slices/S11-match-day.md, written by the S10 slice review). S00–S10 are done
-- **Current task:** S11-T4c — lineups: the team's door (in review)
-- **Next:** S11-T5 — readiness and the status machine
+- **Current task:** S11-T5a — readiness and overrides (in review)
+- **Next:** S11-T5b — starting a contest
 - **Blocked on:** —
 
 ## Next up
 
-1. S11-T5 — readiness and the status machine (S11 D10 to D18)
-2. S11-T6 — admin screens (S11 D22)
+1. S11-T5b — starting a contest (S11 D12, D14, D15)
+2. S11-T5c — the other moves (S11 D13, D18)
+3. S11-T5d — the first-contest roster lock (S11 D16)
+4. S11-T6 — admin screens (S11 D22)
 
 ## Log
 
@@ -248,6 +250,7 @@ at the start of every review.
 | 2026-12-29 | S11-T4b1 | #236 | `POST /contests/{contestId}/lineups/{side}/submit`, `/approve` and `/return` (`lineup.submit`, the scorer too; `lineup.approve` and `lineup.return`, managers only); two append-only tables: `contest_lineup_revisions` and `contest_lineup_status_changes`; the lineup answers its `revision` and `shortConfirmed` | T4b split in two PRs (owner). A short team is confirmed once, by whoever submits; `problems` also for a submitted lineup |
 | 2026-12-29 | S11-T4b2 | #237 | `POST /contests/{contestId}/lineups/{side}/late-change` (`lineup.late_change`, managers and the scorer): replaces an approved lineup's selection before the start, with a reason, as the next revision; `GET …/history` reads the revisions and the moves | A late change is never approved again, and one that changes nothing keeps no revision (owner). No migration, event or package |
 | 2026-12-29 | S11-T4c | #238 | The team's door, `/teams/{teamId}/contests/{contestId}/lineup` (`GET`, `PUT`, `/submit`, `/candidates`): `TEAM_MANAGER` gets `lineup.read`, `.candidates`, `.update` and `.submit` at its team. T4 complete | The opponent's lineup shows only once play has begun and if it was approved; before that, only whether it is in. The team reads why its lineup was returned; the history stays at the contest's door (owner). No migration, error code, event or package |
+| 2026-12-29 | S11-T5a | #239 | Readiness: `GET /contests/{contestId}` says of each check whether it passes, fails or is overridden and what is missing; the board has `failedChecks`; `POST /contests/{contestId}/readiness/overrides` (`contest.readiness.override`, managers only); one append-only table: `contest_readiness_overrides` (migration `ContestReadinessOverrides`); `ICompetitionStructure.GetOutlinesAsync`; error `CONTEST_CHECK_NOT_OVERRIDABLE` | The board doesn't judge an approved lineup's players again (owner). A late contest is judged by the rules in force now (owner). Nothing starts yet: T5b. No event or package |
 
 ## Deviations from spec (agreed)
 

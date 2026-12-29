@@ -117,6 +117,9 @@ Operational code always reads the snapshot of the edition (AR-14). Stage-specifi
 (e.g. sevens finals with longer halves, knockout `tie_resolution`) live under `stages.<STAGE_CODE>` in the
 snapshot and override the defaults for contests in that stage.
 
+`readiness` and `officials_minimum` are read by a contest's readiness (S11-T5a, state-machines.md). An official who is at another
+contest at that time doesn't count towards the minimum.
+
 `starting_soon_minutes` is read by nothing: "Starting soon" follows the tenant's setting of that name (owner, S11-T2a).
 
 **As built (S05-T4b).** `IRulesetResolver` (Contracts' `Rulesets`) takes a template (its latest version unless given),

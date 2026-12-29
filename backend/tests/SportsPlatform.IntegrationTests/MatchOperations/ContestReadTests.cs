@@ -20,7 +20,7 @@ public sealed class ContestReadTests(PostgresFixture fixture) : FixturesTest(fix
     private static readonly string[] _fields =
     [
         "id", "competition", "edition", "stage", "round", "home", "away", "schedule", "venue", "status", "startingSoon", "late",
-        "rulesVersion", "scheduleVersions", "statusChanges", "version",
+        "rulesVersion", "readiness", "scheduleVersions", "statusChanges", "version",
     ];
 
     // Spec T2: a scorer of one contest reads it and gets 403 at another; the competition's people read both.
@@ -122,7 +122,7 @@ public sealed class ContestReadTests(PostgresFixture fixture) : FixturesTest(fix
         }
     }
 
-    // D6: an amendment reaches the contests that start after it; one without a date has the current version.
+    // D6: an amendment reaches the contests that start after it, a late one too; one without a date has the current version.
     [Fact]
     public async Task The_rules_version_is_the_one_in_force_at_the_planned_start()
     {
@@ -135,7 +135,7 @@ public sealed class ContestReadTests(PostgresFixture fixture) : FixturesTest(fix
             reason = "Shorter halves in the heat",
         });
 
-        (await VersionAsync(contests[0].Id)).ShouldBe(1);
+        (await VersionAsync(contests[0].Id)).ShouldBe(2, "planned before the amendment, still to start");
         (await VersionAsync(contests[1].Id)).ShouldBe(2);
         await MoveAsync(setup, contests[0].Id, "postpone", new { reason = "The ground is flooded" });
         (await VersionAsync(contests[0].Id)).ShouldBe(2);

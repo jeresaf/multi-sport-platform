@@ -367,6 +367,8 @@ or a manager of one competition sees whom a side can pick. S11-T4b1: `lineup.sub
 `lineup.approve` (`REQUIRED`) and `lineup.return` (`REQUIRED_WITH_REASON`) for the first three, never a scorer (Q91). All are
 granted with `lineup.read` and scopable as `contest.read`. S11-T4b2: `lineup.late_change` (`REQUIRED_WITH_REASON`), granted with
 `lineup.candidates` to the roles that hold `lineup.submit`; the history is read with `lineup.read`.
+S11-T5a: `contest.readiness.override` (`REQUIRED_WITH_REASON`), granted with `contest.read` and scopable as it is, for
+`TENANT_OWNER`, `TENANT_ADMIN` and `COMPETITION_MANAGER`, never a scorer.
 S11-T4c: `TEAM_MANAGER` holds `lineup.read`, `.candidates`, `.update` and `.submit` at its team, for the team's own door
 `/teams/{teamId}/contests/{contestId}/lineup`, and never `.approve`, `.return` or `.late_change`. A role at a team doesn't reach the
 contest's door (Q99): that is `403 AUTH_FORBIDDEN`, and a contest the team isn't in is `404 CONTEST_NOT_FOUND` at the team's. The

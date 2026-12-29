@@ -83,6 +83,7 @@ from definitions (Match, Game, Bout, Innings…). New terms are added here first
 | Sport phase / period | Segment of play from the definition (`SECOND_HALF`) | Status, round |
 | Lineup | Contest-specific starters and bench from the roster | Roster |
 | Readiness | Configured checks before a contest can start | Eligibility |
+| Readiness override | A manager's decision, with a reason, that a contest may start without one failing check; a reschedule ends it | Eligibility override |
 | Timeline event | Append-only record of something that happened in a contest | Audit entry |
 | Correction / reversal | New event superseding / cancelling an earlier one | Edit / delete |
 | Score snapshot | Cached result of folding the timeline | Official result |

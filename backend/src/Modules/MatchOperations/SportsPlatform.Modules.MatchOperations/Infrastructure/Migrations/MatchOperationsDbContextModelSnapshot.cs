@@ -1005,6 +1005,83 @@ namespace SportsPlatform.Modules.MatchOperations.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("SportsPlatform.Modules.MatchOperations.Domain.ContestReadinessOverride", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("actor_id")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<string>("ActorKind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("actor_kind")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<string>("Check")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("check_code")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<Guid>("ContestId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("contest_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset>("OccurredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("occurred_at")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("reason")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<int>("ScheduleVersion")
+                        .HasColumnType("integer")
+                        .HasColumnName("schedule_version")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_contest_readiness_overrides");
+
+                    b.HasIndex("TenantId", "ContestId", "ScheduleVersion", "Check")
+                        .IsUnique()
+                        .HasDatabaseName("ix_contest_readiness_overrides_once");
+
+                    b.ToTable("contest_readiness_overrides", "operations", t =>
+                        {
+                            t.HasCheckConstraint("ck_contest_readiness_overrides_actor_kind", "actor_kind IN ('USER', 'SYSTEM', 'ANONYMOUS')");
+
+                            t.HasCheckConstraint("ck_contest_readiness_overrides_check_code", "check_code IN ('LINEUPS_APPROVED', 'OFFICIALS_MINIMUM', 'VENUE_SET')");
+
+                            t.HasCheckConstraint("ck_contest_readiness_overrides_schedule_version", "schedule_version > 0");
+                        });
+
+                    b.HasAnnotation("SportsPlatform:AppendOnly", true);
+                });
+
             modelBuilder.Entity("SportsPlatform.Modules.MatchOperations.Domain.ContestScheduleVersion", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1436,6 +1513,17 @@ namespace SportsPlatform.Modules.MatchOperations.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_contest_participants_contests");
+                });
+
+            modelBuilder.Entity("SportsPlatform.Modules.MatchOperations.Domain.ContestReadinessOverride", b =>
+                {
+                    b.HasOne("SportsPlatform.Modules.MatchOperations.Domain.Contest", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "ContestId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_contest_readiness_overrides_contests");
                 });
 
             modelBuilder.Entity("SportsPlatform.Modules.MatchOperations.Domain.ContestScheduleVersion", b =>

@@ -46,7 +46,8 @@ public sealed class ListLineupCandidatesHandler(
     ISportDefinitions definitions,
     IRosters rosters,
     IPeopleDirectory people,
-    LineupTeam team)
+    LineupTeam team,
+    TimeProvider timeProvider)
 {
     public async Task<Result<LineupCandidatesResponse>> HandleAsync(Guid contestId, ContestSide side, CancellationToken cancellationToken)
     {
@@ -69,7 +70,7 @@ public sealed class ListLineupCandidatesHandler(
 
         var structure = await structures.GetAsync(contest.EditionId, cancellationToken)
             ?? throw new InvalidOperationException($"Contest {contestId} is of an unknown edition.");
-        var definition = await ContestRulesVersion.DefinitionAsync(definitions, structure.RulesVersions, contest, cancellationToken);
+        var definition = await ContestRulesVersion.DefinitionAsync(definitions, structure.RulesVersions, contest, timeProvider.GetUtcNow(), cancellationToken);
         var day = LineupTeam.DayOf(contest);
         var roster = await rosters.GetRosterAsync(contest.EditionId, teamId, day, cancellationToken);
         var entries = roster?.Entries ?? [];

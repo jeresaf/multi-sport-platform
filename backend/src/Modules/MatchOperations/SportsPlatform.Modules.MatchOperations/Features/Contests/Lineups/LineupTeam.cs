@@ -15,7 +15,7 @@ public sealed record LineupChecked(
     IReadOnlyList<LineupProblem> Problems, IReadOnlyDictionary<Guid, Guid> EntryIds, int RulesVersion, bool RequiresApproval);
 
 /// <summary>A side's team as a lineup needs it, on the contest's own day (S11 D7): read now, stored nowhere.</summary>
-public sealed class LineupTeam(IRosters rosters, ITeamMembers members, IPeopleDirectory people, ISportDefinitions definitions)
+public sealed class LineupTeam(IRosters rosters, ITeamMembers members, IPeopleDirectory people, ISportDefinitions definitions, TimeProvider timeProvider)
 {
     /// <summary>The whole lineup judged as things are now. A team short of starters is no problem once that was confirmed.</summary>
     public async Task<LineupChecked> CheckAsync(
@@ -34,9 +34,9 @@ public sealed class LineupTeam(IRosters rosters, ITeamMembers members, IPeopleDi
     {
         ArgumentNullException.ThrowIfNull(contest);
         ArgumentNullException.ThrowIfNull(selection);
-        var day = DayOf(contest);
-        var rules = ContestRulesVersion.At(versions, contest.StartsAt);
-        var definition = await ContestRulesVersion.DefinitionAsync(definitions, versions, contest, cancellationToken);
+        var (day, now) = (DayOf(contest), timeProvider.GetUtcNow());
+        var rules = ContestRulesVersion.For(versions, contest, now);
+        var definition = await ContestRulesVersion.DefinitionAsync(definitions, versions, contest, now, cancellationToken);
         var roster = await rosters.GetRosterAsync(contest.EditionId, teamId, day, cancellationToken);
         Guid[] players = [.. selection.Starters.Concat(selection.Bench).Select(p => p.PersonId)];
         var entries = await rosters.CheckEligibilityAsync(contest.EditionId, teamId, players, day, cancellationToken) ?? [];

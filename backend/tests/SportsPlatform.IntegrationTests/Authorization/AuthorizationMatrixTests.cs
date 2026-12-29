@@ -121,7 +121,7 @@ public sealed class AuthorizationMatrixTests(PostgresFixture fixture) : Database
             && endpoint.Scope != null && endpoint.Scope.Type == AssignmentScope.Contest);
 
         await OnlyTheirOwnScopeAsync(endpoints, AssignmentScope.Contest, IdentityRoles.Scorer, "patrick.opio@kmsa.example",
-            "contest.official.assign", "contest.official.candidates", "contest.official.remove", "lineup.approve", "lineup.return");
+            "contest.official.assign", "contest.official.candidates", "contest.official.remove", "contest.readiness.override", "lineup.approve", "lineup.return");
     }
 
     /// <summary>

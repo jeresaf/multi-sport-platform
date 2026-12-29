@@ -138,6 +138,7 @@ public static class IsolationSamples
         new ContestLineupStaffSample(),
         new ContestLineupRevisionSample(),
         new ContestLineupStatusChangeSample(),
+        new ContestReadinessOverrideSample(),
         new FixturePolicySample(),
         new FixtureGenerationRunSample(),
     ];
@@ -1562,6 +1563,35 @@ public static class IsolationSamples
             typeof(ContestLineupStatusChange).GetProperty(nameof(ContestLineupStatusChange.LineupId))!.SetValue(row, principalId);
             return row;
         }
+    }
+
+    /// <summary>Match Operations: a check a contest may start without; it points at its contest (S11-T5a).</summary>
+    private sealed class ContestReadinessOverrideSample : IIsolationSample
+    {
+        public Type EntityType => typeof(ContestReadinessOverride);
+
+        public Entity Add(DbContext context)
+        {
+            var contest = ContestScheduleVersionSample.Published();
+            var given = New(contest);
+            context.AddRange(contest, given);
+            return given;
+        }
+
+        public Entity? Referencing(IForeignKey foreignKey, Guid principalId)
+        {
+            if (foreignKey.PrincipalEntityType.ClrType != typeof(Contest))
+            {
+                return null;
+            }
+
+            var row = New(ContestScheduleVersionSample.Published());
+            typeof(ContestReadinessOverride).GetProperty(nameof(ContestReadinessOverride.ContestId))!.SetValue(row, principalId);
+            return row;
+        }
+
+        private static ContestReadinessOverride New(Contest contest) => ContestReadinessOverride.Create(
+            contest, ContestCheck.VenueSet, "The council confirms the ground on the day", SystemActor.Instance, RegistrySamples.Now);
     }
 
     /// <summary>Match Operations: the tenant's fixture rules (one row per tenant, S10-T2b1).</summary>

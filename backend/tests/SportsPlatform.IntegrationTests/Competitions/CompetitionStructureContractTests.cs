@@ -247,6 +247,34 @@ public sealed class CompetitionStructureContractTests(PostgresFixture fixture) :
         return new(tenant, owner, league, edition, teams, registrations);
     }
 
+    [Fact]
+    public async Task Outlines_give_many_editions_as_each_reads_alone_and_leave_out_the_unknown()
+    {
+        var setup = await SetUpAsync(entrants: 3);
+        var other = IdOf(await CreateEditionAsync(setup.Owner, setup.League, Edition2027("2028")));
+        await using var scope = App.Services.CreateAsyncScope();
+        scope.ServiceProvider.GetRequiredService<TenantContext>().Set(setup.Tenant);
+        var structures = scope.ServiceProvider.GetRequiredService<ICompetitionStructure>();
+
+        var outlines = await structures.GetOutlinesAsync([setup.Edition, other, Guid.CreateVersion7()], Ct);
+
+        outlines.Select(o => o.EditionId).ShouldBe([setup.Edition, other], ignoreOrder: true);
+        foreach (var outline in outlines)
+        {
+            var alone = (await structures.GetAsync(outline.EditionId, Ct)).ShouldNotBeNull();
+            outline.Status.ShouldBe(alone.Status);
+            outline.Entrants.ShouldBe(alone.Entrants);
+            outline.RulesVersions.Select(v => (v.Version, v.EffectiveFrom)).ShouldBe(alone.RulesVersions.Select(v => (v.Version, v.EffectiveFrom)));
+        }
+
+        outlines.Single(o => o.EditionId == setup.Edition).Entrants.Count.ShouldBe(3);
+        (await structures.GetOutlinesAsync([], Ct)).ShouldBeEmpty();
+        var (elssc, _) = await FootballTenantAsync("elssc", IdentityRoles.TenantOwner);
+        await using var foreign = App.Services.CreateAsyncScope();
+        foreign.ServiceProvider.GetRequiredService<TenantContext>().Set(elssc);
+        (await foreign.ServiceProvider.GetRequiredService<ICompetitionStructure>().GetOutlinesAsync([setup.Edition], Ct)).ShouldBeEmpty();
+    }
+
     private async Task<EditionStructureView?> ReadAsync(Guid tenantId, Guid editionId)
     {
         await using var scope = App.Services.CreateAsyncScope();

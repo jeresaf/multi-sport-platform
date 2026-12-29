@@ -44,6 +44,7 @@ the message is the default title and may change.
 | `COMPETITION_STATUS_INVALID` | 409 | The competition can't move to that status from its current one. | Competitions |
 | `COMPETITION_TEAM_NOT_FOUND` | 404 | The team was not found. | Competitions |
 | `COMPETITION_UNAVAILABLE` | 409 | The competition is inactive or archived: make it active before adding an edition. | Competitions |
+| `CONTEST_CHECK_NOT_OVERRIDABLE` | 422 | Only a readiness check that fails now, and that the rules ask for, can be overridden. | Match Operations |
 | `CONTEST_CONCURRENCY_CONFLICT` | 409 | The fixture was changed by someone else. Reload and try again. | Match Operations |
 | `CONTEST_NOT_FOUND` | 404 | The fixture was not found. | Match Operations |
 | `CONTEST_STATUS_INVALID` | 409 | The fixture's status doesn't allow this change. | Match Operations |
