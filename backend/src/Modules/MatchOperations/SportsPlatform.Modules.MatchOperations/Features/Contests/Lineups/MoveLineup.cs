@@ -167,7 +167,7 @@ public sealed class MoveLineupHandler(
             return (null, MatchOperationsErrors.LineupStatusInvalid.ToProblem());
         }
 
-        var was = lineup.Status;
+        var (was, wasRevision) = (lineup.Status, lineup.Revision);
         if (await move(locked.Value, lineup) is { } refusal)
         {
             return (null, refusal);
@@ -178,6 +178,7 @@ public sealed class MoveLineupHandler(
             contestId,
             side,
             teamId = locked.Value.TeamId,
+            fromRevision = wasRevision,
             revision = lineup.Revision,
             fromStatus = was,
             toStatus = lineup.Status,

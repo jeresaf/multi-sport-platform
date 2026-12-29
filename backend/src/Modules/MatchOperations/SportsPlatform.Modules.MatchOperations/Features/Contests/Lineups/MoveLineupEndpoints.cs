@@ -70,7 +70,8 @@ internal static class MoveLineupEndpoints
                 "Replaces an APPROVED lineup's whole selection (`starters`, `bench` and `staff`, as a save takes them) with its `reason` " +
                 "(1–500 characters, kept permanently, no personal data). It is checked as at submission: 422 LINEUP_INVALID lists every " +
                 "problem in `errors`, and a short team needs `shortConfirmed: true` again. It stays APPROVED, whatever the rules say " +
-                "about approval, and is the next `revision`; the earlier ones are kept. Sending the selection it has changes nothing. " + _common)
+                "about approval, and is the next `revision`; the earlier ones are kept. Sending the selection it has, if " +
+                "it still passes, changes nothing, unless a short team is confirmed for the first time or a player has a new roster entry. " + _common)
             .Move(MatchOperationsActions.LineupLateChange, CommonErrors.ReasonRequired, [.. _errors, CommonErrors.InvalidRequest, MatchOperationsErrors.LineupInvalid])
             .ValidateRequest<LateLineupChangeRequest>(CommonErrors.InvalidRequest);
     }

@@ -165,6 +165,18 @@ public sealed class LineupMovesTests(PostgresFixture fixture) : LineupsTest(fixt
         var revision = await InTenantAsync(setup.Tenant, context => context.Set<ContestLineupRevision>().AsNoTracking().SingleAsync(Ct));
         JsonNode.Parse(revision.CanonicalJson)!["starters"]![1]!["rosterEntryId"]!.GetValue<Guid>().ShouldBe(atSubmission);
 
+        await AddAgainAsync();
+        var late = await PostOkAsync(setup.Owner, path + "/late-change", new
+        {
+            reason = "Entered on the roster again",
+            starters = Starters(team.Players),
+            bench = Array.Empty<object>(),
+            staff = Array.Empty<object>(),
+            version = VersionOf(approved),
+        });
+        late.GetProperty("revision").GetInt32().ShouldBe(2);
+        EntryOf(late).ShouldNotBe(EntryOf(approved));
+
         static Guid EntryOf(JsonElement lineup) => Items(lineup, "starters")[1].GetProperty("rosterEntryId").GetGuid();
 
         async Task AddAgainAsync()
@@ -226,8 +238,14 @@ public sealed class LineupMovesTests(PostgresFixture fixture) : LineupsTest(fixt
         Text(Items(revisions[1], "starters")[0].GetProperty("person"), "displayName").ShouldBe("John Okello");
         Items(history, "statusChanges").Select(c => (Text(c, "from"), Text(c, "to"))).ShouldBe([("SUBMITTED", "APPROVED"), ("DRAFT", "SUBMITTED")]);
 
-        (await LineupAuditAsync()).Where(e => e.ActionCode == "lineup.late_change" && e.Outcome == AuditOutcome.Success)
-            .ShouldAllBe(e => e.Reason == "Hurt in the warm-up");
+        // The change, and the one that changed nothing.
+        var audit = (await LineupAuditAsync()).Where(e => e.ActionCode == "lineup.late_change" && e.Outcome == AuditOutcome.Success).ToList();
+        audit.Select(e => e.Reason).ShouldBe(["Hurt in the warm-up", "Hurt in the warm-up"]);
+        audit.Select(e => JsonNode.Parse(e.Metadata!)!).Select(m => (m["fromRevision"]!.GetValue<int>(), m["revision"]!.GetValue<int>()))
+            .ShouldBe([(1, 2), (2, 2)], ignoreOrder: true);
+
+        using var unknown = await setup.Owner.GetAsync(LineupPath(Guid.CreateVersion7()) + "/history", Ct);
+        await unknown.ShouldBeProblemAsync(HttpStatusCode.NotFound, "CONTEST_NOT_FOUND");
         await PublishContestAsync(setup, team.Contest, "LIVE");
         await RefusedAsync(patrick, path + "/late-change", Late(Starters(players), late), HttpStatusCode.Conflict, "CONTEST_STATUS_INVALID");
         Items(await setup.Owner.ReadJsonAsync(path + "/history", Ct), "revisions").Count.ShouldBe(2);

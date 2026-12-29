@@ -541,7 +541,8 @@ plan, the rest the builder's)
 - A late change sends the whole selection with its reason, and stays `APPROVED` whatever the rules say about approval, a scorer's
   too. A short team is confirmed again each time.
 - One that changes nothing keeps no revision. A confirmation counts as a change: when amended rules made the same players a short
-  team, confirming it is a new revision. So does a player's new roster entry.
+  team, confirming it is a new revision. So does a player's new roster entry. Otherwise the lineup's `rules_version` stays too, and
+  the audit entry shows it: `fromRevision` equals `revision`.
 - It is refused with `LINEUP_INVALID` like a submission, which also names people off the roster and codes the sport doesn't have.
 - The history is its own read, `GET …/history`, so that a lineup's own answer stays small. It has a submission's and a late change's
   selections, not the drafts between them, and names people as Registry does now.

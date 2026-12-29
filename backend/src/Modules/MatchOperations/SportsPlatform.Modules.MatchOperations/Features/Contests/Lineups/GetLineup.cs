@@ -89,8 +89,8 @@ public sealed class GetLineupHandler(
         List<LineupPlayerResponse> In(LineupRole role) =>
         [
             .. players.Where(p => p.Role == role).OrderBy(p => p.Sequence)
-                .Select(p => new LineupPlayerResponse(
-                    LineupPersonResponse.Of(named[p.PersonId]), p.RosterEntryId, p.ShirtNumber, p.Position, p.SpecialRoles)),
+                .Select(p => LineupPlayerResponse.Of(
+                    new SelectedPlayer(p.PersonId, p.RosterEntryId, p.ShirtNumber, p.Position, p.SpecialRoles), named)),
         ];
     }
 }
@@ -104,7 +104,7 @@ internal static class GetLineupEndpoint
         .WithSummary("Get a side's lineup")
         .WithDescription(
             "The `home` or `away` side's lineup for a published contest: starters, bench and staff, each in the order they were " +
-            "saved, and its `version` (also the `ETag`). `revision` is the number of the selection last submitted, 0 before that, and " +
+            "saved, and its `version` (also the `ETag`). `revision` is the number of the selection last submitted or changed late, 0 before that, and " +
             "`shortConfirmed` whether a team short of starters was confirmed. `status` is null and `version` 0 until the first save; `team` is null while " +
             "the side is still to be decided. `problems` lists what keeps a DRAFT from being submitted or a SUBMITTED lineup from being approved, judged now against the " +
             "rules, the roster and the staff on the contest's day; each has a LINEUP_* code, its `field` as in a save, and for a count " +

@@ -70,7 +70,10 @@ public sealed class ContestLineup : AggregateRoot, ITenantOwned
     /// <summary>The number of the last selection submitted or changed late; 0 until the first submission.</summary>
     public int Revision { get; private set; }
 
-    /// <summary>The edition's rules version it was last checked under; null until the first submission.</summary>
+    /// <summary>
+    /// The edition's rules version of its last submission, approval or late change; null until the first submission. A late change
+    /// that changes nothing leaves it.
+    /// </summary>
     public int? RulesVersion { get; private set; }
 
     /// <summary>Whether whoever submitted it confirmed that the team is short of starters (Q97).</summary>
