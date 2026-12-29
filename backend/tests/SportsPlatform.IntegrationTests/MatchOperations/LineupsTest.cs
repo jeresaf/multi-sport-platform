@@ -1,0 +1,92 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using SportsPlatform.BuildingBlocks.Actions;
+using SportsPlatform.IntegrationTests.Api;
+using SportsPlatform.IntegrationTests.Audit;
+using SportsPlatform.IntegrationTests.Competitions;
+using SportsPlatform.IntegrationTests.Identity;
+using SportsPlatform.IntegrationTests.Infrastructure;
+using SportsPlatform.IntegrationTests.TeamOperations;
+using SportsPlatform.Modules.MatchOperations.Domain;
+using SportsPlatform.Modules.Platform.Domain.Audit;
+using SportsPlatform.Modules.Registry.Domain.People;
+using static SportsPlatform.IntegrationTests.Competitions.EditionRequests;
+using static SportsPlatform.IntegrationTests.Identity.MembershipTestData;
+
+namespace SportsPlatform.IntegrationTests.MatchOperations;
+
+/// <summary>A contest whose sides have rosters and staff, and the requests that save and read their lineups (S11-T4).</summary>
+public abstract class LineupsTest(PostgresFixture fixture) : FixturesTest(fixture)
+{
+    protected static string LineupPath(Guid contest, string side = "home") => $"/api/admin/v1/contests/{contest}/lineups/{side}";
+
+    /// <summary>A side of the contest, with the address of its team's roster.</summary>
+    protected static Side SideOf(Setup setup, Contest contest, ContestSide side = ContestSide.Home)
+    {
+        var participant = contest.Participants.Single(p => p.Side == side);
+        return new Side(setup, participant.TeamId!.Value, participant.RegistrationId!.Value);
+    }
+
+    protected static async Task<string> RosterPathAsync(Side side) => RosterRequests.RosterPath(
+        side.Setup.League,
+        side.Setup.Edition,
+        await RosterRequests.RosterIdAsync(side.Setup.Owner, side.Setup.League, side.Setup.Edition, side.Registration));
+
+    /// <summary>A footballer of the team, on its roster with <paramref name="number"/>.</summary>
+    protected async Task<Guid> PlayerAsync(Side side, string firstName, string lastName, string? number = null, DateOnly? born = null)
+    {
+        var person = await MembershipRequests.SavePlayerAsync(
+            App.Services, side.Setup.Tenant, new PersonBiodata(firstName, lastName, DateOfBirth: born), Football);
+        await RosterRequests.SaveMembershipAsync(App.Services, side.Setup.Tenant, side.Team, person.Id, Football, number, null);
+        await RosterRequests.AddEntryAsync(side.Setup.Owner, await RosterPathAsync(side), new { personId = person.Id });
+        return person.Id;
+    }
+
+    /// <summary>A person on the team's staff from 1 January 2026.</summary>
+    protected async Task<Guid> StaffAsync(Side side, string firstName, string lastName, string role)
+    {
+        var person = await StaffAssignmentRequests.SaveStaffAsync(
+            App.Services, side.Setup.Tenant, new PersonBiodata(firstName, lastName), (Football, role));
+        await StaffAssignmentRequests.AddStaffAsync(side.Setup.Owner, side.Team, new { personId = person.Id, role, startDate = "2026-01-01" });
+        return person.Id;
+    }
+
+    protected static object Player(Guid person, string? number = null, string? position = null, params string[] roles) =>
+        new { personId = person, shirtNumber = number, position, specialRoles = roles };
+
+    protected static object Selection(object[]? starters = null, object[]? bench = null, object[]? staff = null, uint? version = null) =>
+        new { starters = starters ?? [], bench = bench ?? [], staff = staff ?? [], version };
+
+    protected static async Task<JsonElement> SavedAsync(HttpClient client, string path, object selection)
+    {
+        using var response = await client.PutAsJsonAsync(path, selection, Ct);
+        response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
+        var lineup = await response.Content.ReadFromJsonAsync<JsonElement>(Ct);
+        response.Headers.ETag!.Tag.ShouldBe($"\"{VersionOf(lineup)}\"");
+        return lineup;
+    }
+
+    protected static async Task<JsonElement> SaveRefusedAsync(HttpClient client, string path, object selection, HttpStatusCode status, string code)
+    {
+        using var response = await client.PutAsJsonAsync(path, selection, Ct);
+        return await response.ShouldBeProblemAsync(status, code);
+    }
+
+    protected static uint VersionOf(JsonElement lineup) => lineup.GetProperty("version").GetUInt32();
+
+    protected static List<Guid> PeopleOf(JsonElement lineup, string list) => [.. Items(lineup, list).Select(p => Id(p.GetProperty("person")))];
+
+    protected static List<(string?, string?)> ErrorsOf(JsonElement problem) => [.. Items(problem, "errors").Select(e => (Text(e, "field"), Text(e, "code")))];
+
+    protected async Task<HttpClient> MemberAsync(Setup setup, string mailbox, string role, AssignmentScope scope, Guid? id = null) =>
+        App.ClientFor((await CreateMemberAsync(App.Services, setup.Tenant, mailbox, Ct, (role, scope, id))).UserId, setup.Tenant);
+
+    protected async Task<List<AuditEntry>> LineupAuditAsync()
+    {
+        await AccountTestData.DeliverOutboxAsync(App.Services, Ct);
+        return [.. (await AuditTestData.EntriesAsync(App.Services, Ct)).Where(e => e.ActionCode.StartsWith("lineup.", StringComparison.Ordinal))];
+    }
+
+    protected sealed record Side(Setup Setup, Guid Team, Guid Registration);
+}

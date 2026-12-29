@@ -87,6 +87,14 @@ the message is the default title and may change.
 | `FORMAT_ENTRANTS_INVALID` | 422 | The entrants can't be drawn: one is blank or repeated, or the byes are misplaced. | SportsConfiguration |
 | `FORMAT_PARAMETER_INVALID` | 422 | A format parameter is unknown, of the wrong type or out of its range. | SportsConfiguration |
 | `FORMAT_PARTICIPANT_COUNT_INVALID` | 422 | The format can't be drawn for this number of participants. | SportsConfiguration |
+| `LINEUP_CONCURRENCY_CONFLICT` | 409 | The lineup was changed by someone else. Reload and try again. | Match Operations |
+| `LINEUP_INVALID` | 422 | The lineup can't be accepted as it is. See what is wrong with it. | Match Operations |
+| `LINEUP_PLAYER_NOT_ON_ROSTER` | 422 | The player isn't on the team's roster on the fixture's day. | Match Operations |
+| `LINEUP_POSITION_UNKNOWN` | 422 | The sport has no such position. | Match Operations |
+| `LINEUP_SPECIAL_ROLE_UNKNOWN` | 422 | The sport has no such special role. | Match Operations |
+| `LINEUP_STAFF_NOT_AT_TEAM` | 422 | This person isn't active staff of the team in that role on the fixture's day. | Match Operations |
+| `LINEUP_STATUS_INVALID` | 409 | The lineup's status doesn't allow this change. | Match Operations |
+| `LINEUP_TEAM_UNDECIDED` | 409 | The side's team isn't known yet, so it has no lineup. | Match Operations |
 | `MEDIA_IMAGE_TOO_SMALL` | 422 | The image is too small. Logos and badges: at least 64 px on the shorter side. | Platform |
 | `MEDIA_IMAGE_UNREADABLE` | 422 | The image can't be read, or it is larger than 40 megapixels. | Platform |
 | `MEDIA_NOT_FOUND` | 404 | The file doesn't exist, was removed, or its link has expired. | Platform |

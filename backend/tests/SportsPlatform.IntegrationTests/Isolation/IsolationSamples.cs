@@ -133,6 +133,9 @@ public static class IsolationSamples
         new ContestScheduleVersionSample(),
         new ContestStatusChangeSample(),
         new ContestOfficialSample(),
+        new ContestLineupSample(),
+        new ContestLineupPlayerSample(),
+        new ContestLineupStaffSample(),
         new FixturePolicySample(),
         new FixtureGenerationRunSample(),
     ];
@@ -1411,6 +1414,93 @@ public static class IsolationSamples
 
         private static ContestOfficial At(Guid contestId) => ContestOfficial.Assign(
             contestId, Guid.CreateVersion7(), "REFEREE", "Class 1", new DateOnly(2027, 6, 30), SystemActor.Instance, RegistrySamples.Now);
+    }
+
+    /// <summary>Match Operations: the home side's lineup for a published contest; it points at its contest (S11-T4a1).</summary>
+    private sealed class ContestLineupSample : IIsolationSample
+    {
+        public Type EntityType => typeof(ContestLineup);
+
+        public Entity Add(DbContext context)
+        {
+            var (contest, lineup) = New();
+            context.AddRange(contest, lineup);
+            return lineup;
+        }
+
+        public Entity? Referencing(IForeignKey foreignKey, Guid principalId)
+        {
+            if (foreignKey.PrincipalEntityType.ClrType != typeof(Contest))
+            {
+                return null;
+            }
+
+            var lineup = New().Lineup;
+            typeof(ContestLineup).GetProperty(nameof(ContestLineup.ContestId))!.SetValue(lineup, principalId);
+            return lineup;
+        }
+
+        /// <summary>With one player and one staff member.</summary>
+        public static (Contest Contest, ContestLineup Lineup) New()
+        {
+            var contest = ContestScheduleVersionSample.Published();
+            var lineup = ContestLineup.Create(contest.Participants[0]);
+            lineup.Replace(new LineupSelection(
+                [new SelectedPlayer(Guid.CreateVersion7(), Guid.CreateVersion7(), "1", "GK", ["CAPTAIN"])],
+                [],
+                [new SelectedStaff(Guid.CreateVersion7(), "HEAD_COACH")]));
+            return (contest, lineup);
+        }
+    }
+
+    /// <summary>Match Operations: a player of a lineup; it points at its lineup (S11-T4a1).</summary>
+    private sealed class ContestLineupPlayerSample : IIsolationSample
+    {
+        public Type EntityType => typeof(ContestLineupPlayer);
+
+        public Entity Add(DbContext context)
+        {
+            var (contest, lineup) = ContestLineupSample.New();
+            context.AddRange(contest, lineup);
+            return lineup.Players[0];
+        }
+
+        public Entity? Referencing(IForeignKey foreignKey, Guid principalId)
+        {
+            if (foreignKey.PrincipalEntityType.ClrType != typeof(ContestLineup))
+            {
+                return null;
+            }
+
+            var player = ContestLineupSample.New().Lineup.Players[0];
+            typeof(ContestLineupPlayer).GetProperty(nameof(ContestLineupPlayer.LineupId))!.SetValue(player, principalId);
+            return player;
+        }
+    }
+
+    /// <summary>Match Operations: a staff member of a lineup; it points at its lineup (S11-T4a1).</summary>
+    private sealed class ContestLineupStaffSample : IIsolationSample
+    {
+        public Type EntityType => typeof(ContestLineupStaff);
+
+        public Entity Add(DbContext context)
+        {
+            var (contest, lineup) = ContestLineupSample.New();
+            context.AddRange(contest, lineup);
+            return lineup.Staff[0];
+        }
+
+        public Entity? Referencing(IForeignKey foreignKey, Guid principalId)
+        {
+            if (foreignKey.PrincipalEntityType.ClrType != typeof(ContestLineup))
+            {
+                return null;
+            }
+
+            var member = ContestLineupSample.New().Lineup.Staff[0];
+            typeof(ContestLineupStaff).GetProperty(nameof(ContestLineupStaff.LineupId))!.SetValue(member, principalId);
+            return member;
+        }
     }
 
     /// <summary>Match Operations: the tenant's fixture rules (one row per tenant, S10-T2b1).</summary>

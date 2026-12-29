@@ -259,7 +259,7 @@ public sealed class TenantAccessModeTests(PostgresFixture fixture) : DatabaseTes
         failures.ShouldBeEmpty();
     }
 
-    /// <summary>The admin endpoints that require a tenant action, one per method, with GUID route parameters filled.</summary>
+    /// <summary>The admin endpoints that require a tenant action, one per method, with its route parameters filled: a lineup's side, else a GUID.</summary>
     private List<(string Method, string Path, ActionDefinition Action)> AdminEndpoints() =>
     [
         .. App.Services.GetRequiredService<EndpointDataSource>().Endpoints
@@ -270,6 +270,7 @@ public sealed class TenantAccessModeTests(PostgresFixture fixture) : DatabaseTes
                 {
                     RoutePatternLiteralPart literal => literal.Content,
                     RoutePatternSeparatorPart separator => separator.Content,
+                    RoutePatternParameterPart { Name: "side" } => "home",
                     RoutePatternParameterPart parameter => Guid.CreateVersion7().ToString(),
                     _ => throw new InvalidOperationException($"Unexpected route part {part.GetType().Name}."),
                 }))))))

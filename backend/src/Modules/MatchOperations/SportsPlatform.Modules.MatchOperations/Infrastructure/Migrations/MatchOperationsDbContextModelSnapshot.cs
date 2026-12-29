@@ -374,6 +374,232 @@ namespace SportsPlatform.Modules.MatchOperations.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("SportsPlatform.Modules.MatchOperations.Domain.ContestLineup", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ContestId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("contest_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<Guid>("RegistrationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("registration_id")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<string>("Side")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("side")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<Guid>("TeamId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("team_id")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_contest_lineups");
+
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_contest_lineups_tenant_id_id");
+
+                    b.HasIndex("TenantId", "ContestId", "Side")
+                        .IsUnique()
+                        .HasDatabaseName("ix_contest_lineups_tenant_id_contest_id_side");
+
+                    b.ToTable("contest_lineups", "operations", t =>
+                        {
+                            t.HasCheckConstraint("ck_contest_lineups_side", "side IN ('HOME', 'AWAY')");
+
+                            t.HasCheckConstraint("ck_contest_lineups_status", "status IN ('DRAFT', 'SUBMITTED', 'APPROVED', 'LOCKED')");
+                        });
+                });
+
+            modelBuilder.Entity("SportsPlatform.Modules.MatchOperations.Domain.ContestLineupPlayer", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<Guid>("LineupId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("lineup_id");
+
+                    b.Property<Guid>("PersonId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("person_id")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<string>("Position")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("position")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("role")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<Guid>("RosterEntryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("roster_entry_id")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<int>("Sequence")
+                        .HasColumnType("integer")
+                        .HasColumnName("sequence");
+
+                    b.Property<string>("ShirtNumber")
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)")
+                        .HasColumnName("shirt_number")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.PrimitiveCollection<string[]>("SpecialRoles")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("special_roles")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("Id")
+                        .HasName("pk_contest_lineup_players");
+
+                    b.HasIndex("TenantId", "LineupId", "PersonId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_contest_lineup_players_tenant_id_lineup_id_person_id");
+
+                    b.HasIndex("TenantId", "LineupId", "ShirtNumber")
+                        .IsUnique()
+                        .HasDatabaseName("ix_contest_lineup_players_tenant_id_lineup_id_shirt_number")
+                        .HasFilter("shirt_number IS NOT NULL");
+
+                    b.ToTable("contest_lineup_players", "operations", t =>
+                        {
+                            t.HasCheckConstraint("ck_contest_lineup_players_role", "role IN ('STARTER', 'BENCH')");
+
+                            t.HasCheckConstraint("ck_contest_lineup_players_sequence", "sequence > 0");
+                        });
+                });
+
+            modelBuilder.Entity("SportsPlatform.Modules.MatchOperations.Domain.ContestLineupStaff", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<Guid>("LineupId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("lineup_id");
+
+                    b.Property<Guid>("PersonId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("person_id")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("role")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<int>("Sequence")
+                        .HasColumnType("integer")
+                        .HasColumnName("sequence");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("Id")
+                        .HasName("pk_contest_lineup_staff");
+
+                    b.HasIndex("TenantId", "LineupId", "PersonId", "Role")
+                        .IsUnique()
+                        .HasDatabaseName("ix_contest_lineup_staff_tenant_id_lineup_id_person_id_role");
+
+                    b.ToTable("contest_lineup_staff", "operations", t =>
+                        {
+                            t.HasCheckConstraint("ck_contest_lineup_staff_sequence", "sequence > 0");
+                        });
+                });
+
             modelBuilder.Entity("SportsPlatform.Modules.MatchOperations.Domain.ContestOfficial", b =>
                 {
                     b.Property<Guid>("Id")
@@ -938,6 +1164,39 @@ namespace SportsPlatform.Modules.MatchOperations.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("SportsPlatform.Modules.MatchOperations.Domain.ContestLineup", b =>
+                {
+                    b.HasOne("SportsPlatform.Modules.MatchOperations.Domain.Contest", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "ContestId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_contest_lineups_contests");
+                });
+
+            modelBuilder.Entity("SportsPlatform.Modules.MatchOperations.Domain.ContestLineupPlayer", b =>
+                {
+                    b.HasOne("SportsPlatform.Modules.MatchOperations.Domain.ContestLineup", null)
+                        .WithMany("Players")
+                        .HasForeignKey("TenantId", "LineupId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_contest_lineup_players_contest_lineups");
+                });
+
+            modelBuilder.Entity("SportsPlatform.Modules.MatchOperations.Domain.ContestLineupStaff", b =>
+                {
+                    b.HasOne("SportsPlatform.Modules.MatchOperations.Domain.ContestLineup", null)
+                        .WithMany("Staff")
+                        .HasForeignKey("TenantId", "LineupId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_contest_lineup_staff_contest_lineups");
+                });
+
             modelBuilder.Entity("SportsPlatform.Modules.MatchOperations.Domain.ContestOfficial", b =>
                 {
                     b.HasOne("SportsPlatform.Modules.MatchOperations.Domain.Contest", null)
@@ -989,6 +1248,13 @@ namespace SportsPlatform.Modules.MatchOperations.Infrastructure.Migrations
                     b.Navigation("ScheduleVersions");
 
                     b.Navigation("StatusChanges");
+                });
+
+            modelBuilder.Entity("SportsPlatform.Modules.MatchOperations.Domain.ContestLineup", b =>
+                {
+                    b.Navigation("Players");
+
+                    b.Navigation("Staff");
                 });
 #pragma warning restore 612, 618
         }

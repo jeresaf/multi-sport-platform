@@ -553,6 +553,10 @@ refuses the first and asks to confirm the others (`reviewed`); `GET …/official
 **As built (S11-T3b2):** the same checks flag assigned officials on read, never stored, so a reschedule doesn't fail because of
 one: `flags` on a contest's officials, and `officialFlags` on the match board (clashes and expired
 licences only), whose number of queries now grows with the sports on the page.
+**As built (S11-T4a1):** lineups (`operations.contest_lineups`, `contest_lineup_players`, `contest_lineup_staff`), read and saved
+at `/api/admin/v1/contests/{contestId}/lineups/{home|away}`. A save replaces a draft's whole selection under the contest's row
+lock; players are matched to the team's roster on the contest's day (`IRosters`), staff to the team's (`ITeamMembers`), codes to
+the definition the rules pin. The history tables come with submitting (T4b).
 **DEMO seed (S10-T8a):** `operations.demo.fixtures` (order 60, after Competitions' editions) from the embedded
 `Seed/Demo/Data/demo-fixtures.json`, through the module's own commands as the system (docs/product/pilot-customer.md,
 "Demo fixtures").

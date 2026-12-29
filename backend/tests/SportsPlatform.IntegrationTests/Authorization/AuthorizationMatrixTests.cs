@@ -280,6 +280,7 @@ public sealed class AuthorizationMatrixTests(PostgresFixture fixture) : Database
         "module" => "identity",
         "variant" => "FOOTBALL_ASSOCIATION",
         "code" => "ROUND_ROBIN",
+        "side" => "home",
         _ when parameter.ParameterPolicies.Any(policy => policy.Content == "guid") => Guid.CreateVersion7().ToString(),
         _ => null,
     };

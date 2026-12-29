@@ -493,3 +493,18 @@ choices on the plan, the rest the builder's)
 - A contest that is over or off flags none; a postponed one has no clash and is judged on the tenant's today.
 - `contest.read` holders see the flags, a scorer included. The other contest of a clash is named as in T3a.
 - The board's number of queries grows with the sports on the page, not its contests or officials.
+
+**S11-T4a1** (2026-12-28; players off the roster, shirt numbers, positions and player-coaches are the owner's choices on T4a's
+plan, the rest the builder's)
+- T4a is two PRs: T4a1 the model and drafts, T4a2 the candidates and the checks. `revision`, `rules_version` and the two history
+  tables come with T4b, which writes them.
+- A save refuses who and what doesn't belong, all at once (`LINEUP_INVALID`): a player without an active roster entry on the
+  contest's day, someone who isn't active staff in that role then, and a code the sport doesn't have. What the rules ask of a
+  whole lineup doesn't stop a draft.
+- D6's special role is a list, `specialRoles`: in cricket one player may be captain and wicket-keeper.
+- A shirt number may differ from the roster's, may be missing, and can't repeat in a lineup. A position is optional. Someone may
+  be both player and staff, and staff in several roles.
+- Reading a side nobody has saved answers an empty lineup with `status` null and `version` 0. Once there is one, a save without
+  a version is refused, unlike elsewhere (D8: nobody overwrites a selection they haven't seen);
+  `If-Match: *` stays the explicit way to replace whatever is there.
+- A postponed contest takes no change, as D8 says, and keeps the draft it had.
