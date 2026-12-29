@@ -12,7 +12,7 @@ using SportsPlatform.Modules.MatchOperations.Infrastructure;
 namespace SportsPlatform.Modules.MatchOperations.Infrastructure.Migrations
 {
     [DbContext(typeof(MatchOperationsDbContext))]
-    [Migration("20261229143832_ContestStart")]
+    [Migration("20261229145547_ContestStart")]
     partial class ContestStart
     {
         /// <inheritdoc />
@@ -400,7 +400,7 @@ namespace SportsPlatform.Modules.MatchOperations.Infrastructure.Migrations
 
                             t.HasCheckConstraint("ck_contests_source", "source IN ('GENERATED', 'MANUAL')");
 
-                            t.HasCheckConstraint("ck_contests_started", "num_nulls(started_at, rules_version, coverage) IN (0, 3) AND (started_at IS NULL OR status NOT IN ('NOT_STARTED', 'DELAYED', 'POSTPONED', 'CANCELLED'))");
+                            t.HasCheckConstraint("ck_contests_started", "num_nulls(started_at, rules_version, coverage) IN (0, 3) AND (started_at IS NULL OR status NOT IN ('NOT_STARTED', 'DELAYED', 'POSTPONED', 'CANCELLED')) AND (started_at IS NOT NULL OR status NOT IN ('LIVE', 'INTERRUPTED', 'SUSPENDED'))");
 
                             t.HasCheckConstraint("ck_contests_status", "status IN ('NOT_STARTED', 'DELAYED', 'POSTPONED', 'CANCELLED', 'LIVE', 'INTERRUPTED', 'SUSPENDED', 'ABANDONED', 'ENDED', 'CLOSED')");
                         });

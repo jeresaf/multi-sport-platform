@@ -41,11 +41,13 @@ internal sealed class ContestConfiguration : IEntityTypeConfiguration<Contest>
                 "OR (publication = 'PUBLISHED' AND published_at IS NOT NULL AND schedule_version IS NOT NULL AND schedule_version >= 1 " +
                 "AND ((status = 'POSTPONED' AND starts_at IS NULL) OR status = 'CANCELLED' OR (status <> 'POSTPONED' AND starts_at IS NOT NULL)))");
 
-            // What the start fixes comes at once, and never before it (S11 D12).
+            // What the start fixes comes at once, never before it, and always while it is being played (S11 D12). One that is over
+            // may lack it: past results are entered by hand.
             table.HasCheckConstraint(
                 "ck_contests_started",
                 "num_nulls(started_at, rules_version, coverage) IN (0, 3) " +
-                "AND (started_at IS NULL OR status NOT IN ('NOT_STARTED', 'DELAYED', 'POSTPONED', 'CANCELLED'))");
+                "AND (started_at IS NULL OR status NOT IN ('NOT_STARTED', 'DELAYED', 'POSTPONED', 'CANCELLED')) " +
+                "AND (started_at IS NOT NULL OR status NOT IN ('LIVE', 'INTERRUPTED', 'SUSPENDED'))");
             table.HasCheckConstraint("ck_contests_ended", "ended_at IS NULL OR (started_at IS NOT NULL AND ended_at >= started_at)");
             table.HasCheckConstraint("ck_contests_rules_version", "rules_version >= 1");
             table.HasCheckConstraint("ck_contests_coverage", $"coverage IN ({EnumColumns.SqlList<CoverageLevel>()})");

@@ -98,8 +98,9 @@ public sealed class ScheduleRoundsTests(PostgresFixture fixture) : FixturesTest(
         {
             await ScheduleAsync(setup, contest.Id, contest.RoundNumber == 1 ? "2027-02-06" : "2027-02-13", "14:00", venue);
             await ExecuteAsync(setup.Tenant, context => context.Database.ExecuteSqlAsync(
-                $"UPDATE operations.contests SET publication = 'PUBLISHED', status = {status}, published_at = now(), schedule_version = 1 WHERE id = {contest.Id}",
+                $"UPDATE operations.contests SET publication = 'PUBLISHED', published_at = now(), schedule_version = 1 WHERE id = {contest.Id}",
                 Ct));
+            await SetStatusAsync(setup, contest.Id, status);
         }
 
         var answer = await PostOkAsync(setup.Owner, Path(setup), await PlanAsync(setup, toRound: 2, venue: "VENUE", venueId: venue, overwrite: true));

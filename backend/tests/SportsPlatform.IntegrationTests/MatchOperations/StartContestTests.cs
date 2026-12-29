@@ -19,6 +19,7 @@ using SportsPlatform.Modules.MatchOperations.Domain;
 using SportsPlatform.Modules.Tenancy.Features.Access;
 using static SportsPlatform.IntegrationTests.Competitions.CompetitionRequests;
 using static SportsPlatform.IntegrationTests.Competitions.EditionRequests;
+using static SportsPlatform.IntegrationTests.Competitions.RegistrationRequests;
 
 namespace SportsPlatform.IntegrationTests.MatchOperations;
 
@@ -45,7 +46,7 @@ public sealed class StartContestTests(PostgresFixture fixture) : LineupsTest(fix
         var problem = await StartRefusedAsync(setup.Owner, contest, HttpStatusCode.Conflict, "CONTEST_NOT_READY");
         var readiness = problem.GetProperty("readiness");
         readiness.GetRawText().ShouldBe((await ContestAsync(setup, contest)).GetProperty("readiness").GetRawText());
-        Items(readiness, "checks").Where(c => Text(c, "status") == "FAILED").Select(c => Text(c, "check")).ShouldBe(_overridable);
+        FailedOf(problem).ShouldBe(_overridable);
 
         await ApproveAwayAsync(setup, contest);
         await AssignAsync(setup, contest, await RefereeAsync(setup));
@@ -115,8 +116,7 @@ public sealed class StartContestTests(PostgresFixture fixture) : LineupsTest(fix
         await SavedAsync(setup.Owner, team.Path, Selection(Starters(team.Players)));
         await ApproveAwayAsync(setup, contest);
         await OverrideAsync(setup, contest, _overridable);
-        await ExecuteAsync(setup.Tenant, context => context.Database.ExecuteSqlAsync(
-            $"UPDATE operations.contests SET status = 'DELAYED' WHERE id = {contest}", Ct));
+        await SetStatusAsync(setup, contest, "DELAYED");
 
         // The day before, by the clocks at the ground; in UTC it is already late in the evening.
         App.Clock.SetUtcNow(new DateTimeOffset(2027, 2, 5, 20, 59, 0, TimeSpan.Zero));
@@ -127,6 +127,45 @@ public sealed class StartContestTests(PostgresFixture fixture) : LineupsTest(fix
         (Text(started, "status"), Text(started, "coverage"), Text(Items(started, "statusChanges")[0], "from")).ShouldBe(("LIVE", "BASIC", "DELAYED"));
         Text(await setup.Owner.ReadJsonAsync(team.Path, Ct), "status").ShouldBe("DRAFT");
         Text(await setup.Owner.ReadJsonAsync(LineupPath(contest, "away"), Ct), "status").ShouldBe("LOCKED");
+    }
+
+    // The owner's default: the override's reason is the record of why it was played.
+    [Fact]
+    public async Task An_approved_lineup_that_is_no_longer_valid_locks_as_it_is_when_overridden()
+    {
+        var team = await TeamAsync();
+        var (setup, contest) = (team.Side.Setup, team.Contest);
+        await MovedAsync(setup.Owner, team.Path, "submit", await SavedAsync(setup.Owner, team.Path, Selection(Starters(team.Players))));
+        await ApproveAwayAsync(setup, contest);
+        await EndMembershipAsync(team.Side, team.Players[1]);
+        await OverrideAsync(setup, contest, _overridable);
+        App.Clock.SetUtcNow(_matchDay);
+
+        Text(await StartedAsync(setup.Owner, contest), "coverage").ShouldBe("STANDARD");
+
+        var lineup = await setup.Owner.ReadJsonAsync(team.Path, Ct);
+        (Text(lineup, "status"), lineup.GetProperty("revision").GetInt32()).ShouldBe(("LOCKED", 1));
+        PeopleOf(lineup, "starters").ShouldContain(team.Players[1]);
+    }
+
+    [Fact]
+    public async Task A_removed_entrant_and_an_edition_not_in_progress_stop_the_start_whatever_is_overridden()
+    {
+        var setup = await PublishedAsync(entrants: 4);
+        var contest = (await ContestsAsync(setup.Tenant))[0];
+        await OverrideAsync(setup, contest.Id, _overridable);
+        App.Clock.SetUtcNow(_matchDay);
+
+        await SetEditionAsync("REGISTRATION_CLOSED");
+        FailedOf(await StartRefusedAsync(setup.Owner, contest.Id, HttpStatusCode.Conflict, "CONTEST_NOT_READY")).ShouldBe(["EDITION_IN_PROGRESS"]);
+        await SetEditionAsync("IN_PROGRESS");
+        await DecideAsync(
+            setup.Owner, setup.League, setup.Edition, contest.Participants[0].RegistrationId!.Value, "disqualify", "Fielded an unregistered player");
+        FailedOf(await StartRefusedAsync(setup.Owner, contest.Id, HttpStatusCode.Conflict, "CONTEST_NOT_READY")).ShouldBe(["PARTICIPANTS_CONFIRMED"]);
+
+        Task SetEditionAsync(string status) => ExecuteAsync(
+            DatabaseRoles.App,
+            $"SELECT set_config('app.tenant_id', '{setup.Tenant}', false); UPDATE competition.editions SET status = '{status}' WHERE id = '{setup.Edition}'");
     }
 
     [Fact]
@@ -213,6 +252,7 @@ public sealed class StartContestTests(PostgresFixture fixture) : LineupsTest(fix
             {
                 running.ShouldAllBe(request => !request.IsCompleted, "A request finished without waiting for the contest's row.");
                 DateTimeOffset.UtcNow.ShouldBeLessThan(deadline, "The requests never both waited on the contest's row.");
+                await holding.Database.ExecuteSqlAsync($"SELECT pg_stat_clear_snapshot()", Ct);
                 await Task.Delay(TimeSpan.FromMilliseconds(20), Ct);
             }
 
@@ -232,6 +272,7 @@ public sealed class StartContestTests(PostgresFixture fixture) : LineupsTest(fix
     [Theory]
     [InlineData("UPDATE operations.contests SET started_at = now(), rules_version = 1, coverage = 'BASIC'", "ck_contests_started")]
     [InlineData("UPDATE operations.contests SET status = 'LIVE', started_at = now()", "ck_contests_started")]
+    [InlineData("UPDATE operations.contests SET status = 'LIVE'", "ck_contests_started")]
     [InlineData("UPDATE operations.contests SET status = 'ENDED', ended_at = now()", "ck_contests_ended")]
     [InlineData(
         "INSERT INTO operations.contest_status_changes (id, tenant_id, contest_id, from_status, to_status, actor_kind, actor_id, occurred_at, created_at, created_by) " +
@@ -255,6 +296,9 @@ public sealed class StartContestTests(PostgresFixture fixture) : LineupsTest(fix
         return await response.ShouldBeProblemAsync(status, code);
     }
 
+    private static List<string?> FailedOf(JsonElement problem) =>
+        [.. Items(problem.GetProperty("readiness"), "checks").Where(c => Text(c, "status") == "FAILED").Select(c => Text(c, "check"))];
+
     private static Task<JsonElement> OverrideAsync(Setup setup, Guid contest, params string[] checks) =>
         PostOkAsync(setup.Owner, OverridesPath(contest), new { checks, reason = _why });
 
@@ -277,10 +321,4 @@ public sealed class StartContestTests(PostgresFixture fixture) : LineupsTest(fix
                   $"now(), '{TenantTestData.StaffId}', now(), '{TenantTestData.StaffId}')"));
         App.Services.GetRequiredService<TenantAccessCache>().Clear(setup.Tenant);
     }
-
-    // The first to come waits for the holder's transaction, the next behind it for the row.
-    private static Task<int> WaitingOnRowsAsync(DbContext context) =>
-        context.Database
-            .SqlQuery<int>($"SELECT count(*)::int AS \"Value\" FROM pg_locks WHERE locktype IN ('transactionid', 'tuple') AND NOT granted")
-            .SingleAsync(Ct);
 }

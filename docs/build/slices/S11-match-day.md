@@ -576,6 +576,6 @@ plan, the rest the builder's)
   read as the lineup played, and makes the coverage `BASIC`.
 - `contest.abandon` exists from here, for the audit of a cancelled edition's contests. Its endpoint comes with T5c.
 - The contest's read has `startedAt`, `endedAt` and `coverage`. The board doesn't.
-- The database refuses a start time without a rules version and coverage. It allows a contest that is over without any of the three,
+- The database refuses a start time without a rules version and coverage, and a contest being played without them. It allows a contest that is over without any of the three,
   since past results are entered by hand (`contest.record_historical_result`).
 - D15's reopen guard is tested; nothing had to be built.

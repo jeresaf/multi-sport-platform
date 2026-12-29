@@ -73,7 +73,7 @@ namespace SportsPlatform.Modules.MatchOperations.Infrastructure.Migrations
                 name: "ck_contests_started",
                 schema: "operations",
                 table: "contests",
-                sql: "num_nulls(started_at, rules_version, coverage) IN (0, 3) AND (started_at IS NULL OR status NOT IN ('NOT_STARTED', 'DELAYED', 'POSTPONED', 'CANCELLED'))");
+                sql: "num_nulls(started_at, rules_version, coverage) IN (0, 3) AND (started_at IS NULL OR status NOT IN ('NOT_STARTED', 'DELAYED', 'POSTPONED', 'CANCELLED')) AND (started_at IS NOT NULL OR status NOT IN ('LIVE', 'INTERRUPTED', 'SUSPENDED'))");
 
             migrationBuilder.AddCheckConstraint(
                 name: "ck_contest_status_changes_reason",

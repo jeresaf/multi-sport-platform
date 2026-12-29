@@ -251,7 +251,7 @@ public sealed class ContestReadinessTests(PostgresFixture fixture) : LineupsTest
 
         ProblemsOf(await ReadinessAsync(setup, contest), _lineups).ShouldBe([("LINEUP_INVALID", "HOME"), ("LINEUP_MISSING", "AWAY")]);
         (await ContestAsync(setup, contest)).GetProperty("rulesVersion").GetInt32().ShouldBe(2);
-        await PublishContestAsync(setup, contest, "LIVE");
+        await PublishContestAsync(setup, contest, "ENDED");
         await ExecuteAsync(setup.Tenant, context => context.Database.ExecuteSqlAsync(
             $"UPDATE operations.contests SET starts_at = '2027-02-06T11:00:00Z', planned_end_at = '2027-02-06T12:45:00Z' WHERE id = {contest}", Ct));
         (await ContestAsync(setup, contest)).GetProperty("rulesVersion").GetInt32().ShouldBe(1);

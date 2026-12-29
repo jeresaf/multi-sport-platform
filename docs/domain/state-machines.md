@@ -442,7 +442,7 @@ S10-T3a1: `fixture.publish` moves dated drafts to `PUBLISHED` with schedule vers
 `fixture.reschedule` adds the next version to a published `NOT_STARTED` contest. S10-T3b1:
 `contest.postpone` and `contest.cancel` move published contests as below, and a reschedule puts a postponed one back to
 `NOT_STARTED`. The database refuses a postponed contest with a date and one not yet played without one.
-S10-T3b2: cancelling an edition cancels its published contests, as the system, and deletes its drafts.
+S10-T3b2: cancelling an edition cancels its published contests that haven't started, as the system, and deletes its drafts.
 
 ### Contest status (stored) — sport phase is separate
 
