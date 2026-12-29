@@ -7,6 +7,7 @@ using SportsPlatform.BuildingBlocks.Actions;
 using SportsPlatform.BuildingBlocks.Api;
 using SportsPlatform.BuildingBlocks.Persistence;
 using SportsPlatform.BuildingBlocks.Results;
+using SportsPlatform.Modules.Competitions.Contracts.Stages;
 using SportsPlatform.Modules.MatchOperations.Domain;
 using SportsPlatform.Modules.MatchOperations.Features.Fixtures;
 using SportsPlatform.Modules.MatchOperations.Infrastructure;
@@ -26,7 +27,8 @@ internal static class LineupRoutes
 }
 
 /// <summary><c>lineup.read</c> (S11 D6): one side's lineup of a published contest, whatever its status. Takes no lock.</summary>
-public sealed class GetLineupHandler(MatchOperationsDbContext context, IPeopleDirectory people, ITeamDirectory teams)
+public sealed class GetLineupHandler(
+    MatchOperationsDbContext context, IPeopleDirectory people, ITeamDirectory teams, ICompetitionStructure structures, LineupTeam lineupTeam)
 {
     public async Task<Result<ContestLineupResponse>> HandleAsync(Guid contestId, ContestSide side, CancellationToken cancellationToken)
     {
@@ -40,12 +42,17 @@ public sealed class GetLineupHandler(MatchOperationsDbContext context, IPeopleDi
         // Tracked: the version is a shadow property.
         var lineup = await context.Set<ContestLineup>().Include(l => l.Players).Include(l => l.Staff).AsSplitQuery()
             .SingleOrDefaultAsync(l => l.ContestId == contestId && l.Side == side, cancellationToken);
-        return Result.Success(await DescribeAsync(contest, contest.Participants.Single(p => p.Side == side), lineup, cancellationToken));
+        return Result.Success(await DescribeAsync(contest, contest.Participants.Single(p => p.Side == side), lineup, rules: null, cancellationToken));
     }
 
-    /// <summary>The side as it is answered; <paramref name="lineup"/> is null when nobody saved one, else tracked.</summary>
+    /// <summary>The side as it is answered; <paramref name="lineup"/> is null when nobody saved one, else tracked;
+    /// <paramref name="rules"/> are the edition's, when the caller has read them.</summary>
     public async Task<ContestLineupResponse> DescribeAsync(
-        Contest contest, ContestParticipant participant, ContestLineup? lineup, CancellationToken cancellationToken)
+        Contest contest,
+        ContestParticipant participant,
+        ContestLineup? lineup,
+        IReadOnlyList<EditionRulesView>? rules,
+        CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(contest);
         ArgumentNullException.ThrowIfNull(participant);
@@ -58,21 +65,30 @@ public sealed class GetLineupHandler(MatchOperationsDbContext context, IPeopleDi
         Guid[] ids = [.. players.Select(p => p.PersonId).Concat(staff.Select(s => s.PersonId)).Distinct()];
         var named = ids.Length == 0
             ? []
-            : (await people.GetSummariesAsync(ids, cancellationToken))
-                .ToDictionary(p => p.Id, p => new LineupPersonResponse(p.Id, p.DisplayName, p.AgeStatus));
+            : (await people.GetSummariesAsync(ids, cancellationToken)).ToDictionary(p => p.Id);
+        IReadOnlyList<LineupProblem>? problems = null;
+        if (lineup is { Status: LineupStatus.Draft } && contest.CanChangeLineups)
+        {
+            rules ??= (await structures.GetAsync(contest.EditionId, cancellationToken))?.RulesVersions
+                ?? throw new InvalidOperationException($"Contest {contest.Id} is of an unknown edition.");
+            problems = await lineupTeam.ProblemsAsync(contest, lineup, rules, named.ToDictionary(p => p.Key, p => p.Value.Status), cancellationToken);
+        }
+
         return new ContestLineupResponse(
             participant.Side,
             team is null ? null : new FixtureTeamResponse(team.Id, team.Name, team.ShortName, team.Code),
             lineup?.Status,
             In(LineupRole.Starter),
             In(LineupRole.Bench),
-            [.. staff.OrderBy(s => s.Sequence).Select(s => new LineupStaffResponse(named[s.PersonId], s.Role))],
+            [.. staff.OrderBy(s => s.Sequence).Select(s => new LineupStaffResponse(LineupPersonResponse.Of(named[s.PersonId]), s.Role))],
+            problems,
             lineup is null ? ContestLineupResponse.UnsavedVersion : context.Entry(lineup).Property<uint>(AuditColumns.Version).CurrentValue);
 
         List<LineupPlayerResponse> In(LineupRole role) =>
         [
             .. players.Where(p => p.Role == role).OrderBy(p => p.Sequence)
-                .Select(p => new LineupPlayerResponse(named[p.PersonId], p.RosterEntryId, p.ShirtNumber, p.Position, p.SpecialRoles)),
+                .Select(p => new LineupPlayerResponse(
+                    LineupPersonResponse.Of(named[p.PersonId]), p.RosterEntryId, p.ShirtNumber, p.Position, p.SpecialRoles)),
         ];
     }
 }
@@ -87,8 +103,12 @@ internal static class GetLineupEndpoint
         .WithDescription(
             "The `home` or `away` side's lineup for a published contest: starters, bench and staff, each in the order they were " +
             "saved, and its `version` (also the `ETag`). `status` is null and `version` 0 until the first save; `team` is null while " +
-            "the side is still to be decided. Names, and whether someone is a minor, are as they are now. A draft, or an unknown " +
-            "contest, is CONTEST_NOT_FOUND. Available while the tenant is read-only.")
+            "the side is still to be decided. `problems` lists what keeps a draft lineup from being submitted, judged now against the " +
+            "rules, the roster and the staff on the contest's day; each has a LINEUP_* code, its `field` as in a save, and for a count " +
+            "its `subject` (a position, group or special role), `count`, `min` and `max`. LINEUP_SHORT alone needs only a confirmation. " +
+            "`problems` is null when the lineup isn't a draft, or when the contest has started, is over, postponed or cancelled. Names, " +
+            "and whether someone is a minor, are as they are now. A contest that isn't published, or an unknown one, is " +
+            "CONTEST_NOT_FOUND. Available while the tenant is read-only.")
         .RequireAction(MatchOperationsActions.LineupRead)
         .ScopedBy(AssignmentScope.Contest, ContestsEndpoints.ContestIdRouteValue)
         .ReturnsETag()

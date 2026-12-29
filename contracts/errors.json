@@ -487,6 +487,12 @@
       "owner": "SportsConfiguration"
     },
     {
+      "code": "LINEUP_BENCH_TOO_MANY",
+      "status": 422,
+      "message": "There are more players on the bench than the rules allow.",
+      "owner": "Match Operations"
+    },
+    {
       "code": "LINEUP_CONCURRENCY_CONFLICT",
       "status": 409,
       "message": "The lineup was changed by someone else. Reload and try again.",
@@ -499,15 +505,51 @@
       "owner": "Match Operations"
     },
     {
+      "code": "LINEUP_PLAYER_INELIGIBLE",
+      "status": 422,
+      "message": "The player isn't eligible on the fixture's day.",
+      "owner": "Match Operations"
+    },
+    {
+      "code": "LINEUP_PLAYER_NOT_ACTIVE",
+      "status": 422,
+      "message": "The player's record isn't active.",
+      "owner": "Match Operations"
+    },
+    {
       "code": "LINEUP_PLAYER_NOT_ON_ROSTER",
       "status": 422,
       "message": "The player isn't on the team's roster on the fixture's day.",
       "owner": "Match Operations"
     },
     {
+      "code": "LINEUP_POSITION_COUNT",
+      "status": 422,
+      "message": "The rules ask for another number of starters in this position.",
+      "owner": "Match Operations"
+    },
+    {
       "code": "LINEUP_POSITION_UNKNOWN",
       "status": 422,
       "message": "The sport has no such position.",
+      "owner": "Match Operations"
+    },
+    {
+      "code": "LINEUP_ROSTER_NOT_APPROVED",
+      "status": 422,
+      "message": "The team's roster isn't approved.",
+      "owner": "Match Operations"
+    },
+    {
+      "code": "LINEUP_SHORT",
+      "status": 422,
+      "message": "The team starts short of players. Confirm to go on.",
+      "owner": "Match Operations"
+    },
+    {
+      "code": "LINEUP_SPECIAL_ROLE_NOT_ONE",
+      "status": 422,
+      "message": "Exactly one starter must have this special role.",
       "owner": "Match Operations"
     },
     {
@@ -520,6 +562,18 @@
       "code": "LINEUP_STAFF_NOT_AT_TEAM",
       "status": 422,
       "message": "This person isn't active staff of the team in that role on the fixture's day.",
+      "owner": "Match Operations"
+    },
+    {
+      "code": "LINEUP_STARTERS_TOO_FEW",
+      "status": 422,
+      "message": "There are fewer starters than the rules allow.",
+      "owner": "Match Operations"
+    },
+    {
+      "code": "LINEUP_STARTERS_TOO_MANY",
+      "status": 422,
+      "message": "There are more starters than the rules allow.",
       "owner": "Match Operations"
     },
     {

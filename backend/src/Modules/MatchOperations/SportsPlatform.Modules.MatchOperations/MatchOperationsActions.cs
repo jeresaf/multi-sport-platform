@@ -48,6 +48,15 @@ public static class MatchOperationsActions
         scopableBy: _contestScopes,
         grantedWith: ["contest.read"]);
 
+    // For a competition's manager and a scorer: whom their lineups can name, without a read of the team or its people.
+    public static readonly ActionDefinition LineupCandidates = new(
+        "lineup.candidates",
+        "List the roster's players, with number, position and eligibility, and the team's staff a side of a published fixture can pick.",
+        ActionScope.Tenant,
+        AuditRequirement.None,
+        since: "S11",
+        scopableBy: _contestScopes);
+
     public static readonly ActionDefinition LineupRead = new(
         "lineup.read",
         "View both sides' lineups for a published fixture: starters, bench, captain and staff.",
@@ -64,7 +73,7 @@ public static class MatchOperationsActions
         AuditRequirement.Required,
         since: "S11",
         scopableBy: _contestScopes,
-        grantedWith: ["lineup.read"]);
+        grantedWith: ["lineup.candidates", "lineup.read"]);
 
     // Scopable by TEAM as well: a team manager reads their team's fixtures through the team's door (S10-T5c).
     public static readonly ActionDefinition FixtureRead = new(

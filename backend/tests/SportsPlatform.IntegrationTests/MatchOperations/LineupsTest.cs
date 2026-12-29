@@ -1,7 +1,11 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using SportsPlatform.BuildingBlocks.Actions;
+using SportsPlatform.BuildingBlocks.Actors;
+using SportsPlatform.BuildingBlocks.Tenancy;
 using SportsPlatform.IntegrationTests.Api;
 using SportsPlatform.IntegrationTests.Audit;
 using SportsPlatform.IntegrationTests.Competitions;
@@ -11,6 +15,8 @@ using SportsPlatform.IntegrationTests.TeamOperations;
 using SportsPlatform.Modules.MatchOperations.Domain;
 using SportsPlatform.Modules.Platform.Domain.Audit;
 using SportsPlatform.Modules.Registry.Domain.People;
+using SportsPlatform.Modules.TeamOperations.Domain.PlayerMemberships;
+using SportsPlatform.Modules.TeamOperations.Infrastructure;
 using static SportsPlatform.IntegrationTests.Competitions.EditionRequests;
 using static SportsPlatform.IntegrationTests.Identity.MembershipTestData;
 
@@ -41,6 +47,29 @@ public abstract class LineupsTest(PostgresFixture fixture) : FixturesTest(fixtur
         await RosterRequests.SaveMembershipAsync(App.Services, side.Setup.Tenant, side.Team, person.Id, Football, number, null);
         await RosterRequests.AddEntryAsync(side.Setup.Owner, await RosterPathAsync(side), new { personId = person.Id });
         return person.Id;
+    }
+
+    /// <summary>The team's roster submitted and approved: it needs as many players as the rules ask for.</summary>
+    protected static async Task ApproveRosterAsync(Side side)
+    {
+        var path = await RosterPathAsync(side);
+        var submitted = await PostOkAsync(side.Setup.Owner, $"{path}/submit", new { });
+        if (Text(submitted, "status") == "SUBMITTED")
+        {
+            await PostOkAsync(side.Setup.Owner, $"{path}/approve", new { });
+        }
+    }
+
+    /// <summary>Ends the person's membership of the team on its first day, which makes them ineligible.</summary>
+    protected async Task EndMembershipAsync(Side side, Guid person)
+    {
+        await using var scope = App.Services.CreateAsyncScope();
+        scope.ServiceProvider.GetRequiredService<TenantContext>().Set(side.Setup.Tenant);
+        var context = scope.ServiceProvider.GetRequiredService<TeamOperationsDbContext>();
+        var membership = await context.Set<PlayerMembership>().SingleAsync(m => m.TeamId == side.Team && m.PersonId == person, Ct);
+        membership.End(new MembershipEnding(new DateOnly(2026, 10, 1), MembershipEndReason.Released, null), SystemActor.Instance, App.Clock.GetUtcNow())
+            .IsSuccess.ShouldBeTrue();
+        await context.SaveChangesAsync(Ct);
     }
 
     /// <summary>A person on the team's staff from 1 January 2026.</summary>

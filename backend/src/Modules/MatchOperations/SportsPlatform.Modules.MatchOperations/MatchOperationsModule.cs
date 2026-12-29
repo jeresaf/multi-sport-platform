@@ -45,7 +45,7 @@ namespace SportsPlatform.Modules.MatchOperations;
 /// cancelling and replacing. S10-T3b2: what a published fixture stops in Competitions, and a cancelled edition's fixtures.
 /// S10-T5b: the public read. S10-T5c: the team's door. S10-T8a: the DEMO fixtures.
 /// S11-T2b1: the CONTEST scope and a contest's own read. S11-T2b2: the match board's read. S11-T3a: officials. S11-T3b1: their search and what is confirmed. S11-T3b2: their flags.
-/// S11-T4a1: lineups and their drafts.
+/// S11-T4a1: lineups and their drafts. S11-T4a2: whom they can name, and what the rules ask of them.
 /// </summary>
 public sealed class MatchOperationsModule : IModule
 {
@@ -109,7 +109,9 @@ public sealed class MatchOperationsModule : IModule
         services.AddScoped<GetFixturePolicyHandler>();
         services.AddSingleton<IValidator<UpdateFixturePolicyRequest>, UpdateFixturePolicyRequestValidator>();
         services.AddScoped<UpdateFixturePolicyHandler>();
+        services.AddScoped<LineupTeam>();
         services.AddScoped<GetLineupHandler>();
+        services.AddScoped<ListLineupCandidatesHandler>();
         services.AddSingleton<IValidator<SaveLineupRequest>, SaveLineupRequestValidator>();
         services.AddScoped<SaveLineupHandler>();
         services.AddSeeder<DemoFixtureSeeder>();
@@ -142,6 +144,7 @@ public sealed class MatchOperationsModule : IModule
         AssignOfficialEndpoint.Map(contest);
         RemoveOfficialEndpoint.Map(contest);
         GetLineupEndpoint.Map(contest);
+        ListLineupCandidatesEndpoint.Map(contest);
         SaveLineupEndpoint.Map(contest);
         ListContestsEndpoints.Map(groups.Admin);
 

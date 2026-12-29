@@ -557,6 +557,10 @@ licences only), whose number of queries now grows with the sports on the page.
 at `/api/admin/v1/contests/{contestId}/lineups/{home|away}`. A save replaces a draft's whole selection under the contest's row
 lock; players are matched to the team's roster on the contest's day (`IRosters`), staff to the team's (`ITeamMembers`), codes to
 the definition the rules pin. The history tables come with submitting (T4b).
+**As built (S11-T4a2):** `GET …/lineups/{home|away}/candidates` lists whom a side can pick. `LineupCheck` is a pure function that
+answers every problem of a lineup at once, from the rules version in force at the planned start, the definition it pins, the
+roster (`IRosters`, eligibility judged for the contest's day), people's status and the team's staff. Reading or saving a draft
+answers its `problems`; submitting (T4b) refuses on them.
 **DEMO seed (S10-T8a):** `operations.demo.fixtures` (order 60, after Competitions' editions) from the embedded
 `Seed/Demo/Data/demo-fixtures.json`, through the module's own commands as the system (docs/product/pilot-customer.md,
 "Demo fixtures").
