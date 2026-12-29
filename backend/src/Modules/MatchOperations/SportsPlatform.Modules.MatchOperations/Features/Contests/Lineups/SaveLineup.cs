@@ -115,7 +115,8 @@ public sealed class SaveLineupHandler(
     LineupTeam team,
     ISportDefinitions definitions,
     GetLineupHandler read,
-    AuditScope audit)
+    AuditScope audit,
+    TimeProvider timeProvider)
 {
     /// <summary>The audit entity type of a lineup.</summary>
     public const string EntityType = "ContestLineup";
@@ -148,7 +149,7 @@ public sealed class SaveLineupHandler(
             return Refuse(MatchOperationsErrors.LineupStatusInvalid);
         }
 
-        var definition = await ContestRulesVersion.DefinitionAsync(definitions, rules, contest, cancellationToken);
+        var definition = await ContestRulesVersion.DefinitionAsync(definitions, rules, contest, timeProvider.GetUtcNow(), cancellationToken);
         var (selection, errors) = await ResolveAsync(contest, teamId, definition, request, cancellationToken);
         if (errors.Count > 0)
         {

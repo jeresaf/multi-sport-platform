@@ -10,6 +10,7 @@ using SportsPlatform.BuildingBlocks.Tenancy;
 using SportsPlatform.Modules.Competitions.Contracts.Competitions;
 using SportsPlatform.Modules.Competitions.Contracts.Stages;
 using SportsPlatform.Modules.MatchOperations.Domain;
+using SportsPlatform.Modules.MatchOperations.Features.Contests.Readiness;
 using SportsPlatform.Modules.MatchOperations.Features.Fixtures;
 using SportsPlatform.Modules.MatchOperations.Infrastructure;
 using SportsPlatform.Modules.Tenancy.Contracts.Settings;
@@ -20,6 +21,7 @@ namespace SportsPlatform.Modules.MatchOperations.Features.Contests.GetContest;
 public sealed class GetContestHandler(
     MatchOperationsDbContext context,
     FixtureReader reader,
+    ContestReadiness readiness,
     ICompetitionStructure structures,
     ICompetitionDirectory competitions,
     ITenantSettings settings,
@@ -57,7 +59,8 @@ public sealed class GetContestHandler(
             fixture.Status,
             ContestTiming.IsStartingSoon(fixture.Status, fixture.Schedule?.StartsAt, now, window),
             ContestTiming.IsLate(fixture.Status, fixture.Schedule?.StartsAt, now),
-            ContestRulesVersion.At(structure.RulesVersions, fixture.Schedule?.StartsAt).Version,
+            ContestRulesVersion.For(structure.RulesVersions, contest, now).Version,
+            await readiness.OfAsync(contest, cancellationToken),
             await reader.VersionsAsync(contestId, cancellationToken),
             await reader.StatusChangesAsync(contestId, cancellationToken),
             fixture.Version));
@@ -75,7 +78,10 @@ internal static class GetContestEndpoint
             "One published contest with its competition, edition, place in the structure, sides, schedule, venue and status, and its " +
             "`version` (also the `ETag`). One postponed, or cancelled while postponed, has no `schedule`. `startingSoon`: it hasn't started and does so within the " +
             "organisation's setting; `late`: it hasn't started more than 15 minutes after its planned start. `rulesVersion` is the " +
-            "version of the edition's rules in force at its planned start, or the current one without a `schedule`. " +
+            "version of the edition's rules in force at its planned start, or the current one without a `schedule`; once that has passed and " +
+            "it is still to start, the one in force now. `readiness`, null unless it is still to start, has each check with whether it " +
+            "PASSED, FAILED or is OVERRIDDEN and what is missing in `problems`: its sides and the edition always, and what the rules ask " +
+            "for (approved lineups that are still valid, officials without another contest at that time, a venue that is open). " +
             "`scheduleVersions` and `statusChanges` are its history, newest first. A draft, or an unknown one, is CONTEST_NOT_FOUND, " +
             "or AUTH_FORBIDDEN to someone whose role isn't tenant-wide: neither is under a competition. Available while the tenant is read-only.")
         .RequireAction(MatchOperationsActions.ContestRead)

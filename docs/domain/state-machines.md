@@ -466,6 +466,13 @@ window (default 30 min); **Late** = `NOT_STARTED` past start + tolerance. Walkov
 the contest goes to `ENDED → CLOSED` with no timeline. An abandoned contest's outcome (awarded, void + replay) is
 set by the result workflow; a replay is a new contest linked by `replay_of_contest_id`.
 
+### Readiness (derived, as built in S11-T5a)
+
+For a contest that is `NOT_STARTED` or `DELAYED`, each check is `PASSED`, `FAILED` or `OVERRIDDEN`; it is ready when none is
+`FAILED`. `PARTICIPANTS_CONFIRMED` and `EDITION_IN_PROGRESS` are always checked and never overridden. `LINEUPS_APPROVED`,
+`OFFICIALS_MINIMUM` and `VENUE_SET` are checked when the rules name them, and `contest.readiness.override` (reason) lets one that
+fails pass, whatever fails it. An override can't be withdrawn; a reschedule ends it. Starting on readiness comes with S11-T5b.
+
 ### Sport phase (derived from PERIOD events, stored for convenience)
 
 `current_period_code` + `period_occurrence` + `phase_kind` ∈ `PLAY | BREAK | SHOOTOUT`. Phase codes come from

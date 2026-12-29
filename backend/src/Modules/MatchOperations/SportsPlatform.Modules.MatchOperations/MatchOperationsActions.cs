@@ -51,6 +51,15 @@ public static class MatchOperationsActions
         scopableBy: _contestScopes,
         grantedWith: ["contest.read"]);
 
+    public static readonly ActionDefinition ContestReadinessOverride = new(
+        "contest.readiness.override",
+        "Let a published fixture start without a readiness check that fails, with a reason: its lineups, officials or venue.",
+        ActionScope.Tenant,
+        AuditRequirement.RequiredWithReason,
+        since: "S11",
+        scopableBy: _contestScopes,
+        grantedWith: ["contest.read"]);
+
     public static readonly ActionDefinition LineupApprove = new(
         "lineup.approve",
         "Approve a side's submitted lineup for a published fixture that hasn't started, checked again.",

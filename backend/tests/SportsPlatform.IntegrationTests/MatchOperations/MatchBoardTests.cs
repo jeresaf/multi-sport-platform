@@ -26,7 +26,7 @@ public sealed class MatchBoardTests(PostgresFixture fixture) : FixturesTest(fixt
     private static readonly string[] _fields =
     [
         "id", "competition", "edition", "stageCode", "roundCode", "home", "away", "localDate", "timeZone", "schedule", "venue", "status",
-        "startingSoon", "late", "rescheduled", "previousStartsAt", "publicNote", "officialFlags",
+        "startingSoon", "late", "rescheduled", "previousStartsAt", "publicNote", "officialFlags", "failedChecks",
     ];
 
     // Spec T2: a competition manager gets only their competition's contests, and nobody a draft.

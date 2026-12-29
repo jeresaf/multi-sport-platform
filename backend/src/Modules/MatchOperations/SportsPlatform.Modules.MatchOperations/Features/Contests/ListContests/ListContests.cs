@@ -11,6 +11,7 @@ using SportsPlatform.Modules.Competitions.Contracts.Competitions;
 using SportsPlatform.Modules.MatchOperations.Contracts.Fixtures;
 using SportsPlatform.Modules.MatchOperations.Domain;
 using SportsPlatform.Modules.MatchOperations.Features.Contests.Officials;
+using SportsPlatform.Modules.MatchOperations.Features.Contests.Readiness;
 using SportsPlatform.Modules.MatchOperations.Features.Fixtures;
 using SportsPlatform.Modules.MatchOperations.Features.Fixtures.ListFixtures;
 using SportsPlatform.Modules.MatchOperations.Features.Fixtures.TeamFixtures;
@@ -34,6 +35,8 @@ public sealed record ListContestsResponse(
 /// stays on the last day it had, and <c>previousStartsAt</c> is when it was to start. <c>rescheduled</c> says it was moved since
 /// it was published, with <c>previousStartsAt</c> when its time changed. <c>startingSoon</c> and <c>late</c> are derived, as of
 /// the answer. <c>officialFlags</c> are the kinds of problem its officials have (S11 D5), which their list details.
+/// <c>failedChecks</c> are the readiness checks it fails (S11 D10), empty unless it is still to start; an approved lineup counts
+/// without being judged again, so the contest's own read may add one.
 /// </summary>
 public sealed record ContestListItemResponse(
     [property: PersonalData(PersonalDataClass.Internal)] Guid Id,
@@ -53,7 +56,8 @@ public sealed record ContestListItemResponse(
     [property: PersonalData(PersonalDataClass.Internal)] bool Rescheduled,
     [property: PersonalData(PersonalDataClass.Internal)] DateTimeOffset? PreviousStartsAt,
     [property: PersonalData(PersonalDataClass.Internal)] string? PublicNote,
-    [property: PersonalData(PersonalDataClass.Internal)] IReadOnlyList<OfficialFlagCode> OfficialFlags);
+    [property: PersonalData(PersonalDataClass.Internal)] IReadOnlyList<OfficialFlagCode> OfficialFlags,
+    [property: PersonalData(PersonalDataClass.Internal)] IReadOnlyList<ContestCheck> FailedChecks);
 
 /// <summary>
 /// The tenant's published contests, or one competition's (<c>contest.read</c>, S11 D2), by day, start and ID, archived
@@ -63,6 +67,7 @@ public sealed record ContestListItemResponse(
 public sealed class ListContestsHandler(
     PublishedFixtureReader reader,
     OfficialChecks checks,
+    ContestReadiness readiness,
     ICompetitionDirectory competitions,
     ITenantAccess tenantAccess,
     ITenantSettings settings,
@@ -108,13 +113,20 @@ public sealed class ListContestsHandler(
 
         var (items, next) = await reader.ReadPageAsync(contests, query.Limit, query.After, cancellationToken);
         var flags = await checks.FlagCodesAsync([.. items.Select(i => i.Contest)], cancellationToken);
+        var failing = await readiness.FailingAsync([.. items.Select(i => i.Contest)], cancellationToken);
         var window = TimeSpan.FromMinutes(await settings.GetStartingSoonMinutesAsync(tenantId, cancellationToken));
         return Result.Success(new ListContestsResponse(
-            from, to, [.. items.Select(item => ToResponse(item, now, window, flags.GetValueOrDefault(item.Contest.Id) ?? []))], new PageInfo(next, next is not null)));
+            from,
+            to,
+            [
+                .. items.Select(item => ToResponse(
+                    item, now, window, flags.GetValueOrDefault(item.Contest.Id) ?? [], failing.GetValueOrDefault(item.Contest.Id) ?? [])),
+            ], new PageInfo(next, next is not null)));
     }
 
     private static ContestListItemResponse ToResponse(
-        PublishedFixtureView fixture, DateTimeOffset now, TimeSpan window, IReadOnlyList<OfficialFlagCode> officialFlags)
+        PublishedFixtureView fixture, DateTimeOffset now, TimeSpan window, IReadOnlyList<OfficialFlagCode> officialFlags,
+        IReadOnlyList<ContestCheck> failedChecks)
     {
         var (contest, edition, competition) = (fixture.Contest, fixture.Edition, fixture.Edition.Competition);
         return new ContestListItemResponse(
@@ -135,7 +147,8 @@ public sealed class ListContestsHandler(
             fixture.Rescheduled,
             fixture.PreviousStartsAt,
             fixture.PublicNote,
-            officialFlags);
+            officialFlags,
+            failedChecks);
     }
 }
 
@@ -153,7 +166,9 @@ internal static class ListContestsEndpoints
         "`previousStartsAt`. `startingSoon`: it hasn't started and does so within the organisation's setting; `late`: it hasn't " +
         "started more than 15 minutes after its planned start. `officialFlags`: CONFLICT when one of its officials has another contest " +
         "at that time, LICENCE_EXPIRED when one's licence ends before its day (before today for a postponed one); none once it has " +
-        "ended, or is abandoned or cancelled. The contest's officials say whose, and ties to its teams. `limit` is 1–100 (50). Available while the tenant is read-only.";
+        "ended, or is abandoned or cancelled. The contest's officials say whose, and ties to its teams. `failedChecks`: what still " +
+        "keeps it from starting, as in its `readiness`, but without judging an approved lineup's players again; empty unless it is " +
+        "still to start. `limit` is 1–100 (50). Available while the tenant is read-only.";
 
     public static void Map(IEndpointRouteBuilder admin)
     {

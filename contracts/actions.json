@@ -361,6 +361,25 @@
       "since": "S11"
     },
     {
+      "code": "contest.readiness.override",
+      "module": "Match Operations",
+      "description": "Let a published fixture start without a readiness check that fails, with a reason: its lineups, officials or venue.",
+      "scope": "TENANT",
+      "scopableBy": [
+        "TENANT",
+        "COMPETITION",
+        "CONTEST"
+      ],
+      "audit": "REQUIRED_WITH_REASON",
+      "entitlement": null,
+      "idempotent": false,
+      "allowsAnonymous": false,
+      "availableWhenBlocked": false,
+      "availableWhenReadOnly": false,
+      "grantedToEveryMember": false,
+      "since": "S11"
+    },
+    {
       "code": "edition.cancel",
       "module": "Competitions",
       "description": "Cancel an edition that isn't cancelled, with a reason; it keeps everything it had and frees its place among the active editions. A draft's rules freeze as version 1.",

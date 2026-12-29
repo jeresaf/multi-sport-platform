@@ -14,6 +14,7 @@ using SportsPlatform.Modules.MatchOperations.Features.Contests.GetContest;
 using SportsPlatform.Modules.MatchOperations.Features.Contests.Lineups;
 using SportsPlatform.Modules.MatchOperations.Features.Contests.ListContests;
 using SportsPlatform.Modules.MatchOperations.Features.Contests.Officials;
+using SportsPlatform.Modules.MatchOperations.Features.Contests.Readiness;
 using SportsPlatform.Modules.MatchOperations.Features.FixturePolicies;
 using SportsPlatform.Modules.MatchOperations.Features.FixturePolicies.GetFixturePolicy;
 using SportsPlatform.Modules.MatchOperations.Features.FixturePolicies.UpdateFixturePolicy;
@@ -47,7 +48,7 @@ namespace SportsPlatform.Modules.MatchOperations;
 /// S11-T2b1: the CONTEST scope and a contest's own read. S11-T2b2: the match board's read. S11-T3a: officials. S11-T3b1: their search and what is confirmed. S11-T3b2: their flags.
 /// S11-T4a1: lineups and their drafts. S11-T4a2: whom they can name, and what the rules ask of them.
 /// S11-T4b1: submitting, approving and returning them. S11-T4b2: late changes and their history.
-/// S11-T4c: the team's own door to its lineup.
+/// S11-T4c: the team's own door to its lineup. S11-T5a: readiness and its overrides.
 /// </summary>
 public sealed class MatchOperationsModule : IModule
 {
@@ -124,6 +125,9 @@ public sealed class MatchOperationsModule : IModule
         services.AddScoped<MoveLineupHandler>();
         services.AddScoped<ListLineupHistoryHandler>();
         services.AddScoped<TeamLineupHandler>();
+        services.AddScoped<ContestReadiness>();
+        services.AddSingleton<IValidator<OverrideReadinessRequest>, OverrideReadinessRequestValidator>();
+        services.AddScoped<OverrideReadinessHandler>();
         services.AddSeeder<DemoFixtureSeeder>();
     }
 
@@ -159,6 +163,7 @@ public sealed class MatchOperationsModule : IModule
         SaveLineupEndpoint.Map(contest);
         MoveLineupEndpoints.Map(contest);
         ListLineupHistoryEndpoint.Map(contest);
+        OverrideReadinessEndpoint.Map(contest);
         ListContestsEndpoints.Map(groups.Admin);
 
         var policies = FixturePoliciesEndpoints.Group(groups.Admin);

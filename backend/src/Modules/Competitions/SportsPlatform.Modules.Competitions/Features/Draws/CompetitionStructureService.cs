@@ -54,6 +54,27 @@ internal sealed class CompetitionStructureService(CompetitionsDbContext context,
             await PublishedAsync(edition, cancellationToken));
     }
 
+    public async Task<IReadOnlyList<EditionOutlineView>> GetOutlinesAsync(IReadOnlyCollection<Guid> editionIds, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(editionIds);
+        if (editionIds.Count == 0)
+        {
+            return [];
+        }
+
+        var editions = await context.Set<Edition>().AsNoTracking()
+            .Where(e => editionIds.Contains(e.Id)).Select(e => new { e.Id, e.Status }).ToListAsync(cancellationToken);
+        var versions = (await context.Set<EditionRulesVersion>().AsNoTracking()
+                .Where(v => editionIds.Contains(v.EditionId)).OrderBy(v => v.Version).ToListAsync(cancellationToken))
+            .ToLookup(v => v.EditionId, v => new EditionRulesView(v.Version, snapshots.Read(v.CanonicalJson), v.EffectiveFrom));
+        var entrants = (await context.Set<Registration>().AsNoTracking()
+                .Where(r => editionIds.Contains(r.EditionId) && r.Status == RegistrationStatus.Approved)
+                .OrderBy(r => EF.Property<DateTimeOffset>(r, AuditColumns.CreatedAt)).ThenBy(r => r.Id)
+                .Select(r => new { r.EditionId, r.Id, r.TeamId }).ToListAsync(cancellationToken))
+            .ToLookup(r => r.EditionId, r => new EntrantView(r.Id, r.TeamId));
+        return [.. editions.Select(e => new EditionOutlineView(e.Id, StateOf(e.Status), [.. versions[e.Id]], [.. entrants[e.Id]]))];
+    }
+
     private async Task<PublishedStructureView?> PublishedAsync(Edition edition, CancellationToken cancellationToken)
     {
         if (edition.StructureStatus != StructureStatus.Published || edition.CurrentDrawId is not { } drawId)

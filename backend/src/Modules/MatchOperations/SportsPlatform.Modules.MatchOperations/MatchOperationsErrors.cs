@@ -5,6 +5,10 @@ namespace SportsPlatform.Modules.MatchOperations;
 /// <summary>The Match Operations module's expected failures; exported to docs/generated/errors.md by the CLI.</summary>
 public static class MatchOperationsErrors
 {
+    public static readonly Error ContestCheckNotOverridable = new(
+        "CONTEST_CHECK_NOT_OVERRIDABLE", "Only a readiness check that fails now, and that the rules ask for, can be overridden.",
+        ErrorKind.Unprocessable);
+
     public static readonly Error ContestConcurrencyConflict = new(
         "CONTEST_CONCURRENCY_CONFLICT", "The fixture was changed by someone else. Reload and try again.", ErrorKind.Conflict);
 

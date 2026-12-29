@@ -229,6 +229,12 @@
       "owner": "Competitions"
     },
     {
+      "code": "CONTEST_CHECK_NOT_OVERRIDABLE",
+      "status": 422,
+      "message": "Only a readiness check that fails now, and that the rules ask for, can be overridden.",
+      "owner": "Match Operations"
+    },
+    {
       "code": "CONTEST_CONCURRENCY_CONFLICT",
       "status": 409,
       "message": "The fixture was changed by someone else. Reload and try again.",

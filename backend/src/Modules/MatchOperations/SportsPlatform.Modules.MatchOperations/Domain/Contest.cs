@@ -262,8 +262,11 @@ public sealed class Contest : AggregateRoot, ITenantOwned
     public bool HasStarted => Status is ContestStatus.Live or ContestStatus.Interrupted or ContestStatus.Suspended
         or ContestStatus.Abandoned or ContestStatus.Ended or ContestStatus.Closed;
 
-    /// <summary>Whether its lineups can change now (S11 D8): published, and to be played on a known day.</summary>
-    public bool CanChangeLineups =>
+    /// <summary>Whether its lineups can change now (S11 D8): until it starts.</summary>
+    public bool CanChangeLineups => CanStart;
+
+    /// <summary>Whether it is still to start (S11 D12): published, and to be played on a known day.</summary>
+    public bool CanStart =>
         Publication == FixturePublication.Published && Status is (ContestStatus.NotStarted or ContestStatus.Delayed);
 
     private void Require(ContestStatus status)
