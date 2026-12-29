@@ -136,6 +136,8 @@ public static class IsolationSamples
         new ContestLineupSample(),
         new ContestLineupPlayerSample(),
         new ContestLineupStaffSample(),
+        new ContestLineupRevisionSample(),
+        new ContestLineupStatusChangeSample(),
         new FixturePolicySample(),
         new FixtureGenerationRunSample(),
     ];
@@ -1451,6 +1453,15 @@ public static class IsolationSamples
                 [new SelectedStaff(Guid.CreateVersion7(), "HEAD_COACH")]));
             return (contest, lineup);
         }
+
+        public static (Contest Contest, ContestLineup Lineup) Submitted()
+        {
+            var (contest, lineup) = New();
+            lineup.Submit(
+                lineup.Players.ToDictionary(p => p.PersonId, p => p.RosterEntryId), requiresApproval: true, rulesVersion: 1, isShort: false,
+                SystemActor.Instance, RegistrySamples.Now);
+            return (contest, lineup);
+        }
     }
 
     /// <summary>Match Operations: a player of a lineup; it points at its lineup (S11-T4a1).</summary>
@@ -1500,6 +1511,56 @@ public static class IsolationSamples
             var member = ContestLineupSample.New().Lineup.Staff[0];
             typeof(ContestLineupStaff).GetProperty(nameof(ContestLineupStaff.LineupId))!.SetValue(member, principalId);
             return member;
+        }
+    }
+
+    /// <summary>Match Operations: a submitted selection; it points at its lineup (S11-T4b1).</summary>
+    private sealed class ContestLineupRevisionSample : IIsolationSample
+    {
+        public Type EntityType => typeof(ContestLineupRevision);
+
+        public Entity Add(DbContext context)
+        {
+            var (contest, lineup) = ContestLineupSample.Submitted();
+            context.AddRange(contest, lineup);
+            return lineup.Revisions[0];
+        }
+
+        public Entity? Referencing(IForeignKey foreignKey, Guid principalId)
+        {
+            if (foreignKey.PrincipalEntityType.ClrType != typeof(ContestLineup))
+            {
+                return null;
+            }
+
+            var row = ContestLineupSample.Submitted().Lineup.Revisions[0];
+            typeof(ContestLineupRevision).GetProperty(nameof(ContestLineupRevision.LineupId))!.SetValue(row, principalId);
+            return row;
+        }
+    }
+
+    /// <summary>Match Operations: a lineup's submission; it points at its lineup (S11-T4b1).</summary>
+    private sealed class ContestLineupStatusChangeSample : IIsolationSample
+    {
+        public Type EntityType => typeof(ContestLineupStatusChange);
+
+        public Entity Add(DbContext context)
+        {
+            var (contest, lineup) = ContestLineupSample.Submitted();
+            context.AddRange(contest, lineup);
+            return lineup.StatusChanges[0];
+        }
+
+        public Entity? Referencing(IForeignKey foreignKey, Guid principalId)
+        {
+            if (foreignKey.PrincipalEntityType.ClrType != typeof(ContestLineup))
+            {
+                return null;
+            }
+
+            var row = ContestLineupSample.Submitted().Lineup.StatusChanges[0];
+            typeof(ContestLineupStatusChange).GetProperty(nameof(ContestLineupStatusChange.LineupId))!.SetValue(row, principalId);
+            return row;
         }
     }
 

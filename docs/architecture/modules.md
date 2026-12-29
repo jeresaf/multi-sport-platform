@@ -561,6 +561,10 @@ the definition the rules pin. The history tables come with submitting (T4b).
 answers every problem of a lineup at once, from the rules version in force at the planned start, the definition it pins, the
 roster (`IRosters`, eligibility judged for the contest's day), people's status and the team's staff. Reading or saving a draft
 answers its `problems`; submitting (T4b) refuses on them.
+**As built (S11-T4b1):** `POST …/lineups/{home|away}/submit`, `/approve` and `/return`, under the contest's row lock. Submitting
+keeps the whole selection as canonical JSON (IDs and codes) in `contest_lineup_revisions`; every move is a row of
+`contest_lineup_status_changes`. Both are append-only. The lineup has its `revision`, the rules version it was last checked under
+and whether a short team was confirmed.
 **DEMO seed (S10-T8a):** `operations.demo.fixtures` (order 60, after Competitions' editions) from the embedded
 `Seed/Demo/Data/demo-fixtures.json`, through the module's own commands as the system (docs/product/pilot-customer.md,
 "Demo fixtures").

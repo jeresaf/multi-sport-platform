@@ -363,7 +363,9 @@ manager of one competition, who holds no tenant-wide `person.read`, can look for
 available while read-only) for every role holding `edition.read`, and `lineup.update` (`REQUIRED`, granted with it) for
 `TENANT_OWNER`, `TENANT_ADMIN`, `COMPETITION_MANAGER` and `SCORER`, both scopable as `contest.read`; `TEAM` comes with the
 team's own door (T4c). S11-T4a2: `lineup.candidates` (`NONE`), granted with `lineup.update` to the same roles, so that a scorer
-or a manager of one competition sees whom a side can pick.
+or a manager of one competition sees whom a side can pick. S11-T4b1: `lineup.submit` (`REQUIRED`) for the same roles;
+`lineup.approve` (`REQUIRED`) and `lineup.return` (`REQUIRED_WITH_REASON`) for the first three, never a scorer (Q91). All are
+granted with `lineup.read` and scopable as it is.
 
 Team operations (S08 D11, D13): `player_membership.read` and `staff_assignment.read` (audit `NONE`, available while
 read-only) for every role holding `team.read`; `player_membership.create`, `.update`, `.reinstate`, `.end` and

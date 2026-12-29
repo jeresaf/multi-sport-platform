@@ -832,6 +832,25 @@
       "since": "S03"
     },
     {
+      "code": "lineup.approve",
+      "module": "Match Operations",
+      "description": "Approve a side's submitted lineup for a published fixture that hasn't started, checked again.",
+      "scope": "TENANT",
+      "scopableBy": [
+        "TENANT",
+        "COMPETITION",
+        "CONTEST"
+      ],
+      "audit": "REQUIRED",
+      "entitlement": null,
+      "idempotent": false,
+      "allowsAnonymous": false,
+      "availableWhenBlocked": false,
+      "availableWhenReadOnly": false,
+      "grantedToEveryMember": false,
+      "since": "S11"
+    },
+    {
       "code": "lineup.candidates",
       "module": "Match Operations",
       "description": "List the roster's players, with number, position and eligibility, and the team's staff a side of a published fixture can pick.",
@@ -866,6 +885,44 @@
       "allowsAnonymous": false,
       "availableWhenBlocked": false,
       "availableWhenReadOnly": true,
+      "grantedToEveryMember": false,
+      "since": "S11"
+    },
+    {
+      "code": "lineup.return",
+      "module": "Match Operations",
+      "description": "Return a side's submitted or approved lineup to draft before the start, with a reason.",
+      "scope": "TENANT",
+      "scopableBy": [
+        "TENANT",
+        "COMPETITION",
+        "CONTEST"
+      ],
+      "audit": "REQUIRED_WITH_REASON",
+      "entitlement": null,
+      "idempotent": false,
+      "allowsAnonymous": false,
+      "availableWhenBlocked": false,
+      "availableWhenReadOnly": false,
+      "grantedToEveryMember": false,
+      "since": "S11"
+    },
+    {
+      "code": "lineup.submit",
+      "module": "Match Operations",
+      "description": "Submit a side's draft lineup for a published fixture that hasn't started; approved at once when the rules ask for no approval.",
+      "scope": "TENANT",
+      "scopableBy": [
+        "TENANT",
+        "COMPETITION",
+        "CONTEST"
+      ],
+      "audit": "REQUIRED",
+      "entitlement": null,
+      "idempotent": false,
+      "allowsAnonymous": false,
+      "availableWhenBlocked": false,
+      "availableWhenReadOnly": false,
       "grantedToEveryMember": false,
       "since": "S11"
     },

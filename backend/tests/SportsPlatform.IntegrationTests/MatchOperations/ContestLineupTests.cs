@@ -30,7 +30,7 @@ public sealed class ContestLineupTests(PostgresFixture fixture) : LineupsTest(fi
         var path = LineupPath(contest.Id);
 
         var none = await setup.Owner.ReadJsonAsync(path, Ct);
-        none.EnumerateObject().Select(p => p.Name).ShouldBe(["side", "team", "status", "starters", "bench", "staff", "problems", "version"]);
+        none.EnumerateObject().Select(p => p.Name).ShouldBe(["side", "team", "status", "revision", "shortConfirmed", "starters", "bench", "staff", "problems", "version"]);
         (Text(none, "side"), Text(none, "status"), VersionOf(none)).ShouldBe(("HOME", null, 0u));
         Id(none.GetProperty("team")).ShouldBe(home.Team);
 
@@ -195,7 +195,7 @@ public sealed class ContestLineupTests(PostgresFixture fixture) : LineupsTest(fi
         // Only a draft is edited: T4b moves it on.
         foreach (var status in new[] { "SUBMITTED", "APPROVED", "LOCKED" })
         {
-            await ExecuteAsync(setup.Tenant, context => context.Database.ExecuteSqlAsync($"UPDATE operations.contest_lineups SET status = {status}", Ct));
+            await ExecuteAsync(setup.Tenant, context => context.Database.ExecuteSqlAsync($"UPDATE operations.contest_lineups SET status = {status}, revision = 1, rules_version = 1", Ct));
             var moved = VersionOf(await setup.Owner.ReadJsonAsync(LineupPath(contest), Ct));
             await SaveRefusedAsync(setup.Owner, LineupPath(contest), Selection(version: moved), HttpStatusCode.Conflict, "LINEUP_STATUS_INVALID");
         }

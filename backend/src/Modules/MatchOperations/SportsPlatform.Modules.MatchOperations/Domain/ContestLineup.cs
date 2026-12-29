@@ -1,3 +1,4 @@
+using SportsPlatform.BuildingBlocks.Actors;
 using SportsPlatform.BuildingBlocks.Domain;
 
 namespace SportsPlatform.Modules.MatchOperations.Domain;
@@ -37,6 +38,8 @@ public sealed class ContestLineup : AggregateRoot, ITenantOwned
 {
     private readonly List<ContestLineupPlayer> _players = [];
     private readonly List<ContestLineupStaff> _staff = [];
+    private readonly List<ContestLineupRevision> _revisions = [];
+    private readonly List<ContestLineupStatusChange> _statusChanges = [];
 
     private ContestLineup()
     {
@@ -64,11 +67,26 @@ public sealed class ContestLineup : AggregateRoot, ITenantOwned
 
     public LineupStatus Status { get; private set; }
 
+    /// <summary>The number of the last selection submitted or changed late; 0 until the first submission.</summary>
+    public int Revision { get; private set; }
+
+    /// <summary>The edition's rules version it was last checked under; null until the first submission.</summary>
+    public int? RulesVersion { get; private set; }
+
+    /// <summary>Whether whoever submitted it confirmed that the team is short of starters (Q97).</summary>
+    public bool ShortConfirmed { get; private set; }
+
     /// <summary>In no particular order: each has its place among the starters or the bench.</summary>
     public IReadOnlyList<ContestLineupPlayer> Players => _players;
 
     /// <summary>In no particular order: each has its place.</summary>
     public IReadOnlyList<ContestLineupStaff> Staff => _staff;
+
+    /// <summary>The revisions made through this instance (the stored ones are read by query, not loaded).</summary>
+    public IReadOnlyList<ContestLineupRevision> Revisions => _revisions;
+
+    /// <summary>The moves made through this instance (the stored ones are read by query, not loaded).</summary>
+    public IReadOnlyList<ContestLineupStatusChange> StatusChanges => _statusChanges;
 
     /// <summary>The selection as saved, each list in its order.</summary>
     public LineupSelection ToSelection()
@@ -126,6 +144,67 @@ public sealed class ContestLineup : AggregateRoot, ITenantOwned
         _staff.AddRange(staff);
         return true;
     }
+
+    /// <summary>
+    /// A draft goes to the competition, or straight to approved when the rules ask for no approval (<c>lineup.submit</c>, D8), and
+    /// its selection is kept as the next revision. The use case has checked it; <paramref name="entries"/> are the players' roster
+    /// entries now, which differ from those saved for someone taken off the roster and added again.
+    /// </summary>
+    public void Submit(
+        IReadOnlyDictionary<Guid, Guid> entries, bool requiresApproval, int rulesVersion, bool isShort, ICurrentActor actor, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(actor);
+        Expect(LineupStatus.Draft);
+        MoveToEntries(entries);
+        Revision++;
+        RulesVersion = rulesVersion;
+        ShortConfirmed = isShort;
+        _revisions.Add(new ContestLineupRevision(this, LineupRevisionKind.Submit, null, actor, now));
+        MoveTo(requiresApproval ? LineupStatus.Submitted : LineupStatus.Approved, null, actor, now);
+    }
+
+    /// <summary>The competition accepts it, checked again (<c>lineup.approve</c>, D8). The revision stays as submitted.</summary>
+    public void Approve(IReadOnlyDictionary<Guid, Guid> entries, int rulesVersion, ICurrentActor actor, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(actor);
+        Expect(LineupStatus.Submitted);
+        MoveToEntries(entries);
+        RulesVersion = rulesVersion;
+        MoveTo(LineupStatus.Approved, null, actor, now);
+    }
+
+    /// <summary>Back to draft with its selection, to be changed and submitted again (<c>lineup.return</c>, D8).</summary>
+    public void Return(string reason, ICurrentActor actor, DateTimeOffset now)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(reason);
+        ArgumentNullException.ThrowIfNull(actor);
+        Expect(LineupStatus.Submitted, LineupStatus.Approved);
+        ShortConfirmed = false;
+        MoveTo(LineupStatus.Draft, reason.Trim(), actor, now);
+    }
+
+    private void MoveTo(LineupStatus status, string? reason, ICurrentActor actor, DateTimeOffset now)
+    {
+        _statusChanges.Add(new ContestLineupStatusChange(Id, Revision, Status, status, reason, actor, now));
+        Status = status;
+    }
+
+    private void MoveToEntries(IReadOnlyDictionary<Guid, Guid> entries)
+    {
+        ArgumentNullException.ThrowIfNull(entries);
+        foreach (var player in _players)
+        {
+            player.MoveToEntry(entries[player.PersonId]);
+        }
+    }
+
+    private void Expect(params ReadOnlySpan<LineupStatus> statuses)
+    {
+        if (!statuses.Contains(Status))
+        {
+            throw new InvalidOperationException($"A {Status} lineup doesn't move that way; the use case refuses it first.");
+        }
+    }
 }
 
 /// <summary>A selected player (<c>operations.contest_lineup_players</c>, tenant-owned, S11 D6), changed only through the lineup.</summary>
@@ -178,6 +257,8 @@ public sealed class ContestLineupPlayer : Entity, ITenantOwned
 
     /// <summary>Codes of the definition's <c>special_roles</c>, in code order: a sport may let one player hold several.</summary>
     public string[] SpecialRoles { get; private set; } = [];
+
+    internal void MoveToEntry(Guid rosterEntryId) => RosterEntryId = rosterEntryId;
 
     internal (LineupRole, int, Guid, Guid, string?, string?, string) Content =>
         (Role, Sequence, PersonId, RosterEntryId, ShirtNumber, Position, string.Join(',', SpecialRoles));

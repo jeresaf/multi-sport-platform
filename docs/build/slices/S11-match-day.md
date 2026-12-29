@@ -524,3 +524,15 @@ plan, the rest the builder's)
 - For T4b: the check knows people, not roster entries. Someone taken off the roster and added again has a new entry, so submit
   and late change store the current entry's ID before they write a revision.
 - `LINEUP_SHORT` and `LINEUP_STARTERS_TOO_FEW` give the rules' full number as `min`, not the sport's minimum.
+
+**S11-T4b1** (2026-12-29; the defaults are the owner's on T4b's plan)
+- T4b is two PRs: T4b1 submit, approve and return with both history tables, T4b2 late changes and reading the history.
+- Whoever submits a short team confirms it (`shortConfirmed`), and approving needs no second word. The lineup keeps the
+  confirmation until it is returned; one that wasn't short keeps none, so a team that became short after submission is refused.
+- One person may submit and approve. A postponed contest's lineups keep their status and take no move until it has a new date.
+- A revision is written at each submission, also of an unchanged selection; approving writes none. The lineup's `rules_version` is
+  the last check's, the revision's the submission's.
+- Submitting and approving store each player's current roster entry on the lineup; the revision has the submission's.
+- `problems` are now also given for a `SUBMITTED` lineup, so that a manager sees why it can't be approved. A problem with the roster
+  itself has the field `roster`, as an answer's `errors` need one.
+- Moving a side nobody has saved is `409 LINEUP_STATUS_INVALID`.

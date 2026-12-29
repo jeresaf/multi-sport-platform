@@ -7,32 +7,41 @@ using SportsPlatform.Modules.TeamOperations.Contracts.Members;
 
 namespace SportsPlatform.Modules.MatchOperations.Features.Contests.Lineups;
 
+/// <summary>
+/// A lineup judged: what is wrong with it, its players' roster entries now, and the rules version it was judged under with
+/// whether that one asks for approval.
+/// </summary>
+public sealed record LineupChecked(
+    IReadOnlyList<LineupProblem> Problems, IReadOnlyDictionary<Guid, Guid> EntryIds, int RulesVersion, bool RequiresApproval);
+
 /// <summary>A side's team as a lineup needs it, on the contest's own day (S11 D7): read now, stored nowhere.</summary>
-public sealed class LineupTeam(IRosters rosters, ITeamMembers members, ISportDefinitions definitions)
+public sealed class LineupTeam(IRosters rosters, ITeamMembers members, IPeopleDirectory people, ISportDefinitions definitions)
 {
-    /// <summary>Everything that keeps the lineup from being submitted; <paramref name="people"/> has the status of everyone in it.</summary>
-    public async Task<IReadOnlyList<LineupProblem>> ProblemsAsync(
-        Contest contest,
-        ContestLineup lineup,
-        IReadOnlyList<EditionRulesView> versions,
-        IReadOnlyDictionary<Guid, PersonStatus> people,
-        CancellationToken cancellationToken)
+    /// <summary>The whole lineup judged as things are now. A team short of starters is no problem once that was confirmed.</summary>
+    public async Task<LineupChecked> CheckAsync(
+        Contest contest, ContestLineup lineup, IReadOnlyList<EditionRulesView> versions, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(contest);
         ArgumentNullException.ThrowIfNull(lineup);
         var day = DayOf(contest);
+        var rules = ContestRulesVersion.At(versions, contest.StartsAt);
         var definition = await ContestRulesVersion.DefinitionAsync(definitions, versions, contest, cancellationToken);
         var roster = await rosters.GetRosterAsync(contest.EditionId, lineup.TeamId, day, cancellationToken);
-        var checks = await rosters.CheckEligibilityAsync(
-            contest.EditionId, lineup.TeamId, [.. lineup.Players.Select(p => p.PersonId)], day, cancellationToken);
-        return LineupCheck.Problems(
+        Guid[] players = [.. lineup.Players.Select(p => p.PersonId)];
+        var entries = await rosters.CheckEligibilityAsync(contest.EditionId, lineup.TeamId, players, day, cancellationToken) ?? [];
+        var problems = LineupCheck.Problems(
             lineup.ToSelection(),
-            new LineupRequirements(ContestRulesVersion.At(versions, contest.StartsAt).Snapshot.Values.Lineup, definition.Positions, definition.Lineup),
+            new LineupRequirements(rules.Snapshot.Values.Lineup, definition.Positions, definition.Lineup),
             new LineupFacts(
                 roster?.Status,
-                (checks ?? []).ToDictionary(c => c.PersonId, c => c.Eligibility),
-                people,
+                entries.ToDictionary(e => e.PersonId, e => e.Eligibility),
+                (await people.GetSummariesAsync(players, cancellationToken)).ToDictionary(p => p.Id, p => p.Status),
                 await StaffAsync(contest, lineup.TeamId, cancellationToken)));
+        return new LineupChecked(
+            lineup.ShortConfirmed ? [.. problems.Where(p => p.Code != MatchOperationsErrors.LineupShort.Code)] : problems,
+            entries.ToDictionary(e => e.PersonId, e => e.EntryId),
+            rules.Version,
+            rules.Snapshot.Values.Lineup.RequiresApproval);
     }
 
     /// <summary>The team's active staff that day, each with their role.</summary>

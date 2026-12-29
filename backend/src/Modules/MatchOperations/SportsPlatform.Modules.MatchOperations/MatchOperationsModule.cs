@@ -46,6 +46,7 @@ namespace SportsPlatform.Modules.MatchOperations;
 /// S10-T5b: the public read. S10-T5c: the team's door. S10-T8a: the DEMO fixtures.
 /// S11-T2b1: the CONTEST scope and a contest's own read. S11-T2b2: the match board's read. S11-T3a: officials. S11-T3b1: their search and what is confirmed. S11-T3b2: their flags.
 /// S11-T4a1: lineups and their drafts. S11-T4a2: whom they can name, and what the rules ask of them.
+/// S11-T4b1: submitting, approving and returning them.
 /// </summary>
 public sealed class MatchOperationsModule : IModule
 {
@@ -110,10 +111,15 @@ public sealed class MatchOperationsModule : IModule
         services.AddSingleton<IValidator<UpdateFixturePolicyRequest>, UpdateFixturePolicyRequestValidator>();
         services.AddScoped<UpdateFixturePolicyHandler>();
         services.AddScoped<LineupTeam>();
+        services.AddScoped<LineupChanges>();
         services.AddScoped<GetLineupHandler>();
         services.AddScoped<ListLineupCandidatesHandler>();
         services.AddSingleton<IValidator<SaveLineupRequest>, SaveLineupRequestValidator>();
         services.AddScoped<SaveLineupHandler>();
+        services.AddSingleton<IValidator<SubmitLineupRequest>, SubmitLineupRequestValidator>();
+        services.AddSingleton<IValidator<ApproveLineupRequest>, ApproveLineupRequestValidator>();
+        services.AddSingleton<IValidator<ReturnLineupRequest>, ReturnLineupRequestValidator>();
+        services.AddScoped<MoveLineupHandler>();
         services.AddSeeder<DemoFixtureSeeder>();
     }
 
@@ -146,6 +152,7 @@ public sealed class MatchOperationsModule : IModule
         GetLineupEndpoint.Map(contest);
         ListLineupCandidatesEndpoint.Map(contest);
         SaveLineupEndpoint.Map(contest);
+        MoveLineupEndpoints.Map(contest);
         ListContestsEndpoints.Map(groups.Admin);
 
         var policies = FixturePoliciesEndpoints.Group(groups.Admin);

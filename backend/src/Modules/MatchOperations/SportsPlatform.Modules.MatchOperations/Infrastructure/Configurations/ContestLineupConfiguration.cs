@@ -17,6 +17,8 @@ internal sealed class ContestLineupConfiguration : IEntityTypeConfiguration<Cont
         {
             table.HasCheckConstraint("ck_contest_lineups_side", $"side IN ({EnumColumns.SqlList<ContestSide>()})");
             table.HasCheckConstraint("ck_contest_lineups_status", $"status IN ({EnumColumns.SqlList<LineupStatus>()})");
+            table.HasCheckConstraint("ck_contest_lineups_revision", "(revision = 0 AND rules_version IS NULL AND status = 'DRAFT') OR (revision > 0 AND rules_version > 0)");
+            table.HasCheckConstraint("ck_contest_lineups_short_confirmed", "NOT short_confirmed OR status <> 'DRAFT'");
         });
 
         builder.Property(l => l.Side).HasConversion(EnumColumns.UpperSnake<ContestSide>()).HasMaxLength(20)
@@ -25,6 +27,10 @@ internal sealed class ContestLineupConfiguration : IEntityTypeConfiguration<Cont
         builder.Property(l => l.TeamId).IsPersonalData(PersonalDataClass.Internal);
         builder.Property(l => l.Status).HasConversion(EnumColumns.UpperSnake<LineupStatus>()).HasMaxLength(20)
             .IsPersonalData(PersonalDataClass.Internal);
+
+        builder.Property(l => l.Revision).IsPersonalData(PersonalDataClass.Internal);
+        builder.Property(l => l.RulesVersion).IsPersonalData(PersonalDataClass.Internal);
+        builder.Property(l => l.ShortConfirmed).IsPersonalData(PersonalDataClass.Internal);
 
         // Only a published contest has lineups, and those are never deleted.
         builder.HasOne<Contest>().WithMany()
@@ -46,6 +52,19 @@ internal sealed class ContestLineupConfiguration : IEntityTypeConfiguration<Cont
             .HasConstraintName("fk_contest_lineup_staff_contest_lineups")
             .OnDelete(DeleteBehavior.Cascade);
         builder.Navigation(l => l.Staff).HasField("_staff").UsePropertyAccessMode(PropertyAccessMode.Field);
+
+        builder.HasMany(l => l.Revisions).WithOne()
+            .HasForeignKey(r => new { r.TenantId, r.LineupId })
+            .HasPrincipalKey(l => new { l.TenantId, l.Id })
+            .HasConstraintName("fk_contest_lineup_revisions_contest_lineups")
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.Navigation(l => l.Revisions).HasField("_revisions").UsePropertyAccessMode(PropertyAccessMode.Field);
+        builder.HasMany(l => l.StatusChanges).WithOne()
+            .HasForeignKey(c => new { c.TenantId, c.LineupId })
+            .HasPrincipalKey(l => new { l.TenantId, l.Id })
+            .HasConstraintName("fk_contest_lineup_status_changes_contest_lineups")
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.Navigation(l => l.StatusChanges).HasField("_statusChanges").UsePropertyAccessMode(PropertyAccessMode.Field);
 
         builder.HasIndex(l => new { l.TenantId, l.ContestId, l.Side }).IsUnique();
     }

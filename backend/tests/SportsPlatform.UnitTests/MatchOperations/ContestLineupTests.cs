@@ -1,13 +1,17 @@
+using System.Text.Json.Nodes;
+using SportsPlatform.BuildingBlocks.Actors;
 using SportsPlatform.Modules.MatchOperations.Domain;
 
 namespace SportsPlatform.UnitTests.MatchOperations;
 
-/// <summary>A lineup's draft (S11 D6): who has one, and that a save replaces the whole selection.</summary>
+/// <summary>A lineup (S11 D6, D8): who has one, that a save replaces the whole selection, and its moves with their history.</summary>
 public sealed class ContestLineupTests
 {
     private static readonly SelectedPlayer _john = new(Guid.CreateVersion7(), Guid.CreateVersion7(), "1", "GK", ["WICKET_KEEPER", "CAPTAIN"]);
     private static readonly SelectedPlayer _brian = new(Guid.CreateVersion7(), Guid.CreateVersion7(), null, null, []);
     private static readonly SelectedStaff _charles = new(Guid.CreateVersion7(), "HEAD_COACH");
+
+    private static readonly DateTimeOffset _now = new(2027, 2, 6, 9, 0, 0, TimeSpan.Zero);
 
     private static readonly PlannedContest _planned = new(
         Guid.CreateVersion7(), 1, "MAIN", Guid.CreateVersion7(), 2, "FINAL", Guid.CreateVersion7(), "FINAL_1", 1,
@@ -51,6 +55,59 @@ public sealed class ContestLineupTests
         var slot = Contest.Generate(Guid.CreateVersion7(), Guid.CreateVersion7(), "FOOTBALL_ASSOCIATION", Guid.CreateVersion7(), _planned);
         Should.Throw<ArgumentException>(() => ContestLineup.Create(slot.Participants[1]));
     }
+
+    [Fact]
+    public void A_submission_keeps_its_selection_and_each_move_is_recorded()
+    {
+        var lineup = Lineup();
+        lineup.Replace(new([_john], [_brian], [_charles]));
+        var added = Guid.CreateVersion7();
+
+        lineup.Submit(Entries(john: added), requiresApproval: true, rulesVersion: 2, isShort: true, SystemActor.Instance, _now);
+        (lineup.Status, lineup.Revision, lineup.RulesVersion, lineup.ShortConfirmed).ShouldBe((LineupStatus.Submitted, 1, 2, true));
+        var first = lineup.Revisions.ShouldHaveSingleItem();
+        (first.Revision, first.Kind, first.RulesVersion, first.ShortConfirmed, first.Reason).ShouldBe((1, LineupRevisionKind.Submit, 2, true, null));
+        lineup.Players[0].RosterEntryId.ShouldBe(added, "taken off the roster and added again");
+        var starter = JsonNode.Parse(first.CanonicalJson)!["starters"]![0]!;
+        starter["rosterEntryId"]!.GetValue<Guid>().ShouldBe(added);
+        starter["specialRoles"]!.AsArray().Select(r => r!.GetValue<string>()).ShouldBe(["CAPTAIN", "WICKET_KEEPER"]);
+
+        lineup.Approve(Entries(), rulesVersion: 3, SystemActor.Instance, _now);
+        (lineup.Status, lineup.Revision, lineup.RulesVersion, first.RulesVersion).ShouldBe((LineupStatus.Approved, 1, 3, 2));
+
+        var kept = first.CanonicalJson;
+        lineup.Return(" Wrong captain ", SystemActor.Instance, _now);
+        (lineup.Status, lineup.ShortConfirmed, lineup.Players.Count).ShouldBe((LineupStatus.Draft, false, 2));
+        lineup.Replace(new([_brian], [], []));
+        lineup.Submit(Entries(), requiresApproval: false, rulesVersion: 3, isShort: false, SystemActor.Instance, _now);
+        (lineup.Status, lineup.Revision).ShouldBe((LineupStatus.Approved, 2));
+        first.CanonicalJson.ShouldBe(kept);
+
+        lineup.StatusChanges.Select(c => (c.Revision, c.FromStatus, c.ToStatus, c.Reason)).ShouldBe(
+        [
+            (1, LineupStatus.Draft, LineupStatus.Submitted, null), (1, LineupStatus.Submitted, LineupStatus.Approved, null),
+            (1, LineupStatus.Approved, LineupStatus.Draft, "Wrong captain"), (2, LineupStatus.Draft, LineupStatus.Approved, null),
+        ]);
+    }
+
+    [Fact]
+    public void Any_other_move_throws()
+    {
+        var draft = Lineup();
+        draft.Replace(new([_john], [], []));
+        Should.Throw<InvalidOperationException>(() => draft.Approve(Entries(), 1, SystemActor.Instance, _now));
+        Should.Throw<InvalidOperationException>(() => draft.Return("Wrong captain", SystemActor.Instance, _now));
+
+        draft.Submit(Entries(), requiresApproval: false, rulesVersion: 1, isShort: false, SystemActor.Instance, _now);
+        Should.Throw<InvalidOperationException>(() => draft.Submit(Entries(), true, 1, false, SystemActor.Instance, _now));
+        Should.Throw<InvalidOperationException>(() => draft.Approve(Entries(), 1, SystemActor.Instance, _now));
+        Should.Throw<InvalidOperationException>(() => draft.Replace(new([_brian], [], [])));
+        Should.Throw<ArgumentException>(() => draft.Return(" ", SystemActor.Instance, _now));
+        draft.Revisions.Count.ShouldBe(1);
+    }
+
+    private static Dictionary<Guid, Guid> Entries(Guid? john = null) =>
+        new() { [_john.PersonId] = john ?? _john.RosterEntryId, [_brian.PersonId] = _brian.RosterEntryId };
 
     private static ContestLineup Lineup() => ContestLineup.Create(
         Contest.Generate(Guid.CreateVersion7(), Guid.CreateVersion7(), "FOOTBALL_ASSOCIATION", Guid.CreateVersion7(), _planned).Participants[0]);

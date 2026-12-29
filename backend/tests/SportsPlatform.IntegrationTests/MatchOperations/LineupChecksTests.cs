@@ -78,7 +78,7 @@ public sealed class LineupChecksTests(PostgresFixture fixture) : LineupsTest(fix
         Problems(await setup.Owner.ReadJsonAsync(path, Ct)).ShouldBeNull();
         await PublishContestAsync(setup, contest.Id, "DELAYED");
         Problems(await setup.Owner.ReadJsonAsync(path, Ct)).ShouldNotBeNull();
-        await ExecuteAsync(setup.Tenant, context => context.Database.ExecuteSqlAsync($"UPDATE operations.contest_lineups SET status = 'SUBMITTED'", Ct));
+        await ExecuteAsync(setup.Tenant, context => context.Database.ExecuteSqlAsync($"UPDATE operations.contest_lineups SET status = 'APPROVED', revision = 1, rules_version = 1", Ct));
         Problems(await setup.Owner.ReadJsonAsync(path, Ct)).ShouldBeNull();
     }
 
