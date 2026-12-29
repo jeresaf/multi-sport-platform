@@ -98,6 +98,10 @@ public sealed class LineupMovesTests(PostgresFixture fixture) : LineupsTest(fixt
         var waiting = await setup.Owner.ReadJsonAsync(path, Ct);
         (Text(waiting, "status"), VersionOf(waiting), Items(waiting, "problems").Count).ShouldBe(("SUBMITTED", VersionOf(submitted), 2));
 
+        var audited = (await LineupAuditAsync()).Single(e => e.ActionCode == "lineup.approve" && e.ErrorCode == "LINEUP_INVALID");
+        audited.Outcome.ShouldNotBe(AuditOutcome.Success);
+        audited.EntityId.ShouldNotBeNull();
+
         // Sent back, put right and submitted again under the new rules.
         var returned = await PostOkAsync(setup.Owner, path + "/return", new { reason = "Brian has left", version = VersionOf(waiting) });
         object[] starters = [Player(players[0], "1", "GK", "CAPTAIN"), .. players[2..12].Select(p => Player(p))];
@@ -139,6 +143,40 @@ public sealed class LineupMovesTests(PostgresFixture fixture) : LineupsTest(fixt
         ErrorsOf(await RefusedAsync(
                 setup.Owner, path + "/approve", new { version = VersionOf(submitted) }, HttpStatusCode.UnprocessableEntity, "LINEUP_INVALID"))
             .ShouldBe([("starters", "LINEUP_SHORT")]);
+    }
+
+    [Fact]
+    public async Task A_player_added_to_the_roster_again_keeps_the_entry_they_have_at_each_check()
+    {
+        var team = await TeamAsync(requiresApproval: true);
+        var (setup, path, brian) = (team.Side.Setup, team.Path, team.Players[1]);
+        var draft = await SavedAsync(setup.Owner, path, Selection(Starters(team.Players)));
+        var atSave = EntryOf(draft);
+
+        await AddAgainAsync();
+        var submitted = await MovedAsync(setup.Owner, path, "submit", draft);
+        var atSubmission = EntryOf(submitted);
+        atSubmission.ShouldNotBe(atSave);
+        await AddAgainAsync();
+        var approved = await MovedAsync(setup.Owner, path, "approve", submitted);
+        EntryOf(approved).ShouldNotBe(atSubmission);
+
+        EntryOf(await setup.Owner.ReadJsonAsync(path, Ct)).ShouldBe(EntryOf(approved));
+        var revision = await InTenantAsync(setup.Tenant, context => context.Set<ContestLineupRevision>().AsNoTracking().SingleAsync(Ct));
+        JsonNode.Parse(revision.CanonicalJson)!["starters"]![1]!["rosterEntryId"]!.GetValue<Guid>().ShouldBe(atSubmission);
+
+        static Guid EntryOf(JsonElement lineup) => Items(lineup, "starters")[1].GetProperty("rosterEntryId").GetGuid();
+
+        async Task AddAgainAsync()
+        {
+            var roster = await RosterPathAsync(team.Side);
+            await PostOkAsync(setup.Owner, $"{roster}/lock", new { });
+            await PostOkAsync(setup.Owner, $"{roster}/reopen", new { reason = "An entry was wrong" });
+            var entry = Id(RosterRequests.EntryOf(await setup.Owner.ReadJsonAsync(roster, Ct), brian));
+            await PostOkAsync(setup.Owner, $"{roster}/entries/{entry}/remove", new { reason = "Entered by mistake" });
+            await RosterRequests.AddEntryAsync(setup.Owner, roster, new { personId = brian });
+            await ApproveRosterAsync(team.Side);
+        }
     }
 
     [Fact]
