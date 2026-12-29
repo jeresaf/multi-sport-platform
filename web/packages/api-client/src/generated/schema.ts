@@ -5699,8 +5699,8 @@ export interface components {
          */
         ContestCheck: "PARTICIPANTS_CONFIRMED" | "EDITION_IN_PROGRESS" | "LINEUPS_APPROVED" | "OFFICIALS_MINIMUM" | "VENUE_SET";
         /**
-         * @description A check: `problems` says what is missing, empty when it `PASSED`. `override` is the word given for the current
-         *     schedule, also when the check has passed since.
+         * @description A check: `problems` says what is missing, empty when it `PASSED`. `override` is the one recorded for the
+         *     current schedule, kept even if the check has passed since.
          */
         ContestCheckResponse: {
             check: components["schemas"]["ContestCheck"];
@@ -5800,7 +5800,7 @@ export interface components {
         ContestOfficialsResponse: {
             items: components["schemas"]["ContestOfficialResponse"][];
         };
-        /** @description Whether nothing keeps a contest from starting but its day (S11 D10): `ready` when no check is `FAILED`. */
+        /** @description A contest's readiness (S11 D10). `ready` is true when no check is `FAILED`; it says nothing of the contest's day. */
         ContestReadinessResponse: {
             ready: boolean;
             checks: components["schemas"]["ContestCheckResponse"][];

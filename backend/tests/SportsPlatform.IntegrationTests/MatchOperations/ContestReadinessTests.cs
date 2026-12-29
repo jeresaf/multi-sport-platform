@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using SportsPlatform.BuildingBlocks.Actions;
 using SportsPlatform.BuildingBlocks.Actors;
 using SportsPlatform.BuildingBlocks.Auditing;
@@ -11,6 +12,7 @@ using SportsPlatform.IntegrationTests.Infrastructure;
 using SportsPlatform.IntegrationTests.Registry;
 using SportsPlatform.Modules.Identity.Domain.Roles;
 using SportsPlatform.Modules.MatchOperations.Domain;
+using SportsPlatform.Modules.MatchOperations.Features.Contests.ListContests;
 using SportsPlatform.Modules.Registry.Domain.People;
 using SportsPlatform.Modules.Registry.Domain.People.Profiles;
 using SportsPlatform.Modules.Registry.Domain.Venues;
@@ -39,6 +41,7 @@ public sealed class ContestReadinessTests(PostgresFixture fixture) : LineupsTest
         var bare = await ReadinessAsync(setup, contest);
         bare.EnumerateObject().Select(p => p.Name).ShouldBe(["ready", "checks"]);
         bare.GetProperty("ready").GetBoolean().ShouldBeFalse();
+        var queries = await BoardQueriesAsync();
         Items(bare, "checks")[0].EnumerateObject().Select(p => p.Name).ShouldBe(["check", "status", "overridable", "problems", "override"]);
         Items(bare, "checks").Select(c => (Text(c, "check"), Text(c, "status"), c.GetProperty("overridable").GetBoolean())).ShouldBe(
         [
@@ -66,6 +69,7 @@ public sealed class ContestReadinessTests(PostgresFixture fixture) : LineupsTest
         await ApproveAwayAsync(setup, contest);
         ProblemsOf(await ReadinessAsync(setup, contest), _lineups).ShouldBe([("LINEUP_INVALID", "HOME")]);
         (await FailedOnBoardAsync(setup, contest)).ShouldBe([_officials, _venueSet]);
+        (await BoardQueriesAsync()).ShouldBe(queries, "an approved lineup costs the board no query");
 
         await AssignAsync(setup, contest, await RefereeAsync(setup));
         var ground = await GroundAsync(setup, "Bukoto Community Stadium");
@@ -77,6 +81,9 @@ public sealed class ContestReadinessTests(PostgresFixture fixture) : LineupsTest
         ProblemsOf(await ReadinessAsync(setup, contest), _venueSet).ShouldBeEmpty();
         await SetVenueAsync(setup, ground, VenueStatus.Closed);
         ProblemsOf(await ReadinessAsync(setup, contest), _venueSet).ShouldBe([("VENUE_CLOSED", null)]);
+
+        async Task<int> BoardQueriesAsync() => (await CountQueriesAsync(setup.Tenant, services => services.GetRequiredService<ListContestsHandler>()
+            .HandleAsync(null, new ContestsQuery(new DateOnly(2027, 1, 1), null, null, null, null, 100, null), Ct))).Queries;
     }
 
     [Fact]
@@ -167,6 +174,8 @@ public sealed class ContestReadinessTests(PostgresFixture fixture) : LineupsTest
         audit.Where(e => e.ErrorCode != "VALIDATION_INVALID_REQUEST").ShouldAllBe(e => e.EntityId == contest && e.EntityType == "Contest");
         audit.Count(e => e.Outcome == AuditOutcome.Failure && e.ErrorCode == "CONTEST_CHECK_NOT_OVERRIDABLE").ShouldBe(3);
         audit.Where(e => e.Outcome == AuditOutcome.Success).ShouldAllBe(e => e.Reason!.Trim() == _why && e.Metadata!.Contains("scheduleVersion"));
+        audit.Count(e => e.Outcome == AuditOutcome.Success && e.Metadata!.Contains(_venueSet)).ShouldBe(2);
+        audit.Count(e => e.Outcome == AuditOutcome.Success && e.Metadata!.Contains(_officials)).ShouldBe(1);
 
         async Task NotOverridableAsync(string check) => ErrorsOf(await RefusedAsync(
                 setup.Owner, OverridesPath(contest), new { checks = new[] { check }, reason = _why },
@@ -236,11 +245,14 @@ public sealed class ContestReadinessTests(PostgresFixture fixture) : LineupsTest
     [Fact]
     public async Task A_late_contest_is_judged_by_the_rules_in_force_now()
     {
-        var setup = await PublishedAsync(entrants: 2);
-        var contest = (await ContestsAsync(setup.Tenant))[0].Id;
+        var team = await TeamAsync();
+        var (setup, contest) = (team.Side.Setup, team.Contest);
+        await MovedAsync(setup.Owner, team.Path, "submit", await SavedAsync(setup.Owner, team.Path, Selection(Starters(team.Players))));
         App.Clock.SetUtcNow(new DateTimeOffset(2027, 2, 6, 12, 0, 0, TimeSpan.Zero));
-        await AmendAsync(setup, "requires_approval", true);
+        ProblemsOf(await ReadinessAsync(setup, contest), _lineups).ShouldBe([("LINEUP_MISSING", "AWAY")]);
+        await AmendAsync(setup, "starters", 12);
 
+        ProblemsOf(await ReadinessAsync(setup, contest), _lineups).ShouldBe([("LINEUP_INVALID", "HOME"), ("LINEUP_MISSING", "AWAY")]);
         (await ContestAsync(setup, contest)).GetProperty("rulesVersion").GetInt32().ShouldBe(2);
         await PublishContestAsync(setup, contest, "LIVE");
         await ExecuteAsync(setup.Tenant, context => context.Database.ExecuteSqlAsync(

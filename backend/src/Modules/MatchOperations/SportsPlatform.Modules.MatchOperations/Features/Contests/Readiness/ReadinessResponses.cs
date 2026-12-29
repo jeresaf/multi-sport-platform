@@ -5,7 +5,7 @@ using SportsPlatform.Modules.MatchOperations.Features.Contests.Lineups;
 
 namespace SportsPlatform.Modules.MatchOperations.Features.Contests.Readiness;
 
-/// <summary>Whether nothing keeps a contest from starting but its day (S11 D10): <c>ready</c> when no check is <c>FAILED</c>.</summary>
+/// <summary>A contest's readiness (S11 D10). <c>ready</c> is true when no check is <c>FAILED</c>; it says nothing of the contest's day.</summary>
 public sealed record ContestReadinessResponse(
     [property: PersonalData(PersonalDataClass.Internal)] bool Ready,
     [property: PersonalData(PersonalDataClass.Internal)] IReadOnlyList<ContestCheckResponse> Checks)
@@ -22,8 +22,8 @@ public enum ContestCheckStatus
 }
 
 /// <summary>
-/// A check: <c>problems</c> says what is missing, empty when it <c>PASSED</c>. <c>override</c> is the word given for the current
-/// schedule, also when the check has passed since.
+/// A check: <c>problems</c> says what is missing, empty when it <c>PASSED</c>. <c>override</c> is the one recorded for the
+/// current schedule, kept even if the check has passed since.
 /// </summary>
 public sealed record ContestCheckResponse(
     [property: PersonalData(PersonalDataClass.Internal)] ContestCheck Check,

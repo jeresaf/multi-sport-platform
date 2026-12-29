@@ -1,3 +1,4 @@
+using System.Data;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -30,6 +31,8 @@ public sealed class GetContestHandler(
 {
     public async Task<Result<ContestResponse>> HandleAsync(Guid contestId, CancellationToken cancellationToken)
     {
+        // One snapshot of the contest, so that its status, schedule and readiness agree while someone moves it.
+        await using var transaction = await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
         var contests = context.Set<Contest>().AsNoTracking().Where(c => c.Id == contestId && c.Publication == FixturePublication.Published);
         if (await contests.SingleOrDefaultAsync(cancellationToken) is not { } contest)
         {
@@ -42,7 +45,6 @@ public sealed class GetContestHandler(
         var edition = (await competitions.GetEditionsAsync([contest.EditionId], cancellationToken)).Single();
         var window = TimeSpan.FromMinutes(await settings.GetStartingSoonMinutesAsync(tenantId, cancellationToken));
 
-        // A published contest is never deleted, so it is still there; what a move changed meanwhile is read here.
         var fixture = (await reader.ReadAsync(structure, contests, cancellationToken)).Single();
         var now = timeProvider.GetUtcNow();
         return Result.Success(new ContestResponse(

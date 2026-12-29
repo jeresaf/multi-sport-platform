@@ -561,7 +561,7 @@ plan, the rest the builder's)
 - The board judges lineups lightly: whether each side's is approved, not whether its players still may play. The contest's own read
   judges both again, and so will the start. So the board can say nothing is missing when the contest's page does.
 - A contest still to start after its planned start is judged by the rules in force now, since that is what it would start under.
-  D6's "in force" and the read's `rulesVersion` follow it, for lineups too.
+  D7's "in force" and the read's `rulesVersion` follow it, for lineups too.
 - An override covers its check whatever fails it, also something that goes wrong later. It can't be withdrawn. It shows with
   the check after that has passed on its own, and counts again if it fails again, until a reschedule.
 - `readiness` is null unless the contest is `NOT_STARTED` or `DELAYED`. A check the rules don't ask for isn't listed.

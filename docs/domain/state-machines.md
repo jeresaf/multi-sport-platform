@@ -470,8 +470,8 @@ set by the result workflow; a replay is a new contest linked by `replay_of_conte
 
 For a contest that is `NOT_STARTED` or `DELAYED`, each check is `PASSED`, `FAILED` or `OVERRIDDEN`; it is ready when none is
 `FAILED`. `PARTICIPANTS_CONFIRMED` and `EDITION_IN_PROGRESS` are always checked and never overridden. `LINEUPS_APPROVED`,
-`OFFICIALS_MINIMUM` and `VENUE_SET` are checked when the rules name them, and `contest.readiness.override` (reason) lets one that
-fails pass, whatever fails it. An override can't be withdrawn; a reschedule ends it. Starting on readiness comes with S11-T5b.
+`OFFICIALS_MINIMUM` and `VENUE_SET` are checked when the rules name them, and `contest.readiness.override` (reason) lets the
+contest start without one that fails, whatever the cause. An override can't be withdrawn; a reschedule ends it. Starting on readiness comes with S11-T5b.
 
 ### Sport phase (derived from PERIOD events, stored for convenience)
 
