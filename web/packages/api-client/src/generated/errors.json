@@ -567,7 +567,7 @@
     {
       "code": "LINEUP_STARTERS_TOO_FEW",
       "status": 422,
-      "message": "There are fewer starters than the sport can be played with.",
+      "message": "There are fewer starters than the rules allow.",
       "owner": "Match Operations"
     },
     {

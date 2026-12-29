@@ -6,8 +6,10 @@ using SportsPlatform.IntegrationTests.Api;
 using SportsPlatform.IntegrationTests.Competitions;
 using SportsPlatform.IntegrationTests.Infrastructure;
 using SportsPlatform.IntegrationTests.Registry;
+using SportsPlatform.IntegrationTests.TeamOperations;
 using SportsPlatform.Modules.Identity.Domain.Roles;
 using SportsPlatform.Modules.MatchOperations.Domain;
+using SportsPlatform.Modules.Registry.Domain.People;
 using static SportsPlatform.IntegrationTests.Competitions.EditionRequests;
 
 namespace SportsPlatform.IntegrationTests.MatchOperations;
@@ -30,6 +32,11 @@ public sealed class LineupChecksTests(PostgresFixture fixture) : LineupsTest(fix
             players.Add(await PlayerAsync(home, name, "Okello", $"{index + 1}", new DateOnly(1998, 4, 2)));
         }
 
+        var charles = await StaffAssignmentRequests.SaveStaffAsync(
+            App.Services, setup.Tenant, new PersonBiodata("Charles", "Mwesigwa"), (Football, "HEAD_COACH"));
+        var assignment = Id(await StaffAssignmentRequests.AddStaffAsync(
+            setup.Owner, home.Team, new { personId = charles.Id, role = "HEAD_COACH", startDate = "2026-01-01" }));
+        object[] staff = [new { personId = charles.Id, role = "HEAD_COACH" }];
         var path = LineupPath(contest.Id);
         Problems(await setup.Owner.ReadJsonAsync(path, Ct)).ShouldBeNull("nobody has saved one");
         var empty = await SavedAsync(setup.Owner, path, Selection());
@@ -41,21 +48,24 @@ public sealed class LineupChecksTests(PostgresFixture fixture) : LineupsTest(fix
         await RosterRequests.LowerRosterMinimumAsync(App.Services, setup.Tenant, setup.Edition);
         await ApproveRosterAsync(home);
         object[] starters = [Player(players[0], "1", "GK", "CAPTAIN"), .. players[1..11].Select(p => Player(p))];
-        var full = await SavedAsync(setup.Owner, path, Selection(starters, [Player(players[11])], version: VersionOf(empty)));
+        var full = await SavedAsync(setup.Owner, path, Selection(starters, [Player(players[11])], staff, VersionOf(empty)));
         Codes(full).ShouldBeEmpty();
 
         var shortTeam = await SavedAsync(setup.Owner, path, Selection(starters[..7], [Player(players[11])], version: VersionOf(full)));
         Codes(shortTeam).ShouldBe(["LINEUP_SHORT"]);
-        var saved = await SavedAsync(setup.Owner, path, Selection(starters, [Player(players[11])], version: VersionOf(shortTeam)));
+        var saved = await SavedAsync(setup.Owner, path, Selection(starters, [Player(players[11])], staff, VersionOf(shortTeam)));
 
         // Changes elsewhere show at the next read, and nothing of the lineup changes.
         await EndMembershipAsync(home, players[1]);
+        await PostOkAsync(
+            setup.Owner, $"{StaffAssignmentRequests.AssignmentPath(home.Team, assignment)}/end", new { endReason = "RELEASED", endDate = "2026-10-01" });
         await PostOkAsync(setup.Owner, $"/api/admin/v1/people/{players[11]}/deactivate", new { reason = "Moved abroad" });
         await AmendRulesAsync(setup.Owner, setup.League, setup.Edition, benchMax: 0, "Board decision, 12 October");
         var later = await setup.Owner.ReadJsonAsync(path, Ct);
         Problems(later)!.Select(p => (Text(p, "code"), Text(p, "field"))).ShouldBe(
         [
             ("LINEUP_BENCH_TOO_MANY", "bench"), ("LINEUP_PLAYER_INELIGIBLE", "starters[1].personId"), ("LINEUP_PLAYER_NOT_ACTIVE", "bench[0].personId"),
+            ("LINEUP_STAFF_NOT_AT_TEAM", "staff[0]"),
         ]);
         VersionOf(later).ShouldBe(VersionOf(saved));
 

@@ -100,7 +100,7 @@ the message is the default title and may change.
 | `LINEUP_SPECIAL_ROLE_NOT_ONE` | 422 | Exactly one starter must have this special role. | Match Operations |
 | `LINEUP_SPECIAL_ROLE_UNKNOWN` | 422 | The sport has no such special role. | Match Operations |
 | `LINEUP_STAFF_NOT_AT_TEAM` | 422 | This person isn't active staff of the team in that role on the fixture's day. | Match Operations |
-| `LINEUP_STARTERS_TOO_FEW` | 422 | There are fewer starters than the sport can be played with. | Match Operations |
+| `LINEUP_STARTERS_TOO_FEW` | 422 | There are fewer starters than the rules allow. | Match Operations |
 | `LINEUP_STARTERS_TOO_MANY` | 422 | There are more starters than the rules allow. | Match Operations |
 | `LINEUP_STATUS_INVALID` | 409 | The lineup's status doesn't allow this change. | Match Operations |
 | `LINEUP_TEAM_UNDECIDED` | 409 | The side's team isn't known yet, so it has no lineup. | Match Operations |

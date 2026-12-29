@@ -54,7 +54,7 @@ public static class MatchOperationsErrors
         "LINEUP_STAFF_NOT_AT_TEAM", "This person isn't active staff of the team in that role on the fixture's day.", ErrorKind.Unprocessable);
 
     public static readonly Error LineupStartersTooFew = new(
-        "LINEUP_STARTERS_TOO_FEW", "There are fewer starters than the sport can be played with.", ErrorKind.Unprocessable);
+        "LINEUP_STARTERS_TOO_FEW", "There are fewer starters than the rules allow.", ErrorKind.Unprocessable);
 
     public static readonly Error LineupStartersTooMany = new(
         "LINEUP_STARTERS_TOO_MANY", "There are more starters than the rules allow.", ErrorKind.Unprocessable);

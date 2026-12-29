@@ -516,7 +516,11 @@ plan, the rest the builder's)
   `LINEUP_PLAYER_NOT_ACTIVE`.
 - Position limits are the frozen rules' (`lineup.positions`), not the definition's defaults, as rulesets.md says. A limit names
   a position or a group; a starter without a position counts for none.
-- A draft's `problems` are judged at each read, never stored. They are null without a draft, and for a contest whose lineups
-  can't change. The answer has codes, not why someone is ineligible: the roster shows that.
+- A draft's `problems` are judged at each read, never stored. They are null without a draft lineup, and for a contest that
+  has started, is over, postponed or cancelled. The answer has codes, not why someone is ineligible: the roster shows that.
 - Candidates are the roster's active entries, picked already or not; nobody is left out for being ineligible, so that a manager
-  sees why someone is missing. They are refused, like a save, for a side without a team and a contest that can't change.
+  sees why someone is missing. They are refused, like a save, for a side without a team and by the contest's
+  own status. Neither read looks at an archived competition or a cancelled edition; a save does.
+- For T4b: the check knows people, not roster entries. Someone taken off the roster and added again has a new entry, so submit
+  and late change store the current entry's ID before they write a revision.
+- `LINEUP_SHORT` and `LINEUP_STARTERS_TOO_FEW` give the rules' full number as `min`, not the sport's minimum.
