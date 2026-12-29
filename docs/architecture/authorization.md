@@ -365,7 +365,7 @@ available while read-only) for every role holding `edition.read`, and `lineup.up
 T4c. S11-T4a2: `lineup.candidates` (`NONE`), granted with `lineup.update` to the same roles, so that a scorer
 or a manager of one competition sees whom a side can pick. S11-T4b1: `lineup.submit` (`REQUIRED`) for the same roles;
 `lineup.approve` (`REQUIRED`) and `lineup.return` (`REQUIRED_WITH_REASON`) for the first three, never a scorer (Q91). All are
-granted with `lineup.read` and scopable as it is. S11-T4b2: `lineup.late_change` (`REQUIRED_WITH_REASON`), granted with
+granted with `lineup.read` and scopable as `contest.read`. S11-T4b2: `lineup.late_change` (`REQUIRED_WITH_REASON`), granted with
 `lineup.candidates` to the roles that hold `lineup.submit`; the history is read with `lineup.read`.
 S11-T4c: `TEAM_MANAGER` holds `lineup.read`, `.candidates`, `.update` and `.submit` at its team, for the team's own door
 `/teams/{teamId}/contests/{contestId}/lineup`, and never `.approve`, `.return` or `.late_change`. A role at a team doesn't reach the

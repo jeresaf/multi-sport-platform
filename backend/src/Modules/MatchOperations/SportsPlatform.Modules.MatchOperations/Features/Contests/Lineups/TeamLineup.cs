@@ -103,7 +103,7 @@ public sealed class TeamLineupHandler(
         Func<ContestSide, Task<(ContestLineupResponse? Lineup, ProblemHttpResult? Refusal)>> change,
         CancellationToken cancellationToken)
     {
-        // Described before anything can refuse, so a refusal is audited; the handler says more once the side is known.
+        // Described before anything can refuse, so a refusal is audited. The handler describes it anew, by the contest and the side.
         audit.Describe(SaveLineupHandler.EntityType, null, metadata: new { contestId, teamId });
         if (await FindAsync(teamId, contestId, cancellationToken) is not var (contest, side))
         {

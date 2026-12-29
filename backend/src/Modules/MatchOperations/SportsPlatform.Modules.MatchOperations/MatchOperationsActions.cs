@@ -71,7 +71,7 @@ public static class MatchOperationsActions
 
     public static readonly ActionDefinition LineupRead = new(
         "lineup.read",
-        "View both sides' lineups for a published fixture: starters, bench, captain and staff; at a team, its own, and the other side's once play has begun.",
+        "View both sides' lineups for a published fixture: starters, bench, captain and staff; at a team, its own, and the other side's once play has begun, if it was approved.",
         ActionScope.Tenant,
         AuditRequirement.None,
         since: "S11",

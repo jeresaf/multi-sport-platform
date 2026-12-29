@@ -91,6 +91,61 @@ public sealed class TeamLineupTests(PostgresFixture fixture) : LineupsTest(fixtu
         await SaveRefusedAsync(setup.Owner, stranger, Selection(), HttpStatusCode.NotFound, "CONTEST_NOT_FOUND");
         await RefusedAsync(setup.Owner, stranger + "/submit", version, HttpStatusCode.NotFound, "CONTEST_NOT_FOUND");
         await ExecuteAsync(setup.Tenant, async context => (await context.Set<ContestLineup>().CountAsync(Ct)).ShouldBe(1));
+
+        // Every try to change something is audited, at the wrong door too.
+        var audit = await LineupAuditAsync();
+        audit.Count(e => e is { ActionCode: "lineup.update", Outcome: AuditOutcome.Success, EntityId: not null }).ShouldBe(1);
+        audit.Count(e => e is { ActionCode: "lineup.update", Outcome: AuditOutcome.Denied, ErrorCode: "AUTH_FORBIDDEN" }).ShouldBe(3);
+        audit.Count(e => e is { ActionCode: "lineup.submit", Outcome: AuditOutcome.Denied, ErrorCode: "AUTH_FORBIDDEN" }).ShouldBe(3);
+        var missed = audit.Where(e => e.ErrorCode == "CONTEST_NOT_FOUND").ToList();
+        missed.Select(e => e.ActionCode).ShouldBe(["lineup.update", "lineup.submit"], ignoreOrder: true);
+        missed.ShouldAllBe(e => e.Outcome == AuditOutcome.Failure && e.Metadata!.Contains(contest.ToString()) && e.Metadata.Contains("teamId"));
+    }
+
+    [Fact]
+    public async Task A_draft_or_another_tenant_s_contest_is_not_found_at_the_team_s_door()
+    {
+        var setup = await GeneratedAsync(entrants: 2);
+        var contest = (await ContestsAsync(setup.Tenant))[0].Id;
+        var path = TeamPath(setup.Teams[0], contest);
+        using var joan = await ManagerAsync(setup, setup.Teams[0]);
+        await NothingThereAsync(joan);
+
+        await PublishContestAsync(setup, contest, "NOT_STARTED");
+        Text(Own(await joan.ReadJsonAsync(path, Ct)), "status").ShouldBeNull();
+        var (_, stranger) = await FootballTenantAsync("elssc", IdentityRoles.TenantOwner);
+        await NothingThereAsync(stranger);
+
+        async Task NothingThereAsync(HttpClient client)
+        {
+            await GetRefusedAsync(client, path, HttpStatusCode.NotFound, "CONTEST_NOT_FOUND");
+            await GetRefusedAsync(client, path + "/candidates", HttpStatusCode.NotFound, "CONTEST_NOT_FOUND");
+            await SaveRefusedAsync(client, path, Selection(), HttpStatusCode.NotFound, "CONTEST_NOT_FOUND");
+            await RefusedAsync(client, path + "/submit", new { version = 1 }, HttpStatusCode.NotFound, "CONTEST_NOT_FOUND");
+        }
+    }
+
+    [Fact]
+    public async Task An_opponent_s_lineup_that_waits_for_approval_stays_hidden_after_the_start()
+    {
+        var team = await TeamAsync(requiresApproval: true);
+        var (setup, contest) = (team.Side.Setup, team.Contest);
+        var away = SideOf(setup, (await ContestsAsync(setup.Tenant)).Single(c => c.Id == contest), ContestSide.Away);
+        var path = TeamPath(away.Team, contest);
+        using var moses = await ManagerAsync(setup, away.Team);
+        var draft = await SavedAsync(setup.Owner, team.Path, Selection(Starters(team.Players)));
+        var submitted = await PostOkAsync(setup.Owner, team.Path + "/submit", new { version = VersionOf(draft) });
+        Text(submitted, "status").ShouldBe("SUBMITTED");
+
+        await PublishContestAsync(setup, contest, "LIVE");
+        var waiting = await moses.ReadJsonAsync(path, Ct);
+        Opponent(waiting).ShouldBe((true, false));
+        waiting.GetRawText().ShouldNotContain("Okello");
+
+        // What the start makes of an approved one (T5).
+        await ExecuteAsync(setup.Tenant, context => context.Database.ExecuteSqlAsync(
+            $"UPDATE operations.contest_lineups SET status = 'LOCKED' WHERE contest_id = {contest}", Ct));
+        Opponent(await moses.ReadJsonAsync(path, Ct)).ShouldBe((true, true));
     }
 
     [Fact]
