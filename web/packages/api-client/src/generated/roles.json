@@ -657,12 +657,16 @@
     {
       "code": "TEAM_MANAGER",
       "scope": "TENANT",
-      "description": "Their team's record, logo and badge, player memberships and staff assignments, and its registrations for competitions (apply, submit, withdraw); later roster and lineup drafts and submission.",
+      "description": "Their team's record, logo and badge, player memberships and staff assignments, and its registrations for competitions (apply, submit, withdraw), rosters and lineups (draft, submit).",
       "assignableAt": [
         "TEAM"
       ],
       "actions": [
         "fixture.read",
+        "lineup.candidates",
+        "lineup.read",
+        "lineup.submit",
+        "lineup.update",
         "player_membership.candidates",
         "player_membership.create",
         "player_membership.end",

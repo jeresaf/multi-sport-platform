@@ -53,6 +53,10 @@ public sealed class RoleCatalogueTests
         _roles.Find(IdentityRoles.TeamManager).ShouldNotBeNull().Actions.Order(StringComparer.Ordinal).ShouldBe(
         [
             "fixture.read",
+            "lineup.candidates",
+            "lineup.read",
+            "lineup.submit",
+            "lineup.update",
             "player_membership.candidates",
             "player_membership.create",
             "player_membership.end",
@@ -126,7 +130,7 @@ public sealed class RoleCatalogueTests
         markdown.ShouldContain("**Actions** is what a role grants today; **Description** is the role's purpose");
         markdown.ShouldContain("| `VIEWER` | TENANT | TENANT | `competition.read`, `contest.read`, `edition.read`, `fixture.read`, `fixture_policy.read`, `format.read`, `lineup.read`, `membership.read`, `organisation.read`, `person.read`, `player_membership.read`, `registration.read`, `roster.read`, `ruleset.read`, `sport.read`, `staff_assignment.read`, `stage.read`, `team.read`, `team_policy.read`, `tenant.capabilities.read`, `tenant.settings.read`, `tenant.sport.read`, `tenant.subscription.read`, `venue.read` | Read-only admin. |\n");
         markdown.ShouldContain("| `SCORER` | TENANT | TENANT, COMPETITION, CONTEST | `competition.read`, `contest.read`, `edition.read`, `fixture.read`, `format.read`, `lineup.candidates`, `lineup.late_change`, `lineup.read`, `lineup.submit`, `lineup.update`, `registration.read`, `roster.read`, `ruleset.read`, `sport.read`, `stage.read`, `tenant.capabilities.read`, `tenant.settings.read`, `tenant.sport.read` |");
-        markdown.ShouldContain("| `TEAM_MANAGER` | TENANT | TEAM | `fixture.read`, `player_membership.candidates`, `player_membership.create`, `player_membership.end`, `player_membership.read`, `player_membership.reinstate`, `player_membership.suspend`, `player_membership.update`, `registration.create`, `registration.read`, `registration.submit`, `registration.withdraw`, `roster.candidates`, `roster.eligibility.recheck`, `roster.entry.add`, `roster.entry.remove`, `roster.entry.update`, `roster.read`, `roster.submit`, `staff_assignment.candidates`, `staff_assignment.create`, `staff_assignment.end`, `staff_assignment.read`, `staff_assignment.reinstate`, `staff_assignment.suspend`, `team.badge.remove`, `team.badge.set`, `team.logo.remove`, `team.logo.set`, `team.read` |");
+        markdown.ShouldContain("| `TEAM_MANAGER` | TENANT | TEAM | `fixture.read`, `lineup.candidates`, `lineup.read`, `lineup.submit`, `lineup.update`, `player_membership.candidates`, `player_membership.create`, `player_membership.end`, `player_membership.read`, `player_membership.reinstate`, `player_membership.suspend`, `player_membership.update`, `registration.create`, `registration.read`, `registration.submit`, `registration.withdraw`, `roster.candidates`, `roster.eligibility.recheck`, `roster.entry.add`, `roster.entry.remove`, `roster.entry.update`, `roster.read`, `roster.submit`, `staff_assignment.candidates`, `staff_assignment.create`, `staff_assignment.end`, `staff_assignment.read`, `staff_assignment.reinstate`, `staff_assignment.suspend`, `team.badge.remove`, `team.badge.set`, `team.logo.remove`, `team.logo.set`, `team.read` |");
         markdown.ShouldContain("| `PLATFORM_SUPPORT` | PLATFORM | — | `plan.read`, `platform.audit.read`, `platform.capabilities.read`, `platform.outbox.read`, `platform.sport.read`, `subscription.read`, `tenant.read` |");
         markdown.ShouldNotContain("\r");
         json.ShouldNotContain("\r");

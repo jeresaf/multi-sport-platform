@@ -163,6 +163,7 @@ public static class IdentityRoles
         _teamRead, "team.logo.set", "team.logo.remove", "team.badge.set", "team.badge.remove", _playerMembershipRead,
         .. _playerMembershipChanges, _staffAssignmentRead, .. _staffAssignmentChanges, "registration.read",
         .. _teamRegistrationChanges, "registration.withdraw", "roster.read", .. _rosterEntryChanges, _fixtureRead,
+        "lineup.read", "lineup.candidates", "lineup.submit", "lineup.update",
     ];
 
     private static readonly string[] _tenantAdministration =
@@ -236,7 +237,7 @@ public static class IdentityRoles
         // (owner, S03-T3, T5). It holds its team's actions (S08 D13, Q65); the context reads come from the actions every
         // active member is granted (`grantedToEveryMember`, S08-T3b, Q61), not from this role.
         new(TeamManager, RoleScope.Tenant,
-            "Their team's record, logo and badge, player memberships and staff assignments, and its registrations for competitions (apply, submit, withdraw); later roster and lineup drafts and submission.",
+            "Their team's record, logo and badge, player memberships and staff assignments, and its registrations for competitions (apply, submit, withdraw), rosters and lineups (draft, submit).",
             _teamManagement, [AssignmentScope.Team]),
         new(DataEntry, RoleScope.Tenant,
             "Historical results entry and import dry runs (running an import needs COMPETITION_MANAGER or TENANT_ADMIN).",

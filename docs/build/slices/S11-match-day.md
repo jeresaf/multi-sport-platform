@@ -337,7 +337,7 @@ Acceptance:
       changed rule changes the answer (unit tests with two definitions, so that nothing assumes football).
 - [x] An ineligible, unregistered or inactive player is refused; every problem comes in one answer (tests).
 - [x] A late change needs a reason and keeps the earlier revision unchanged (test, including the row's bytes).
-- [ ] A team manager works on their own lineup only and can't see the opponent's before the start (authorization tests).
+- [x] A team manager works on their own lineup only and can't see the opponent's before the start (authorization tests).
 
 ### T5 — Readiness and the status machine (~4 PRs, about 2,000 lines)
 Deliver:
@@ -546,3 +546,12 @@ plan, the rest the builder's)
 - It is refused with `LINEUP_INVALID` like a submission, which also names people off the roster and codes the sport doesn't have.
 - The history is its own read, `GET …/history`, so that a lineup's own answer stays small. It has a submission's and a late change's
   selections, not the drafts between them, and names people as Registry does now.
+
+**S11-T4c** (2026-12-29; the defaults are the owner's on its plan)
+- Before the start the opponent's part says only whether its lineup is in (submitted or approved; a draft isn't). It counts as started
+  from `LIVE` on, `ABANDONED` included.
+- After it, the opponent's lineup shows only if it was approved: names, numbers, positions, special roles and staff. Its problems,
+  version and roster entries, and who is a minor, stay with its own team.
+- `returnReason` tells the team why its lineup came back, until it is submitted again. The history, with who made each move, is read
+  at the contest's door only.
+- The team's fixtures don't say their lineup's state yet: T6d adds it with the tab's links.
