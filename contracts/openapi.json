@@ -1514,6 +1514,19 @@
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
             ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
           }
         }
       }
@@ -2161,6 +2174,19 @@
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
             ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
           }
         }
       }
@@ -2261,6 +2287,19 @@
               "TENANT_BLOCKED",
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
+            ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
             ]
           }
         }
@@ -2573,6 +2612,19 @@
             "x-error-codes": [
               "AUTH_UNAUTHENTICATED"
             ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
           }
         }
       }
@@ -2697,6 +2749,19 @@
             },
             "x-error-codes": [
               "AUTH_UNAUTHENTICATED"
+            ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
             ]
           },
           "400": {
@@ -2843,6 +2908,19 @@
             },
             "x-error-codes": [
               "AUTH_UNAUTHENTICATED"
+            ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
             ]
           }
         }
@@ -2991,6 +3069,19 @@
             "x-error-codes": [
               "AUTH_UNAUTHENTICATED"
             ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
           }
         }
       }
@@ -3127,6 +3218,19 @@
               "AUTH_UNAUTHENTICATED"
             ]
           },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
+          },
           "400": {
             "description": "Problem Details; `code`: `VALIDATION_MALFORMED_REQUEST`",
             "content": {
@@ -3253,6 +3357,19 @@
             },
             "x-error-codes": [
               "AUTH_UNAUTHENTICATED"
+            ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
             ]
           }
         }
@@ -3554,6 +3671,19 @@
             },
             "x-error-codes": [
               "AUTH_UNAUTHENTICATED"
+            ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
             ]
           },
           "400": {
@@ -4241,6 +4371,19 @@
               "TENANT_BLOCKED",
               "TENANT_PROVISIONING"
             ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
           }
         }
       }
@@ -4489,6 +4632,19 @@
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
             ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
           }
         }
       }
@@ -4593,6 +4749,19 @@
               "TENANT_BLOCKED",
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
+            ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
             ]
           }
         }
@@ -4822,6 +4991,19 @@
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
             ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
           }
         }
       }
@@ -4958,6 +5140,19 @@
               "TENANT_BLOCKED",
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
+            ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
             ]
           }
         }
@@ -5096,6 +5291,19 @@
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
             ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
           }
         }
       }
@@ -5226,6 +5434,19 @@
               "TENANT_BLOCKED",
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
+            ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
             ]
           }
         }
@@ -5358,6 +5579,19 @@
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
             ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
           }
         }
       }
@@ -5488,6 +5722,19 @@
               "TENANT_BLOCKED",
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
+            ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
             ]
           }
         }
@@ -5635,6 +5882,19 @@
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
             ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
           }
         }
       }
@@ -5776,6 +6036,19 @@
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
             ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
           }
         }
       }
@@ -5915,6 +6188,19 @@
               "TENANT_READ_ONLY"
             ]
           },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
+          },
           "422": {
             "description": "Problem Details; `code`: `MEDIA_IMAGE_UNREADABLE`, `MEDIA_TYPE_NOT_ALLOWED`",
             "content": {
@@ -6045,6 +6331,19 @@
               "TENANT_BLOCKED",
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
+            ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
             ]
           },
           "400": {
@@ -6204,6 +6503,19 @@
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
             ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
           }
         }
       }
@@ -6345,6 +6657,19 @@
               "TENANT_BLOCKED",
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
+            ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
             ]
           }
         }
@@ -6496,6 +6821,19 @@
               "TENANT_READ_ONLY"
             ]
           },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
+          },
           "422": {
             "description": "Problem Details; `code`: `MEDIA_IMAGE_UNREADABLE`, `MEDIA_TYPE_NOT_ALLOWED`",
             "content": {
@@ -6644,6 +6982,19 @@
               "TENANT_READ_ONLY"
             ]
           },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
+          },
           "400": {
             "description": "Problem Details; `code`: `VALIDATION_MALFORMED_REQUEST`",
             "content": {
@@ -6761,6 +7112,19 @@
               "TENANT_BLOCKED",
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
+            ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
             ]
           },
           "400": {
@@ -6920,6 +7284,19 @@
               "TENANT_BLOCKED",
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
+            ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
             ]
           }
         }
@@ -7081,6 +7458,19 @@
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
             ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
           }
         }
       }
@@ -7227,6 +7617,19 @@
               "TENANT_BLOCKED",
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
+            ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
             ]
           }
         }
@@ -7382,6 +7785,19 @@
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
             ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
           }
         }
       }
@@ -7525,6 +7941,19 @@
               "TENANT_BLOCKED",
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
+            ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
             ]
           }
         }
@@ -7672,6 +8101,19 @@
               "TENANT_BLOCKED",
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
+            ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
             ]
           }
         }
@@ -7830,6 +8272,19 @@
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
             ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
           }
         }
       }
@@ -7973,6 +8428,19 @@
               "TENANT_BLOCKED",
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
+            ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
             ]
           }
         }
@@ -8120,6 +8588,19 @@
               "TENANT_BLOCKED",
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
+            ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
             ]
           }
         }
@@ -8278,6 +8759,19 @@
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
             ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
           }
         }
       }
@@ -8421,6 +8915,19 @@
               "TENANT_BLOCKED",
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
+            ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
             ]
           }
         }
@@ -8662,6 +9169,19 @@
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
             ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
           }
         }
       }
@@ -8762,6 +9282,19 @@
               "TENANT_BLOCKED",
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
+            ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
             ]
           }
         }
@@ -9119,6 +9652,19 @@
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
             ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
           }
         }
       }
@@ -9250,6 +9796,19 @@
               "TENANT_BLOCKED",
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
+            ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
             ]
           }
         }
@@ -9473,6 +10032,19 @@
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
             ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
           }
         }
       }
@@ -9694,6 +10266,19 @@
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
             ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
           }
         }
       }
@@ -9835,6 +10420,19 @@
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
             ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
           }
         }
       }
@@ -9967,6 +10565,19 @@
               "TENANT_BLOCKED",
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
+            ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
             ]
           }
         }
@@ -10128,6 +10739,19 @@
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
             ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
           }
         }
       }
@@ -10267,6 +10891,19 @@
               "TENANT_READ_ONLY"
             ]
           },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
+          },
           "422": {
             "description": "Problem Details; `code`: `MEDIA_IMAGE_TOO_SMALL`, `MEDIA_IMAGE_UNREADABLE`, `MEDIA_TYPE_NOT_ALLOWED`",
             "content": {
@@ -10400,6 +11037,19 @@
               "TENANT_READ_ONLY"
             ]
           },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
+          },
           "400": {
             "description": "Problem Details; `code`: `VALIDATION_MALFORMED_REQUEST`",
             "content": {
@@ -10501,6 +11151,19 @@
               "TENANT_BLOCKED",
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
+            ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
             ]
           }
         }
@@ -10606,6 +11269,19 @@
               "TENANT_BLOCKED",
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
+            ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
             ]
           }
         }
@@ -11015,6 +11691,19 @@
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
             ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
           }
         }
       }
@@ -11147,6 +11836,19 @@
               "TENANT_BLOCKED",
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
+            ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
             ]
           }
         }
@@ -11371,6 +12073,19 @@
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
             ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
           }
         }
       }
@@ -11517,6 +12232,19 @@
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
             ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
           }
         }
       }
@@ -11659,6 +12387,19 @@
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
             ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
           }
         }
       }
@@ -11791,6 +12532,19 @@
               "TENANT_BLOCKED",
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
+            ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
             ]
           }
         }
@@ -11952,6 +12706,19 @@
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
             ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
           }
         }
       }
@@ -12091,6 +12858,19 @@
               "TENANT_READ_ONLY"
             ]
           },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
+          },
           "422": {
             "description": "Problem Details; `code`: `MEDIA_IMAGE_TOO_SMALL`, `MEDIA_IMAGE_UNREADABLE`, `MEDIA_TYPE_NOT_ALLOWED`",
             "content": {
@@ -12222,6 +13002,19 @@
               "TENANT_BLOCKED",
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
+            ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
             ]
           },
           "400": {
@@ -12375,6 +13168,19 @@
               "TENANT_READ_ONLY"
             ]
           },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
+          },
           "422": {
             "description": "Problem Details; `code`: `MEDIA_IMAGE_TOO_SMALL`, `MEDIA_IMAGE_UNREADABLE`, `MEDIA_TYPE_NOT_ALLOWED`",
             "content": {
@@ -12508,6 +13314,19 @@
               "TENANT_READ_ONLY"
             ]
           },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
+          },
           "400": {
             "description": "Problem Details; `code`: `VALIDATION_MALFORMED_REQUEST`",
             "content": {
@@ -12610,6 +13429,19 @@
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
             ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
           }
         }
       }
@@ -12710,6 +13542,19 @@
               "TENANT_BLOCKED",
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
+            ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
             ]
           }
         }
@@ -13053,6 +13898,19 @@
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
             ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
           }
         }
       }
@@ -13184,6 +14042,19 @@
               "TENANT_BLOCKED",
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
+            ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
             ]
           }
         }
@@ -13406,6 +14277,19 @@
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
             ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
           }
         }
       }
@@ -13547,6 +14431,19 @@
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
             ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
           }
         }
       }
@@ -13679,6 +14576,19 @@
               "TENANT_BLOCKED",
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
+            ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
             ]
           }
         }
@@ -13840,6 +14750,19 @@
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
             ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
           }
         }
       }
@@ -13984,6 +14907,19 @@
               "TENANT_BLOCKED",
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
+            ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
             ]
           }
         }
@@ -14338,6 +15274,19 @@
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
             ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
           }
         }
       }
@@ -14477,6 +15426,19 @@
               "TENANT_BLOCKED",
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
+            ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
             ]
           }
         }
@@ -14623,6 +15585,19 @@
               "TENANT_BLOCKED",
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
+            ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
             ]
           }
         }
@@ -14777,6 +15752,19 @@
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
             ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
           }
         }
       }
@@ -14916,6 +15904,19 @@
               "TENANT_BLOCKED",
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
+            ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
             ]
           }
         }
@@ -15254,6 +16255,19 @@
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
             ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
           }
         }
       }
@@ -15399,6 +16413,19 @@
               "TENANT_BLOCKED",
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
+            ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
             ]
           }
         }
@@ -15552,6 +16579,19 @@
               "TENANT_BLOCKED",
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
+            ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
             ]
           }
         }
@@ -16110,6 +17150,19 @@
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
             ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
           }
         }
       }
@@ -16222,6 +17275,19 @@
               "TENANT_BLOCKED",
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
+            ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
             ]
           }
         }
@@ -16557,6 +17623,19 @@
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
             ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
           }
         }
       }
@@ -16689,6 +17768,19 @@
               "TENANT_BLOCKED",
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
+            ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
             ]
           }
         }
@@ -16903,6 +17995,19 @@
               "TENANT_READ_ONLY"
             ]
           },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
+          },
           "422": {
             "description": "Problem Details; `code`: `MEDIA_IMAGE_TOO_SMALL`, `MEDIA_IMAGE_UNREADABLE`, `MEDIA_TYPE_NOT_ALLOWED`",
             "content": {
@@ -17034,6 +18139,19 @@
               "TENANT_BLOCKED",
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
+            ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
             ]
           },
           "400": {
@@ -17290,6 +18408,19 @@
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
             ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
           }
         }
       }
@@ -17430,6 +18561,19 @@
               "TENANT_BLOCKED",
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
+            ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
             ]
           }
         }
@@ -17681,6 +18825,19 @@
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
             ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
           }
         }
       }
@@ -17829,6 +18986,19 @@
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
             ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
           }
         }
       }
@@ -17976,6 +19146,19 @@
               "TENANT_BLOCKED",
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
+            ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
             ]
           }
         }
@@ -18138,6 +19321,19 @@
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
             ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
           }
         }
       }
@@ -18280,6 +19476,19 @@
               "TENANT_BLOCKED",
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
+            ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
             ]
           }
         }
@@ -18520,6 +19729,19 @@
               "TENANT_BLOCKED",
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
+            ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
             ]
           }
         }
@@ -18942,6 +20164,19 @@
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
             ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
           }
         }
       }
@@ -19084,6 +20319,19 @@
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
             ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
           }
         }
       }
@@ -19219,6 +20467,19 @@
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
             ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
           }
         }
       }
@@ -19346,6 +20607,19 @@
               "TENANT_BLOCKED",
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
+            ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
             ]
           }
         }
@@ -19496,6 +20770,19 @@
               "TENANT_BLOCKED",
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
+            ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
             ]
           }
         }
@@ -19876,6 +21163,19 @@
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
             ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
           }
         }
       }
@@ -20028,6 +21328,19 @@
               "TENANT_BLOCKED",
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
+            ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
             ]
           }
         }
@@ -20188,6 +21501,19 @@
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
             ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
           }
         }
       }
@@ -20347,6 +21673,19 @@
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
             ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
           }
         }
       }
@@ -20499,6 +21838,19 @@
               "TENANT_BLOCKED",
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
+            ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
             ]
           }
         }
@@ -20890,6 +22242,19 @@
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
             ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
           }
         }
       }
@@ -21042,6 +22407,19 @@
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
             ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
           }
         }
       }
@@ -21179,6 +22557,19 @@
               "TENANT_BLOCKED",
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
+            ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
             ]
           }
         }
@@ -21336,6 +22727,19 @@
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
             ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
           }
         }
       }
@@ -21437,6 +22841,19 @@
               "TENANT_BLOCKED",
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
+            ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
             ]
           }
         }
@@ -21580,6 +22997,19 @@
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
             ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
           }
         }
       }
@@ -21715,6 +23145,19 @@
               "TENANT_BLOCKED",
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
+            ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
             ]
           }
         }
@@ -21858,6 +23301,19 @@
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
             ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
           }
         }
       }
@@ -21993,6 +23449,19 @@
               "TENANT_BLOCKED",
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
+            ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
             ]
           }
         }
@@ -22145,6 +23614,19 @@
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
             ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
           }
         }
       }
@@ -22246,6 +23728,19 @@
               "TENANT_BLOCKED",
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
+            ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
             ]
           }
         }
@@ -22536,6 +24031,19 @@
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
             ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
           }
         }
       }
@@ -22700,6 +24208,19 @@
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
             ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
           }
         }
       }
@@ -22849,6 +24370,19 @@
               "TENANT_BLOCKED",
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
+            ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
             ]
           }
         }
@@ -23157,6 +24691,19 @@
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
             ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
           }
         }
       }
@@ -23310,6 +24857,19 @@
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
             ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
           }
         }
       }
@@ -23448,6 +25008,19 @@
               "TENANT_BLOCKED",
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
+            ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
             ]
           }
         }
@@ -23606,6 +25179,19 @@
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
             ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
           }
         }
       }
@@ -23708,6 +25294,19 @@
               "TENANT_BLOCKED",
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
+            ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
             ]
           }
         }
@@ -24050,6 +25649,19 @@
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
             ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
           }
         }
       }
@@ -24362,6 +25974,19 @@
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
             ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
           }
         }
       }
@@ -24582,6 +26207,19 @@
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
             ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
           }
         }
       }
@@ -24749,6 +26387,19 @@
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
             ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
           }
         }
       }
@@ -24890,6 +26541,19 @@
               "TENANT_BLOCKED",
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
+            ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
             ]
           }
         }
@@ -25034,6 +26698,19 @@
               "TENANT_BLOCKED",
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
+            ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
             ]
           }
         }
@@ -25207,6 +26884,19 @@
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
             ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
           }
         }
       }
@@ -25361,6 +27051,19 @@
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
             ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
           }
         }
       }
@@ -25514,6 +27217,19 @@
               "TENANT_BLOCKED",
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
+            ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
             ]
           }
         }
@@ -25760,6 +27476,19 @@
               "TENANT_BLOCKED",
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
+            ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
             ]
           }
         }
@@ -26020,6 +27749,19 @@
               "TENANT_BLOCKED",
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
+            ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
             ]
           }
         }
@@ -26311,6 +28053,19 @@
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
             ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
           }
         }
       }
@@ -26562,6 +28317,19 @@
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
             ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
           }
         }
       }
@@ -26808,6 +28576,19 @@
               "TENANT_BLOCKED",
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
+            ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
             ]
           }
         }
@@ -27071,6 +28852,19 @@
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
             ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
           }
         }
       }
@@ -27234,6 +29028,19 @@
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
             ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
           }
         }
       }
@@ -27378,6 +29185,19 @@
               "TENANT_BLOCKED",
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
+            ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
             ]
           }
         }
@@ -27536,6 +29356,19 @@
               "TENANT_BLOCKED",
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
+            ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
             ]
           }
         }
@@ -27750,6 +29583,19 @@
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
             ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
           }
         }
       }
@@ -27914,6 +29760,19 @@
               "TENANT_BLOCKED",
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
+            ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
             ]
           }
         }
@@ -28123,6 +29982,19 @@
             "x-error-codes": [
               "AUTH_CSRF_REQUIRED",
               "AUTH_FORBIDDEN"
+            ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
             ]
           }
         }
@@ -28372,6 +30244,19 @@
               "AUTH_FORBIDDEN"
             ]
           },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
+          },
           "404": {
             "description": "Problem Details; `code`: `TENANT_NOT_FOUND`",
             "content": {
@@ -28559,6 +30444,19 @@
             "x-error-codes": [
               "AUTH_CSRF_REQUIRED",
               "AUTH_FORBIDDEN"
+            ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
             ]
           }
         }
@@ -28764,6 +30662,19 @@
               "AUTH_CSRF_REQUIRED",
               "AUTH_FORBIDDEN"
             ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
           }
         }
       }
@@ -28882,6 +30793,19 @@
             "x-error-codes": [
               "AUTH_CSRF_REQUIRED",
               "AUTH_FORBIDDEN"
+            ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
             ]
           },
           "400": {
@@ -29023,6 +30947,19 @@
               "AUTH_CSRF_REQUIRED",
               "AUTH_FORBIDDEN"
             ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
           }
         }
       }
@@ -29141,6 +31078,19 @@
             "x-error-codes": [
               "AUTH_CSRF_REQUIRED",
               "AUTH_FORBIDDEN"
+            ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
             ]
           },
           "400": {
@@ -29282,6 +31232,19 @@
               "AUTH_CSRF_REQUIRED",
               "AUTH_FORBIDDEN"
             ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
           }
         }
       }
@@ -29408,6 +31371,19 @@
             "x-error-codes": [
               "AUTH_CSRF_REQUIRED",
               "AUTH_FORBIDDEN"
+            ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
             ]
           }
         }
@@ -29591,6 +31567,19 @@
               "AUTH_CSRF_REQUIRED",
               "AUTH_FORBIDDEN"
             ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
           }
         }
       }
@@ -29701,6 +31690,19 @@
             "x-error-codes": [
               "AUTH_CSRF_REQUIRED",
               "AUTH_FORBIDDEN"
+            ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
             ]
           }
         }
@@ -29814,6 +31816,19 @@
               "AUTH_CSRF_REQUIRED",
               "AUTH_FORBIDDEN"
             ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
           }
         }
       }
@@ -29924,6 +31939,19 @@
               "AUTH_CSRF_REQUIRED",
               "AUTH_FORBIDDEN"
             ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
           }
         }
       }
@@ -30020,6 +32048,19 @@
             "x-error-codes": [
               "AUTH_CSRF_REQUIRED",
               "AUTH_FORBIDDEN"
+            ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
             ]
           }
         }
@@ -30127,6 +32168,19 @@
             "x-error-codes": [
               "AUTH_CSRF_REQUIRED",
               "AUTH_FORBIDDEN"
+            ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
             ]
           }
         }
@@ -30787,6 +32841,19 @@
             "x-error-codes": [
               "AUTH_CSRF_REQUIRED"
             ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
           }
         }
       }
@@ -31033,6 +33100,19 @@
             },
             "x-error-codes": [
               "AUTH_CSRF_REQUIRED"
+            ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
             ]
           }
         }

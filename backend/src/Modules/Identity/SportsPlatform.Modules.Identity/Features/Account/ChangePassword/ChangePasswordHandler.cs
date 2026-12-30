@@ -57,8 +57,21 @@ public sealed class ChangePasswordHandler(
 
             _ = await users.AccessFailedAsync(user);
             audit.RecordOnSave(AuditOutcome.Failure, IdentityErrors.CurrentPasswordInvalid);
-            var counted = await context.SaveChangesResultAsync(cancellationToken);
-            return counted.IsFailure ? counted.Error! : IdentityErrors.CurrentPasswordInvalid;
+
+            // Counted whatever else changed the user meanwhile: parallel guesses each count.
+            _ = await context.SaveCurrentAsync(
+                user,
+                async () =>
+                {
+                    if (!await users.IsLockedOutAsync(user))
+                    {
+                        _ = await users.AccessFailedAsync(user);
+                    }
+
+                    return true;
+                },
+                cancellationToken);
+            return IdentityErrors.CurrentPasswordInvalid;
         }
 
         _ = await users.ResetAccessFailedCountAsync(user);

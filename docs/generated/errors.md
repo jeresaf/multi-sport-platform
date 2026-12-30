@@ -169,6 +169,7 @@ the message is the default title and may change.
 | `PERSON_SPORT_NOT_ENABLED` | 422 | The tenant hasn't enabled this sport variant: enable it first. | Registry |
 | `PERSON_STAFF_PROFILE_EXISTS` | 409 | The person already has a staff profile: change or reactivate it instead. | Registry |
 | `PERSON_STATUS_INVALID` | 409 | The person's current status doesn't allow this change. | Registry |
+| `PLATFORM_BUSY` | 503 | Too many changes are being saved right now. Nothing was changed; try again in a few seconds. | BuildingBlocks |
 | `PLATFORM_CONCURRENCY_CONFLICT` | 409 | The record was changed by someone else. Reload and try again. | Platform |
 | `PLATFORM_METHOD_NOT_ALLOWED` | 405 | This endpoint does not support the HTTP method. | BuildingBlocks |
 | `PLATFORM_OUTBOX_MESSAGE_NOT_FAILED` | 409 | Only a FAILED outbox message can be re-driven. | Platform |

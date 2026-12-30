@@ -11805,6 +11805,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     GetTenantAccess: {
@@ -12161,6 +12170,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     DisableTenantSport: {
@@ -12216,6 +12234,15 @@ export interface operations {
             };
             /** @description Problem Details; `code`: `TENANT_SPORT_NOT_ENABLED` */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -12401,6 +12428,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     RestoreMember: {
@@ -12477,6 +12513,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     RemoveMember: {
@@ -12546,6 +12591,15 @@ export interface operations {
             };
             /** @description Problem Details; `code`: `AUTH_CONCURRENCY_CONFLICT`, `AUTH_LAST_OWNER`, `AUTH_MEMBERSHIP_TRANSITION_INVALID` */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -12638,6 +12692,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     RevokeRole: {
@@ -12708,6 +12771,15 @@ export interface operations {
             };
             /** @description Problem Details; `code`: `AUTH_CONCURRENCY_CONFLICT`, `AUTH_LAST_OWNER`, `AUTH_MEMBERSHIP_TRANSITION_INVALID` */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -12837,6 +12909,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     GetInvitation: {
@@ -12957,6 +13038,15 @@ export interface operations {
             };
             /** @description Problem Details; `code`: `AUTH_CONCURRENCY_CONFLICT`, `AUTH_INVITATION_TRANSITION_INVALID` */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -13387,6 +13477,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     ListPeople: {
@@ -13513,6 +13612,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     CheckPersonDuplicates: {
@@ -13575,6 +13683,15 @@ export interface operations {
             };
             /** @description Problem Details; `code`: `PERSON_DATE_OF_BIRTH_IN_FUTURE`, `PERSON_EXTERNAL_ID_AUTHORITY_RESERVED`, `PERSON_NAME_INVALID` */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -13718,6 +13835,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     DeactivatePerson: {
@@ -13787,6 +13913,15 @@ export interface operations {
             };
             /** @description Problem Details; `code`: `PERSON_CONCURRENCY_CONFLICT`, `PERSON_STATUS_INVALID` */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -13870,6 +14005,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     ArchivePerson: {
@@ -13939,6 +14083,15 @@ export interface operations {
             };
             /** @description Problem Details; `code`: `PERSON_CONCURRENCY_CONFLICT`, `PERSON_STATUS_INVALID` */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -14022,6 +14175,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     MarkPersonDeceased: {
@@ -14091,6 +14253,15 @@ export interface operations {
             };
             /** @description Problem Details; `code`: `PERSON_CONCURRENCY_CONFLICT`, `PERSON_STATUS_INVALID` */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -14183,6 +14354,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     RemovePersonAlias: {
@@ -14253,6 +14433,15 @@ export interface operations {
             };
             /** @description Problem Details; `code`: `PERSON_ALIAS_REMOVED`, `PERSON_CONCURRENCY_CONFLICT` */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -14356,6 +14545,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     RemovePersonPhoto: {
@@ -14421,6 +14619,15 @@ export interface operations {
             };
             /** @description Problem Details; `code`: `PERSON_CONCURRENCY_CONFLICT` */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -14513,6 +14720,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     WithdrawPersonConsent: {
@@ -14583,6 +14799,15 @@ export interface operations {
             };
             /** @description Problem Details; `code`: `PERSON_CONCURRENCY_CONFLICT`, `PERSON_CONSENT_WITHDRAWN` */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -14687,6 +14912,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     EnablePersonPublicProfile: {
@@ -14768,6 +15002,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     DisablePersonPublicProfile: {
@@ -14833,6 +15076,15 @@ export interface operations {
             };
             /** @description Problem Details; `code`: `PERSON_CONCURRENCY_CONFLICT` */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -14918,6 +15170,15 @@ export interface operations {
             };
             /** @description Problem Details; `code`: `PERSON_EXTERNAL_ID_AUTHORITY_RESERVED` */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -15011,6 +15272,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     CreateAthleteProfile: {
@@ -15089,6 +15359,15 @@ export interface operations {
             };
             /** @description Problem Details; `code`: `PERSON_POSITION_UNKNOWN`, `PERSON_SPORT_NOT_ENABLED` */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -15182,6 +15461,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     ChangeAthleteProfileStatus: {
@@ -15252,6 +15540,15 @@ export interface operations {
             };
             /** @description Problem Details; `code`: `PERSON_ARCHIVED`, `PERSON_CONCURRENCY_CONFLICT`, `PERSON_DECEASED`, `PERSON_PROFILE_STATUS_INVALID` */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -15337,6 +15634,15 @@ export interface operations {
             };
             /** @description Problem Details; `code`: `PERSON_ROLE_UNKNOWN`, `PERSON_SPORT_NOT_ENABLED` */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -15430,6 +15736,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     ChangeStaffProfileStatus: {
@@ -15500,6 +15815,15 @@ export interface operations {
             };
             /** @description Problem Details; `code`: `PERSON_ARCHIVED`, `PERSON_CONCURRENCY_CONFLICT`, `PERSON_DECEASED`, `PERSON_PROFILE_STATUS_INVALID` */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -15585,6 +15909,15 @@ export interface operations {
             };
             /** @description Problem Details; `code`: `PERSON_ROLE_UNKNOWN`, `PERSON_SPORT_NOT_ENABLED` */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -15678,6 +16011,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     ChangeOfficialProfileStatus: {
@@ -15748,6 +16090,15 @@ export interface operations {
             };
             /** @description Problem Details; `code`: `PERSON_ARCHIVED`, `PERSON_CONCURRENCY_CONFLICT`, `PERSON_DECEASED`, `PERSON_PROFILE_STATUS_INVALID` */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -15913,6 +16264,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     ListOrganisations: {
@@ -16027,6 +16387,15 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["OrganisationDuplicateReviewProblem"];
+                };
+            };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
         };
@@ -16165,6 +16534,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["OrganisationDuplicateReviewProblem"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     ChangeOrganisationStatus: {
@@ -16234,6 +16612,15 @@ export interface operations {
             };
             /** @description Problem Details; `code`: `ORGANISATION_CONCURRENCY_CONFLICT`, `ORGANISATION_STATUS_INVALID` */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -16375,6 +16762,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     ListOrganisationParentLinks: {
@@ -16509,6 +16905,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     RemoveOrganisationAlias: {
@@ -16586,6 +16991,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     AddOrganisationExternalIdentifier: {
@@ -16655,6 +17069,15 @@ export interface operations {
             };
             /** @description Problem Details; `code`: `ORGANISATION_ARCHIVED`, `ORGANISATION_CONCURRENCY_CONFLICT`, `ORGANISATION_DISSOLVED`, `ORGANISATION_EXTERNAL_ID_EXISTS` */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -16741,6 +17164,15 @@ export interface operations {
             };
             /** @description Problem Details; `code`: `ORGANISATION_EXTERNAL_ID_VALIDITY_INVALID` */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -16844,6 +17276,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     RemoveOrganisationLogo: {
@@ -16916,6 +17357,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     CheckTeamDuplicates: {
@@ -16969,6 +17419,15 @@ export interface operations {
             };
             /** @description Problem Details; `code`: `TEAM_NAME_INVALID` */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -17094,6 +17553,15 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["TeamDuplicateReviewProblem"];
+                };
+            };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
         };
@@ -17232,6 +17700,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["TeamDuplicateReviewProblem"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     ChangeTeamStatus: {
@@ -17301,6 +17778,15 @@ export interface operations {
             };
             /** @description Problem Details; `code`: `TEAM_CONCURRENCY_CONFLICT`, `TEAM_STATUS_INVALID` */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -17442,6 +17928,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["TeamDuplicateReviewProblem"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     AddTeamAlias: {
@@ -17527,6 +18022,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     RemoveTeamAlias: {
@@ -17604,6 +18108,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     AddTeamExternalIdentifier: {
@@ -17673,6 +18186,15 @@ export interface operations {
             };
             /** @description Problem Details; `code`: `TEAM_ARCHIVED`, `TEAM_CONCURRENCY_CONFLICT`, `TEAM_DISBANDED`, `TEAM_EXTERNAL_ID_EXISTS` */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -17759,6 +18281,15 @@ export interface operations {
             };
             /** @description Problem Details; `code`: `TEAM_EXTERNAL_ID_VALIDITY_INVALID` */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -17862,6 +18393,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     RemoveTeamLogo: {
@@ -17927,6 +18467,15 @@ export interface operations {
             };
             /** @description Problem Details; `code`: `TEAM_CONCURRENCY_CONFLICT` */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -18030,6 +18579,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     RemoveTeamBadge: {
@@ -18102,6 +18660,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     CheckVenueDuplicates: {
@@ -18155,6 +18722,15 @@ export interface operations {
             };
             /** @description Problem Details; `code`: `VENUE_NAME_INVALID` */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -18276,6 +18852,15 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["VenueDuplicateReviewProblem"];
+                };
+            };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
         };
@@ -18414,6 +18999,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["VenueDuplicateReviewProblem"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     ChangeVenueStatus: {
@@ -18483,6 +19077,15 @@ export interface operations {
             };
             /** @description Problem Details; `code`: `VENUE_CONCURRENCY_CONFLICT`, `VENUE_STATUS_INVALID` */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -18624,6 +19227,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     RemoveVenueAlias: {
@@ -18701,6 +19313,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     AddVenueExternalIdentifier: {
@@ -18770,6 +19391,15 @@ export interface operations {
             };
             /** @description Problem Details; `code`: `VENUE_ARCHIVED`, `VENUE_CLOSED`, `VENUE_CONCURRENCY_CONFLICT`, `VENUE_EXTERNAL_ID_EXISTS` */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -18856,6 +19486,15 @@ export interface operations {
             };
             /** @description Problem Details; `code`: `VENUE_EXTERNAL_ID_VALIDITY_INVALID` */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -19006,6 +19645,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["PlayerMembershipConflictProblem"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     GetPlayerMembership: {
@@ -19144,6 +19792,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["PlayerMembershipConflictProblem"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     SuspendPlayerMembership: {
@@ -19221,6 +19878,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     ReinstatePlayerMembership: {
@@ -19291,6 +19957,15 @@ export interface operations {
             };
             /** @description Problem Details; `code`: `PLAYER_MEMBERSHIP_CONCURRENCY_CONFLICT`, `PLAYER_MEMBERSHIP_STATUS_INVALID` */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -19377,6 +20052,15 @@ export interface operations {
             };
             /** @description Problem Details; `code`: `PLAYER_MEMBERSHIP_DATES_INVALID` */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -19527,6 +20211,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     GetStaffAssignment: {
@@ -19656,6 +20349,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     ReinstateStaffAssignment: {
@@ -19726,6 +20428,15 @@ export interface operations {
             };
             /** @description Problem Details; `code`: `STAFF_ASSIGNMENT_CONCURRENCY_CONFLICT`, `STAFF_ASSIGNMENT_STATUS_INVALID` */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -19812,6 +20523,15 @@ export interface operations {
             };
             /** @description Problem Details; `code`: `STAFF_ASSIGNMENT_DATES_INVALID` */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -20154,6 +20874,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     ListCompetitions: {
@@ -20271,6 +21000,15 @@ export interface operations {
             };
             /** @description Problem Details; `code`: `COMPETITION_GOVERNING_ORGANISATION_INVALID`, `COMPETITION_NAME_INVALID`, `COMPETITION_SPORT_NOT_ENABLED` */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -20414,6 +21152,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     ChangeCompetitionStatus: {
@@ -20488,6 +21235,15 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["CompetitionConflictProblem"];
+                };
+            };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
         };
@@ -20635,6 +21391,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     RemoveCompetitionLogo: {
@@ -20700,6 +21465,15 @@ export interface operations {
             };
             /** @description Problem Details; `code`: `COMPETITION_CONCURRENCY_CONFLICT` */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -20850,6 +21624,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     CreateSingleContestEdition: {
@@ -20925,6 +21708,15 @@ export interface operations {
             };
             /** @description Problem Details; `code`: `EDITION_TEMPLATE_NOT_FOUND`, `EDITION_TEMPLATE_VARIANT_MISMATCH`, `REGISTRATION_TEAM_NOT_FOUND`, `REGISTRATION_TEAM_VARIANT_MISMATCH` */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -21070,6 +21862,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     OpenEditionRegistration: {
@@ -21147,6 +21948,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     CloseEditionRegistration: {
@@ -21217,6 +22027,15 @@ export interface operations {
             };
             /** @description Problem Details; `code`: `COMPETITION_ARCHIVED`, `EDITION_CONCURRENCY_CONFLICT`, `EDITION_STATUS_INVALID` */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -21310,6 +22129,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["EditionNotReadyProblem"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     CancelEdition: {
@@ -21380,6 +22208,15 @@ export interface operations {
             };
             /** @description Problem Details; `code`: `COMPETITION_ARCHIVED`, `EDITION_CONCURRENCY_CONFLICT`, `EDITION_STATUS_INVALID` */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -21516,6 +22353,15 @@ export interface operations {
             };
             /** @description Problem Details; `code`: `EDITION_RULES_UNCHANGED` */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -21766,6 +22612,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     OverrideEditionDraw: {
@@ -21847,6 +22702,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     PublishEditionStructure: {
@@ -21919,6 +22783,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["StructureStaleProblem"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     ReopenEditionStructure: {
@@ -21984,6 +22857,15 @@ export interface operations {
             };
             /** @description Problem Details; `code`: `COMPETITION_ARCHIVED`, `EDITION_STATUS_INVALID`, `STAGE_STRUCTURE_IN_USE`, `STAGE_STRUCTURE_STATUS_INVALID` */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -22135,6 +23017,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     GetRegistration: {
@@ -22275,6 +23166,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     RejectRegistration: {
@@ -22346,6 +23246,15 @@ export interface operations {
             };
             /** @description Problem Details; `code`: `COMPETITION_ARCHIVED`, `EDITION_STATUS_INVALID`, `REGISTRATION_CONCURRENCY_CONFLICT`, `REGISTRATION_STATUS_INVALID` */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -22431,6 +23340,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     WithdrawRegistration: {
@@ -22509,6 +23427,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     DisqualifyRegistration: {
@@ -22580,6 +23507,15 @@ export interface operations {
             };
             /** @description Problem Details; `code`: `COMPETITION_ARCHIVED`, `EDITION_STATUS_INVALID`, `REGISTRATION_CONCURRENCY_CONFLICT`, `REGISTRATION_STATUS_INVALID` */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -22819,6 +23755,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     UpdateRosterEntry: {
@@ -22902,6 +23847,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     RemoveRosterEntry: {
@@ -22969,6 +23923,15 @@ export interface operations {
             };
             /** @description Problem Details; `code`: `COMPETITION_ARCHIVED`, `EDITION_STATUS_INVALID`, `ROSTER_ENTRANT_REMOVED`, `ROSTER_ENTRY_REMOVED`, `ROSTER_STATUS_INVALID` */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -23061,6 +24024,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["RosterIneligibleProblem"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     RecheckRosterEligibility: {
@@ -23114,6 +24086,15 @@ export interface operations {
             };
             /** @description Problem Details; `code`: `COMPETITION_ARCHIVED`, `EDITION_STATUS_INVALID`, `ROSTER_ENTRANT_REMOVED` */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -23197,6 +24178,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     ReturnRoster: {
@@ -23266,6 +24256,15 @@ export interface operations {
             };
             /** @description Problem Details; `code`: `COMPETITION_ARCHIVED`, `EDITION_STATUS_INVALID`, `ROSTER_CONCURRENCY_CONFLICT`, `ROSTER_ENTRANT_REMOVED`, `ROSTER_STATUS_INVALID` */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -23349,6 +24348,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     ReopenRoster: {
@@ -23418,6 +24426,15 @@ export interface operations {
             };
             /** @description Problem Details; `code`: `COMPETITION_ARCHIVED`, `EDITION_STATUS_INVALID`, `ROSTER_CONCURRENCY_CONFLICT`, `ROSTER_ENTRANT_REMOVED`, `ROSTER_STATUS_INVALID` */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -23508,6 +24525,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     LockAllRosters: {
@@ -23560,6 +24586,15 @@ export interface operations {
             };
             /** @description Problem Details; `code`: `COMPETITION_ARCHIVED`, `EDITION_STATUS_INVALID`, `ROSTER_CONCURRENCY_CONFLICT` */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -23747,6 +24782,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     SubmitTeamRegistration: {
@@ -23833,6 +24877,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     WithdrawTeamRegistration: {
@@ -23903,6 +24956,15 @@ export interface operations {
             };
             /** @description Problem Details; `code`: `COMPETITION_ARCHIVED`, `EDITION_STATUS_INVALID`, `REGISTRATION_CONCURRENCY_CONFLICT`, `REGISTRATION_STATUS_INVALID` */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -24092,6 +25154,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     UpdateTeamRosterEntry: {
@@ -24175,6 +25246,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     RemoveTeamRosterEntry: {
@@ -24242,6 +25322,15 @@ export interface operations {
             };
             /** @description Problem Details; `code`: `COMPETITION_ARCHIVED`, `EDITION_STATUS_INVALID`, `ROSTER_ENTRANT_REMOVED`, `ROSTER_ENTRY_REMOVED`, `ROSTER_STATUS_INVALID` */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -24334,6 +25423,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["RosterIneligibleProblem"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     RecheckTeamRosterEligibility: {
@@ -24387,6 +25485,15 @@ export interface operations {
             };
             /** @description Problem Details; `code`: `COMPETITION_ARCHIVED`, `EDITION_STATUS_INVALID`, `ROSTER_ENTRANT_REMOVED` */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -24540,6 +25647,15 @@ export interface operations {
             };
             /** @description Problem Details; `code`: `FIXTURE_ENTRANT_INVALID`, `FIXTURE_ROUND_NOT_FOUND`, `FIXTURE_STAGE_INVALID` */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -24720,6 +25836,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     ListFixtureVenueCandidates: {
@@ -24841,6 +25966,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     ScheduleFixture: {
@@ -24921,6 +26055,15 @@ export interface operations {
             };
             /** @description Problem Details; `code`: `FIXTURE_TIME_INVALID`, `FIXTURE_VENUE_NOT_FOUND` */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -25009,6 +26152,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     PublishFixtures: {
@@ -25088,6 +26240,15 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["PublishFixturesUnprocessableProblem"];
+                };
+            };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
         };
@@ -25177,6 +26338,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["FixtureConflictProblem"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     PostponeFixture: {
@@ -25255,6 +26425,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     CancelFixture: {
@@ -25326,6 +26505,15 @@ export interface operations {
             };
             /** @description Problem Details; `code`: `CONTEST_CONCURRENCY_CONFLICT`, `CONTEST_STATUS_INVALID`, `FIXTURE_COMPETITION_ARCHIVED`, `FIXTURE_EDITION_STATUS_INVALID`, `FIXTURE_PUBLICATION_INVALID` */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -25471,6 +26659,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     ListTeamLineupCandidates: {
@@ -25609,6 +26806,15 @@ export interface operations {
             };
             /** @description Problem Details; `code`: `LINEUP_INVALID` */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -25796,6 +27002,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["OfficialReviewProblem"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     ListContestOfficialCandidates: {
@@ -25938,6 +27153,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     GetContestLineup: {
@@ -26069,6 +27293,15 @@ export interface operations {
             };
             /** @description Problem Details; `code`: `LINEUP_INVALID` */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -26221,6 +27454,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     ApproveContestLineup: {
@@ -26307,6 +27549,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     ReturnContestLineup: {
@@ -26377,6 +27628,15 @@ export interface operations {
             };
             /** @description Problem Details; `code`: `CONTEST_STATUS_INVALID`, `FIXTURE_COMPETITION_ARCHIVED`, `FIXTURE_EDITION_STATUS_INVALID`, `LINEUP_CONCURRENCY_CONFLICT`, `LINEUP_STATUS_INVALID`, `LINEUP_TEAM_UNDECIDED` */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -26463,6 +27723,15 @@ export interface operations {
             };
             /** @description Problem Details; `code`: `LINEUP_INVALID` */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -26600,6 +27869,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     GetFixturePolicy: {
@@ -26698,6 +27976,15 @@ export interface operations {
             };
             /** @description Problem Details; `code`: `FIXTURE_POLICY_CONCURRENCY_CONFLICT` */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -26822,6 +28109,15 @@ export interface operations {
             };
             /** @description Problem Details; `code`: `PLATFORM_OUTBOX_MESSAGE_NOT_FAILED` */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -26961,6 +28257,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     ListTenants: {
@@ -27067,6 +28372,15 @@ export interface operations {
             };
             /** @description Problem Details; `code`: `TENANT_SLUG_TAKEN` */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -27201,6 +28515,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     ActivateTenant: {
@@ -27270,6 +28593,15 @@ export interface operations {
             };
             /** @description Problem Details; `code`: `TENANT_CONCURRENCY_CONFLICT`, `TENANT_INVALID_TRANSITION` */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -27353,6 +28685,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     RestoreTenant: {
@@ -27422,6 +28763,15 @@ export interface operations {
             };
             /** @description Problem Details; `code`: `TENANT_CONCURRENCY_CONFLICT`, `TENANT_INVALID_TRANSITION` */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -27505,6 +28855,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     UnarchiveTenant: {
@@ -27574,6 +28933,15 @@ export interface operations {
             };
             /** @description Problem Details; `code`: `TENANT_CONCURRENCY_CONFLICT`, `TENANT_INVALID_TRANSITION` */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -27701,6 +29069,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     RenewSubscription: {
@@ -27765,6 +29142,15 @@ export interface operations {
             };
             /** @description Problem Details; `code`: `TENANT_SUBSCRIPTION_NOT_FOUND`, `TENANT_SUBSCRIPTION_OVERLAP` */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -27843,6 +29229,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     CancelSubscription: {
@@ -27914,6 +29309,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     GrantEntitlementOverride: {
@@ -27969,6 +29373,15 @@ export interface operations {
             };
             /** @description Problem Details; `code`: `TENANT_NOT_FOUND` */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -28032,6 +29445,15 @@ export interface operations {
             };
             /** @description Problem Details; `code`: `TENANT_NOT_FOUND`, `TENANT_OVERRIDE_NOT_FOUND` */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -28509,6 +29931,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     GetMe: {
@@ -28687,6 +30118,15 @@ export interface operations {
             };
             /** @description Problem Details; `code`: `AUTH_CONCURRENCY_CONFLICT` */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -35,6 +35,10 @@ public static class CommonErrors
     public static readonly Error MethodNotAllowed = new(
         "PLATFORM_METHOD_NOT_ALLOWED", "This endpoint does not support the HTTP method.", ErrorKind.MethodNotAllowed);
 
+    /// <summary>Too many changes run at the same time; nothing was changed, and <c>Retry-After</c> says when to send it again.</summary>
+    public static readonly Error Busy = new(
+        "PLATFORM_BUSY", "Too many changes are being saved right now. Nothing was changed; try again in a few seconds.", ErrorKind.Unavailable);
+
     public static readonly Error UnexpectedError = new(
         "PLATFORM_UNEXPECTED_ERROR", "An unexpected error occurred. Quote the correlation ID when reporting it.", ErrorKind.Unexpected);
 }
