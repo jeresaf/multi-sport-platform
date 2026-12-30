@@ -4,6 +4,7 @@ using SportsPlatform.BuildingBlocks.Privacy;
 using SportsPlatform.Modules.MatchOperations.Contracts.Fixtures;
 using SportsPlatform.Modules.MatchOperations.Features.Contests.Readiness;
 using SportsPlatform.Modules.MatchOperations.Features.Fixtures;
+using SportsPlatform.Modules.SportsConfiguration.Contracts.Sports;
 
 namespace SportsPlatform.Modules.MatchOperations.Features.Contests;
 
@@ -11,7 +12,8 @@ namespace SportsPlatform.Modules.MatchOperations.Features.Contests;
 /// A published contest as its own page shows it (S11 D2). <c>schedule</c> is null while it is postponed, or when it was cancelled then. <c>startingSoon</c> and
 /// <c>late</c> are derived, as of the answer. <c>rulesVersion</c>: the version of the edition's rules in force at its planned
 /// start, or the current one without a schedule; once that has passed and it is still to start, the one in force now.
-/// <c>readiness</c> is null unless it is still to start. The histories are newest first.
+/// It is fixed at the start, with <c>startedAt</c> and <c>coverage</c>, null before it; <c>endedAt</c> is null until it has ended, and
+/// when it was abandoned. <c>readiness</c> is null unless it is still to start. The histories are newest first.
 /// </summary>
 public sealed record ContestResponse(
     [property: PersonalData(PersonalDataClass.Internal)] Guid Id,
@@ -26,7 +28,10 @@ public sealed record ContestResponse(
     [property: PersonalData(PersonalDataClass.Internal)] ContestStatus Status,
     [property: PersonalData(PersonalDataClass.Internal)] bool StartingSoon,
     [property: PersonalData(PersonalDataClass.Internal)] bool Late,
+    [property: PersonalData(PersonalDataClass.Internal)] DateTimeOffset? StartedAt,
+    [property: PersonalData(PersonalDataClass.Internal)] DateTimeOffset? EndedAt,
     [property: PersonalData(PersonalDataClass.Internal)] int RulesVersion,
+    [property: PersonalData(PersonalDataClass.Internal)] CoverageLevel? Coverage,
     [property: PersonalData(PersonalDataClass.Internal)] ContestReadinessResponse? Readiness,
     [property: PersonalData(PersonalDataClass.Internal)] IReadOnlyList<FixtureScheduleVersionResponse> ScheduleVersions,
     [property: PersonalData(PersonalDataClass.Internal)] IReadOnlyList<FixtureStatusChangeResponse> StatusChanges,

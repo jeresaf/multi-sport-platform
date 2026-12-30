@@ -14,6 +14,7 @@ using SportsPlatform.IntegrationTests.Infrastructure;
 using SportsPlatform.Modules.Competitions;
 using SportsPlatform.Modules.MatchOperations.Contracts.Fixtures;
 using SportsPlatform.Modules.MatchOperations.Domain;
+using SportsPlatform.Modules.SportsConfiguration.Contracts.Sports;
 using static SportsPlatform.IntegrationTests.Competitions.CompetitionRequests;
 using static SportsPlatform.IntegrationTests.Competitions.EditionRequests;
 
@@ -27,6 +28,8 @@ public sealed class EditionCancelledTests(PostgresFixture fixture) : FixturesTes
 {
     private const string _consumer = "operations.edition_cancelled";
     private const string _fixedReason = "The edition was cancelled.";
+
+    private static readonly string[] _played = ["DELAYED", "LIVE", "INTERRUPTED", "SUSPENDED", "ENDED", "CLOSED", "ABANDONED"];
 
     private static readonly DateTimeOffset _longAgo = new(2027, 1, 4, 9, 0, 0, TimeSpan.Zero);
 
@@ -82,6 +85,39 @@ public sealed class EditionCancelledTests(PostgresFixture fixture) : FixturesTes
         (await StatusEventsAsync(setup.Tenant)).ShouldBe(changes.Count);
     }
 
+    // S11 D15: what is being played is abandoned; what is over, or was abandoned before, stays.
+    [Fact]
+    public async Task Its_fixtures_being_played_are_abandoned_and_those_over_stay()
+    {
+        var setup = await PublishedAsync(entrants: 4);
+        var contests = await ContestsAsync(setup.Tenant);
+        foreach (var (index, status) in _played.Index())
+        {
+            await PublishContestAsync(setup, contests[index].Id, status);
+        }
+
+        await CancelEditionAsync(setup.Owner, setup.League, setup.Edition, "Not held this year");
+        await AccountTestData.DeliverOutboxAsync(App.Services, Ct);
+
+        (await ContestsAsync(setup.Tenant)).Select(c => c.Status).ShouldBe(
+        [
+            ContestStatus.Cancelled, ContestStatus.Abandoned, ContestStatus.Abandoned, ContestStatus.Abandoned,
+            ContestStatus.Ended, ContestStatus.Closed, ContestStatus.Abandoned, .. Enumerable.Repeat(ContestStatus.Cancelled, contests.Count - 7),
+        ]);
+        var changes = (await StatusChangesAsync(setup.Tenant)).Where(c => c.ToStatus == ContestStatus.Abandoned).ToList();
+        changes.Select(c => (c.ContestId, c.FromStatus)).ShouldBe(
+            [(contests[1].Id, ContestStatus.Live), (contests[2].Id, ContestStatus.Interrupted), (contests[3].Id, ContestStatus.Suspended)], ignoreOrder: true);
+        changes.ShouldAllBe(c => c.ActorKind == ActorKind.System && c.Reason == _fixedReason && c.PublicNote == null);
+        var entries = (await AuditTestData.EntriesAsync(App.Services, Ct)).Where(e => e.ActionCode == "contest.abandon").ToList();
+        entries.Select(e => e.EntityId).ShouldBe(changes.Select(c => (Guid?)c.ContestId), ignoreOrder: true);
+        entries.ShouldAllBe(e => e.Source == AuditSource.System && e.Reason == _fixedReason && e.Outcome == AuditOutcome.Success);
+
+        await ExecuteAsync(setup.Tenant, context => context.Set<InboxMessage>().Where(m => m.Consumer == _consumer).ExecuteDeleteAsync(Ct));
+        await ResendAsync();
+        await AccountTestData.DeliverOutboxAsync(App.Services, Ct);
+        (await StatusChangesAsync(setup.Tenant)).Count(c => c.ToStatus == ContestStatus.Abandoned).ShouldBe(3);
+    }
+
     // A publish that read the edition before it was cancelled holds the lock: the consumer waits, then sees what it published.
     [Fact]
     public async Task The_consumer_waits_for_a_publish_in_progress_and_cancels_what_it_published()
@@ -119,6 +155,41 @@ public sealed class EditionCancelledTests(PostgresFixture fixture) : FixturesTes
         var left = await ContestsAsync(setup.Tenant);
         left.Count.ShouldBe(2);
         left.ShouldAllBe(c => c.Status == ContestStatus.Cancelled);
+    }
+
+    // S11 D14: a start that read the edition before it was cancelled holds the contest's row: the consumer waits, then abandons it.
+    [Fact]
+    public async Task The_consumer_waits_for_a_start_in_progress_and_abandons_the_contest()
+    {
+        var setup = await PublishedAsync(entrants: 2);
+        var id = (await ContestsAsync(setup.Tenant))[0].Id;
+
+        await ExecuteAsync(setup.Tenant, async starting =>
+        {
+            await using var transaction = await starting.Database.BeginTransactionAsync(Ct);
+            await starting.Database.ExecuteSqlAsync($"SELECT 1 FROM operations.contests WHERE id = {id} FOR UPDATE", Ct);
+            var contest = await starting.Set<Contest>().SingleAsync(c => c.Id == id, Ct);
+
+            await CancelEditionAsync(setup.Owner, setup.League, setup.Edition, "Not held this year");
+            var delivery = AccountTestData.DeliverOutboxAsync(App.Services, Ct);
+            var deadline = DateTimeOffset.UtcNow.AddSeconds(30);
+            while (await WaitingOnRowsAsync(starting) == 0)
+            {
+                delivery.IsCompleted.ShouldBeFalse("The consumer finished without waiting for the contest's row.");
+                DateTimeOffset.UtcNow.ShouldBeLessThan(deadline, "The consumer never waited for the contest's row.");
+                await starting.Database.ExecuteSqlAsync($"SELECT pg_stat_clear_snapshot()", Ct);
+                await Task.Delay(TimeSpan.FromMilliseconds(20), Ct);
+            }
+
+            contest.Start(1, CoverageLevel.Basic, SystemActor.Instance, _longAgo);
+            await starting.SaveChangesAsync(Ct);
+            await transaction.CommitAsync(Ct);
+            await delivery;
+        });
+
+        (await ContestsAsync(setup.Tenant)).Select(c => (c.Status, c.StartedAt)).ShouldBe([(ContestStatus.Abandoned, _longAgo), (ContestStatus.Cancelled, null)]);
+        (await StatusChangesAsync(setup.Tenant)).Where(c => c.ContestId == id).Select(c => (c.FromStatus, c.ToStatus))
+            .ShouldBe([(ContestStatus.NotStarted, ContestStatus.Live), (ContestStatus.Live, ContestStatus.Abandoned)], ignoreOrder: true);
     }
 
     // Through the API, whichever comes first: a publish after the cancellation is refused.

@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -13,8 +12,6 @@ using SportsPlatform.IntegrationTests.Registry;
 using SportsPlatform.Modules.Identity.Domain.Roles;
 using SportsPlatform.Modules.MatchOperations.Domain;
 using SportsPlatform.Modules.MatchOperations.Features.Contests.ListContests;
-using SportsPlatform.Modules.Registry.Domain.People;
-using SportsPlatform.Modules.Registry.Domain.People.Profiles;
 using SportsPlatform.Modules.Registry.Domain.Venues;
 using static SportsPlatform.IntegrationTests.Competitions.CompetitionRequests;
 using static SportsPlatform.IntegrationTests.Competitions.EditionRequests;
@@ -254,21 +251,11 @@ public sealed class ContestReadinessTests(PostgresFixture fixture) : LineupsTest
 
         ProblemsOf(await ReadinessAsync(setup, contest), _lineups).ShouldBe([("LINEUP_INVALID", "HOME"), ("LINEUP_MISSING", "AWAY")]);
         (await ContestAsync(setup, contest)).GetProperty("rulesVersion").GetInt32().ShouldBe(2);
-        await PublishContestAsync(setup, contest, "LIVE");
+        await PublishContestAsync(setup, contest, "ENDED");
         await ExecuteAsync(setup.Tenant, context => context.Database.ExecuteSqlAsync(
             $"UPDATE operations.contests SET starts_at = '2027-02-06T11:00:00Z', planned_end_at = '2027-02-06T12:45:00Z' WHERE id = {contest}", Ct));
         (await ContestAsync(setup, contest)).GetProperty("rulesVersion").GetInt32().ShouldBe(1);
     }
-
-    private static string OverridesPath(Guid contest) => $"/api/admin/v1/contests/{contest}/readiness/overrides";
-
-    private static async Task AssignAsync(Setup setup, Guid contest, Guid person)
-    {
-        using var response = await setup.Owner.PostAsJsonAsync($"/api/admin/v1/contests/{contest}/officials", new { personId = person, role = "REFEREE" }, Ct);
-        response.StatusCode.ShouldBe(HttpStatusCode.Created, await response.Content.ReadAsStringAsync(Ct));
-    }
-
-    private static Task<JsonElement> ContestAsync(Setup setup, Guid contest) => setup.Owner.ReadJsonAsync($"/api/admin/v1/contests/{contest}", Ct);
 
     private static async Task<JsonElement> ReadinessAsync(Setup setup, Guid contest) => (await ContestAsync(setup, contest)).GetProperty("readiness");
 
@@ -289,35 +276,6 @@ public sealed class ContestReadinessTests(PostgresFixture fixture) : LineupsTest
         setup.Owner,
         $"{FixturesPath(setup)}/{contest}/reschedule",
         new { date = "2027-02-06", time, venueId = venue, reason = "The ground is shared", conflictsReviewed = true });
-
-    private async Task ApproveAwayAsync(Setup setup, Guid contest)
-    {
-        var away = SideOf(setup, (await ContestsAsync(setup.Tenant)).Single(c => c.Id == contest), ContestSide.Away);
-        var players = new List<Guid>();
-        foreach (var name in new[] { "Allan", "Faruk", "Denis", "Peter", "Simon", "Martin", "George" })
-        {
-            players.Add(await PlayerAsync(away, name, "Mugisha", $"{players.Count + 1}", new DateOnly(1999, 8, 14)));
-        }
-
-        await ApproveRosterAsync(away);
-        var path = LineupPath(contest, "away");
-        object[] starters = [Player(players[0], "1", "GK", "CAPTAIN"), .. players[1..].Select(p => Player(p))];
-        var saved = await SavedAsync(setup.Owner, path, Selection(starters));
-        Text(await PostOkAsync(setup.Owner, $"{path}/submit", new { shortConfirmed = true, version = VersionOf(saved) }), "status").ShouldBe("APPROVED");
-    }
-
-    private async Task<Guid> RefereeAsync(Setup setup)
-    {
-        var person = RegistryTestData.NewPerson(new PersonBiodata("Hassan", "Lubega"));
-        person.AddOfficialProfile(
-            [new OfficialCapabilityDetails(Football, "REFEREE", "Class 1", "KMSA-REF-0417", new DateOnly(2027, 6, 30))],
-            SystemActor.Instance,
-            RegistryTestData.Now).IsSuccess.ShouldBeTrue();
-        await using var scope = RegistryTestData.ScopeFor(App.Services, setup.Tenant, out var context);
-        context.Add(person);
-        await context.SaveChangesAsync(Ct);
-        return person.Id;
-    }
 
     private async Task SetVenueAsync(Setup setup, Guid id, VenueStatus status)
     {
