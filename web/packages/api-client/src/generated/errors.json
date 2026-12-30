@@ -247,6 +247,18 @@
       "owner": "Match Operations"
     },
     {
+      "code": "CONTEST_NOT_READY",
+      "status": 409,
+      "message": "Something is still missing before the fixture can start. See its readiness.",
+      "owner": "Match Operations"
+    },
+    {
+      "code": "CONTEST_START_TOO_EARLY",
+      "status": 409,
+      "message": "A fixture can't start before its scheduled day.",
+      "owner": "Match Operations"
+    },
+    {
       "code": "CONTEST_STATUS_INVALID",
       "status": 409,
       "message": "The fixture's status doesn't allow this change.",

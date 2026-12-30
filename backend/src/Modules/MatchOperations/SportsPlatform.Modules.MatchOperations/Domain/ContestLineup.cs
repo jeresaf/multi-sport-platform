@@ -192,6 +192,24 @@ public sealed class ContestLineup : AggregateRoot, ITenantOwned
     }
 
     /// <summary>
+    /// The contest starts, so the approved selection is the one played, whatever has changed since (S11 D8, D12).
+    /// <paramref name="entries"/> are the players' roster entries now, as for <see cref="Submit"/>. A player without one, let play
+    /// by an override, keeps the entry they were selected with.
+    /// </summary>
+    public void Lock(IReadOnlyDictionary<Guid, Guid> entries, ICurrentActor actor, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(entries);
+        ArgumentNullException.ThrowIfNull(actor);
+        Expect(LineupStatus.Approved);
+        foreach (var player in _players)
+        {
+            player.MoveToEntry(entries.GetValueOrDefault(player.PersonId, player.RosterEntryId));
+        }
+
+        MoveTo(LineupStatus.Locked, null, actor, now);
+    }
+
+    /// <summary>
     /// Replaces an approved lineup's selection before the start (<c>lineup.late_change</c>, D8): it stays approved, and the new
     /// selection is the next revision. The use case has checked it, and its entries are the players' now. False, with nothing
     /// kept, when neither the selection nor the confirmation of a short team changes.

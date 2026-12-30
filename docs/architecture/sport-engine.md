@@ -24,7 +24,8 @@ implying data that wasn't captured (AR-30):
 - `DETAILED` — plus detailed events (shots, corners, fouls, rebounds …).
 
 The edition's rules set a default coverage; a contest may be downgraded (e.g. scorer unavailable), never silently
-upgraded after the fact.
+upgraded after the fact. The contest's start fixes it (S11-T5b): the rules' `contest.coverage_default`, or `BASIC` when that is
+higher and a side has no approved lineup.
 
 ## 2. Definition content (summary)
 

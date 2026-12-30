@@ -140,17 +140,46 @@ public abstract class FixturesTest(PostgresFixture fixture) : EditionsTest(fixtu
     }
 
     /// <summary>Publishes a contest with <paramref name="status"/> without its history; a postponed one has no date.</summary>
-    protected Task PublishContestAsync(Setup setup, Guid contestId, string status) =>
-        ExecuteAsync(setup.Tenant, context => context.Database.ExecuteSqlAsync(
+    protected async Task PublishContestAsync(Setup setup, Guid contestId, string status)
+    {
+        await ExecuteAsync(setup.Tenant, context => context.Database.ExecuteSqlAsync(
             $"""
-             UPDATE operations.contests SET publication = 'PUBLISHED', status = {status}, published_at = now(), schedule_version = 1,
-               starts_at = CASE WHEN {status} = 'POSTPONED' THEN NULL ELSE now() END,
-               planned_end_at = CASE WHEN {status} = 'POSTPONED' THEN NULL ELSE now() END,
-               time_zone = CASE WHEN {status} = 'POSTPONED' THEN NULL ELSE 'Africa/Kampala' END,
-               local_date = CASE WHEN {status} = 'POSTPONED' THEN NULL ELSE date '2027-02-06' END
+             UPDATE operations.contests SET publication = 'PUBLISHED', status = 'NOT_STARTED', published_at = now(), schedule_version = 1,
+               starts_at = now(), planned_end_at = now(), time_zone = 'Africa/Kampala', local_date = date '2027-02-06',
+               started_at = NULL, rules_version = NULL, coverage = NULL
              WHERE id = {contestId}
              """,
             Ct));
+        await SetStatusAsync(setup, contestId, status);
+    }
+
+    /// <summary>
+    /// Gives a published contest <paramref name="status"/> without its history: a postponed one loses its date, and one being
+    /// played has what its start would have fixed.
+    /// </summary>
+    protected Task SetStatusAsync(Setup setup, Guid contestId, string status)
+    {
+        var (postponed, playing) = (status == "POSTPONED", status is "LIVE" or "INTERRUPTED" or "SUSPENDED");
+        return ExecuteAsync(setup.Tenant, context => context.Database.ExecuteSqlAsync(
+            $"""
+             UPDATE operations.contests SET status = {status},
+               starts_at = CASE WHEN {postponed} THEN NULL ELSE starts_at END,
+               planned_end_at = CASE WHEN {postponed} THEN NULL ELSE planned_end_at END,
+               time_zone = CASE WHEN {postponed} THEN NULL ELSE time_zone END,
+               local_date = CASE WHEN {postponed} THEN NULL ELSE local_date END,
+               started_at = CASE WHEN {playing} THEN now() END,
+               rules_version = CASE WHEN {playing} THEN 1 END,
+               coverage = CASE WHEN {playing} THEN 'STANDARD' END
+             WHERE id = {contestId}
+             """,
+            Ct));
+    }
+
+    /// <summary>How many statements wait for a row another transaction holds.</summary>
+    protected static Task<int> WaitingOnRowsAsync(DbContext context) =>
+        context.Database
+            .SqlQuery<int>($"SELECT count(*)::int AS \"Value\" FROM pg_locks l JOIN pg_stat_activity a USING (pid) WHERE l.locktype IN ('transactionid', 'tuple') AND NOT l.granted AND a.datname = current_database()")
+            .SingleAsync(Ct);
 
     protected static string SchedulePath(Setup setup, Guid contestId) => $"{FixturesPath(setup)}/{contestId}/schedule";
 

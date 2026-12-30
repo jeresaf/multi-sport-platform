@@ -140,8 +140,12 @@ public sealed class CapabilitiesTests(PostgresFixture fixture) : DatabaseTest(fi
         var capabilities = Typed(await response.Content.ReadFromJsonAsync<JsonElement>(Ct));
         capabilities.Access.ShouldBe(new CapabilityAccessResponse(
             TenantAccessMode.Full, SubscriptionStatus: null, StartsOn: null, EndsOn: null, GraceEndsOn: null, CancelledOn: null, _timeZone));
-        capabilities.Unavailable.ShouldBeEmpty();
-        capabilities.Actions.ShouldBe(await EvaluatorAllowsAsync(owner.Actor, ActionScope.Tenant, kmsa));
+
+        // A quota passes step 2 without a plan; what only a plan switches on doesn't (S11-T5b).
+        var start = capabilities.Unavailable.ShouldHaveSingleItem();
+        (start.Action, start.Code, start.Entitlement).ShouldBe(("contest.start", "ENTITLEMENT_REQUIRED", "LIVE_SCORING"));
+        start.Plans.ShouldBe(["STANDARD", "PRO"]);
+        capabilities.Actions.ShouldBe((await EvaluatorAllowsAsync(owner.Actor, ActionScope.Tenant, kmsa)).Where(code => code != start.Action));
     }
 
     [Fact]

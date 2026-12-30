@@ -12,6 +12,7 @@ using SportsPlatform.IntegrationTests.Audit;
 using SportsPlatform.IntegrationTests.Competitions;
 using SportsPlatform.IntegrationTests.Identity;
 using SportsPlatform.IntegrationTests.Infrastructure;
+using SportsPlatform.IntegrationTests.Registry;
 using SportsPlatform.IntegrationTests.TeamOperations;
 using SportsPlatform.Modules.Competitions.Domain.Editions;
 using SportsPlatform.Modules.Competitions.Infrastructure;
@@ -19,6 +20,7 @@ using SportsPlatform.Modules.MatchOperations.Domain;
 using SportsPlatform.Modules.MatchOperations.Infrastructure;
 using SportsPlatform.Modules.Platform.Domain.Audit;
 using SportsPlatform.Modules.Registry.Domain.People;
+using SportsPlatform.Modules.Registry.Domain.People.Profiles;
 using SportsPlatform.Modules.SportsConfiguration.Contracts.Hashing;
 using SportsPlatform.Modules.TeamOperations.Domain.PlayerMemberships;
 using SportsPlatform.Modules.TeamOperations.Infrastructure;
@@ -183,6 +185,48 @@ public abstract class LineupsTest(PostgresFixture fixture) : FixturesTest(fixtur
     {
         using var response = await client.PostAsJsonAsync(path, body, Ct);
         return await response.ShouldBeProblemAsync(status, code);
+    }
+
+    protected static string OverridesPath(Guid contest) => $"/api/admin/v1/contests/{contest}/readiness/overrides";
+
+    /// <summary>Assigns the person as the contest's referee.</summary>
+    protected static async Task AssignAsync(Setup setup, Guid contest, Guid person)
+    {
+        using var response = await setup.Owner.PostAsJsonAsync($"/api/admin/v1/contests/{contest}/officials", new { personId = person, role = "REFEREE" }, Ct);
+        response.StatusCode.ShouldBe(HttpStatusCode.Created, await response.Content.ReadAsStringAsync(Ct));
+    }
+
+    protected static Task<JsonElement> ContestAsync(Setup setup, Guid contest) => setup.Owner.ReadJsonAsync($"/api/admin/v1/contests/{contest}", Ct);
+
+    /// <summary>Seven eligible players of the away side, approved as a short team.</summary>
+    protected async Task ApproveAwayAsync(Setup setup, Guid contest)
+    {
+        var away = SideOf(setup, (await ContestsAsync(setup.Tenant)).Single(c => c.Id == contest), ContestSide.Away);
+        var players = new List<Guid>();
+        foreach (var name in new[] { "Allan", "Faruk", "Denis", "Peter", "Simon", "Martin", "George" })
+        {
+            players.Add(await PlayerAsync(away, name, "Mugisha", $"{players.Count + 1}", new DateOnly(1999, 8, 14)));
+        }
+
+        await ApproveRosterAsync(away);
+        var path = LineupPath(contest, "away");
+        object[] starters = [Player(players[0], "1", "GK", "CAPTAIN"), .. players[1..].Select(p => Player(p))];
+        var saved = await SavedAsync(setup.Owner, path, Selection(starters));
+        Text(await PostOkAsync(setup.Owner, $"{path}/submit", new { shortConfirmed = true, version = VersionOf(saved) }), "status").ShouldBe("APPROVED");
+    }
+
+    /// <summary>A person licensed to referee the contests.</summary>
+    protected async Task<Guid> RefereeAsync(Setup setup)
+    {
+        var person = RegistryTestData.NewPerson(new PersonBiodata("Hassan", "Lubega"));
+        person.AddOfficialProfile(
+            [new OfficialCapabilityDetails(Football, "REFEREE", "Class 1", "KMSA-REF-0417", new DateOnly(2027, 6, 30))],
+            SystemActor.Instance,
+            RegistryTestData.Now).IsSuccess.ShouldBeTrue();
+        await using var scope = RegistryTestData.ScopeFor(App.Services, setup.Tenant, out var context);
+        context.Add(person);
+        await context.SaveChangesAsync(Ct);
+        return person.Id;
     }
 
     protected sealed record Team(Side Side, Guid Contest, string Path, List<Guid> Players);
