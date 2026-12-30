@@ -133,7 +133,8 @@ revokes or replaces a pending invitation that carries it, the platform's include
 `POST /api/platform/v1/tenants/{tenantId}/owner-invitations`, under the route's tenant). A person who is already a
 member (active or suspended) is `409 AUTH_ALREADY_MEMBER`; a new invitation to an email with a pending one revokes the
 older one. Suspending or removing a member revokes the pending, unexpired invitations they sent, in the same save (Q20,
-S03-T5b; docs/domain/state-machines.md).
+S03-T5b; docs/domain/state-machines.md), and revoking a role revokes those with roles they can no longer give. An invitation
+whose inviter may no longer give its roles doesn't work (owner, 2026-12-30).
 Scoped invitations (S08-T3b, D14, Q61): the body takes either `roleCodes` (each tenant-wide, as before) or `roles: [{
 code, scopeType, scopeId }]` (`scopeType` `TENANT` by default), exactly one of the two. Each role is checked as when
 assigning: one that can't be held at its scope is `400 AUTH_ROLE_NOT_ASSIGNABLE` on `roles[i].code` (or `roleCodes[i]`;
