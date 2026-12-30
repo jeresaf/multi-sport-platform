@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using SportsPlatform.BuildingBlocks.Auditing;
@@ -17,7 +18,8 @@ namespace SportsPlatform.IntegrationTests.Identity;
 
 /// <summary>
 /// Q20 (owner, S03-T5): suspending or removing a member revokes the pending, unexpired invitations they sent in the
-/// tenant, in the same save, so the invitees' links stop working. Other invitations are untouched.
+/// tenant, in the same save, so the invitees' links stop working. Revoking a role does so for those with roles they can no
+/// longer give (owner, 2026-12-30). Other invitations are untouched.
 /// </summary>
 public sealed class InviterLeavesTests(PostgresFixture fixture) : DatabaseTest(fixture)
 {
@@ -139,6 +141,100 @@ public sealed class InviterLeavesTests(PostgresFixture fixture) : DatabaseTest(f
         (await owner.SuspendAsync(isaacsMembership, Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
 
         (await StatusesAsync()).ShouldBe([(_brianEmail, "REVOKED")]);
+    }
+
+    // An owner or admin who loses the role can't regain it through an invitation to their own second address.
+    [Theory]
+    [InlineData(IdentityRoles.TenantOwner, false)]
+    [InlineData(IdentityRoles.TenantOwner, true)]
+    [InlineData(IdentityRoles.TenantAdmin, false)]
+    public async Task A_revoked_role_takes_the_invitations_its_holder_can_no_longer_send(string role, bool staysAdmin)
+    {
+        App.Authorization.UseIdentityRoles();
+        var kmsa = await TenantTestData.SaveTenantAsync(App.Services, "kmsa", TenantStatus.Active, Ct);
+        var grace = await CreateMemberAsync(App.Services, kmsa, "grace.nakato@kmsa.example", Ct, TenantWide(IdentityRoles.TenantOwner));
+        var daniel = await CreateMemberAsync(
+            App.Services, kmsa, "daniel.kato@kmsa.example", Ct, TenantWide(role), TenantWide(staysAdmin ? IdentityRoles.TenantAdmin : IdentityRoles.Viewer));
+        using var owner = App.ClientFor(grace.UserId, kmsa);
+        using var inviter = App.ClientFor(daniel.UserId, kmsa);
+        var regain = await inviter.InvitedAsync(_brianEmail, Ct, role);
+        var other = await inviter.InvitedAsync(_ruthEmail, Ct, IdentityRoles.Viewer);
+        await owner.InvitedAsync(_estherEmail, Ct, IdentityRoles.TenantOwner);
+        await AccountTestData.DeliverOutboxAsync(App.Services, Ct);
+        var token = TokenOf(App.Emails.Sent.Last(email => email.To == _brianEmail));
+
+        await RevokeRoleAsync(owner, daniel, role);
+
+        using var anonymous = App.CreateClient();
+        await (await anonymous.AcceptInvitationAsync(token, TestPasswords.New(), Ct))
+            .ShouldBeProblemAsync(HttpStatusCode.NotFound, "AUTH_INVITATION_TOKEN_INVALID");
+        (await StatusesAsync()).ShouldBe([(_brianEmail, "REVOKED"), (_estherEmail, "PENDING"), (_ruthEmail, staysAdmin ? "PENDING" : "REVOKED")]);
+        (await RevokedByAsync(regain.InvitationId)).ShouldBe(grace.UserId);
+        await AccountTestData.DeliverOutboxAsync(App.Services, Ct);
+        var metadata = (await AuditTestData.EntriesAsync(App.Services, Ct)).Single(e => e.ActionCode == "role.revoke").Metadata.ShouldNotBeNull();
+        metadata.ShouldContain(regain.InvitationId.ToString());
+        metadata.Contains(other.InvitationId.ToString(), StringComparison.Ordinal).ShouldBe(!staysAdmin);
+        metadata.ShouldNotContain("@");
+    }
+
+    [Fact]
+    public async Task Revoking_a_role_that_sends_no_invitations_revokes_none()
+    {
+        var (kmsa, grace, _) = await KmsaWithOwnerAndAdminAsync();
+        var joan = await CreateMemberAsync(
+            App.Services, kmsa, "joan.namuli@kmsa.example", Ct, TenantWide(IdentityRoles.TenantAdmin), TenantWide(IdentityRoles.Viewer));
+        var isaac = await AccountTestData.CreateUserAsync(
+            App.Services, "isaac.mugisha@msp.example", TestPasswords.New(), Ct, platformRole: PlatformRoles.Admin);
+        var isaacsMembership = await JoinAsync(App.Services, kmsa, isaac, Ct, TenantWide(IdentityRoles.Viewer));
+        using var owner = App.ClientFor(grace.UserId, kmsa);
+        using var admin = App.ClientFor(joan.UserId, kmsa);
+        using var platform = App.CreateClient().AsUser(isaac);
+        await admin.InvitedAsync(_ruthEmail, Ct, IdentityRoles.TenantAdmin);
+        using (var invited = await platform.PostAsJsonAsync(OwnerInvitationsPath(kmsa), new { email = _brianEmail }, Ct))
+        {
+            invited.StatusCode.ShouldBe(HttpStatusCode.Created);
+        }
+
+        await AccountTestData.DeliverOutboxAsync(App.Services, Ct);
+        await RevokeRoleAsync(owner, joan, IdentityRoles.Viewer);
+        await RevokeRoleAsync(owner, new Member(isaac, isaacsMembership, kmsa), IdentityRoles.Viewer);
+
+        (await StatusesAsync()).ShouldBe([(_brianEmail, "PENDING"), (_ruthEmail, "PENDING")]);
+        using var anonymous = App.CreateClient();
+        foreach (var email in new[] { _brianEmail, _ruthEmail })
+        {
+            using var accepted = await anonymous.AcceptInvitationAsync(TokenOf(App.Emails.Sent.Last(e => e.To == email)), TestPasswords.New(), Ct);
+            accepted.StatusCode.ShouldBe(HttpStatusCode.OK);
+        }
+    }
+
+    // Sent at the same instant as the change, it can commit after it and stay pending: its link doesn't work all the same.
+    [Theory]
+    [InlineData("UPDATE identity.role_assignments SET revoked_at = now(), revoked_by = granted_by WHERE membership_id = '{0}'")]
+    [InlineData("UPDATE identity.tenant_memberships SET status = 'SUSPENDED' WHERE id = '{0}'")]
+    public async Task A_pending_invitation_whose_inviter_may_no_longer_invite_does_not_work(string change)
+    {
+        var (kmsa, _, daniel) = await KmsaWithOwnerAndAdminAsync();
+        using var admin = App.ClientFor(daniel.UserId, kmsa);
+        await admin.InvitedAsync(_brianEmail, Ct, IdentityRoles.TenantAdmin);
+        await AccountTestData.DeliverOutboxAsync(App.Services, Ct);
+        var token = TokenOf(App.Emails.Sent.Last(email => email.To == _brianEmail));
+        await ExecuteAsync(DatabaseRoles.Platform, string.Format(CultureInfo.InvariantCulture, change, daniel.MembershipId));
+
+        using var anonymous = App.CreateClient();
+
+        await (await anonymous.LookupInvitationAsync(token, Ct)).ShouldBeProblemAsync(HttpStatusCode.NotFound, "AUTH_INVITATION_TOKEN_INVALID");
+        await (await anonymous.AcceptInvitationAsync(token, TestPasswords.New(), Ct))
+            .ShouldBeProblemAsync(HttpStatusCode.NotFound, "AUTH_INVITATION_TOKEN_INVALID");
+        (await StatusesAsync()).ShouldBe([(_brianEmail, "PENDING")]);
+    }
+
+    private static async Task RevokeRoleAsync(HttpClient owner, Member member, string role)
+    {
+        using var read = await owner.GetAsync(MemberRequests.MemberPath(member.MembershipId), Ct);
+        var assignment = (await read.ReadMemberAsync(Ct)).Roles.Single(r => r.RoleCode == role).AssignmentId;
+        using var revoked = await owner.RevokeAsync(member.MembershipId, assignment, Ct);
+        revoked.StatusCode.ShouldBe(HttpStatusCode.OK, await revoked.Content.ReadAsStringAsync(Ct));
     }
 
     private async Task<(Guid Tenant, Member Owner, Member Admin)> KmsaWithOwnerAndAdminAsync()

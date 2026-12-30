@@ -131,6 +131,7 @@ public sealed class IdentityModule : IModule
         services.AddSingleton<IValidator<AssignRoleRequest>, AssignRoleRequestValidator>();
 
         // T4c: invitations to the request's tenant (D12), and a tenant's owner from the platform console.
+        services.AddScoped<SentInvitations>();
         services.AddScoped<InviteHandler>();
         services.AddQuotaUsage<StaffUsers>(StaffUsers.Code);
         services.AddScoped<GetInvitationHandler>();
