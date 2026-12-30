@@ -26,6 +26,8 @@ const reviewedId = "publish-reviewed-label";
 /** How much a long list shows before Show all: fixtures, and conflicts of each. */
 const shownFixtures = 10;
 const shownConflicts = 5;
+/** The API's `MaxContestIds`. */
+const mostAtOnce = 2000;
 
 export function PublishFixturesDialog({
   edition,
@@ -74,18 +76,26 @@ export function PublishFixturesDialog({
           ? `${count(plan.undated.length, "draft has", "drafts have")} no date yet: set ${plan.undated.length === 1 ? "it" : "them"} first.`
           : plan.publishes.length === 0
             ? "There is no draft to publish here."
-            : null;
+            : plan.publishes.length > mostAtOnce
+              ? `At most ${mostAtOnce} drafts are published at once: choose a round.`
+              : null;
   const waitsForTick = confirmable && !reviewed;
 
-  const submit = () =>
+  const submit = () => {
+    if (plan === null) return;
+    // What was shown and nothing else: a draft added since stays one.
     publish.mutate(
-      { roundId, conflictsReviewed: confirmable && reviewed },
+      { contestIds: plan.publishes.map(({ id }) => id), conflictsReviewed: confirmable && reviewed },
       {
-        onSuccess: (answer) => onSaved(publishedWords(answer, drafts.data ?? [])),
+        onSuccess: (answer) => {
+          const withRemovedEntrant = [...plan.leftOut.map(({ id }) => id), ...answer.withRemovedEntrant];
+          onSaved(publishedWords({ ...answer, withRemovedEntrant }, drafts.data ?? []));
+        },
         // Whatever it lists now is reviewed anew.
         onError: () => setReviewed(false),
       },
     );
+  };
 
   return (
     <CommandDialog
