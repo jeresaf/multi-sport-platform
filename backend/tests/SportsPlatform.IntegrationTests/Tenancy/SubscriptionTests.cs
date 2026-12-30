@@ -114,6 +114,10 @@ public sealed class SubscriptionTests(PostgresFixture fixture) : DatabaseTest(fi
     [InlineData("kind", null, "VALIDATION_INVALID_REQUEST")]
     [InlineData("startsOn", null, "VALIDATION_INVALID_REQUEST")]
     [InlineData("endsOn", "2026-01-01", "VALIDATION_INVALID_REQUEST")]
+    [InlineData("startsOn", "1999-12-31", "VALIDATION_INVALID_REQUEST")]
+    [InlineData("startsOn", "0001-01-01", "VALIDATION_INVALID_REQUEST")]
+    [InlineData("endsOn", "2101-01-01", "VALIDATION_INVALID_REQUEST")]
+    [InlineData("endsOn", "9999-12-31", "VALIDATION_INVALID_REQUEST")]
     [InlineData("expiringWindowDays", 366, "VALIDATION_INVALID_REQUEST")]
     [InlineData("graceDays", -1, "VALIDATION_INVALID_REQUEST")]
     public async Task Assign_names_the_field_that_is_not_valid(string field, object? value, string code)
@@ -175,6 +179,31 @@ public sealed class SubscriptionTests(PostgresFixture fixture) : DatabaseTest(fi
             .ShouldBe(("STANDARD", SubscriptionStatus.Scheduled, Today.AddDays(21), Today.AddDays(385)));
         subscription.Periods[1].Status.ShouldBe(SubscriptionStatus.Expiring);
         (await AuditEntriesAsync()).Single(e => e.ActionCode == "subscription.renew").EntityId.ShouldBe(renewed.Id);
+    }
+
+    // A period to 9999-12-31 once took its tenant down: the last day of grace isn't a date, so every read of it failed.
+    [Fact]
+    public async Task A_period_on_the_outermost_days_leaves_its_tenant_working_and_nothing_goes_past_them()
+    {
+        var tenantId = await TenantWithoutPeriodAsync("kmsa");
+        var body = Assign(new DateOnly(2000, 1, 1), new DateOnly(2100, 12, 31));
+        (body["expiringWindowDays"], body["graceDays"]) = (365, 365);
+        using var assigned = await PostAsync(tenantId, "periods", body);
+        assigned.StatusCode.ShouldBe(HttpStatusCode.Created);
+
+        using var renewed = await PostAsync(tenantId, "renew", new Dictionary<string, object?> { ["endsOn"] = "2100-12-31" });
+        using var past = await PostAsync(tenantId, "renew", new Dictionary<string, object?> { ["endsOn"] = "9999-12-31" });
+
+        foreach (var refused in new[] { renewed, past })
+        {
+            var problem = await refused.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "VALIDATION_INVALID_REQUEST");
+            problem.GetProperty("errors").EnumerateArray().ShouldHaveSingleItem().GetProperty("field").GetString().ShouldBe("endsOn");
+        }
+
+        (await RowsAsync(tenantId)).ShouldHaveSingleItem();
+        var stored = await Should.ThrowAsync<Npgsql.PostgresException>(() => ExecuteAsync(
+            DatabaseRoles.Platform, "UPDATE tenancy.subscription_periods SET ends_on = '2101-01-01'"));
+        stored.ConstraintName.ShouldBe("ck_subscription_periods_range");
     }
 
     [Fact]
