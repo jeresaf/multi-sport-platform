@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-libra
 import { errorMessage } from "@msp/api-client/errors";
 import type { ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { reconnect } from "@/test/reconnect";
 import { fakeApi, problem, renderWithQuery, type Answer, type Answers } from "@/test/render";
 import PlatformLayout from "../layout";
 import TenantPage from "./[tenantId]/page";
@@ -532,5 +533,23 @@ describe("inviting a tenant's owner", () => {
 
     expect(await screen.findByText("An archived tenant can't be invited to.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Invite an owner" })).toBeNull();
+  });
+});
+
+describe("what is being typed, when the page is read again behind it", () => {
+  it("keeps a typed reason when a reconnect's read fails", async () => {
+    let fail = false;
+    openDetail(kmsa, adminActions, {
+      [`GET ${detailPath(kmsa)}`]: () => (fail ? { status: 503, body: problem("PLATFORM_UNAVAILABLE", 503) } : { status: 200, body: kmsa }),
+    });
+    fireEvent.click(await screen.findByRole("button", { name: "Suspend" }));
+    fireEvent.change(within(screen.getByRole("dialog")).getByRole("textbox"), { target: { value: "Payment overdue" } });
+    fail = true;
+    await reconnect();
+    // What was read stays, said to be possibly out of date.
+    expect(screen.getByText("This page may be out of date")).toBeTruthy();
+    fail = false;
+    await reconnect();
+    expect(screen.queryByRole("dialog") ? (within(screen.getByRole("dialog")).getByRole("textbox") as HTMLTextAreaElement).value : "(dialog gone)").toBe("Payment overdue");
   });
 });

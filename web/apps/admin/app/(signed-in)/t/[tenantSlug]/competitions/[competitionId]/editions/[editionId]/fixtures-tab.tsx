@@ -13,6 +13,7 @@ import { useEffect, useRef, useState, type ReactNode, type RefObject } from "rea
 import { ActionDialog } from "@/components/action-dialog";
 import { Loading } from "@/components/loading";
 import { ProblemAlert } from "@/components/problem-alert";
+import { RefreshAlert, unread } from "@/components/refresh-alert";
 import { StatusBadge } from "@/components/status-badge";
 import { UnavailableNote } from "@/components/unavailable-note";
 import { ViewerSection } from "@/components/viewer/facts";
@@ -103,7 +104,7 @@ export function FixturesTab({
   // Choosing what to show replaces the list below: its heading then takes the focus, so it is heard.
   const chosenRef = useRef(false);
 
-  if (rounds.isError) {
+  if (unread([rounds])) {
     return <ProblemAlert error={rounds.error} />;
   }
   if (!rounds.data || zoneLoading) {
@@ -198,6 +199,7 @@ export function FixturesTab({
       <p role="status" className={announcement ? "rounded-md border p-3 text-sm" : "sr-only"}>
         {announcement}
       </p>
+      <RefreshAlert reads={[rounds]} />
       {withoutVenue === null ? (
         <p className="text-sm">Those without a venue couldn&apos;t be listed: look for &quot;Venue to be confirmed&quot; in their rounds.</p>
       ) : withoutVenue.length > 0 ? (

@@ -5,6 +5,7 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-libra
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { competition, competitionAnswers, editionDetail } from "@/test/competitions";
 import { ladder, showdown } from "@/test/formats";
+import { reconnect } from "@/test/reconnect";
 import { fakeApi, problem, renderWithQuery, type Answers, type RecordedRequest } from "@/test/render";
 import { quickBout, ringLeague } from "@/test/ruleset-templates";
 import { ringball } from "@/test/sport-definitions";
@@ -406,5 +407,45 @@ describe("new competition wizard", () => {
     open({ "GET /api/admin/v1/competitions": empty }, owner, <CompetitionsPage />);
     const link = await screen.findByRole("link", { name: "New competition" });
     expect(link.getAttribute("href")).toBe("/t/kmsa/competitions/new");
+  });
+});
+
+describe("what is being typed, when the page is read again behind it", () => {
+  it("keeps the wizard, and the competition already created, when a reconnect's read fails", async () => {
+    let attempt = 0;
+    let fail = false;
+    const editionsPath = `/api/admin/v1/competitions/${made.id}/editions`;
+    const requests = open({
+      "GET /api/admin/v1/tenant/sports": () =>
+        fail ? { status: 503, body: problem("PLATFORM_UNAVAILABLE", 503) } : tenantSports([tenantSport("RINGBALL_SEVENS", "Ringball sevens")]) as never,
+      [`POST ${editionsPath}`]: () =>
+        ++attempt === 1
+          ? { status: 409, body: problem("EDITION_LABEL_TAKEN", 409, { errors: [{ field: "label", code: "EDITION_LABEL_TAKEN" }] }) }
+          : { status: 201, body: createdEdition },
+    });
+    const rest = async () => {
+      await screen.findByText("The rules this edition will start with: Ring league, version 2.");
+      next();
+      await stepHeading("Entry");
+      fireEvent.click(screen.getByLabelText("Direct entry"));
+      next();
+      await stepHeading("Review");
+    };
+    await toRules();
+    await rest();
+    fireEvent.click(screen.getByRole("button", { name: "Create" }));
+    await stepHeading("Basics");
+    fail = true;
+    await reconnect();
+    fail = false;
+    await reconnect();
+    // The user goes on with what the page shows now: an empty wizard, which creates the competition again.
+    if (screen.queryByLabelText("Name")) {
+      await toRules();
+      await rest();
+      fireEvent.click(screen.getByRole("button", { name: "Create" }));
+      await waitFor(() => expect(posts(requests, editionsPath)).toHaveLength(2));
+    }
+    expect(posts(requests, "/api/admin/v1/competitions")).toHaveLength(1);
   });
 });

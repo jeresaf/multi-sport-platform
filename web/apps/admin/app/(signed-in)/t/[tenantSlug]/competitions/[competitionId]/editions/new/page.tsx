@@ -3,6 +3,7 @@
 import { useParams } from "next/navigation";
 import { Loading } from "@/components/loading";
 import { ProblemAlert } from "@/components/problem-alert";
+import { RefreshAlert, unread } from "@/components/refresh-alert";
 import { ForbiddenView, NotFoundView } from "@/components/status-page";
 import { UnavailableNote } from "@/components/unavailable-note";
 import { BackLink } from "@/components/viewer/facts";
@@ -46,7 +47,8 @@ export default function NewEditionPage() {
   const competitionHref = `${tenantPath(tenant.slug)}/competitions/${competitionId}`;
   const data = competition.data;
   const closed = data && refusal === null ? newEditionClosedNote(data) : null;
-  const failed = [competition, formats, templates].find((query) => query.isError);
+  const reads = [competition, formats, templates];
+  const failed = unread(reads);
   const waiting = competition.isPending || formats.isPending || templates.isPending;
   const sport = data
     ? {
@@ -66,6 +68,7 @@ export default function NewEditionPage() {
           edition&apos;s page.
         </p>
       </header>
+      <RefreshAlert reads={reads} />
       {refusal !== null ? (
         <UnavailableNote id="new-edition-unavailable" reason={refusal} />
       ) : failed ? (

@@ -11,6 +11,7 @@ import Link from "next/link";
 import { useEffect } from "react";
 import { Loading } from "@/components/loading";
 import { ProblemAlert } from "@/components/problem-alert";
+import { unread } from "@/components/refresh-alert";
 import { humanizeCode } from "@/lib/codes";
 import { CapabilityDialog } from "../../../../people/[personId]/capability-dialog";
 import { isOpen } from "../../../../people/[personId]/profile-data";
@@ -55,10 +56,12 @@ export function AddCapability({
     ...sports.map((sport) => sport.variant),
   ]);
 
-  if (person.isError || tenantSports.isError) {
+  // Not a read that fails behind the dialog: what is chosen in it would be lost.
+  const failed = unread([person, tenantSports]);
+  if (failed) {
     return (
       <div className="grid gap-2">
-        <ProblemAlert error={person.error ?? tenantSports.error} />
+        <ProblemAlert error={failed.error} />
         <div>
           <Button type="button" variant="outline" onClick={onClose}>
             Close

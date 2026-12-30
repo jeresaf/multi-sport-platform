@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Loading } from "@/components/loading";
 import { ProblemAlert } from "@/components/problem-alert";
+import { RefreshAlert, unread } from "@/components/refresh-alert";
 import { ForbiddenView } from "@/components/status-page";
 import { UnavailableNote } from "@/components/unavailable-note";
 import { BackLink } from "@/components/viewer/facts";
@@ -33,7 +34,8 @@ export default function NewCompetitionPage() {
     return <ForbiddenView />;
   }
   const sports = enabledSports(tenantSports.data?.variants ?? [], published.data?.items ?? []);
-  const failed = [tenantSports, formats, templates].find((query) => query.isError);
+  const reads = [tenantSports, formats, templates];
+  const failed = unread(reads);
   const waiting = tenantSports.isPending || formats.isPending || templates.isPending;
 
   return (
@@ -46,6 +48,7 @@ export default function NewCompetitionPage() {
           competition&apos;s page; teams are entered on the edition&apos;s.
         </p>
       </header>
+      <RefreshAlert reads={reads} />
       {!allowed ? (
         <UnavailableNote id="new-competition-unavailable" reason={reason!} />
       ) : !can("tenant.sport.read") ? (

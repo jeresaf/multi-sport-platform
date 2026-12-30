@@ -13,6 +13,7 @@ import { useRef, useState } from "react";
 import { ActionDialog } from "@/components/action-dialog";
 import { Loading } from "@/components/loading";
 import { ProblemAlert } from "@/components/problem-alert";
+import { RefreshAlert, unread } from "@/components/refresh-alert";
 import { UnavailableNote } from "@/components/unavailable-note";
 import { Facts, ViewerSection } from "@/components/viewer/facts";
 import { isApiProblem } from "@/lib/api";
@@ -89,8 +90,9 @@ export function StructureTab({
   const [announcement, setAnnouncement] = useState("");
   const done = useRef(false);
 
-  if (structure.isError || format.isError) {
-    return <ProblemAlert error={structure.error ?? format.error} />;
+  const failed = unread([structure, format]);
+  if (failed) {
+    return <ProblemAlert error={failed.error} />;
   }
   if (!structure.data || !format.data) {
     return <Loading />;
@@ -189,6 +191,7 @@ export function StructureTab({
       <p role="status" className="sr-only">
         {announcement}
       </p>
+      <RefreshAlert reads={[structure, format]} />
       {shown.length > 0 ? (
         <div className="grid gap-2">
           <div className="flex flex-wrap gap-2">
