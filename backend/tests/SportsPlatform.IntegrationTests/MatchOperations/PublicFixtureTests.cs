@@ -129,8 +129,7 @@ public sealed class PublicFixtureTests(PostgresFixture fixture) : FixturesTest(f
         // Only one that hasn't started: a delayed one says so instead.
         foreach (var status in new[] { "DELAYED", "LIVE", "CANCELLED", "NOT_STARTED" })
         {
-            await ExecuteAsync(setup.Tenant, context => context.Database.ExecuteSqlAsync(
-                $"UPDATE operations.contests SET status = {status} WHERE id = {second.Id}", Ct));
+            await SetStatusAsync(setup, second.Id, status);
             (await SoonAsync("2027-02-13T10:00Z")).ShouldBe([false, status == "NOT_STARTED"], status);
         }
 

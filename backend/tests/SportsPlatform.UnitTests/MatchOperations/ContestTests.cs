@@ -1,6 +1,8 @@
 using SportsPlatform.BuildingBlocks.Actors;
 using SportsPlatform.Modules.MatchOperations.Contracts.Fixtures;
 using SportsPlatform.Modules.MatchOperations.Domain;
+using SportsPlatform.Modules.MatchOperations.Features.Contests.StartContest;
+using SportsPlatform.Modules.SportsConfiguration.Contracts.Sports;
 
 namespace SportsPlatform.UnitTests.MatchOperations;
 
@@ -10,6 +12,8 @@ public sealed class ContestTests
     private static readonly PlannedSide _swifts = new(ParticipantKind.Entrant, Guid.CreateVersion7(), Guid.CreateVersion7(), null);
     private static readonly PlannedSide _kestrels = new(ParticipantKind.Entrant, Guid.CreateVersion7(), Guid.CreateVersion7(), null);
     private static readonly PlannedSide _winner = new(ParticipantKind.WinnerOf, null, null, "SEMI_FINALS_1");
+
+    private static readonly DateTimeOffset _now = new(2027, 2, 6, 11, 2, 0, TimeSpan.Zero);
 
     [Fact]
     public void A_contest_added_by_hand_is_an_undated_draft_of_no_pairing()
@@ -99,6 +103,79 @@ public sealed class ContestTests
         ]);
         contest.DomainEvents.OfType<ContestStatusMoved>().Count().ShouldBe(3);
         contest.DomainEvents.OfType<ContestMoved>().ShouldHaveSingleItem().OldStartsAt.ShouldBe(schedule.StartsAt);
+    }
+
+    // docs/domain/state-machines.md, contest status; the moves of S11-T5c join them.
+    [Fact]
+    public void A_contest_moves_only_as_its_status_allows()
+    {
+        (ContestStatus From, ContestStatus To)[] allowed =
+        [
+            (ContestStatus.NotStarted, ContestStatus.Live), (ContestStatus.Delayed, ContestStatus.Live),
+            (ContestStatus.NotStarted, ContestStatus.Postponed),
+            (ContestStatus.NotStarted, ContestStatus.Cancelled), (ContestStatus.Delayed, ContestStatus.Cancelled), (ContestStatus.Postponed, ContestStatus.Cancelled),
+            (ContestStatus.Live, ContestStatus.Abandoned), (ContestStatus.Interrupted, ContestStatus.Abandoned), (ContestStatus.Suspended, ContestStatus.Abandoned),
+        ];
+        var statuses = Enum.GetValues<ContestStatus>();
+
+        (from f in statuses from t in statuses where In(f).CanChangeTo(t) select (f, t)).ShouldBe(allowed, ignoreOrder: true);
+        statuses.Where(s => In(s).CanStart).ShouldBe([ContestStatus.NotStarted, ContestStatus.Delayed], ignoreOrder: true);
+        Add(Planned(null, _swifts, _kestrels)).CanStart.ShouldBeFalse("a draft doesn't start");
+        foreach (var status in statuses.Except([ContestStatus.NotStarted, ContestStatus.Delayed]))
+        {
+            Should.Throw<InvalidOperationException>(() => In(status).Start(1, CoverageLevel.Basic, SystemActor.Instance, _now));
+        }
+    }
+
+    [Fact]
+    public void A_start_fixes_the_rules_and_the_coverage_and_an_abandoned_contest_keeps_them()
+    {
+        var contest = Published();
+        contest.Start(2, CoverageLevel.Standard, SystemActor.Instance, _now);
+        (contest.Status, contest.StartedAt, contest.EndedAt, contest.RulesVersion, contest.Coverage)
+            .ShouldBe((ContestStatus.Live, _now, null, 2, CoverageLevel.Standard));
+        Should.Throw<ArgumentException>(() => contest.Abandon(" ", null, SystemActor.Instance, _now));
+
+        contest.Abandon(" Lightning ", " Bad weather ", SystemActor.Instance, _now.AddHours(1));
+
+        (contest.Status, contest.StartedAt, contest.EndedAt, contest.RulesVersion).ShouldBe((ContestStatus.Abandoned, _now, null, 2));
+        contest.StatusChanges.Select(c => (c.FromStatus, c.ToStatus, c.Reason, c.PublicNote)).ShouldBe(
+            [(ContestStatus.NotStarted, ContestStatus.Live, null, null), (ContestStatus.Live, ContestStatus.Abandoned, "Lightning", "Bad weather")]);
+        contest.DomainEvents.OfType<ContestStatusMoved>().Select(e => (e.From, e.To)).ShouldBe(
+            [(ContestStatus.NotStarted, ContestStatus.Live), (ContestStatus.Live, ContestStatus.Abandoned)]);
+    }
+
+    // Its day begins at midnight where it is played, 21:00 UTC the evening before.
+    [Theory]
+    [InlineData(5, 20, true)]
+    [InlineData(5, 21, false)]
+    [InlineData(9, 8, false)]
+    public void Its_day_is_the_one_at_the_ground(int day, int hour, bool before) =>
+        Published().IsBeforeItsDay(new DateTimeOffset(2027, 2, day, hour, 59, 0, TimeSpan.Zero)).ShouldBe(before);
+
+    [Theory]
+    [InlineData(CoverageLevel.Detailed, 2, CoverageLevel.Detailed)]
+    [InlineData(CoverageLevel.Detailed, 1, CoverageLevel.Basic)]
+    [InlineData(CoverageLevel.Standard, 0, CoverageLevel.Basic)]
+    [InlineData(CoverageLevel.Basic, 2, CoverageLevel.Basic)]
+    [InlineData(CoverageLevel.ResultOnly, 0, CoverageLevel.ResultOnly)]
+    public void Coverage_is_the_rules_own_unless_it_needs_a_lineup_that_is_missing(CoverageLevel byRules, int lineups, CoverageLevel expected) =>
+        StartContestHandler.CoverageOf(byRules, lineups).ShouldBe(expected);
+
+    private static Contest Published()
+    {
+        var contest = Add(Planned(null, _swifts, _kestrels));
+        contest.ScheduleDraft(ContestSchedule.At(new DateOnly(2027, 2, 6), new TimeOnly(14, 0), "Africa/Kampala", TimeSpan.FromMinutes(105)), null);
+        contest.Publish(SystemActor.Instance, new DateTimeOffset(2027, 1, 10, 9, 0, 0, TimeSpan.Zero));
+        return contest;
+    }
+
+    // Some statuses have no move that leads there yet.
+    private static Contest In(ContestStatus status)
+    {
+        var contest = Published();
+        typeof(Contest).GetProperty(nameof(Contest.Status))!.SetValue(contest, status);
+        return contest;
     }
 
     private static Contest Add(PlannedContest planned) =>
