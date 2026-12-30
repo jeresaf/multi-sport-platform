@@ -42,6 +42,7 @@ public sealed class ChangeContestStatusHandler(
 
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
         await FixtureChanges.LockAsync(context, tenantId, cancellationToken);
+        await FixtureChanges.LockContestAsync(context, contestId, cancellationToken);
         var edition = await editions.FindForChangeAsync(competitionId, editionId, cancellationToken);
         if (edition.IsFailure)
         {

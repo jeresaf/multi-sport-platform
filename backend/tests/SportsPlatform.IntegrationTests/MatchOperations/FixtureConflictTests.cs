@@ -176,15 +176,10 @@ public sealed class FixtureConflictTests(PostgresFixture fixture) : FixturesTest
     }
 
     /// <summary>Publishes a dated contest as it is, as T3 will do it.</summary>
-    private Task PublishInPlaceAsync(Setup setup, Guid contestId, string status) =>
-        ExecuteAsync(setup.Tenant, context => context.Database.ExecuteSqlAsync(
-            $"""
-             UPDATE operations.contests SET publication = 'PUBLISHED', status = {status}, published_at = now(), schedule_version = 1,
-               starts_at = CASE WHEN {status} = 'POSTPONED' THEN NULL ELSE starts_at END,
-               planned_end_at = CASE WHEN {status} = 'POSTPONED' THEN NULL ELSE planned_end_at END,
-               time_zone = CASE WHEN {status} = 'POSTPONED' THEN NULL ELSE time_zone END,
-               local_date = CASE WHEN {status} = 'POSTPONED' THEN NULL ELSE local_date END
-             WHERE id = {contestId}
-             """,
-            Ct));
+    private async Task PublishInPlaceAsync(Setup setup, Guid contestId, string status)
+    {
+        await ExecuteAsync(setup.Tenant, context => context.Database.ExecuteSqlAsync(
+            $"UPDATE operations.contests SET publication = 'PUBLISHED', published_at = now(), schedule_version = 1 WHERE id = {contestId}", Ct));
+        await SetStatusAsync(setup, contestId, status);
+    }
 }
