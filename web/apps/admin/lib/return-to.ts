@@ -7,9 +7,10 @@ export function safeReturnTo(value: string | null | undefined): string {
     return fallback;
   }
 
-  // Resolve against a placeholder origin: anything that leaves it (e.g. "/\t/evil.example") is refused.
-  const url = new URL(value, "http://admin.invalid");
-  if (url.origin !== "http://admin.invalid" || url.pathname === "/sign-in") {
+  // Resolve against a placeholder origin: anything that leaves it (e.g. "/\t/evil.example") is refused. So is a path that
+  // resolves to "//…" (e.g. "/x/..//evil.example"): what is returned would name another site.
+  const url = URL.canParse(value, "http://admin.invalid") ? new URL(value, "http://admin.invalid") : null;
+  if (url?.origin !== "http://admin.invalid" || url.pathname.startsWith("//") || url.pathname === "/sign-in") {
     return fallback;
   }
 
