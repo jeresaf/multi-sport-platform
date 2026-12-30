@@ -118,7 +118,8 @@ Operational code always reads the snapshot of the edition (AR-14). Stage-specifi
 snapshot and override the defaults for contests in that stage.
 
 `readiness` and `officials_minimum` are read by a contest's readiness (S11-T5a, state-machines.md). An official who is at another
-contest at that time doesn't count towards the minimum.
+contest at that time doesn't count towards the minimum. A contest's start fixes the version it is played under (S11-T5b): the one in
+force then. A later amendment doesn't reach it.
 
 `starting_soon_minutes` is read by nothing: "Starting soon" follows the tenant's setting of that name (owner, S11-T2a).
 

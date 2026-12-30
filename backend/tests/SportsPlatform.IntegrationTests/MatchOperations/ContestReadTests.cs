@@ -20,7 +20,7 @@ public sealed class ContestReadTests(PostgresFixture fixture) : FixturesTest(fix
     private static readonly string[] _fields =
     [
         "id", "competition", "edition", "stage", "round", "home", "away", "schedule", "venue", "status", "startingSoon", "late",
-        "rulesVersion", "readiness", "scheduleVersions", "statusChanges", "version",
+        "startedAt", "endedAt", "rulesVersion", "coverage", "readiness", "scheduleVersions", "statusChanges", "version",
     ];
 
     // Spec T2: a scorer of one contest reads it and gets 403 at another; the competition's people read both.

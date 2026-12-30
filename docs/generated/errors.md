@@ -47,6 +47,8 @@ the message is the default title and may change.
 | `CONTEST_CHECK_NOT_OVERRIDABLE` | 422 | Only a readiness check that fails now, and that the rules ask for, can be overridden. | Match Operations |
 | `CONTEST_CONCURRENCY_CONFLICT` | 409 | The fixture was changed by someone else. Reload and try again. | Match Operations |
 | `CONTEST_NOT_FOUND` | 404 | The fixture was not found. | Match Operations |
+| `CONTEST_NOT_READY` | 409 | Something is still missing before the fixture can start. See its readiness. | Match Operations |
+| `CONTEST_START_TOO_EARLY` | 409 | A fixture can't start before its scheduled day. | Match Operations |
 | `CONTEST_STATUS_INVALID` | 409 | The fixture's status doesn't allow this change. | Match Operations |
 | `EDITION_CONCURRENCY_CONFLICT` | 409 | The edition was changed by someone else. Reload and try again. | Competitions |
 | `EDITION_DATES_INVALID` | 422 | The edition ends before it starts, a registration day is after the edition's end, or registration closes before it opens. | Competitions |

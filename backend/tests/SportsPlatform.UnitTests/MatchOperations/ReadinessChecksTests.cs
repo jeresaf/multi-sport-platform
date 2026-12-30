@@ -6,6 +6,7 @@ using SportsPlatform.Modules.MatchOperations.Features.Contests.Lineups;
 using SportsPlatform.Modules.MatchOperations.Features.Contests.Readiness;
 using SportsPlatform.Modules.Registry.Contracts.Venues;
 using SportsPlatform.Modules.SportsConfiguration.Contracts.Rulesets;
+using SportsPlatform.Modules.SportsConfiguration.Contracts.Sports;
 using static SportsPlatform.Modules.MatchOperations.Domain.ContestCheck;
 
 namespace SportsPlatform.UnitTests.MatchOperations;
@@ -130,6 +131,10 @@ public sealed class ReadinessChecksTests
         ContestRulesVersion.For([new(1, null!, start.AddDays(1))], contest, _now).Version.ShouldBe(1);
         contest.Cancel("Both clubs agreed", null, SystemActor.Instance, _now);
         VersionAt(start.AddDays(1)).ShouldBe(2, "not to start any more");
+
+        var started = Published();
+        started.Start(1, CoverageLevel.Basic, SystemActor.Instance, start);
+        ContestRulesVersion.For(versions, started, start.AddDays(1)).Version.ShouldBe(1, "the one it started under");
 
         int VersionAt(DateTimeOffset now) => ContestRulesVersion.For(versions, contest, now).Version;
     }

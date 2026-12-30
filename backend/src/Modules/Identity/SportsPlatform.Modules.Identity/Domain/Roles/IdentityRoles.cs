@@ -122,6 +122,9 @@ public static class IdentityRoles
     // scopable by COMPETITION but the create.
     private static readonly string[] _competitionReads = ["competition.read", "edition.read", "registration.read", "roster.read", "stage.read", _fixtureRead, "contest.read", "lineup.read"];
 
+    // What a scorer does with a contest itself (S11 D19); those who run the competition too.
+    private static readonly string[] _contestMoves = ["contest.start"];
+
     // Entering a lineup at the contest's door (S11 D19): who runs the competition, and the contest's scorer, who may have it on paper.
     private static readonly string[] _lineupChanges = ["lineup.candidates", "lineup.late_change", "lineup.submit", "lineup.update"];
 
@@ -154,7 +157,7 @@ public static class IdentityRoles
     private static readonly string[] _fixtureChanges =
         ["fixture.generate", "fixture.create", "fixture.discard", "fixture.schedule", "fixture.publish", "fixture.reschedule", "fixture.venue_candidates",
         "contest.postpone", "contest.cancel", "contest.official.candidates", "contest.official.assign", "contest.official.remove", "contest.readiness.override",
-        .. _lineupChanges, "lineup.approve", "lineup.return"];
+        "contest.abandon", .. _contestMoves, .. _lineupChanges, "lineup.approve", "lineup.return"];
 
     // What a team manager does at their team (S08 D13, Q65): read it, set and remove its logo and badge, and every
     // player-membership and staff-assignment action on it; not the team's other edits, nor people and profiles.
@@ -231,7 +234,7 @@ public static class IdentityRoles
             [.. _tenantContext, _personRead, _organisationRead, _teamRead, _playerMembershipRead, _staffAssignmentRead, _teamPolicyRead, _fixturePolicyRead, _venueRead, .. _competitionReads], [AssignmentScope.Tenant, AssignmentScope.Competition]),
         new(Scorer, RoleScope.Tenant,
             "Contest check-in, start, periods and clock; timeline record and correct; result submit.",
-            [.. _tenantContext, .. _competitionReads, .. _lineupChanges], [AssignmentScope.Tenant, AssignmentScope.Competition, AssignmentScope.Contest]),
+            [.. _tenantContext, .. _competitionReads, .. _contestMoves, .. _lineupChanges], [AssignmentScope.Tenant, AssignmentScope.Competition, AssignmentScope.Contest]),
 
         // Assigned at a team only: tenant-wide actions such as the settings and the capabilities are not its to grant
         // (owner, S03-T3, T5). It holds its team's actions (S08 D13, Q65); the context reads come from the actions every
