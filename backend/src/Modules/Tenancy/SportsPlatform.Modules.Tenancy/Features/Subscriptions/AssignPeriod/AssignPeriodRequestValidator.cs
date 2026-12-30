@@ -10,11 +10,16 @@ public sealed class AssignPeriodRequestValidator : AbstractValidator<AssignPerio
     {
         RuleFor(request => request.PlanCode).ActivePlan(context);
         RuleFor(request => request.Kind).NotNull().WithMessage("'kind' must be PAID, TRIAL or COMPLIMENTARY.");
-        RuleFor(request => request.StartsOn).NotNull().WithMessage("'startsOn' must be a date, such as 2026-11-01.");
+        RuleFor(request => request.StartsOn)
+            .Cascade(CascadeMode.Stop)
+            .NotNull()
+            .WithMessage("'startsOn' must be a date, such as 2026-11-01.")
+            .PeriodDay("startsOn");
         RuleFor(request => request.EndsOn)
             .Cascade(CascadeMode.Stop)
             .NotNull()
             .WithMessage("'endsOn' must be a date, such as 2027-10-31.")
+            .PeriodDay("endsOn")
             .Must((request, endsOn) => request.StartsOn is not { } startsOn || endsOn >= startsOn)
             .WithMessage("'endsOn' must be on or after 'startsOn'.");
         RuleFor(request => request.ExpiringWindowDays).WindowDays("expiringWindowDays");
