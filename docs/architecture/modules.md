@@ -576,6 +576,10 @@ what is missing: the two sides and the running edition always, and the lineups, 
 The contest's read has it as `readiness`; the board has `failedChecks`, judged without looking at an approved lineup's players
 again, in a number of queries that doesn't grow with the page. `POST /contests/{contestId}/readiness/overrides` keeps a
 manager's overrides in `operations.contest_readiness_overrides` (append-only), each for one check and one schedule version.
+**As built (S11-T5b):** `POST /contests/{contestId}/start` (`contest.start`) locks the contest's row and nothing else, judges readiness by
+the rules in force, locks the approved lineups and stores `started_at`, `rules_version` and `coverage`. Every read of a contest's
+rules version uses the stored one from then on. Postponing, cancelling, rescheduling and `operations.edition_cancelled` lock the same rows after
+`operations.fixtures:<tenantId>`, so a start and a cancellation can't both succeed. The consumer abandons the contests being played.
 **DEMO seed (S10-T8a):** `operations.demo.fixtures` (order 60, after Competitions' editions) from the embedded
 `Seed/Demo/Data/demo-fixtures.json`, through the module's own commands as the system (docs/product/pilot-customer.md,
 "Demo fixtures").

@@ -180,6 +180,12 @@ namespace SportsPlatform.Modules.MatchOperations.Infrastructure.Migrations
                         .HasColumnName("competition_id")
                         .HasAnnotation("pii", "PUBLIC");
 
+                    b.Property<string>("Coverage")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("coverage")
+                        .HasAnnotation("pii", "INTERNAL");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -197,6 +203,11 @@ namespace SportsPlatform.Modules.MatchOperations.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("edition_id")
                         .HasAnnotation("pii", "PUBLIC");
+
+                    b.Property<DateTimeOffset?>("EndedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ended_at")
+                        .HasAnnotation("pii", "INTERNAL");
 
                     b.Property<DateOnly?>("LocalDate")
                         .HasColumnType("date")
@@ -248,6 +259,11 @@ namespace SportsPlatform.Modules.MatchOperations.Infrastructure.Migrations
                         .HasColumnName("round_number")
                         .HasAnnotation("pii", "INTERNAL");
 
+                    b.Property<int?>("RulesVersion")
+                        .HasColumnType("integer")
+                        .HasColumnName("rules_version")
+                        .HasAnnotation("pii", "INTERNAL");
+
                     b.Property<int?>("ScheduleVersion")
                         .HasColumnType("integer")
                         .HasColumnName("schedule_version")
@@ -287,6 +303,11 @@ namespace SportsPlatform.Modules.MatchOperations.Infrastructure.Migrations
                     b.Property<int>("StagePosition")
                         .HasColumnType("integer")
                         .HasColumnName("stage_position")
+                        .HasAnnotation("pii", "INTERNAL");
+
+                    b.Property<DateTimeOffset?>("StartedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("started_at")
                         .HasAnnotation("pii", "INTERNAL");
 
                     b.Property<DateTimeOffset?>("StartsAt")
@@ -356,6 +377,10 @@ namespace SportsPlatform.Modules.MatchOperations.Infrastructure.Migrations
 
                     b.ToTable("contests", "operations", t =>
                         {
+                            t.HasCheckConstraint("ck_contests_coverage", "coverage IN ('RESULT_ONLY', 'BASIC', 'STANDARD', 'DETAILED')");
+
+                            t.HasCheckConstraint("ck_contests_ended", "ended_at IS NULL OR (started_at IS NOT NULL AND ended_at >= started_at)");
+
                             t.HasCheckConstraint("ck_contests_pairing", "(pairing_id IS NULL) = (pairing_code IS NULL) AND (source = 'MANUAL' OR pairing_id IS NOT NULL)");
 
                             t.HasCheckConstraint("ck_contests_places", "stage_position >= 1 AND round_number >= 1 AND sequence >= 1");
@@ -364,11 +389,15 @@ namespace SportsPlatform.Modules.MatchOperations.Infrastructure.Migrations
 
                             t.HasCheckConstraint("ck_contests_published", "(publication = 'DRAFT' AND status = 'NOT_STARTED' AND published_at IS NULL AND schedule_version IS NULL) OR (publication = 'PUBLISHED' AND published_at IS NOT NULL AND schedule_version IS NOT NULL AND schedule_version >= 1 AND ((status = 'POSTPONED' AND starts_at IS NULL) OR status = 'CANCELLED' OR (status <> 'POSTPONED' AND starts_at IS NOT NULL)))");
 
+                            t.HasCheckConstraint("ck_contests_rules_version", "rules_version >= 1");
+
                             t.HasCheckConstraint("ck_contests_schedule", "num_nulls(starts_at, time_zone, local_date, planned_end_at) IN (0, 4) AND planned_end_at >= starts_at");
 
                             t.HasCheckConstraint("ck_contests_shape", "shape IN ('HEAD_TO_HEAD', 'FIELD')");
 
                             t.HasCheckConstraint("ck_contests_source", "source IN ('GENERATED', 'MANUAL')");
+
+                            t.HasCheckConstraint("ck_contests_started", "num_nulls(started_at, rules_version, coverage) IN (0, 3) AND (started_at IS NULL OR status NOT IN ('NOT_STARTED', 'DELAYED', 'POSTPONED', 'CANCELLED')) AND (started_at IS NOT NULL OR status NOT IN ('LIVE', 'INTERRUPTED', 'SUSPENDED'))");
 
                             t.HasCheckConstraint("ck_contests_status", "status IN ('NOT_STARTED', 'DELAYED', 'POSTPONED', 'CANCELLED', 'LIVE', 'INTERRUPTED', 'SUSPENDED', 'ABANDONED', 'ENDED', 'CLOSED')");
                         });
@@ -1236,7 +1265,6 @@ namespace SportsPlatform.Modules.MatchOperations.Infrastructure.Migrations
                         .HasAnnotation("pii", "PUBLIC");
 
                     b.Property<string>("Reason")
-                        .IsRequired()
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)")
                         .HasColumnName("reason")
@@ -1262,6 +1290,8 @@ namespace SportsPlatform.Modules.MatchOperations.Infrastructure.Migrations
                     b.ToTable("contest_status_changes", "operations", t =>
                         {
                             t.HasCheckConstraint("ck_contest_status_changes_actor_kind", "actor_kind IN ('USER', 'SYSTEM', 'ANONYMOUS')");
+
+                            t.HasCheckConstraint("ck_contest_status_changes_reason", "reason IS NOT NULL OR (to_status = 'LIVE' AND from_status <> 'ENDED') OR (from_status = 'LIVE' AND to_status = 'ENDED')");
 
                             t.HasCheckConstraint("ck_contest_status_changes_statuses", "from_status IN ('NOT_STARTED', 'DELAYED', 'POSTPONED', 'CANCELLED', 'LIVE', 'INTERRUPTED', 'SUSPENDED', 'ABANDONED', 'ENDED', 'CLOSED') AND to_status IN ('NOT_STARTED', 'DELAYED', 'POSTPONED', 'CANCELLED', 'LIVE', 'INTERRUPTED', 'SUSPENDED', 'ABANDONED', 'ENDED', 'CLOSED') AND from_status <> to_status");
                         });

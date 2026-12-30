@@ -6,7 +6,7 @@ namespace SportsPlatform.Modules.MatchOperations.Domain;
 
 /// <summary>
 /// One change of a published contest's status (<c>operations.contest_status_changes</c>, append-only, tenant-owned, S10
-/// D14), always with its reason, which is kept permanently: never personal data.
+/// D14). Its reason is kept permanently: never personal data.
 /// </summary>
 public sealed class ContestStatusChange : Entity, ITenantOwned
 {
@@ -15,7 +15,7 @@ public sealed class ContestStatusChange : Entity, ITenantOwned
     }
 
     internal ContestStatusChange(
-        Guid contestId, ContestStatus from, ContestStatus to, string reason, string? publicNote, ICurrentActor actor, DateTimeOffset occurredAt)
+        Guid contestId, ContestStatus from, ContestStatus to, string? reason, string? publicNote, ICurrentActor actor, DateTimeOffset occurredAt)
         : base(NewId())
     {
         ArgumentNullException.ThrowIfNull(actor);
@@ -38,8 +38,8 @@ public sealed class ContestStatusChange : Entity, ITenantOwned
 
     public ContestStatus ToStatus { get; private set; }
 
-    /// <summary>For the organisation only.</summary>
-    public string Reason { get; private set; } = string.Empty;
+    /// <summary>For the organisation only; null for a start, which needs none (S11 D13).</summary>
+    public string? Reason { get; private set; }
 
     /// <summary>What fans may read of it.</summary>
     public string? PublicNote { get; private set; }

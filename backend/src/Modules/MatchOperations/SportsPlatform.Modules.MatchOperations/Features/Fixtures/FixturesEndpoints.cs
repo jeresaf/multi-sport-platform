@@ -41,6 +41,17 @@ internal static class FixtureChanges
         await context.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtextextended({key}, 0))", cancellationToken);
     }
 
+    /// <summary>
+    /// Holds the contest's row until the transaction ends, which every change of a published contest does before it reads it (S11
+    /// D14): after <see cref="LockAsync"/> where a command takes both.
+    /// </summary>
+    public static Task LockContestAsync(MatchOperationsDbContext context, Guid contestId, CancellationToken cancellationToken) =>
+        context.Database.ExecuteSqlAsync($"SELECT 1 FROM operations.contests WHERE id = {contestId} FOR UPDATE", cancellationToken);
+
+    /// <summary>As <see cref="LockContestAsync"/>, for every contest of an edition, always in the same order.</summary>
+    public static Task LockContestsOfAsync(MatchOperationsDbContext context, Guid editionId, CancellationToken cancellationToken) =>
+        context.Database.ExecuteSqlAsync($"SELECT 1 FROM operations.contests WHERE edition_id = {editionId} ORDER BY id FOR UPDATE", cancellationToken);
+
     public static string LockKeyOf(Guid tenantId) => $"operations.fixtures:{tenantId}";
 
     /// <summary>Why a fixture can't be put at <paramref name="venue"/> (null when it is unknown), or null when it can (D8).</summary>
