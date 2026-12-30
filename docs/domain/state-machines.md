@@ -50,7 +50,8 @@ Renewal = a new period row. History is never overwritten.
 
 Agreed with the owner in the S04-T2a plan, 2026-10-23 (S04 D3, D4):
 - Dates are `date`s in the tenant's time zone (settings); `now` above is the tenant's date today, by the app's clock.
-  `ends_on` is the last day included; a cancellation takes effect when it is made.
+  `ends_on` is the last day included; a cancellation takes effect when it is made. Both dates are from 2000-01-01 to
+  2100-12-31, so no period is without an end (owner, 2026-12-30).
 - Non-cancelled periods never share a day (checked under the tenant's lock `tenancy.subscription:<tenantId>`). A row
   never changes except to be cancelled.
 - The **current period** is the latest-started period in effect today (`ACTIVE`, `EXPIRING`, or `GRACE` while no later
