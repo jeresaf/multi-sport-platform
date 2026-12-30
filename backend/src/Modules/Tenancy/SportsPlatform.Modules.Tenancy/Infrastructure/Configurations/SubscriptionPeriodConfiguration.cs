@@ -23,6 +23,9 @@ internal sealed class SubscriptionPeriodConfiguration : IEntityTypeConfiguration
             table.HasCheckConstraint("ck_subscription_periods_kind", $"kind IN ({StatusValues.SqlList<SubscriptionKind>()})");
             table.HasCheckConstraint("ck_subscription_periods_dates", "ends_on >= starts_on");
             table.HasCheckConstraint(
+                "ck_subscription_periods_range",
+                $"starts_on >= DATE '{SubscriptionPeriod.EarliestDay:yyyy-MM-dd}' AND ends_on <= DATE '{SubscriptionPeriod.LatestDay:yyyy-MM-dd}'");
+            table.HasCheckConstraint(
                 "ck_subscription_periods_expiring_window_days",
                 $"expiring_window_days BETWEEN 0 AND {SubscriptionPeriod.MaxWindowDays}");
             table.HasCheckConstraint("ck_subscription_periods_grace_days", $"grace_days BETWEEN 0 AND {SubscriptionPeriod.MaxWindowDays}");

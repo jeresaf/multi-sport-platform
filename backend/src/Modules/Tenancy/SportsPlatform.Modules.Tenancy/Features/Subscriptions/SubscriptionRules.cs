@@ -18,6 +18,11 @@ internal static class SubscriptionRules
         .WithMessage("'planCode' must be an active plan (GET /api/platform/v1/plans).")
         .WithErrorCode(TenancyErrors.PlanNotFound.Code);
 
+    /// <summary>A day a period may start or end on (<see cref="SubscriptionPeriod.EarliestDay"/> to <see cref="SubscriptionPeriod.LatestDay"/>).</summary>
+    public static IRuleBuilderOptions<T, DateOnly?> PeriodDay<T>(this IRuleBuilder<T, DateOnly?> rule, string field) => rule
+        .InclusiveBetween(SubscriptionPeriod.EarliestDay, SubscriptionPeriod.LatestDay)
+        .WithMessage($"'{field}' must be from {SubscriptionPeriod.EarliestDay:yyyy-MM-dd} to {SubscriptionPeriod.LatestDay:yyyy-MM-dd}.");
+
     public static IRuleBuilderOptions<T, int?> WindowDays<T>(this IRuleBuilder<T, int?> rule, string field) => rule
         .InclusiveBetween(0, SubscriptionPeriod.MaxWindowDays)
         .WithMessage($"'{field}' must be 0–{SubscriptionPeriod.MaxWindowDays} days.");
