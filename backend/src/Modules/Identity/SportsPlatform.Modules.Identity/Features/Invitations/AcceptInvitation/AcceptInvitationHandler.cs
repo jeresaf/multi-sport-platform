@@ -27,12 +27,14 @@ public sealed record AcceptInvitationOutcome(AcceptInvitationResponse? Accepted,
 /// <c>invitation.accept</c> (S03 D12, T4c2): the invitee joins the invitation's tenant with its roles, each at its scope
 /// as invited (S08 D14; a team archived since the invitation included, owner), granted by the inviter. If no user has the invited email, one is created with the password given and the email
 /// confirmed (holding the token proves it); if one does, the caller must be signed in as that user. Every role code is
-/// checked against the catalogue again, and a current member is refused. One save: the user, the membership and its
+/// checked against the catalogue again, a current member is refused, and an inviter who may no longer give the roles makes the
+/// link invalid (Q20). One save: the user, the membership and its
 /// roles, the accepted invitation and the audit entry; a link used twice at once conflicts on the invitation's version
 /// (or the current-membership and email indexes), so it gives one membership. Doesn't sign in.
 /// </summary>
 public sealed class AcceptInvitationHandler(
     InvitationByToken invitations,
+    SentInvitations sentInvitations,
     IdentityDbContext context,
     UserManager<User> users,
     RoleCatalogue roles,
@@ -56,6 +58,11 @@ public sealed class AcceptInvitationHandler(
         if (usable.IsFailure)
         {
             return Fail(usable.Error!);
+        }
+
+        if (!await sentInvitations.InviterMayStillGiveAsync(invitation, cancellationToken))
+        {
+            return Fail(IdentityErrors.InvitationTokenInvalid);
         }
 
         var tenant = await tenants.GetByIdAsync(invitation.TenantId, cancellationToken);
@@ -179,10 +186,4 @@ public sealed class AcceptInvitationHandler(
     }
 
     private static AcceptInvitationOutcome Fail(Error error) => new(null, error);
-
-    /// <summary>The roles are granted by whoever chose them: the inviter (a user, or the system for seeds).</summary>
-    private sealed record Inviter(Guid ActorId) : ICurrentActor
-    {
-        public ActorKind Kind => ActorId == SystemActor.Id ? ActorKind.System : ActorKind.User;
-    }
 }
