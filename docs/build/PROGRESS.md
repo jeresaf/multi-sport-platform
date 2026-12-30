@@ -252,6 +252,7 @@ at the start of every review.
 | 2026-12-29 | S11-T5a | #239 | Readiness: `GET /contests/{contestId}` says of each check whether it passes, fails or is overridden and what is missing; the board has `failedChecks`; `POST /contests/{contestId}/readiness/overrides` (`contest.readiness.override`, managers only); one append-only table: `contest_readiness_overrides` (migration `ContestReadinessOverrides`); `ICompetitionStructure.GetOutlinesAsync`; error `CONTEST_CHECK_NOT_OVERRIDABLE` | The board doesn't judge an approved lineup's players again (owner). A late contest is judged by the rules in force now (owner). Nothing starts yet: T5b. No event or package |
 | 2026-12-30 | FIX-01 | #241 | Sign-in: a `returnTo` whose path resolves to `//…` (`/x/..//evil.example`) no longer sends the user to another site after signing in; one that isn't a URL falls back to `/` | First of the fixes from the owner-approved review of #190–#240 (plan 2026-12-30); each is its own PR |
 | 2026-12-29 | S11-T5b | #240 | `POST /contests/{contestId}/start` (`contest.start`, managers and the scorer, entitlement `LIVE_SCORING`): locks the approved lineups and fixes the start time, rules version and coverage (migration `ContestStart`: four columns on `contests`, `contest_status_changes.reason` nullable); a cancelled edition abandons what is being played (`contest.abandon`, the system only until T5c); errors `CONTEST_NOT_READY`, `CONTEST_START_TOO_EARLY` | A start uses the rules in force at that moment, and an approved lineup that is no longer valid locks as it is when overridden (owner). The first-contest roster lock comes with T5d. No new event or package |
+| 2026-12-30 | FIX-03 | #242 | Revoking a member's role revokes the pending invitations they sent with roles they can no longer give (audited with their IDs); lookup and accept refuse an invitation whose inviter may no longer give its roles (`AUTH_INVITATION_TOKEN_INVALID`) | Extends Q20 (owner). Closes the follow-up on an invitation sent at the same instant as its inviter's suspension |
 | 2026-12-30 | FIX-10 | #249 | A burst of changes no longer takes every database connection: state-changing requests wait for their turn (`WriteLimits`: 8 per tenant, 32 in all, `503 PLATFORM_BUSY` after 10 s) and the pools fit the server's limit (60 `App`, 20 `Platform`); wrong passwords sent in parallel each count toward the lockout | Several instances need `Maximum Pool Size` in their connection strings (data-conventions.md, Connections) |
 
 ## Deviations from spec (agreed)
@@ -1209,9 +1210,6 @@ docs/build/slices/S08-team-operations.md, "Carried over from S07")
   the two requests run one after the other (the second gets `AUTH_INVITATION_ALREADY_ACCEPTED`), so the unique-index
   catch and the `DuplicateEmail` branch of `AcceptInvitationHandler` aren't shown to run. A deterministic test would
   create the user or membership between the handler's reads and its save. (Later, with the last-owner lock test)
-- An invitation a member sends at the same instant as their suspension or removal can commit after it and stay pending
-  (S03-T5b, Q20; owner: accepted). Close it if it matters: refuse lookup and accept when the inviter is no longer an
-  active member. (Later)
 - Tests that order audit entries by ID (`AuditTestData.EntriesAsync`) see entries written at one fake-clock instant
   in random order (UUIDv7 from `AuditScope`'s clock); compare such entries without order, or order by something
   stable (S03-T3, found in `PasswordResetTests`). (Any task touching audit tests)
