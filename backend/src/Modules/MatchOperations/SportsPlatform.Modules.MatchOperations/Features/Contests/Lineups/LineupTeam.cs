@@ -55,6 +55,14 @@ public sealed class LineupTeam(IRosters rosters, ITeamMembers members, IPeopleDi
             rules.Snapshot.Values.Lineup.RequiresApproval);
     }
 
+    /// <summary>The entry each person has on the team's roster that day; empty without a roster.</summary>
+    public async Task<IReadOnlyDictionary<Guid, Guid>> EntriesAsync(Contest contest, Guid teamId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(contest);
+        var roster = await rosters.GetRosterAsync(contest.EditionId, teamId, DayOf(contest), cancellationToken);
+        return roster?.Entries.ToDictionary(e => e.PersonId, e => e.EntryId) ?? [];
+    }
+
     /// <summary>The team's active staff that day, each with their role.</summary>
     public async Task<IReadOnlySet<(Guid PersonId, string Role)>> StaffAsync(Contest contest, Guid teamId, CancellationToken cancellationToken)
     {
