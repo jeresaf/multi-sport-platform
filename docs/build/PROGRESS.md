@@ -251,6 +251,7 @@ at the start of every review.
 | 2026-12-29 | S11-T4b2 | #237 | `POST /contests/{contestId}/lineups/{side}/late-change` (`lineup.late_change`, managers and the scorer): replaces an approved lineup's selection before the start, with a reason, as the next revision; `GET …/history` reads the revisions and the moves | A late change is never approved again, and one that changes nothing keeps no revision (owner). No migration, event or package |
 | 2026-12-29 | S11-T4c | #238 | The team's door, `/teams/{teamId}/contests/{contestId}/lineup` (`GET`, `PUT`, `/submit`, `/candidates`): `TEAM_MANAGER` gets `lineup.read`, `.candidates`, `.update` and `.submit` at its team. T4 complete | The opponent's lineup shows only once play has begun and if it was approved; before that, only whether it is in. The team reads why its lineup was returned; the history stays at the contest's door (owner). No migration, error code, event or package |
 | 2026-12-29 | S11-T5a | #239 | Readiness: `GET /contests/{contestId}` says of each check whether it passes, fails or is overridden and what is missing; the board has `failedChecks`; `POST /contests/{contestId}/readiness/overrides` (`contest.readiness.override`, managers only); one append-only table: `contest_readiness_overrides` (migration `ContestReadinessOverrides`); `ICompetitionStructure.GetOutlinesAsync`; error `CONTEST_CHECK_NOT_OVERRIDABLE` | The board doesn't judge an approved lineup's players again (owner). A late contest is judged by the rules in force now (owner). Nothing starts yet: T5b. No event or package |
+| 2026-12-30 | FIX-03 | #242 | Revoking a member's role revokes the pending invitations they sent with roles they can no longer give (audited with their IDs); lookup and accept refuse an invitation whose inviter may no longer give its roles (`AUTH_INVITATION_TOKEN_INVALID`) | Extends Q20 (owner). Closes the follow-up on an invitation sent at the same instant as its inviter's suspension |
 
 ## Deviations from spec (agreed)
 
@@ -1207,9 +1208,6 @@ docs/build/slices/S08-team-operations.md, "Carried over from S07")
   the two requests run one after the other (the second gets `AUTH_INVITATION_ALREADY_ACCEPTED`), so the unique-index
   catch and the `DuplicateEmail` branch of `AcceptInvitationHandler` aren't shown to run. A deterministic test would
   create the user or membership between the handler's reads and its save. (Later, with the last-owner lock test)
-- An invitation a member sends at the same instant as their suspension or removal can commit after it and stay pending
-  (S03-T5b, Q20; owner: accepted). Close it if it matters: refuse lookup and accept when the inviter is no longer an
-  active member. (Later)
 - Tests that order audit entries by ID (`AuditTestData.EntriesAsync`) see entries written at one fake-clock instant
   in random order (UUIDv7 from `AuditScope`'s clock); compare such entries without order, or order by something
   stable (S03-T3, found in `PasswordResetTests`). (Any task touching audit tests)

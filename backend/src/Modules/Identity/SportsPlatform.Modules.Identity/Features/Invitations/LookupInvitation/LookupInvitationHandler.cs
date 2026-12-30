@@ -10,11 +10,11 @@ namespace SportsPlatform.Modules.Identity.Features.Invitations.LookupInvitation;
 
 /// <summary>
 /// <c>invitation.read</c> (S03-T4c2): what an invitation link is for, refused as accepting it would be (unknown,
-/// revoked, expired or accepted token; archived tenant). Changes nothing. A scoped role is named by its scope's module
+/// revoked, expired or accepted token; an inviter who may no longer give its roles, Q20; archived tenant). Changes nothing. A scoped role is named by its scope's module
 /// (<see cref="ScopeChains.NamesAsync"/>, S08-T5d3) under the invitation's tenant, set by <see cref="InvitationByToken"/>.
 /// </summary>
 public sealed class LookupInvitationHandler(
-    InvitationByToken invitations, IdentityDbContext context, ITenantDirectory tenants, ScopeChains scopeChains,
+    InvitationByToken invitations, SentInvitations sentInvitations, IdentityDbContext context, ITenantDirectory tenants, ScopeChains scopeChains,
     TimeProvider timeProvider)
 {
     public async Task<Result<LookupInvitationResponse>> HandleAsync(LookupInvitationRequest request, CancellationToken cancellationToken)
@@ -31,6 +31,11 @@ public sealed class LookupInvitationHandler(
         if (usable.IsFailure)
         {
             return usable.Error!;
+        }
+
+        if (!await sentInvitations.InviterMayStillGiveAsync(invitation, cancellationToken))
+        {
+            return IdentityErrors.InvitationTokenInvalid;
         }
 
         var tenant = await tenants.GetByIdAsync(invitation.TenantId, cancellationToken);
