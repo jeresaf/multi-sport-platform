@@ -29722,6 +29722,19 @@
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
             ]
+          },
+          "503": {
+            "description": "Problem Details; `code`: `PLATFORM_BUSY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "PLATFORM_BUSY"
+            ]
           }
         }
       }

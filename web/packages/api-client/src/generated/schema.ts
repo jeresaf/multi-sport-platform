@@ -27995,6 +27995,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ContestNotReadyProblem"];
                 };
             };
+            /** @description Problem Details; `code`: `PLATFORM_BUSY` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     GetFixturePolicy: {
