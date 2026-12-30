@@ -52,11 +52,13 @@ export function ParameterInput({
           min={parameter.min ?? undefined}
           max={parameter.max ?? undefined}
           hint={hint(`${numberRange(parameter.min, parameter.max)}.`)}
-          error={error}
+          // Kept as typed and refused here: cutting 1.5 down to 1 would save a value nobody chose.
+          error={typeof value === "number" && !Number.isInteger(value) ? "Give a whole number." : error}
           value={typeof value === "number" ? String(value) : ""}
           onChange={(event) => {
-            const typed = Number.parseInt(event.target.value, 10);
-            onChange(Number.isNaN(typed) ? null : typed);
+            const typed = event.target.value.trim();
+            const number = Number(typed);
+            onChange(typed === "" || !Number.isFinite(number) ? null : number);
           }}
         />
       );

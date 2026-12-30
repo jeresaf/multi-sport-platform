@@ -99,3 +99,20 @@ describe("parameter input", () => {
     ]);
   });
 });
+
+describe("a number that is not whole or is written with an exponent", () => {
+  it("keeps 1.5 as typed and refuses it, instead of taking 1", () => {
+    changes.length = 0;
+    render(<Shown parameter={youngest} initial={null} unsetLabel="No limit" />);
+    fireEvent.change(screen.getByLabelText("Youngest age"), { target: { value: "1.5" } });
+    expect(changes).toEqual([1.5]);
+    expect(screen.getByText("Give a whole number.")).toBeTruthy();
+  });
+
+  it("reads 1e1 as 10, not 1", () => {
+    changes.length = 0;
+    render(<Shown parameter={youngest} initial={null} unsetLabel="No limit" />);
+    fireEvent.change(screen.getByLabelText("Youngest age"), { target: { value: "1e1" } });
+    expect(changes).toEqual([10]);
+  });
+});

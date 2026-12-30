@@ -142,6 +142,8 @@ export function useMoveEdition(opened: OpenedEdition) {
     onSuccess: (moved) => {
       const key = editionQueryKey(tenant.tenantId, moved.competitionId, moved.id);
       queryClient.setQueryData(key, moved);
+      // Leaving the draft freezes the rules (D6).
+      void queryClient.invalidateQueries({ queryKey: [...key, "rules"] });
       // Cancelling cancels its fixtures too, soon after.
       void queryClient.invalidateQueries({ queryKey: [...key, "fixtures"] });
       void queryClient.invalidateQueries({ queryKey: competitionQueryKey(tenant.tenantId, moved.competitionId) });

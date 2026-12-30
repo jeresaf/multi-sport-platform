@@ -1066,3 +1066,11 @@ describe("Changes to a published fixture", () => {
     expect(panel().getByRole("button", { name: `History: ${kestrelsNomads}` })).toHaveProperty("disabled", false);
   });
 });
+
+describe("a cancelled fixture without a venue", () => {
+  it("doesn't say a cancelled fixture's venue is to be confirmed", async () => {
+    await open({ fixtures: [fixture({ publication: "PUBLISHED", status: "CANCELLED", schedule: null, venue: null })] });
+    const item = (await panel().findByText("Kisaasi Kestrels FC v Nakawa Nomads FC")).closest("li")!;
+    expect(item.textContent).not.toContain("Venue to be confirmed");
+  });
+});

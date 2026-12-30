@@ -3,13 +3,13 @@
 import type { components } from "@msp/api-client";
 import { Alert, AlertDescription, AlertTitle } from "@msp/ui/components/alert";
 import { Button } from "@msp/ui/components/button";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { UserRound } from "lucide-react";
 import Link from "next/link";
 import { PageCard } from "@/components/page-card";
 import { ProblemAlert } from "@/components/problem-alert";
 import { SignInForm } from "@/components/sign-in-form";
-import { useMe, useSignOut } from "@/lib/account";
+import { meQueryKey, useMe, useSignOut } from "@/lib/account";
 import { api, call, isApiProblem, isUnauthenticated } from "@/lib/api";
 import { needsAlert } from "@/lib/form-errors";
 import { humanizeCode } from "@/lib/codes";
@@ -35,9 +35,12 @@ export function AcceptInvitation() {
   });
   const me = useMe();
   const signOut = useSignOut();
+  const queryClient = useQueryClient();
   const accept = useMutation({
     mutationFn: (password?: string) =>
       call(api.POST("/api/account/v1/invitations/accept", { body: { token, password: password ?? null } })),
+    // The organisation joined is among the user's from now on.
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: meQueryKey }),
   });
 
   if (!link.ready || (token && lookup.isPending)) {
@@ -50,6 +53,11 @@ export function AcceptInvitation() {
         <p>Open the link from the invitation email again. If it still doesn&apos;t work, ask for a new invitation.</p>
       </PageCard>
     );
+  }
+
+  // Before the lookup's error: read again after accepting (a reconnect), the invitation is refused as already accepted.
+  if (accept.isSuccess && lookup.data) {
+    return <Accepted invitation={lookup.data} signedInAs={me.data?.email} />;
   }
 
   if (lookup.isError) {
@@ -65,10 +73,6 @@ export function AcceptInvitation() {
   const invitation = lookup.data!;
   const signedInAs = me.data?.email;
   const signedOut = me.isError && isUnauthenticated(me.error);
-
-  if (accept.isSuccess) {
-    return <Accepted invitation={invitation} signedInAs={signedInAs} />;
-  }
 
   const mismatch = signedInAs !== undefined && !sameEmail(signedInAs, invitation.email);
 

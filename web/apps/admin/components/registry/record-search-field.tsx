@@ -45,7 +45,7 @@ export type RecordSearchFieldProps<T extends Found> = Readonly<{
   canSearch: boolean;
   noAccess: string;
   /** The directory's first page for the text (asked only with text: "" asks nothing). */
-  useChoices: (q: string) => UseQueryResult<{ items: readonly T[] }>;
+  useChoices: (q: string) => UseQueryResult<{ items: readonly T[]; page?: { hasMore: boolean } }>;
   nameOf: (item: T) => string;
   /**
    * A found record's facts, and why it can't be chosen (null: it can). The record saved before is choosable whatever
@@ -114,8 +114,14 @@ export function RecordSearchField<T extends Found>({
   const searching = q !== "" && (choices.isPending || choices.isPlaceholderData);
   const answered = q !== "" && choices.isSuccess && !choices.isPlaceholderData;
   const none = `No ${noun} found`;
-  const announcement = answered ? (found.length === 0 ? `${none}.` : `${found.length} found.`) : said;
+  // The record already chosen isn't listed again, but it was found: "none found" would send the user looking for it.
+  const onlyChosen = answered && found.length === 0 && (choices.data?.items.length ?? 0) > 0;
+  const more = answered && found.length > 0 && choices.data?.page?.hasMore === true;
   const name = value === "" ? null : saved && saved.id === value ? saved.name : (chosenName ?? `The ${noun} chosen`);
+  const alreadyChosen = `${name} is already chosen. Nothing else was found.`;
+  const moreWords = `Only the first ${found.length} are listed: type more of the name to find others.`;
+  const counted = more ? moreWords : `${found.length} found.`;
+  const announcement = !answered ? said : onlyChosen ? alreadyChosen : found.length === 0 ? `${none}.` : counted;
   const errorId = error ? `${id}-error` : undefined;
   const plural = `${noun.charAt(0).toUpperCase()}${noun.slice(1)}s found`;
 
@@ -165,7 +171,7 @@ export function RecordSearchField<T extends Found>({
           {choices.isError ? <ProblemAlert error={choices.error} /> : null}
           {answered && found.length === 0 ? (
             <p className="text-sm text-muted-foreground">
-              {none} for “{q}”.
+              {onlyChosen ? alreadyChosen : `${none} for “${q}”.`}
             </p>
           ) : null}
           {found.length > 0 ? (
@@ -200,6 +206,7 @@ export function RecordSearchField<T extends Found>({
               })}
             </ul>
           ) : null}
+          {more ? <p className="text-sm text-muted-foreground">{moreWords}</p> : null}
           {footer && answered ? footer(q) : null}
         </div>
       ) : (

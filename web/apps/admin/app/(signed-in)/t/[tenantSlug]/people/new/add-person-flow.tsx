@@ -230,9 +230,11 @@ export function AddPersonFlow({
               <p className="sr-only" aria-live="polite">
                 {search.length < 2 || matches.isPending || matches.isError
                   ? ""
-                  : matchItems.length === 1
-                    ? "1 person already registered with a similar name"
-                    : `${matchItems.length} people already registered with a similar name`}
+                  : matches.data.page.hasMore
+                    ? `More than ${nameMatchLimit} people already registered with a similar name: type more of the name to narrow them down`
+                    : matchItems.length === 1
+                      ? "1 person already registered with a similar name"
+                      : `${matchItems.length} people already registered with a similar name`}
               </p>
               {search.length < 2 ? (
                 <p className="text-sm text-muted-foreground">People with a similar name show here as you type.</p>

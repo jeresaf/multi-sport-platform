@@ -44,11 +44,13 @@ export function FixtureCard({ fixture, timeZone }: { fixture: Fixture; timeZone:
   const start = startWords(fixture, timeZone);
   const status = statusWords(fixture);
   const off = isOff(fixture);
+  // Nothing will be confirmed for a cancelled one.
+  const toCome = fixture.status !== "CANCELLED";
   return (
     <article className="flex w-full flex-col gap-3 rounded-lg border border-border bg-surface p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm">
         {start === null ? (
-          <span className="text-text-muted">Time to be confirmed</span>
+          toCome ? <span className="text-text-muted">Time to be confirmed</span> : null
         ) : off ? (
           // The status says so in words: a line through the time isn't read aloud.
           <s className="text-text-muted">{start}</s>
@@ -64,9 +66,11 @@ export function FixtureCard({ fixture, timeZone }: { fixture: Fixture; timeZone:
         <span className="sr-only"> v </span>
         <SideLine side={fixture.away} />
       </p>
-      <p className="text-sm text-text-muted">
-        {fixture.venue ? `${fixture.venue.name}, ${fixture.venue.city}` : "Venue to be confirmed"}
-      </p>
+      {fixture.venue || toCome ? (
+        <p className="text-sm text-text-muted">
+          {fixture.venue ? `${fixture.venue.name}, ${fixture.venue.city}` : "Venue to be confirmed"}
+        </p>
+      ) : null}
       {fixture.publicNote ? <p className="border-t border-border pt-3 text-sm wrap-anywhere">{fixture.publicNote}</p> : null}
     </article>
   );

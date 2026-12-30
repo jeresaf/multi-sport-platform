@@ -163,8 +163,11 @@ function RolesField<T extends Found>({
     return null;
   }
 
+  // The search refuses a record that already has the role; the role may be changed after the record is chosen.
+  const isHeld = (id: string) => value.some((role) => sameScopedRole(role, { roleCode, scopeType: scope, scopeId: id }));
+  const held = record !== null && isHeld(record.id);
   const add = () => {
-    if (record) {
+    if (record && !held) {
       const role: ScopedRole = { roleCode, scopeType: scope, scopeId: record.id, name: words.nameOf(record) };
       focusAfter.current = { kind: "search" };
       onAdd(role);
@@ -257,7 +260,7 @@ function RolesField<T extends Found>({
           facts: words.facts(item),
           unavailable:
             words.refusal(item) ??
-            (value.some((role) => sameScopedRole(role, { roleCode, scopeType: scope, scopeId: item.id }))
+            (isHeld(item.id)
               ? `Already chosen as ${humanizeCode(roleCode)}.`
               : null),
         })}
@@ -265,10 +268,21 @@ function RolesField<T extends Found>({
         chosenMessage={(name) => `${name} chosen.`}
       />
       <div>
-        <Button type="button" variant="outline" disabled={record === null} onClick={add}>
+        <Button
+          type="button"
+          variant="outline"
+          disabled={record === null || held}
+          aria-describedby={held ? `${id}-${words.noun}-held` : undefined}
+          onClick={add}
+        >
           <Plus aria-hidden="true" />
           {record ? `Add ${scopedRoleLabel(roleCode, words.nameOf(record))}` : `Add ${words.noun} role`}
         </Button>
+        {held ? (
+          <p id={`${id}-${words.noun}-held`} role="status" className="mt-1 text-sm text-muted-foreground">
+            Already chosen as {humanizeCode(roleCode)}.
+          </p>
+        ) : null}
       </div>
     </fieldset>
   );

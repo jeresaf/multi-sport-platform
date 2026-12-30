@@ -1009,3 +1009,56 @@ describe("members & roles: competition roles (S09 D24)", () => {
     });
   });
 });
+
+describe("choosing a competition for a role", () => {
+  const reads = [...ownerActions, "competition.read", "team.read"];
+  const found = (hasMore = false): Record<string, Answer> => ({
+    "GET /api/admin/v1/competitions": {
+      status: 200,
+      body: { items: [competitionListItem(series)], page: { nextCursor: hasMore ? "next" : null, hasMore } },
+    },
+  });
+
+  it("doesn't add a role twice after switching the role to one held at the competition chosen", async () => {
+    open(["TENANT_OWNER"], reads, found());
+    fireEvent.click(await screen.findByRole("button", { name: "Invite someone" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    const field = within(dialog.getByRole("group", { name: "Roles for one competition" }));
+    const choose = async () => {
+      fireEvent.change(field.getByLabelText("Find a competition"), { target: { value: "Sevens" } });
+      fireEvent.click(await field.findByRole("button", { name: `Choose ${series.name}` }));
+    };
+    await choose();
+    fireEvent.click(field.getByRole("button", { name: `Add Competition manager — ${series.name}` }));
+    fireEvent.change(field.getByLabelText("Role"), { target: { value: "SCORER" } });
+    await choose();
+    fireEvent.change(field.getByLabelText("Role"), { target: { value: "COMPETITION_MANAGER" } });
+    expect(field.getByText("Already chosen as Competition manager.")).toBeTruthy();
+    const again = field.getByRole("button", { name: `Add Competition manager — ${series.name}` });
+    expect(again).toHaveProperty("disabled", true);
+    fireEvent.click(again);
+    expect(within(field.getByRole("list", { name: "Competition roles chosen" })).getAllByRole("listitem")).toHaveLength(1);
+  });
+
+  it("says a competition already chosen is chosen, not that none was found", async () => {
+    open(["TENANT_OWNER"], reads, found());
+    fireEvent.click(await screen.findByRole("button", { name: "Invite someone" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    const field = within(dialog.getByRole("group", { name: "Roles for one competition" }));
+    fireEvent.change(field.getByLabelText("Find a competition"), { target: { value: "Sevens" } });
+    fireEvent.click(await field.findByRole("button", { name: `Choose ${series.name}` }));
+    fireEvent.change(field.getByLabelText("Find another competition"), { target: { value: "Sevens" } });
+    expect((await field.findAllByText(`${series.name} is already chosen. Nothing else was found.`)).length).toBeGreaterThan(0);
+    expect(field.queryByText("No competition found for “Sevens”.")).toBeNull();
+  });
+
+  it("says when a search found more than it lists", async () => {
+    open(["TENANT_OWNER"], reads, found(true));
+    fireEvent.click(await screen.findByRole("button", { name: "Invite someone" }));
+    const field = within(within(await screen.findByRole("dialog")).getByRole("group", { name: "Roles for one competition" }));
+    fireEvent.change(field.getByLabelText("Find a competition"), { target: { value: "Metro" } });
+    await field.findByRole("button", { name: `Choose ${series.name}` });
+    const words = "Only the first 1 are listed: type more of the name to find others.";
+    expect(field.getAllByText(words).map((item) => item.getAttribute("role"))).toEqual(["status", null]);
+  });
+});

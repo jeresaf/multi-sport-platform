@@ -10,7 +10,7 @@ import { reasonMaxLength } from "@/components/action-dialog";
 import { CommandDialog } from "@/components/command-dialog";
 import { fieldError } from "@/lib/form-errors";
 import type { Edition } from "../edition-data";
-import { byePair, useOverrideDraw, useRunDraw, type OrderLine } from "../structure-data";
+import { byePair, useOverrideDraw, useReloadStructure, useRunDraw, type OrderLine } from "../structure-data";
 import { DrawOrderField } from "./draw-order-field";
 
 const reasonHintId = "draw-reason-hint";
@@ -41,6 +41,11 @@ export function DrawOrderDialog({
   const run = useRunDraw(edition);
   const override = useOverrideDraw(edition);
   const command = mode === "run" ? run : override;
+  const reload = useReloadStructure(edition);
+  // The entrants may have changed since the page read them: opened again, the dialog starts from those there are now.
+  const onError = (error: unknown) => {
+    if (fieldError(error, "order") !== undefined) void reload();
+  };
   const [order, setOrder] = useState<OrderLine[]>(() => [...start]);
   const [reason, setReason] = useState("");
   const [reasonError, setReasonError] = useState<string | undefined>();
@@ -57,7 +62,7 @@ export function DrawOrderDialog({
       return;
     }
     if (mode === "run") {
-      run.mutate(order, { onSuccess: () => onSaved("The draw ran: its rounds are below.") });
+      run.mutate(order, { onSuccess: () => onSaved("The draw ran: its rounds are below."), onError });
       return;
     }
     const trimmed = reason.trim();
@@ -65,7 +70,10 @@ export function DrawOrderDialog({
       setReasonError("Give a reason: it is kept with the draw and in the audit trail.");
       return;
     }
-    override.mutate({ order, reason: trimmed }, { onSuccess: () => onSaved("The draw ran in your order: its rounds are below.") });
+    override.mutate(
+      { order, reason: trimmed },
+      { onSuccess: () => onSaved("The draw ran in your order: its rounds are below."), onError },
+    );
   };
 
   return (
@@ -104,6 +112,11 @@ export function DrawOrderDialog({
         }}
         error={orderError}
       />
+      {orderRefusal ? (
+        <p className="text-sm text-muted-foreground">
+          If the entrants changed meanwhile, close this and open it again to start from those there are now.
+        </p>
+      ) : null}
       {mode === "override" ? (
         <div className="grid gap-2">
           <Label htmlFor="draw-reason">Reason</Label>

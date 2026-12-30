@@ -543,7 +543,12 @@ function FixtureItem({
           <p className="break-words text-sm text-muted-foreground">
             {[
               fixture.schedule ? startTime(fixture.schedule, timeZone) : fixture.status === "CANCELLED" ? "No date" : "No date yet",
-              fixture.venue ? `${fixture.venue.name}, ${fixture.venue.city}` : "Venue to be confirmed",
+              // No venue will be confirmed for a cancelled one.
+              ...(fixture.venue
+                ? [`${fixture.venue.name}, ${fixture.venue.city}`]
+                : fixture.status === "CANCELLED"
+                  ? []
+                  : ["Venue to be confirmed"]),
               ...(fixture.source === "MANUAL" ? ["added by hand"] : []),
             ].join(" · ")}
           </p>
