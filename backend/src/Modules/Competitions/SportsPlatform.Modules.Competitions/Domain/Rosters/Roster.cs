@@ -149,10 +149,11 @@ public sealed class Roster : AggregateRoot, ITenantOwned
 
     /// <summary>
     /// <c>DRAFT | REOPENED → SUBMITTED</c>, on to <c>APPROVED</c> when <paramref name="requiresApproval"/> is false (two
-    /// history rows). Fewer active entries than <paramref name="min"/> is <c>ROSTER_TOO_SMALL</c>. Records the rules
-    /// version checked against (null before the edition's rules are frozen).
+    /// history rows). Fewer active entries than <paramref name="min"/> is <c>ROSTER_TOO_SMALL</c>, more than
+    /// <paramref name="max"/> (an amendment lowered it) <c>ROSTER_TOO_LARGE</c>. Records the rules version checked against
+    /// (null before the edition's rules are frozen).
     /// </summary>
-    public Result Submit(int min, bool requiresApproval, int? rulesVersion, ICurrentActor actor, DateTimeOffset now)
+    public Result Submit(int min, int max, bool requiresApproval, int? rulesVersion, ICurrentActor actor, DateTimeOffset now)
     {
         if (!RosterTransitions.IsAllowed(Status, RosterStatus.Submitted))
         {
@@ -162,6 +163,11 @@ public sealed class Roster : AggregateRoot, ITenantOwned
         if (ActiveEntryCount < min)
         {
             return Result.Failure(CompetitionsErrors.RosterTooSmall);
+        }
+
+        if (ActiveEntryCount > max)
+        {
+            return Result.Failure(CompetitionsErrors.RosterTooLarge);
         }
 
         MoveTo(RosterStatus.Submitted, null, actor, now);

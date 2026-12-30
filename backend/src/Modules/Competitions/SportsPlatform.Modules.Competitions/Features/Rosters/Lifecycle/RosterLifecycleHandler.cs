@@ -79,7 +79,8 @@ public sealed class RosterLifecycleHandler(
 {
     /// <summary>
     /// <c>DRAFT | REOPENED → SUBMITTED</c>, on to <c>APPROVED</c> when the edition's current rules don't require approval;
-    /// fewer active entries than <c>roster.min</c> is <c>ROSTER_TOO_SMALL</c>, and an <c>INELIGIBLE</c> active entry
+    /// fewer active entries than <c>roster.min</c> is <c>ROSTER_TOO_SMALL</c>, more than <c>roster.max</c>
+    /// <c>ROSTER_TOO_LARGE</c>, and an <c>INELIGIBLE</c> active entry
     /// <c>ROSTER_INELIGIBLE_ENTRIES</c> listing them (D11) unless an override holds on it. Records the rules version checked against.
     /// </summary>
     public Task<(RosterLocation? Location, ProblemHttpResult? Refusal)> SubmitAsync(
@@ -87,7 +88,7 @@ public sealed class RosterLifecycleHandler(
         ChangeAsync(route, request?.Version, ifMatch, null, async (edition, roster) =>
         {
             var limits = snapshots.Read(edition.RulesCanonicalJson).Values.Roster;
-            var moved = roster.Submit(limits.Min, limits.RequiresApproval, edition.CurrentRulesVersion, actor, timeProvider.GetUtcNow());
+            var moved = roster.Submit(limits.Min, limits.Max, limits.RequiresApproval, edition.CurrentRulesVersion, actor, timeProvider.GetUtcNow());
             if (moved.IsFailure)
             {
                 return moved.Error.ToProblem();

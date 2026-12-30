@@ -8,6 +8,8 @@ using SportsPlatform.BuildingBlocks.Tenancy;
 using SportsPlatform.Modules.Competitions.Domain.Competitions;
 using SportsPlatform.Modules.Competitions.Domain.Editions;
 using SportsPlatform.Modules.Competitions.Domain.Registrations;
+using SportsPlatform.Modules.Competitions.Features.Rosters;
+using SportsPlatform.Modules.Competitions.Features.Rosters.Eligibility;
 using SportsPlatform.Modules.Competitions.Infrastructure;
 using SportsPlatform.Modules.Competitions.Infrastructure.Configurations;
 using SportsPlatform.Modules.SportsConfiguration.Contracts.Formats;
@@ -24,12 +26,15 @@ namespace SportsPlatform.Modules.Competitions.Features.Editions.UpdateEdition;
 /// aren't cancelled (<c>EDITION_LABEL_TAKEN</c>). A draft may already have entrants (direct entry, S09-T3a): a new format
 /// that takes fewer participants than it has is <c>EDITION_ENTRANTS_FULL</c> on <c>rules</c>. The edition row is locked
 /// for update, so an entry (which holds it for share while it counts) is either counted here or sees the new format. The
-/// slug never changes. The version guards the change.
+/// slug never changes. Changed dates evaluate the eligibility of everyone on the edition's rosters again (S09 D11), under
+/// the rosters lock. The version guards the change.
 /// </summary>
 public sealed class UpdateEditionHandler(
     CompetitionsDbContext context,
     EditionRulesResolver rulesResolver,
     IFormatDefinitions formats,
+    RosterEligibility eligibility,
+    TenantToday tenantToday,
     ITenantContext tenantContext,
     AuditScope audit)
 {
@@ -82,6 +87,9 @@ public sealed class UpdateEditionHandler(
 
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
         await EditionChanges.LockEditionsAsync(context, tenantId, cancellationToken);
+
+        // Before the competition's and the edition's rows, as every roster change takes them.
+        await RosterChanges.LockRostersAsync(context, tenantId, cancellationToken);
         if (await EditionChanges.LockCompetitionAsync(context, competitionId, cancellationToken) is not { } lockedStatus)
         {
             return CompetitionsErrors.CompetitionNotFound.ToProblem();
@@ -117,6 +125,7 @@ public sealed class UpdateEditionHandler(
         }
 
         var format = (edition.RulesFormatCode, edition.RulesFormatVersion);
+        var dates = (edition.StartDate, edition.EndDate);
         var updated = edition.Update(details, rules);
         if (updated.IsFailure)
         {
@@ -131,6 +140,11 @@ public sealed class UpdateEditionHandler(
             && await CheckEntrantsAsync(edition, cancellationToken) is { } full)
         {
             return full;
+        }
+
+        if ((edition.StartDate, edition.EndDate) != dates)
+        {
+            await eligibility.EvaluateEditionAsync(edition, await tenantToday.GetAsync(cancellationToken), cancellationToken);
         }
 
         Result saved;

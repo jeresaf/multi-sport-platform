@@ -379,7 +379,9 @@ the same save, with the first history row; registrations approved before rosters
 Entries change only in `DRAFT` and `REOPENED` (`409 ROSTER_STATUS_INVALID`), in an edition that isn't `CANCELLED`, and
 while the registration is `APPROVED` (a withdrawn or disqualified entrant's roster is `409 ROSTER_ENTRANT_REMOVED`). A
 person is on one roster per edition, a shirt number on one active entry per roster, and `roster.max` caps the active
-entries; `roster.min` is checked at submit. Removing an entry keeps it (`REMOVED`, the day and the reason); the person
+entries; `roster.min` and `roster.max` are checked at submit (an amendment may have lowered the limit: `422
+ROSTER_TOO_LARGE`). A withdrawn or disqualified team's roster doesn't count for "one roster per edition": its players may
+join a team still in. Changing the edition's dates evaluates everyone on its rosters again. Removing an entry keeps it (`REMOVED`, the day and the reason); the person
 may be added again as a new entry. `TRANSFERRED_OUT` waits for transfers.
 
 As built (S09-T4a2): `POST …/rosters/{rosterId}/submit` through either door (the team manager's too); `…/approve`,

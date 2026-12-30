@@ -137,15 +137,27 @@ public sealed class RosterTests
     }
 
     [Fact]
+    public void A_roster_above_the_rules_maximum_is_not_submitted()
+    {
+        var roster = NewRoster();
+        roster.AddEntry(Guid.CreateVersion7(), Guid.CreateVersion7(), "1", null, max: 30, _today).IsSuccess.ShouldBeTrue();
+        roster.AddEntry(Guid.CreateVersion7(), Guid.CreateVersion7(), "2", null, max: 30, _today).IsSuccess.ShouldBeTrue();
+
+        roster.Submit(1, max: 1, requiresApproval: true, rulesVersion: 2, SystemActor.Instance, _now).Error.ShouldBe(CompetitionsErrors.RosterTooLarge);
+        roster.Status.ShouldBe(RosterStatus.Draft);
+        roster.Submit(1, max: 2, requiresApproval: true, rulesVersion: 2, SystemActor.Instance, _now).IsSuccess.ShouldBeTrue();
+    }
+
+    [Fact]
     public void Submit_refuses_a_roster_below_the_minimum_and_records_the_rules_version()
     {
         var roster = WithEntries(10);
 
-        roster.Submit(11, requiresApproval: true, rulesVersion: 1, SystemActor.Instance, _now).Error.ShouldBe(CompetitionsErrors.RosterTooSmall);
+        roster.Submit(11, max: 30, requiresApproval: true, rulesVersion: 1, SystemActor.Instance, _now).Error.ShouldBe(CompetitionsErrors.RosterTooSmall);
         roster.Status.ShouldBe(RosterStatus.Draft);
 
         Add(roster, "11");
-        roster.Submit(11, requiresApproval: true, rulesVersion: 2, SystemActor.Instance, _now).IsSuccess.ShouldBeTrue();
+        roster.Submit(11, max: 30, requiresApproval: true, rulesVersion: 2, SystemActor.Instance, _now).IsSuccess.ShouldBeTrue();
         roster.Status.ShouldBe(RosterStatus.Submitted);
         roster.CheckedRulesVersion.ShouldBe(2);
     }
@@ -155,7 +167,7 @@ public sealed class RosterTests
     {
         var roster = WithEntries(3);
 
-        roster.Submit(1, requiresApproval: false, rulesVersion: null, SystemActor.Instance, _now).IsSuccess.ShouldBeTrue();
+        roster.Submit(1, max: 30, requiresApproval: false, rulesVersion: null, SystemActor.Instance, _now).IsSuccess.ShouldBeTrue();
 
         roster.Status.ShouldBe(RosterStatus.Approved);
         roster.StatusHistory.Select(c => (c.FromStatus, c.ToStatus)).ShouldBe(
@@ -170,7 +182,7 @@ public sealed class RosterTests
     public void A_returned_roster_is_a_draft_again_with_the_notes_in_its_history()
     {
         var roster = WithEntries(1);
-        roster.Submit(1, requiresApproval: true, rulesVersion: 1, SystemActor.Instance, _now).IsSuccess.ShouldBeTrue();
+        roster.Submit(1, max: 30, requiresApproval: true, rulesVersion: 1, SystemActor.Instance, _now).IsSuccess.ShouldBeTrue();
 
         roster.Return(" Add the goalkeepers' numbers ", SystemActor.Instance, _now).IsSuccess.ShouldBeTrue();
 
@@ -184,7 +196,7 @@ public sealed class RosterTests
     {
         var roster = WithEntries(2);
         var entry = roster.Entries[0];
-        roster.Submit(1, requiresApproval: true, rulesVersion: 1, SystemActor.Instance, _now).IsSuccess.ShouldBeTrue();
+        roster.Submit(1, max: 30, requiresApproval: true, rulesVersion: 1, SystemActor.Instance, _now).IsSuccess.ShouldBeTrue();
         roster.Approve(SystemActor.Instance, _now).IsSuccess.ShouldBeTrue();
         roster.Lock(_edition, SystemActor.Instance, _now).IsSuccess.ShouldBeTrue();
         roster.DomainEvents.OfType<RosterBecameLocked>().ShouldHaveSingleItem().ShouldBe(
@@ -193,13 +205,13 @@ public sealed class RosterTests
         roster.AddEntry(Guid.CreateVersion7(), Guid.CreateVersion7(), null, null, 30, _today).Error.ShouldBe(CompetitionsErrors.RosterStatusInvalid);
         roster.UpdateEntry(entry.Id, "99", null).Error.ShouldBe(CompetitionsErrors.RosterStatusInvalid);
         roster.RemoveEntry(entry.Id, "Left", _today).Error.ShouldBe(CompetitionsErrors.RosterStatusInvalid);
-        roster.Submit(1, requiresApproval: true, rulesVersion: 1, SystemActor.Instance, _now).Error.ShouldBe(CompetitionsErrors.RosterStatusInvalid);
+        roster.Submit(1, max: 30, requiresApproval: true, rulesVersion: 1, SystemActor.Instance, _now).Error.ShouldBe(CompetitionsErrors.RosterStatusInvalid);
 
         roster.Reopen("A registration error", SystemActor.Instance, _now).IsSuccess.ShouldBeTrue();
         roster.Status.ShouldBe(RosterStatus.Reopened);
         roster.StatusHistory[^1].Reason.ShouldBe("A registration error");
         roster.UpdateEntry(entry.Id, "99", null).IsSuccess.ShouldBeTrue();
-        roster.Submit(1, requiresApproval: false, rulesVersion: 2, SystemActor.Instance, _now).IsSuccess.ShouldBeTrue();
+        roster.Submit(1, max: 30, requiresApproval: false, rulesVersion: 2, SystemActor.Instance, _now).IsSuccess.ShouldBeTrue();
         roster.Status.ShouldBe(RosterStatus.Approved);
     }
 
@@ -244,9 +256,9 @@ public sealed class RosterTests
     public void The_history_reads_in_the_order_it_happened_even_when_two_rows_share_an_instant()
     {
         var roster = WithEntries(1);
-        roster.Submit(1, requiresApproval: true, rulesVersion: null, SystemActor.Instance, _now).IsSuccess.ShouldBeTrue();
+        roster.Submit(1, max: 30, requiresApproval: true, rulesVersion: null, SystemActor.Instance, _now).IsSuccess.ShouldBeTrue();
         roster.Return("Numbers", SystemActor.Instance, _now.AddMinutes(1)).IsSuccess.ShouldBeTrue();
-        roster.Submit(1, requiresApproval: false, rulesVersion: null, SystemActor.Instance, _now.AddMinutes(2)).IsSuccess.ShouldBeTrue();
+        roster.Submit(1, max: 30, requiresApproval: false, rulesVersion: null, SystemActor.Instance, _now.AddMinutes(2)).IsSuccess.ShouldBeTrue();
 
         // As a read may return them: the last two rows share an instant and their IDs needn't sort.
         var shuffled = roster.StatusHistory.Reverse().ToList();
