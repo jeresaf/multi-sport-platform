@@ -11,7 +11,7 @@ Declared in Tenancy's `TenancyEntitlements`, valued per plan in `TenancyPlans` (
 | `BULK_IMPORT` | Bulk import | LEVEL | — | `REGISTRY` < `FULL` | none | REGISTRY | FULL | Data Exchange | — | S04 | REGISTRY: people, teams and venues from templates. FULL: also historical results and timelines. |
 | `CUSTOM_DOMAIN` | Custom domain | BOOLEAN | — | — | no | no | yes | Tenancy & Commercial | — | S04 | Serve the public site on the tenant's own domain. |
 | `HISTORICAL_RESULTS` | Historical results | BOOLEAN | — | — | no | yes | yes | Match Operations | — | S04 | Enter past results by hand. |
-| `LIVE_SCORING` | Live scoring | BOOLEAN | — | — | no | yes | yes | Match Operations | — | S04 | Start contests and record play-by-play as it happens. |
+| `LIVE_SCORING` | Live scoring | BOOLEAN | — | — | no | yes | yes | Match Operations | `contest.start` | S04 | Start contests and record play-by-play as it happens. |
 | `MAX_ACTIVE_EDITIONS` | Active editions | QUOTA | editions | — | 0 | 8 | 60 | Competitions | `edition.create`, `edition.quick_create` | S04 | Competition editions in DRAFT, REGISTRATION_OPEN, REGISTRATION_CLOSED or IN_PROGRESS. |
 | `MAX_ENABLED_SPORTS` | Enabled sports | QUOTA | sports | — | 0 | 3 | unlimited | Tenancy & Commercial | `tenant.sport.enable` | S04 | Sports the tenant can enable. Counts distinct sports, not variants: rugby union 15s and 7s are one sport. |
 | `MAX_STAFF_USERS` | Staff users | QUOTA | users | — | 0 | 100 | 1000 | Identity & Access | `membership.invite` | S04 | Users with a tenant membership (admins, managers, scorers, officials with logins), plus pending invitations: each reserves a seat. Public accounts don't count. |

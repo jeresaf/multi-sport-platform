@@ -105,6 +105,18 @@ public sealed class Contest : AggregateRoot, ITenantOwned
     /// <summary>The current schedule version; null while <c>DRAFT</c> (ADR-0007).</summary>
     public int? ScheduleVersion { get; private set; }
 
+    /// <summary>When it was started, by the server's clock (S11 D12); null until then.</summary>
+    public DateTimeOffset? StartedAt { get; private set; }
+
+    /// <summary>When it was ended; null until then, and for one that was abandoned.</summary>
+    public DateTimeOffset? EndedAt { get; private set; }
+
+    /// <summary>The version of the edition's rules it is played under, fixed at its start.</summary>
+    public int? RulesVersion { get; private set; }
+
+    /// <summary>How much of it is recorded (sport-engine.md §1), fixed at its start.</summary>
+    public CoverageLevel? Coverage { get; private set; }
+
     /// <summary>The home side, then the away side.</summary>
     public IReadOnlyList<ContestParticipant> Participants => _participants;
 
@@ -227,26 +239,64 @@ public sealed class Contest : AggregateRoot, ITenantOwned
     /// </summary>
     public void Postpone(string reason, string? publicNote, ICurrentActor actor, DateTimeOffset now)
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(reason);
         Require(ContestStatus.Postponed);
         SetSchedule(null, VenueId);
         MoveTo(ContestStatus.Postponed, reason, publicNote, actor, now);
     }
 
     /// <summary>
-    /// <c>NOT_STARTED | POSTPONED → CANCELLED</c> (<c>contest.cancel</c>, D14), for good: a replacement is another contest
+    /// <c>NOT_STARTED | DELAYED | POSTPONED → CANCELLED</c> (<c>contest.cancel</c>, D14), for good: a replacement is another contest
     /// (D7). Refused and raised as <see cref="Postpone"/>.
     /// </summary>
     public void Cancel(string reason, string? publicNote, ICurrentActor actor, DateTimeOffset now)
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(reason);
         Require(ContestStatus.Cancelled);
         MoveTo(ContestStatus.Cancelled, reason, publicNote, actor, now);
     }
 
-    /// <summary>Whether a published contest can be postponed or cancelled now (D14).</summary>
+    /// <summary>
+    /// <c>NOT_STARTED | DELAYED → LIVE</c> (<c>contest.start</c>, S11 D12), with the rules and the coverage it is played under. The
+    /// use case refuses a contest that isn't ready, or whose day hasn't come, first. Raises <see cref="ContestStatusMoved"/>.
+    /// </summary>
+    public void Start(int rulesVersion, CoverageLevel coverage, ICurrentActor actor, DateTimeOffset now)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(rulesVersion, 1);
+        Require(ContestStatus.Live);
+        (StartedAt, RulesVersion, Coverage) = (now, rulesVersion, coverage);
+        MoveTo(ContestStatus.Live, reason: null, publicNote: null, actor, now);
+    }
+
+    /// <summary>
+    /// <c>LIVE | INTERRUPTED | SUSPENDED → ABANDONED</c> (<c>contest.abandon</c>, S11 D13): it stops for good without ending.
+    /// Refused and raised as <see cref="Start"/>.
+    /// </summary>
+    public void Abandon(string reason, string? publicNote, ICurrentActor actor, DateTimeOffset now)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(reason);
+        Require(ContestStatus.Abandoned);
+        MoveTo(ContestStatus.Abandoned, reason, publicNote, actor, now);
+    }
+
+    /// <summary>Whether its day, by the clocks where it is played, is still to come (S11 D12).</summary>
+    public bool IsBeforeItsDay(DateTimeOffset now)
+    {
+        if (this is not { LocalDate: { } day, TimeZone: { } timeZone })
+        {
+            throw new InvalidOperationException("Only a scheduled contest has a day.");
+        }
+
+        return DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, TimeZoneInfo.FindSystemTimeZoneById(timeZone)).DateTime) < day;
+    }
+
+    /// <summary>Whether a published contest can move there now (S10 D14, S11 D13), as far as its status says.</summary>
     public bool CanChangeTo(ContestStatus status) => Publication == FixturePublication.Published && (Status, status) switch
     {
         (ContestStatus.NotStarted, ContestStatus.Postponed) => true,
-        (ContestStatus.NotStarted or ContestStatus.Postponed, ContestStatus.Cancelled) => true,
+        (ContestStatus.NotStarted or ContestStatus.Delayed or ContestStatus.Postponed, ContestStatus.Cancelled) => true,
+        (ContestStatus.NotStarted or ContestStatus.Delayed, ContestStatus.Live) => true,
+        (ContestStatus.Live or ContestStatus.Interrupted or ContestStatus.Suspended, ContestStatus.Abandoned) => true,
         _ => false,
     };
 
@@ -267,7 +317,7 @@ public sealed class Contest : AggregateRoot, ITenantOwned
 
     /// <summary>Whether it is still to start (S11 D12): published, and to be played on a known day.</summary>
     public bool CanStart =>
-        Publication == FixturePublication.Published && Status is (ContestStatus.NotStarted or ContestStatus.Delayed);
+        CanChangeTo(ContestStatus.Live) && !HasStarted;
 
     private void Require(ContestStatus status)
     {
@@ -277,12 +327,11 @@ public sealed class Contest : AggregateRoot, ITenantOwned
         }
     }
 
-    private void MoveTo(ContestStatus status, string reason, string? publicNote, ICurrentActor actor, DateTimeOffset now)
+    private void MoveTo(ContestStatus status, string? reason, string? publicNote, ICurrentActor actor, DateTimeOffset now)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(reason);
         var from = Status;
         Status = status;
-        _statusChanges.Add(new ContestStatusChange(Id, from, status, reason.Trim(), NoteOf(publicNote), actor, now));
+        _statusChanges.Add(new ContestStatusChange(Id, from, status, reason?.Trim(), NoteOf(publicNote), actor, now));
         Raise(new ContestStatusMoved(Id, CompetitionId, EditionId, from, status, now));
     }
 

@@ -3967,7 +3967,7 @@ export interface paths {
         };
         /**
          * Get a contest
-         * @description One published contest with its competition, edition, place in the structure, sides, schedule, venue and status, and its `version` (also the `ETag`). One postponed, or cancelled while postponed, has no `schedule`. `startingSoon`: it hasn't started and does so within the organisation's setting; `late`: it hasn't started more than 15 minutes after its planned start. `rulesVersion` is the version of the edition's rules in force at its planned start, or the current one without a `schedule`; once that has passed and it is still to start, the one in force now. `readiness`, null unless it is still to start, has each check with whether it PASSED, FAILED or is OVERRIDDEN and what is missing in `problems`: its sides and the edition always, and what the rules ask for (approved lineups that are still valid, officials without another contest at that time, a venue that is open). `scheduleVersions` and `statusChanges` are its history, newest first. A draft, or an unknown one, is CONTEST_NOT_FOUND, or AUTH_FORBIDDEN to someone whose role isn't tenant-wide: neither is under a competition. Available while the tenant is read-only.
+         * @description One published contest with its competition, edition, place in the structure, sides, schedule, venue and status, and its `version` (also the `ETag`). One postponed, or cancelled while postponed, has no `schedule`. `startingSoon`: it hasn't started and does so within the organisation's setting; `late`: it hasn't started more than 15 minutes after its planned start. `rulesVersion` is the version of the edition's rules in force at its planned start, or the current one without a `schedule`; once that has passed and it is still to start, the one in force now. The start fixes it, with `startedAt` and `coverage`. `readiness`, null unless it is still to start, has each check with whether it PASSED, FAILED or is OVERRIDDEN and what is missing in `problems`: its sides and the edition always, and what the rules ask for (approved lineups that are still valid, officials without another contest at that time, a venue that is open). `scheduleVersions` and `statusChanges` are its history, newest first. A draft, or an unknown one, is CONTEST_NOT_FOUND, or AUTH_FORBIDDEN to someone whose role isn't tenant-wide: neither is under a competition. Available while the tenant is read-only.
          */
         get: operations["GetContest"];
         put?: never;
@@ -4200,6 +4200,26 @@ export interface paths {
          * @description Lets a contest that is still to start do so without the `checks` named, each FAILED now, with a `reason` (1–500 characters, kept permanently, no personal data). An override covers the check whatever fails it, can't be withdrawn, and ends when the contest is rescheduled. 422 CONTEST_CHECK_NOT_OVERRIDABLE lists in `errors` those that don't fail, are overridden already, aren't asked for by the rules, or never can be: PARTICIPANTS_CONFIRMED and EDITION_IN_PROGRESS; nothing is overridden then. A contest that has started, is over, postponed or cancelled is CONTEST_STATUS_INVALID. An archived competition (FIXTURE_COMPETITION_ARCHIVED) and a cancelled edition (FIXTURE_EDITION_STATUS_INVALID) take no change. Answers the contest's `readiness`.
          */
         post: operations["OverrideContestReadiness"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/v1/contests/{contestId}/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start a contest
+         * @description NOT_STARTED or DELAYED → LIVE, on the contest's own day or later (409 CONTEST_START_TOO_EARLY). Each readiness check must have passed or be overridden: 409 CONTEST_NOT_READY answers `readiness` as GET does, judged by the rules in force now. Locks the approved lineups for good and fixes `startedAt`, `rulesVersion` and `coverage`: the rules' own, or BASIC when that is lower and a side has no approved lineup. Any other status is CONTEST_STATUS_INVALID. An archived competition (FIXTURE_COMPETITION_ARCHIVED) and a cancelled edition (FIXTURE_EDITION_STATUS_INVALID) start nothing. Send `If-Match` from the last read to get 409 CONTEST_CONCURRENCY_CONFLICT if the contest changed since. Answers the contest as GET does.
+         */
+        post: operations["StartContest"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5774,6 +5794,25 @@ export interface components {
             officialFlags: components["schemas"]["OfficialFlagCode"][];
             failedChecks: components["schemas"]["ContestCheck"][];
         };
+        /** @description `CONTEST_NOT_READY`: every check, the failing ones with what is missing. */
+        ContestNotReadyProblem: {
+            type?: null | string;
+            title?: null | string;
+            /** Format: int32 */
+            status?: null | number;
+            detail?: null | string;
+            instance?: null | string;
+            readiness?: null | components["schemas"]["ContestReadinessResponse"];
+            /** @description Stable error code, `<AREA>_<CONDITION>` (contracts/errors.json). Clients branch on it. */
+            code: string;
+            /** @description The request's correlation ID (also the `X-Correlation-Id` response header). */
+            correlationId: string;
+            /** @description Validation failures, one per field: `field` (camelCase) and `code`. */
+            errors?: {
+                field: string;
+                code: string;
+            }[];
+        };
         /**
          * @description An official's assignment (S11 D4). `role` is an official role's code of the sport definition; `grade` and
          *     `licenceValidUntil` are as they were when assigned. `flags` is what stands against it now, whether or not it was
@@ -5809,7 +5848,8 @@ export interface components {
          * @description A published contest as its own page shows it (S11 D2). `schedule` is null while it is postponed, or when it was cancelled then. `startingSoon` and
          *     `late` are derived, as of the answer. `rulesVersion`: the version of the edition's rules in force at its planned
          *     start, or the current one without a schedule; once that has passed and it is still to start, the one in force now.
-         *     `readiness` is null unless it is still to start. The histories are newest first.
+         *     It is fixed at the start, with `startedAt` and `coverage`, null before it; `endedAt` is null until it has ended, and
+         *     when it was abandoned. `readiness` is null unless it is still to start. The histories are newest first.
          */
         ContestResponse: {
             /** Format: uuid */
@@ -5825,8 +5865,13 @@ export interface components {
             status: components["schemas"]["ContestStatus"];
             startingSoon: boolean;
             late: boolean;
+            /** Format: date-time */
+            startedAt: null | string;
+            /** Format: date-time */
+            endedAt: null | string;
             /** Format: int32 */
             rulesVersion: number;
+            coverage: null | components["schemas"]["CoverageLevel"];
             readiness: null | components["schemas"]["ContestReadinessResponse"];
             scheduleVersions: components["schemas"]["FixtureScheduleVersionResponse"][];
             statusChanges: components["schemas"]["FixtureStatusChangeResponse"][];
@@ -6847,12 +6892,12 @@ export interface components {
         };
         /**
          * @description A change of a published fixture's status (S10 D14): postponed, cancelled, or on again by a reschedule, with its
-         *     `reason` (never public) and the `publicNote` fans may read.
+         *     `reason` (never public; null for a start, S11 D13) and the `publicNote` fans may read.
          */
         FixtureStatusChangeResponse: {
             from: components["schemas"]["ContestStatus"];
             to: components["schemas"]["ContestStatus"];
-            reason: string;
+            reason: null | string;
             publicNote: null | string;
             actorKind: components["schemas"]["ActorKind"];
             /** Format: uuid */
@@ -26598,6 +26643,78 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    StartContest: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The `ETag` of the last read (or `*`). If the resource changed since, the change fails with 409 `*_CONCURRENCY_CONFLICT`; a body `version`, if also sent, must match too. */
+                "If-Match"?: string;
+            };
+            path: {
+                contestId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    /** @description The resource's `version`, quoted (a strong entity tag). Send it back as `If-Match`. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContestResponse"];
+                };
+            };
+            /** @description Problem Details; `code`: `VALIDATION_INVALID_REQUEST`, `VALIDATION_MALFORMED_REQUEST` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_UNAUTHENTICATED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `AUTH_CSRF_REQUIRED`, `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `ENTITLEMENT_REQUIRED`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`, `TENANT_READ_ONLY` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `CONTEST_NOT_FOUND` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Problem Details; `code`: `CONTEST_CONCURRENCY_CONFLICT`, `CONTEST_NOT_READY`, `CONTEST_START_TOO_EARLY`, `CONTEST_STATUS_INVALID`, `FIXTURE_COMPETITION_ARCHIVED`, `FIXTURE_EDITION_STATUS_INVALID` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ContestNotReadyProblem"];
                 };
             };
         };

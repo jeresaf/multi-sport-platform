@@ -27,6 +27,12 @@ it("tells a fixture's history newest first, a postponed one's return once", () =
   ]);
 });
 
+it("tells of a start, which has no reason", () => {
+  const started = { ...by, from: "NOT_STARTED" as const, to: "LIVE" as const, reason: null, publicNote: null, occurredAt: at("20") };
+  const [entry] = fixtureHistory({ ...detail, statusChanges: [started] }, "Africa/Kampala");
+  expect([entry?.what, entry?.reason]).toEqual(["Started", null]);
+});
+
 it.each([
   ["NOT_STARTED", "DELAYED", "Delayed"],
   ["DELAYED", "LIVE", "Started"],
