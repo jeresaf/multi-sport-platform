@@ -15,6 +15,12 @@ public static class MatchOperationsErrors
     public static readonly Error ContestNotFound = new(
         "CONTEST_NOT_FOUND", "The fixture was not found.", ErrorKind.NotFound);
 
+    public static readonly Error ContestNotReady = new(
+        "CONTEST_NOT_READY", "Something is still missing before the fixture can start. See its readiness.", ErrorKind.Conflict);
+
+    public static readonly Error ContestStartTooEarly = new(
+        "CONTEST_START_TOO_EARLY", "A fixture can't start before its scheduled day.", ErrorKind.Conflict);
+
     public static readonly Error ContestStatusInvalid = new(
         "CONTEST_STATUS_INVALID", "The fixture's status doesn't allow this change.", ErrorKind.Conflict);
 

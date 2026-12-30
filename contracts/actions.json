@@ -249,6 +249,25 @@
       "since": "S09"
     },
     {
+      "code": "contest.abandon",
+      "module": "Match Operations",
+      "description": "Abandon a fixture that is being played, or was interrupted or suspended, with a reason: it isn't played on.",
+      "scope": "TENANT",
+      "scopableBy": [
+        "TENANT",
+        "COMPETITION",
+        "CONTEST"
+      ],
+      "audit": "REQUIRED_WITH_REASON",
+      "entitlement": null,
+      "idempotent": false,
+      "allowsAnonymous": false,
+      "availableWhenBlocked": false,
+      "availableWhenReadOnly": true,
+      "grantedToEveryMember": false,
+      "since": "S11"
+    },
+    {
       "code": "contest.cancel",
       "module": "Match Operations",
       "description": "Cancel a published fixture that hasn't started or is postponed, with a reason; it can't be undone, only replaced.",
@@ -372,6 +391,25 @@
       ],
       "audit": "REQUIRED_WITH_REASON",
       "entitlement": null,
+      "idempotent": false,
+      "allowsAnonymous": false,
+      "availableWhenBlocked": false,
+      "availableWhenReadOnly": false,
+      "grantedToEveryMember": false,
+      "since": "S11"
+    },
+    {
+      "code": "contest.start",
+      "module": "Match Operations",
+      "description": "Start a published fixture that is ready: its approved lineups are locked, and its rules version and coverage fixed.",
+      "scope": "TENANT",
+      "scopableBy": [
+        "TENANT",
+        "COMPETITION",
+        "CONTEST"
+      ],
+      "audit": "REQUIRED",
+      "entitlement": "LIVE_SCORING",
       "idempotent": false,
       "allowsAnonymous": false,
       "availableWhenBlocked": false,

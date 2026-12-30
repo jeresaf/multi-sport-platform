@@ -6,16 +6,15 @@ at the start of every review.
 ## Now
 
 - **Current slice:** S11 — Match day (docs/build/slices/S11-match-day.md, written by the S10 slice review). S00–S10 are done
-- **Current task:** S11-T5a — readiness and overrides (in review)
-- **Next:** S11-T5b — starting a contest
+- **Current task:** S11-T5b — starting a contest (in review)
+- **Next:** S11-T5c — the other moves
 - **Blocked on:** —
 
 ## Next up
 
-1. S11-T5b — starting a contest (S11 D12, D14, D15)
-2. S11-T5c — the other moves (S11 D13, D18)
-3. S11-T5d — the first-contest roster lock (S11 D16)
-4. S11-T6 — admin screens (S11 D22)
+1. S11-T5c — the other moves (S11 D13, D18)
+2. S11-T5d — the first-contest roster lock (S11 D16)
+3. S11-T6 — admin screens (S11 D22)
 
 ## Log
 
@@ -252,6 +251,7 @@ at the start of every review.
 | 2026-12-29 | S11-T4c | #238 | The team's door, `/teams/{teamId}/contests/{contestId}/lineup` (`GET`, `PUT`, `/submit`, `/candidates`): `TEAM_MANAGER` gets `lineup.read`, `.candidates`, `.update` and `.submit` at its team. T4 complete | The opponent's lineup shows only once play has begun and if it was approved; before that, only whether it is in. The team reads why its lineup was returned; the history stays at the contest's door (owner). No migration, error code, event or package |
 | 2026-12-29 | S11-T5a | #239 | Readiness: `GET /contests/{contestId}` says of each check whether it passes, fails or is overridden and what is missing; the board has `failedChecks`; `POST /contests/{contestId}/readiness/overrides` (`contest.readiness.override`, managers only); one append-only table: `contest_readiness_overrides` (migration `ContestReadinessOverrides`); `ICompetitionStructure.GetOutlinesAsync`; error `CONTEST_CHECK_NOT_OVERRIDABLE` | The board doesn't judge an approved lineup's players again (owner). A late contest is judged by the rules in force now (owner). Nothing starts yet: T5b. No event or package |
 | 2026-12-30 | FIX-01 | #241 | Sign-in: a `returnTo` whose path resolves to `//…` (`/x/..//evil.example`) no longer sends the user to another site after signing in; one that isn't a URL falls back to `/` | First of the fixes from the owner-approved review of #190–#240 (plan 2026-12-30); each is its own PR |
+| 2026-12-29 | S11-T5b | #240 | `POST /contests/{contestId}/start` (`contest.start`, managers and the scorer, entitlement `LIVE_SCORING`): locks the approved lineups and fixes the start time, rules version and coverage (migration `ContestStart`: four columns on `contests`, `contest_status_changes.reason` nullable); a cancelled edition abandons what is being played (`contest.abandon`, the system only until T5c); errors `CONTEST_NOT_READY`, `CONTEST_START_TOO_EARLY` | A start uses the rules in force at that moment, and an approved lineup that is no longer valid locks as it is when overridden (owner). The first-contest roster lock comes with T5d. No new event or package |
 | 2026-12-30 | FIX-04 | #243 | A subscription period starts from 2000-01-01 and ends by 2100-12-31: assign and renew name the field, and the database refuses others (migration `SubscriptionPeriodRange`) | A period to 9999-12-31 took its tenant down. No period without an end (owner) |
 
 ## Deviations from spec (agreed)
