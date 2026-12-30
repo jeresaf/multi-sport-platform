@@ -1,6 +1,7 @@
 using System.Buffers.Text;
 using System.Globalization;
 using System.Text;
+using SportsPlatform.BuildingBlocks.Api;
 
 namespace SportsPlatform.Modules.Registry.Features;
 
@@ -74,7 +75,7 @@ internal static class CursorText
         }
 
         var parts = decoded.Split(_separator);
-        if (parts.Length != fieldCount || parts[0].Length == 0 || parts[0].Length > sortKeyMaxLength)
+        if (parts.Length != fieldCount || parts[0].Length == 0 || parts[0].Length > sortKeyMaxLength || !RequestText.IsAllowed(parts[0]))
         {
             return false;
         }
