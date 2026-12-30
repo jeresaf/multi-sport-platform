@@ -2,6 +2,7 @@ using System.Buffers;
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Http.HttpResults;
 using SportsPlatform.BuildingBlocks.Results;
 
@@ -24,8 +25,22 @@ public static class StrictJsonBody
     public static RouteHandlerBuilder AcceptsStrictJson<TRequest>(this RouteHandlerBuilder builder)
     {
         ArgumentNullException.ThrowIfNull(builder);
-        return builder.WithMetadata(new StrictJsonBodyMetadata(typeof(TRequest)));
+        builder.WithMetadata(new StrictJsonBodyMetadata(typeof(TRequest)));
+        builder.Finally(RefuseNoBody);
+        return builder;
     }
+
+    // Without a body ASP.NET has no JsonElement to give an endpoint that has a filter, and fails instead of answering 400.
+    private static void RefuseNoBody(EndpointBuilder endpoint)
+    {
+        var next = endpoint.RequestDelegate ?? throw new InvalidOperationException("The endpoint has no handler yet.");
+        endpoint.RequestDelegate = httpContext =>
+            httpContext.Features.Get<IHttpRequestBodyDetectionFeature>()?.CanHaveBody == true
+                ? next(httpContext)
+                : NotAnObject().ExecuteAsync(httpContext);
+    }
+
+    private static ProblemHttpResult NotAnObject() => CommonErrors.MalformedRequest.ToProblem("The request body must be a JSON object.");
 
     /// <summary>
     /// Deserializes <paramref name="body"/>; on failure <paramref name="problem"/> is <paramref name="error"/> with one
@@ -44,7 +59,7 @@ public static class StrictJsonBody
 
         if (body.ValueKind != JsonValueKind.Object)
         {
-            problem = CommonErrors.MalformedRequest.ToProblem("The request body must be a JSON object.");
+            problem = NotAnObject();
             return false;
         }
 
