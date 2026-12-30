@@ -68,12 +68,16 @@ public sealed class SingleContestAndInputTests
     [Theory]
     [InlineData(2)]
     [InlineData(3)]
-    public void A_third_place_contest_needs_four_participants(int count)
+    public void A_third_place_contest_nobody_is_left_for_is_left_out(int count)
     {
-        var error = Refusal(Knockout, Input(Entrants(count), parameters: (FormatParameters.ThirdPlaceContest, ParameterValue.Of(true))));
+        // Entrants may withdraw after the rules are frozen: the draw goes on without it.
+        FormatGenerationInput Asked(bool thirdPlace) =>
+            Input(Entrants(count), parameters: (FormatParameters.ThirdPlaceContest, ParameterValue.Of(thirdPlace)));
 
-        error.Code.ShouldBe(SportsConfigurationErrors.FormatParameterInvalid.Code);
-        error.Message.ShouldContain(FormatParameters.ThirdPlaceContest);
+        var rounds = Generate(Knockout, Asked(true)).Stages[0].Rounds;
+
+        rounds.ShouldNotContain(round => round.Code == RoundCodes.ThirdPlace);
+        rounds.SelectMany(round => round.Pairings).ShouldBe(Generate(Knockout, Asked(false)).Stages[0].Rounds.SelectMany(round => round.Pairings));
     }
 
     public static TheoryData<string, string?[], string> BadEntrants() => new()

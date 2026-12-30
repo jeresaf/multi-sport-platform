@@ -52,8 +52,7 @@ away; no contest). League rounds are `ROUND_<n>`; knockout rounds are `ROUND_OF_
 `QUARTER_FINALS` with 8; review #83), and the third-place contest is its own round `THIRD_PLACE` just before
 the final. `RANDOM` uses the module's own PRNG (xoshiro256** seeded by SplitMix64, unbiased bounded draws,
 Fisher–Yates), pinned to the published outputs. Errors: `FORMAT_PARTICIPANT_COUNT_INVALID` (outside the format's
-`participants`), `FORMAT_PARAMETER_INVALID` (unknown, wrong type, out of range, an unknown choice; a third-place
-contest with fewer than 4 participants) and `FORMAT_ENTRANTS_INVALID` (a blank, untrimmed or repeated key; a bye
+`participants`), `FORMAT_PARAMETER_INVALID` (unknown, wrong type, out of range, an unknown choice) and `FORMAT_ENTRANTS_INVALID` (a blank, untrimmed or repeated key; a bye
 outside `MANUAL` knockout lines; `MANUAL` lines not the bracket size for their entrants, or two byes in one pairing);
 the message names what is wrong. The round robin is de Werra's canonical schedule (the circle method with the fixed
 place at home in even rounds, `r+k` at home for odd `k`), which keeps each entrant's home and away within one per
@@ -96,7 +95,7 @@ is one request, `edition.quick_create`, S10-T4a). It has no parameters: the entr
   entrant (owner, S05-T3 plan). In a round robin, `MANUAL` keeps the order given, as `SEEDED` does.
 - Later rounds contain **slots** (`Winner of QF1`) resolved by Standings & Progression after the feeding
   result is approved; Match Operations fills the participants on `SlotResolved`.
-- Parameters: `third_place_contest` (bool), `tie_type` (`SINGLE_CONTEST` or `SERIES` with `best_of`).
+- Parameters: `third_place_contest` (bool; left out of a draw with fewer than 4 entrants), `tie_type` (`SINGLE_CONTEST` or `SERIES` with `best_of`).
 - Round names derive from remaining participants: Final, Semi-finals, Quarter-finals, Round of 16, Round of N.
 - Two-legged ties (aggregate scores) are **not in v1**.
 

@@ -64,14 +64,9 @@ public sealed class FormatGenerators : IFormatGenerators
                 rounds = RoundRobinGenerator.Generate(entrants.Value, parameters.Value, random);
                 break;
             case FormatGeneratorKinds.Knockout:
-                var thirdPlace = parameters.Value[FormatParameters.ThirdPlaceContest].Flag;
-                if (thirdPlace && count < _thirdPlaceMinimum)
-                {
-                    return Detailed(
-                        SportsConfigurationErrors.FormatParameterInvalid,
-                        $"{FormatParameters.ThirdPlaceContest} needs {_thirdPlaceMinimum} participants or more, not {count}");
-                }
-
+                // With fewer, one semi-final or none has a loser: the contest is left out, not the draw refused, since entrants
+                // may withdraw after the rules are frozen.
+                var thirdPlace = parameters.Value[FormatParameters.ThirdPlaceContest].Flag && count >= _thirdPlaceMinimum;
                 var lines = KnockoutGenerator.Lines(input.Entrants, parameters.Value, random);
                 if (manual)
                 {

@@ -33,8 +33,9 @@ public sealed class OfficialChecks(
     ICurrentActor actor,
     TimeProvider timeProvider)
 {
-    // A contest in one of these takes nobody's time.
-    private static readonly ContestStatus[] _off = [ContestStatus.Postponed, ContestStatus.Cancelled, ContestStatus.Abandoned];
+    // A contest in one of these takes nobody's time: it is off, or it has ended, before its planned end as may be.
+    private static readonly ContestStatus[] _off =
+        [ContestStatus.Postponed, ContestStatus.Cancelled, ContestStatus.Abandoned, ContestStatus.Ended, ContestStatus.Closed];
 
     private Guid TenantId => tenantContext.TenantId ?? throw new InvalidOperationException("Officials are checked under a tenant.");
 
