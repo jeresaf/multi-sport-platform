@@ -60,6 +60,27 @@ public static class MatchOperationsActions
         scopableBy: _contestScopes,
         grantedWith: ["contest.read"]);
 
+    // Its endpoint comes with S11-T5c. Until then only a cancelled edition's contests are abandoned, by the system (D15).
+    public static readonly ActionDefinition ContestAbandon = new(
+        "contest.abandon",
+        "Abandon a fixture that is being played, or was interrupted or suspended, with a reason: it isn't played on.",
+        ActionScope.Tenant,
+        AuditRequirement.RequiredWithReason,
+        since: "S11",
+        scopableBy: _contestScopes,
+        availableWhenReadOnly: true,
+        grantedWith: ["contest.read"]);
+
+    public static readonly ActionDefinition ContestStart = new(
+        "contest.start",
+        "Start a published fixture that is ready: its approved lineups are locked, and its rules version and coverage fixed.",
+        ActionScope.Tenant,
+        AuditRequirement.Required,
+        since: "S11",
+        scopableBy: _contestScopes,
+        entitlement: "LIVE_SCORING",
+        grantedWith: ["contest.read"]);
+
     public static readonly ActionDefinition LineupApprove = new(
         "lineup.approve",
         "Approve a side's submitted lineup for a published fixture that hasn't started, checked again.",

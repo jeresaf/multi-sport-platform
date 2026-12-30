@@ -347,13 +347,13 @@ Deliver:
 - T5d: D16: the roster lock.
 
 Acceptance:
-- [ ] A contest doesn't start until each check passes or is overridden with a reason; a slot, a removed entrant and an
+- [x] A contest doesn't start until each check passes or is overridden with a reason; a slot, a removed entrant and an
       edition not in progress can't be overridden (tests).
-- [ ] Starting locks the approved lineups, leaves an unapproved one as it is, and records the rules version and
+- [x] Starting locks the approved lineups, leaves an unapproved one as it is, and records the rules version and
       coverage; an amendment made after the start changes neither (tests).
 - [ ] Every pair of statuses is tested: allowed moves write history, audit and event; the rest change nothing (tests).
-- [ ] A start and a cancellation at once can't both succeed (test).
-- [ ] Cancelling an edition with a live contest abandons it, once (test).
+- [x] A start and a cancellation at once can't both succeed (test).
+- [x] Cancelling an edition with a live contest abandons it, once (test).
 - [ ] The first start locks both teams' approved rosters, once, and skips any other status, a removed entrant and a
       cancelled edition without failing (tests).
 - [ ] A cancelled edition's ended contest can't be reopened; an archived competition's live one can be ended (tests).
@@ -568,3 +568,18 @@ plan, the rest the builder's)
 - One check in a request that can't be overridden refuses them all, each named in `errors`.
 - Readiness says what is wrong with each side's lineup and how many officials are missing. The lineups and officials themselves
   stay at their own reads, instead of D2's copy of them in the contest's.
+
+**S11-T5b** (2026-12-29; the defaults are the owner's on T5's plan, the rest the builder's)
+- `409 CONTEST_NOT_READY` answers the whole `readiness`, as the contest's read does, so a screen needs no second request.
+- The scheduled day is the contest's own, by the clocks where it is played.
+- An approved lineup that is no longer valid, its check overridden, locks as it is. One that isn't approved keeps its status, is never
+  read as the lineup played, and makes the coverage `BASIC`.
+- The lock names the roster entry each player has at the start, as a submission does; a player without one, let play by an override,
+  keeps the entry they were selected with (review of #240).
+- A match that starts late: the roster and ages are judged on its scheduled day, but who left the team or its staff since doesn't
+  play unless a manager overrides the check (owner, 2026-12-30).
+- `contest.abandon` exists from here, for the audit of a cancelled edition's contests. Its endpoint comes with T5c.
+- The contest's read has `startedAt`, `endedAt` and `coverage`. The board doesn't.
+- The database refuses a start time without a rules version and coverage, and a contest being played without them. It allows a contest that is over without any of the three,
+  since past results are entered by hand (`contest.record_historical_result`).
+- D15's reopen guard is tested; nothing had to be built.
