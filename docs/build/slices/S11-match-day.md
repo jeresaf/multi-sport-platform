@@ -574,6 +574,10 @@ plan, the rest the builder's)
 - The scheduled day is the contest's own, by the clocks where it is played.
 - An approved lineup that is no longer valid, its check overridden, locks as it is. One that isn't approved keeps its status, is never
   read as the lineup played, and makes the coverage `BASIC`.
+- The lock names the roster entry each player has at the start, as a submission does; a player without one, let play by an override,
+  keeps the entry they were selected with (review of #240).
+- A match that starts late: the roster and ages are judged on its scheduled day, but who left the team or its staff since doesn't
+  play unless a manager overrides the check (owner, 2026-12-30).
 - `contest.abandon` exists from here, for the audit of a cancelled edition's contests. Its endpoint comes with T5c.
 - The contest's read has `startedAt`, `endedAt` and `coverage`. The board doesn't.
 - The database refuses a start time without a rules version and coverage, and a contest being played without them. It allows a contest that is over without any of the three,

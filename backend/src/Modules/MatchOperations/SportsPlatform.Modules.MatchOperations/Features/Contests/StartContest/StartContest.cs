@@ -13,6 +13,7 @@ using SportsPlatform.BuildingBlocks.Privacy;
 using SportsPlatform.BuildingBlocks.Results;
 using SportsPlatform.Modules.MatchOperations.Domain;
 using SportsPlatform.Modules.MatchOperations.Features.Contests.GetContest;
+using SportsPlatform.Modules.MatchOperations.Features.Contests.Lineups;
 using SportsPlatform.Modules.MatchOperations.Features.Contests.Readiness;
 using SportsPlatform.Modules.MatchOperations.Features.Fixtures;
 using SportsPlatform.Modules.MatchOperations.Infrastructure;
@@ -37,6 +38,7 @@ public sealed class StartContestHandler(
     MatchOperationsDbContext context,
     FixtureEditions editions,
     ContestReadiness readiness,
+    LineupTeam team,
     ICurrentActor actor,
     AuditScope audit,
     TimeProvider timeProvider)
@@ -87,11 +89,11 @@ public sealed class StartContestHandler(
         }
 
         // One that isn't approved, its check overridden, stays as it is and is never read as the lineup played (D8).
-        var lineups = await context.Set<ContestLineup>()
+        var lineups = await context.Set<ContestLineup>().Include(l => l.Players)
             .Where(l => l.ContestId == contestId && l.Status == LineupStatus.Approved).OrderBy(l => l.Side).ToListAsync(cancellationToken);
         foreach (var lineup in lineups)
         {
-            lineup.Lock(actor, now);
+            lineup.Lock(await team.EntriesAsync(contest, lineup.TeamId, cancellationToken), actor, now);
         }
 
         var coverage = CoverageOf(rules.Snapshot.Values.Contest.CoverageDefault, lineups.Count);

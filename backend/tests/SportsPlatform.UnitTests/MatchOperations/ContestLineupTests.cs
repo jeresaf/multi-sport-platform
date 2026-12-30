@@ -82,9 +82,11 @@ public sealed class ContestLineupTests
         lineup.Submit(Entries(), requiresApproval: false, rulesVersion: 3, isShort: false, SystemActor.Instance, _now);
         (lineup.Status, lineup.Revision).ShouldBe((LineupStatus.Approved, 2));
         first.CanonicalJson.ShouldBe(kept);
-        lineup.Lock(SystemActor.Instance, _now);
+        var current = Guid.CreateVersion7();
+        lineup.Lock(new Dictionary<Guid, Guid> { [_brian.PersonId] = current }, SystemActor.Instance, _now);
+        lineup.Players.ShouldHaveSingleItem().RosterEntryId.ShouldBe(current, "taken off the roster and added again since the approval");
         (lineup.Status, lineup.Revision, lineup.Revisions.Count).ShouldBe((LineupStatus.Locked, 2, 2));
-        Should.Throw<InvalidOperationException>(() => lineup.Lock(SystemActor.Instance, _now));
+        Should.Throw<InvalidOperationException>(() => lineup.Lock(Entries(), SystemActor.Instance, _now));
         Should.Throw<InvalidOperationException>(() => lineup.Return("Wrong captain", SystemActor.Instance, _now));
 
         lineup.StatusChanges.Select(c => (c.Revision, c.FromStatus, c.ToStatus, c.Reason)).ShouldBe(
@@ -93,6 +95,19 @@ public sealed class ContestLineupTests
             (1, LineupStatus.Approved, LineupStatus.Draft, "Wrong captain"), (2, LineupStatus.Draft, LineupStatus.Approved, null),
             (2, LineupStatus.Approved, LineupStatus.Locked, null),
         ]);
+    }
+
+    [Fact]
+    public void A_locked_player_without_an_entry_keeps_the_one_they_were_selected_with()
+    {
+        var lineup = Lineup();
+        lineup.Replace(new([_john], [], []));
+        lineup.Submit(Entries(), requiresApproval: false, rulesVersion: 1, isShort: true, SystemActor.Instance, _now);
+        var selected = lineup.Players[0].RosterEntryId;
+
+        lineup.Lock(new Dictionary<Guid, Guid>(), SystemActor.Instance, _now);
+
+        (lineup.Status, lineup.Players[0].RosterEntryId).ShouldBe((LineupStatus.Locked, selected));
     }
 
     [Fact]

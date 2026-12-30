@@ -191,11 +191,21 @@ public sealed class ContestLineup : AggregateRoot, ITenantOwned
         MoveTo(LineupStatus.Draft, reason.Trim(), actor, now);
     }
 
-    /// <summary>The contest starts, so the approved selection is the one played, whatever has changed since (S11 D8, D12).</summary>
-    public void Lock(ICurrentActor actor, DateTimeOffset now)
+    /// <summary>
+    /// The contest starts, so the approved selection is the one played, whatever has changed since (S11 D8, D12).
+    /// <paramref name="entries"/> are the players' roster entries now, as for <see cref="Submit"/>. A player without one, let play
+    /// by an override, keeps the entry they were selected with.
+    /// </summary>
+    public void Lock(IReadOnlyDictionary<Guid, Guid> entries, ICurrentActor actor, DateTimeOffset now)
     {
+        ArgumentNullException.ThrowIfNull(entries);
         ArgumentNullException.ThrowIfNull(actor);
         Expect(LineupStatus.Approved);
+        foreach (var player in _players)
+        {
+            player.MoveToEntry(entries.GetValueOrDefault(player.PersonId, player.RosterEntryId));
+        }
+
         MoveTo(LineupStatus.Locked, null, actor, now);
     }
 
