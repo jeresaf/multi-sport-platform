@@ -8,7 +8,11 @@ public sealed class RenewSubscriptionRequestValidator : AbstractValidator<RenewS
 {
     public RenewSubscriptionRequestValidator(TenancyDbContext context)
     {
-        RuleFor(request => request.EndsOn).NotNull().WithMessage("'endsOn' must be a date, such as 2027-10-31.");
+        RuleFor(request => request.EndsOn)
+            .Cascade(CascadeMode.Stop)
+            .NotNull()
+            .WithMessage("'endsOn' must be a date, such as 2027-10-31.")
+            .PeriodDay("endsOn");
         RuleFor(request => request.PlanCode).ActivePlan(context).When(request => request.PlanCode is not null);
         RuleFor(request => request.ExpiringWindowDays).WindowDays("expiringWindowDays");
         RuleFor(request => request.GraceDays).WindowDays("graceDays");
