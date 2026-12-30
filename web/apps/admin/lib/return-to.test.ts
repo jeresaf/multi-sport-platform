@@ -19,6 +19,12 @@ describe("safeReturnTo", () => {
     "javascript:alert(1)",
     "t/kmsa",
     "/sign-in?returnTo=/platform",
+    "/x/..//evil.example/sign-in",
+    "/.//evil.example",
+    "/%2e//evil.example",
+    "/x/..\\/evil.example",
+    "/\t/evil.example",
+    "/\t/[",
   ])("falls back to / for %j", (value) => {
     expect(safeReturnTo(value)).toBe("/");
   });
