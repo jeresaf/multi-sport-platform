@@ -50,6 +50,23 @@ public sealed class StructureGuardTests(PostgresFixture fixture) : FixturesTest(
             ignoreOrder: true);
     }
 
+    // S11 D15: a contest that has started is never cancelled, so whatever becomes of it, the structure stays.
+    [Theory]
+    [InlineData("LIVE")]
+    [InlineData("ENDED")]
+    [InlineData("ABANDONED")]
+    public async Task The_structure_never_reopens_once_a_fixture_has_started(string status)
+    {
+        var setup = await PublishedAsync(entrants: 2);
+        var contests = await ContestsAsync(setup.Tenant);
+        await MoveAsync(setup, contests[0].Id, "cancel");
+        await PublishContestAsync(setup, contests[1].Id, status);
+
+        using var cancel = await setup.Owner.PostAsJsonAsync($"{FixturesPath(setup)}/{contests[1].Id}/cancel", _reopen, Ct);
+        await cancel.ShouldBeProblemAsync(HttpStatusCode.Conflict, "CONTEST_STATUS_INVALID");
+        await RefusedAsync(setup);
+    }
+
     // Both wait on the same lock, so whichever runs second sees what the first committed.
     [Fact]
     public async Task A_publish_and_a_reopen_at_once_never_both_succeed()

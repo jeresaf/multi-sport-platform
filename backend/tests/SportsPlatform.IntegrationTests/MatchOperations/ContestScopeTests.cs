@@ -1,7 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SportsPlatform.BuildingBlocks.Actions;
 using SportsPlatform.BuildingBlocks.Tenancy;
@@ -171,9 +170,6 @@ public sealed class ContestScopeTests(PostgresFixture fixture) : FixturesTest(fi
 
     private static List<string?> FieldsOf(JsonElement problem) =>
         [.. problem.GetProperty("errors").EnumerateArray().Select(error => error.GetProperty("field").GetString())];
-
-    private Task SetStatusAsync(Setup setup, Guid contestId, string status) => ExecuteAsync(setup.Tenant, context =>
-        context.Database.ExecuteSqlAsync($"UPDATE operations.contests SET status = {status} WHERE id = {contestId}", Ct));
 
     private Task<bool> ExistsAsync(Guid tenant, Guid contestId) => InChainAsync(tenant, chain => chain.ExistsAsync(contestId, Ct));
 
