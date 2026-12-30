@@ -144,17 +144,12 @@ export function useDiscardFixture(edition: EditionRef, opened: Pick<Fixture, "id
   });
 }
 
-/** Publishes a round's drafts, or every draft when `roundId` is null; `conflictsReviewed` confirms the ones that only warn. */
+/** Publishes the drafts named, so none added since they were shown; `conflictsReviewed` confirms the ones that only warn. */
 export function usePublishFixtures(edition: EditionRef) {
   const { client } = useTenantWorkspace();
   return useMutation({
-    mutationFn: ({ roundId, conflictsReviewed }: { roundId: string | null; conflictsReviewed: boolean }) =>
-      call(
-        client.POST(`${fixturesPath}/publish`, {
-          params: { path: pathOf(edition) },
-          body: { ...(roundId === null ? {} : { roundIds: [roundId] }), conflictsReviewed },
-        }),
-      ),
+    mutationFn: (body: { contestIds: string[]; conflictsReviewed: boolean }) =>
+      call(client.POST(`${fixturesPath}/publish`, { params: { path: pathOf(edition) }, body })),
     ...useFixtureCommandSettled(edition),
   });
 }

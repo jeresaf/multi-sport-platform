@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-libra
 import { errorMessage } from "@msp/api-client/errors";
 import type { ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { reconnect } from "@/test/reconnect";
 import { fakeApi, problem, renderWithQuery, type Answer, type Answers } from "@/test/render";
 import PlatformLayout from "../layout";
 import TenantPage from "./[tenantId]/page";
@@ -426,6 +427,21 @@ describe("a tenant's detail", () => {
     fireEvent.click(dialog.getByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(offered()).toEqual(["Restore", "Archive"]);
+  });
+
+  it("changes the tenant from the version its dialog opened on, not one read behind it", async () => {
+    let shown = kmsa;
+    const requests = openDetail(kmsa, adminActions, {
+      [`GET ${detailPath(kmsa)}`]: () => ({ status: 200, body: shown }),
+      [`POST ${detailPath(kmsa)}/suspend`]: { status: 409, body: problem("TENANT_CONCURRENCY_CONFLICT", 409) },
+    });
+    fireEvent.click(await screen.findByRole("button", { name: "Suspend" }));
+    fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "Annual fee unpaid" } });
+    shown = { ...kmsa, displayName: "Kampala Metro Sports", version: 5 };
+    await reconnect();
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Suspend" }));
+    await waitFor(() => expect(requests.some((request) => request.method === "POST")).toBe(true));
+    expect(requests.find((request) => request.method === "POST")!.headers.get("If-Match")).toBe('"4"');
   });
 
   it.each([

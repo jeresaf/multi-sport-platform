@@ -681,7 +681,7 @@ describe("Publish fixtures", () => {
     expect(dialog().getByRole("status").textContent).toBe('Publishes 1 fixture. 1 has no venue yet and reads "Venue to be confirmed".');
     submit("Publish fixtures");
     await closed();
-    expect(sent(requests, "POST")[0]!.body).toEqual({ roundIds: [fixtureRound(1).round.id], conflictsReviewed: false });
+    expect(sent(requests, "POST")[0]!.body).toEqual({ contestIds: [fixture().id], conflictsReviewed: false });
     expect(panel().getByText("Published 1 fixture.")).toBeTruthy();
     await waitFor(() => expect(round(/Round 1/).textContent).toContain("1 published"));
     expect(document.activeElement).toBe(panel().getByRole("heading", { name: "Rounds" }));
@@ -692,7 +692,7 @@ describe("Publish fixtures", () => {
     const requests = await openAsPlanner({
       rounds: twoRounds,
       fixtures: [fixture(), left, heronsNomads],
-      answers: { [`POST ${publishPath}`]: { status: 200, body: { published: 2, withRemovedEntrant: [left.id] } } },
+      answers: { [`POST ${publishPath}`]: { status: 200, body: { published: 2, withRemovedEntrant: [] } } },
     });
     await press("Publish fixtures");
     type("What to publish", "all");
@@ -702,7 +702,7 @@ describe("Publish fixtures", () => {
     expect(names.getByRole("listitem").textContent).toBe("Round 1: Kisaasi Kestrels FC v Bweyogerere Herons FC");
     submit("Publish fixtures");
     await closed();
-    expect(sent(requests, "POST")[0]!.body).toEqual({ conflictsReviewed: false });
+    expect(sent(requests, "POST")[0]!.body).toEqual({ contestIds: [fixture().id, heronsNomads.id], conflictsReviewed: false });
     expect(
       panel().getByText(
         "Published 2 fixtures. 1 draft was left out, with a team no longer in the edition: Kisaasi Kestrels FC v Bweyogerere Herons FC.",
@@ -754,10 +754,24 @@ describe("Publish fixtures", () => {
     submit("Publish fixtures");
     await closed();
     expect(sent(requests, "POST").map((request) => request.body)).toEqual([
-      { roundIds: [fixtureRound(1).round.id], conflictsReviewed: false },
-      { conflictsReviewed: false },
-      { conflictsReviewed: true },
+      { contestIds: [fixture().id], conflictsReviewed: false },
+      { contestIds: [fixture().id], conflictsReviewed: false },
+      { contestIds: [fixture().id], conflictsReviewed: true },
     ]);
+  });
+
+  it("names a team that left between the read and the publish", async () => {
+    await openAsPlanner({
+      rounds: twoRounds,
+      fixtures: [fixture(), heronsNomads],
+      answers: { [`POST ${publishPath}`]: { status: 200, body: { published: 1, withRemovedEntrant: [heronsNomads.id] } } },
+    });
+    await press("Publish fixtures");
+    type("What to publish", "all");
+    await ready();
+    submit("Publish fixtures");
+    await closed();
+    expect(panel().getByText(/^Published 1 fixture\. 1 draft was left out/)).toBeTruthy();
   });
 
   it("reads the drafts again after a refusal, and names the one that has no date any more", async () => {
