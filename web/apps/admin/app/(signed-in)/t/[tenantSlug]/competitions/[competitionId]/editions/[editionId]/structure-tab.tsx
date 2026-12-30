@@ -403,8 +403,16 @@ function RunDrawDialog({
   );
 }
 
-/** Publishes the draw shown; another draw since, or a stale one, is refused with what to do. */
-function PublishDialog({ edition, drawId, onOpenChange, onSaved, onCloseAutoFocus }: DialogProps & Readonly<{ drawId: string }>) {
+/** Publishes the draw shown when it opened; another draw since, or a stale one, is refused with what to do. */
+function PublishDialog({
+  edition,
+  drawId: shownDrawId,
+  onOpenChange,
+  onSaved,
+  onCloseAutoFocus,
+}: DialogProps & Readonly<{ drawId: string }>) {
+  // A read behind the dialog can bring another draw, which nobody has looked at.
+  const [drawId] = useState(shownDrawId);
   const publish = usePublishStructure(edition);
   const reload = useReloadStructure(edition);
   const replaced = isApiProblem(publish.error, "STAGE_DRAW_NOT_CURRENT") || isApiProblem(publish.error, "STAGE_DRAW_STALE");

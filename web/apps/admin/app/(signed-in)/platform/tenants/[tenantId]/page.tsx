@@ -135,7 +135,9 @@ function TenantDetail({ tenant }: Readonly<{ tenant: Tenant }>) {
   // Shared with the Subscription panel (one request): activating a tenant without a period in effect leaves it
   // read-only (D8, D9).
   const subscription = useSubscription(tenant.id, can("subscription.read") && can("plan.read"));
-  const [pending, setPending] = useState<Change | null>(null);
+  /** The change asked for, and the version it was asked for on: a read behind the dialog doesn't make it a newer one. */
+  const [asked, setAsked] = useState<{ change: Change; version: number } | null>(null);
+  const pending = asked?.change ?? null;
   const [inviting, setInviting] = useState(false);
   const [invited, setInvited] = useState<OwnerInvitation | null>(null);
   const [announcement, setAnnouncement] = useState("");
@@ -145,8 +147,8 @@ function TenantDetail({ tenant }: Readonly<{ tenant: Tenant }>) {
   const reload = () => queryClient.invalidateQueries({ queryKey: tenantQueryKey(tenant.id) });
 
   const change = useMutation({
-    mutationFn: ({ change, reason }: { change: Change; reason?: string }) => {
-      const params = { path: { tenantId: tenant.id }, header: ifMatch(tenant.version) };
+    mutationFn: ({ change, version, reason }: { change: Change; version: number; reason?: string }) => {
+      const params = { path: { tenantId: tenant.id }, header: ifMatch(version) };
       switch (change) {
         case "activate":
           return call(api.POST("/api/platform/v1/tenants/{tenantId}/activate", { params }));
@@ -170,7 +172,7 @@ function TenantDetail({ tenant }: Readonly<{ tenant: Tenant }>) {
       await saved(next);
       changed.current = true;
       setAnnouncement(done[change]);
-      setPending(null);
+      setAsked(null);
     },
     // Defensive: a change sent with the shown version that someone else made first is a concurrency conflict (the
     // version is checked first), so this refusal shouldn't come from this page; should it, show the tenant as it is.
@@ -227,7 +229,7 @@ function TenantDetail({ tenant }: Readonly<{ tenant: Tenant }>) {
                 variant={changes[name].destructive ? "outline" : "default"}
                 onClick={() => {
                   change.reset();
-                  setPending(name);
+                  setAsked({ change: name, version: tenant.version });
                 }}
               >
                 {changes[name].label}
@@ -300,10 +302,10 @@ function TenantDetail({ tenant }: Readonly<{ tenant: Tenant }>) {
       {inviting ? (
         <OwnerInviteDialog tenant={tenant} onOpenChange={setInviting} onInvited={setInvited} />
       ) : null}
-      {pending && open ? (
+      {asked && pending && open ? (
         <ActionDialog
           open
-          onOpenChange={(next) => (next ? null : setPending(null))}
+          onOpenChange={(next) => (next ? null : setAsked(null))}
           title={`${open.label} ${tenant.displayName}?`}
           description={
             pending === "activate" && activationNote ? `${open.description} ${activationNote}` : open.description
@@ -315,10 +317,10 @@ function TenantDetail({ tenant }: Readonly<{ tenant: Tenant }>) {
           error={change.error}
           // After TENANT_INVALID_TRANSITION the tenant is read again: a change its new status doesn't allow can't be sent.
           confirmDisabled={!allowed.includes(pending)}
-          onConfirm={(reason) => change.mutate({ change: pending, reason })}
+          onConfirm={(reason) => change.mutate({ ...asked, reason })}
           onReload={() => {
             void reload();
-            setPending(null);
+            setAsked(null);
           }}
           onCloseAutoFocus={(event) => {
             if (changed.current) {

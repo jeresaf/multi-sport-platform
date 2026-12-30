@@ -371,6 +371,17 @@ describe("The edition's Structure tab", () => {
     expect(panel().getByRole("button", { name: "Reopen" })).toBeTruthy();
   });
 
+  it("publishes the draw it opened on, not one read behind it", async () => {
+    let structure = drawnStructure();
+    const requests = open({ answers: { [`GET ${editionPath}/structure`]: () => ({ status: 200, body: structure }) } });
+    fireEvent.click(await screen.findByRole("button", { name: "Publish" }));
+    structure = drawnStructure({ draw: draw({ id: "0199a3f0-0000-7000-8000-000000000d77", seed: "7" }) });
+    await reconnect();
+    fireEvent.click(dialog().getByRole("button", { name: "Publish" }));
+    await waitFor(() => expect(posts(requests, "/publish")).toHaveLength(1));
+    expect(posts(requests, "/publish")[0]!.body).toEqual({ drawId: draw().id });
+  });
+
   it("reads the structure again when another draw replaced the one shown", async () => {
     let reads = 0;
     open({
