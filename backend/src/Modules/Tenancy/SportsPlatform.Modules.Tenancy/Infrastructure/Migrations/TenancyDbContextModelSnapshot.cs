@@ -18,7 +18,7 @@ namespace SportsPlatform.Modules.Tenancy.Infrastructure.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasDefaultSchema("tenancy")
-                .HasAnnotation("ProductVersion", "10.0.13")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -659,6 +659,8 @@ namespace SportsPlatform.Modules.Tenancy.Infrastructure.Migrations
                             t.HasCheckConstraint("ck_subscription_periods_grace_days", "grace_days BETWEEN 0 AND 365");
 
                             t.HasCheckConstraint("ck_subscription_periods_kind", "kind IN ('PAID', 'TRIAL', 'COMPLIMENTARY')");
+
+                            t.HasCheckConstraint("ck_subscription_periods_range", "starts_on >= DATE '2000-01-01' AND ends_on <= DATE '2100-12-31'");
                         });
                 });
 

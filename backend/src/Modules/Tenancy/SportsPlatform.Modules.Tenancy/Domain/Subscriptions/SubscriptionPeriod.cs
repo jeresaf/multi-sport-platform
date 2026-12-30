@@ -18,6 +18,15 @@ public sealed class SubscriptionPeriod : Entity, ITenantOwned
     public const int DefaultExpiringWindowDays = 30;
     public const int DefaultGraceDays = 14;
 
+    /// <summary>
+    /// The first and last day a period may have (owner, 2026-12-30: no period without an end). They keep every day worked
+    /// out from a period, its windows and the next period's start included, a valid date.
+    /// </summary>
+    public static readonly DateOnly EarliestDay = new(2000, 1, 1);
+
+    /// <inheritdoc cref="EarliestDay"/>
+    public static readonly DateOnly LatestDay = new(2100, 12, 31);
+
     private SubscriptionPeriod(
         string planCode, SubscriptionKind kind, DateOnly startsOn, DateOnly endsOn, int expiringWindowDays, int graceDays)
         : base(NewId())
@@ -73,6 +82,8 @@ public sealed class SubscriptionPeriod : Entity, ITenantOwned
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(planCode);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(planCode.Length, PlanCodeMaxLength, nameof(planCode));
+        ArgumentOutOfRangeException.ThrowIfLessThan(startsOn, EarliestDay);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(endsOn, LatestDay);
         ArgumentOutOfRangeException.ThrowIfLessThan(endsOn, startsOn, nameof(endsOn));
         ArgumentOutOfRangeException.ThrowIfNegative(expiringWindowDays);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(expiringWindowDays, MaxWindowDays);
