@@ -49,56 +49,72 @@ public sealed partial class OutboxProcessor
         _backoff = _databases.ToDictionary(database => database.Schema, _ => new OutboxModuleBackoff());
     }
 
+    /// <summary>The modules' schemas, each with an outbox of its own (<see cref="ProcessModuleOnceAsync"/>).</summary>
+    public IReadOnlyList<string> Modules => [.. _databases.Select(database => database.Schema)];
+
     /// <summary>
-    /// Processes one batch per module; returns how many messages were attempted. A module that fails (e.g. its schema is
-    /// not migrated yet) is logged and skipped for a growing delay (<see cref="OutboxModuleBackoff"/>), so the others
-    /// still deliver and an outage doesn't log an error per module on every poll.
+    /// Processes one batch per module, one module after the other; returns how many messages were attempted. The hosted
+    /// service polls each module on its own instead, so a slow one doesn't hold up the others.
     /// </summary>
     public async Task<int> ProcessOnceAsync(CancellationToken cancellationToken = default)
     {
         var attempted = 0;
-        foreach (var database in _databases)
+        foreach (var module in Modules)
         {
-            var backoff = _backoff[database.Schema];
-            lock (backoff)
-            {
-                if (!backoff.IsDue(_timeProvider.GetUtcNow()))
-                {
-                    continue;
-                }
-            }
-
-            try
-            {
-                attempted += await ProcessModuleAsync(database, cancellationToken);
-                bool recovered;
-                lock (backoff)
-                {
-                    recovered = backoff.RecordSuccess();
-                }
-
-                if (recovered)
-                {
-                    LogModuleRecovered(database.Schema);
-                }
-            }
-#pragma warning disable CA1031 // One module's outage must not stop delivery for the others.
-            catch (Exception exception) when (exception is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
-#pragma warning restore CA1031
-            {
-                TimeSpan delay;
-                int failures;
-                lock (backoff)
-                {
-                    delay = backoff.RecordFailure(_timeProvider.GetUtcNow());
-                    failures = backoff.ConsecutiveFailures;
-                }
-
-                LogModuleFailed(exception, database.Schema, failures, delay);
-            }
+            attempted += await ProcessModuleOnceAsync(module, cancellationToken);
         }
 
         return attempted;
+    }
+
+    /// <summary>
+    /// Processes one batch of a module; returns how many messages were attempted. A module that fails (e.g. its schema is
+    /// not migrated yet) is logged and skipped for a growing delay (<see cref="OutboxModuleBackoff"/>), so an outage
+    /// doesn't log an error per module on every poll.
+    /// </summary>
+    public async Task<int> ProcessModuleOnceAsync(string schema, CancellationToken cancellationToken = default)
+    {
+        var database = _databases.Single(d => d.Schema == schema);
+        var backoff = _backoff[database.Schema];
+        lock (backoff)
+        {
+            if (!backoff.IsDue(_timeProvider.GetUtcNow()))
+            {
+                return 0;
+            }
+        }
+
+        try
+        {
+            var attempted = await ProcessModuleAsync(database, cancellationToken);
+            bool recovered;
+            lock (backoff)
+            {
+                recovered = backoff.RecordSuccess();
+            }
+
+            if (recovered)
+            {
+                LogModuleRecovered(database.Schema);
+            }
+
+            return attempted;
+        }
+#pragma warning disable CA1031 // One module's outage must not stop delivery for the others.
+        catch (Exception exception) when (exception is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
+#pragma warning restore CA1031
+        {
+            TimeSpan delay;
+            int failures;
+            lock (backoff)
+            {
+                delay = backoff.RecordFailure(_timeProvider.GetUtcNow());
+                failures = backoff.ConsecutiveFailures;
+            }
+
+            LogModuleFailed(exception, database.Schema, failures, delay);
+            return 0;
+        }
     }
 
     private async Task<int> ProcessModuleAsync(ModuleDatabase database, CancellationToken cancellationToken)
@@ -126,8 +142,17 @@ public sealed partial class OutboxProcessor
             .FromSqlRaw(sql, _timeProvider.GetUtcNow(), _options.BatchSize)
             .ToListAsync(cancellationToken);
 
+        var started = _timeProvider.GetTimestamp();
+        var attempted = 0;
         foreach (var message in batch)
         {
+            // The rest stays due, unattempted: the next poll claims it.
+            if (attempted > 0 && _timeProvider.GetElapsedTime(started) >= _options.MaxBatchTime)
+            {
+                break;
+            }
+
+            attempted++;
             var errors = await DeliverAsync(message, cancellationToken);
             var now = _timeProvider.GetUtcNow();
             if (errors.Count == 0)
@@ -145,7 +170,7 @@ public sealed partial class OutboxProcessor
 
         await context.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        return batch.Count;
+        return attempted;
     }
 
     /// <summary>Delivers to every subscriber; returns one error per subscriber that failed.</summary>

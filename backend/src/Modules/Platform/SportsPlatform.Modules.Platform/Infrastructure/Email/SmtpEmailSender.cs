@@ -20,17 +20,24 @@ public sealed partial class SmtpEmailSender(IOptions<EmailOptions> options, ILog
         var settings = options.Value;
         using var mime = Build(message, settings);
 
+        // The client's own timeout is per network operation: a server that answers a little at a time would never reach it.
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(settings.Smtp.TimeoutSeconds));
         try
         {
             using var client = new SmtpClient { Timeout = settings.Smtp.TimeoutSeconds * 1000 };
-            await client.ConnectAsync(settings.Smtp.Host, settings.Smtp.Port, ToSocketOptions(settings.Smtp.Security), cancellationToken);
+            await client.ConnectAsync(settings.Smtp.Host, settings.Smtp.Port, ToSocketOptions(settings.Smtp.Security), timeout.Token);
             if (!string.IsNullOrEmpty(settings.Smtp.UserName))
             {
-                await client.AuthenticateAsync(settings.Smtp.UserName, settings.Smtp.Password ?? "", cancellationToken);
+                await client.AuthenticateAsync(settings.Smtp.UserName, settings.Smtp.Password ?? "", timeout.Token);
             }
 
-            await client.SendAsync(mime, cancellationToken);
-            await client.DisconnectAsync(quit: true, cancellationToken);
+            await client.SendAsync(mime, timeout.Token);
+            await DisconnectAsync(client, timeout.Token);
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            throw EmailDeliveryException.From(new TimeoutException(), mime.MessageId);
         }
         catch (Exception exception) when (EmailDeliveryException.IsTransportFailure(exception))
         {
@@ -38,6 +45,19 @@ public sealed partial class SmtpEmailSender(IOptions<EmailOptions> options, ILog
         }
 
         LogSent(mime.MessageId);
+    }
+
+    /// <summary>Says goodbye. The server has the email by now, so a failure here isn't one: a retry would send it twice.</summary>
+    private static async Task DisconnectAsync(SmtpClient client, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await client.DisconnectAsync(quit: true, cancellationToken);
+        }
+        catch (Exception exception) when (exception is OperationCanceledException || EmailDeliveryException.IsTransportFailure(exception))
+        {
+            // Disposing the client closes the connection.
+        }
     }
 
     // Callers pass addresses Identity has validated; if one still doesn't parse, MimeKit's error must not reach the
