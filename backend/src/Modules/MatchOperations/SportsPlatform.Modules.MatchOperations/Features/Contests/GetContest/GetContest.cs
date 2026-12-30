@@ -61,7 +61,10 @@ public sealed class GetContestHandler(
             fixture.Status,
             ContestTiming.IsStartingSoon(fixture.Status, fixture.Schedule?.StartsAt, now, window),
             ContestTiming.IsLate(fixture.Status, fixture.Schedule?.StartsAt, now),
+            contest.StartedAt,
+            contest.EndedAt,
             ContestRulesVersion.For(structure.RulesVersions, contest, now).Version,
+            contest.Coverage,
             await readiness.OfAsync(contest, cancellationToken),
             await reader.VersionsAsync(contestId, cancellationToken),
             await reader.StatusChangesAsync(contestId, cancellationToken),
@@ -81,7 +84,7 @@ internal static class GetContestEndpoint
             "`version` (also the `ETag`). One postponed, or cancelled while postponed, has no `schedule`. `startingSoon`: it hasn't started and does so within the " +
             "organisation's setting; `late`: it hasn't started more than 15 minutes after its planned start. `rulesVersion` is the " +
             "version of the edition's rules in force at its planned start, or the current one without a `schedule`; once that has passed and " +
-            "it is still to start, the one in force now. `readiness`, null unless it is still to start, has each check with whether it " +
+            "it is still to start, the one in force now. The start fixes it, with `startedAt` and `coverage`. `readiness`, null unless it is still to start, has each check with whether it " +
             "PASSED, FAILED or is OVERRIDDEN and what is missing in `problems`: its sides and the edition always, and what the rules ask " +
             "for (approved lineups that are still valid, officials without another contest at that time, a venue that is open). " +
             "`scheduleVersions` and `statusChanges` are its history, newest first. A draft, or an unknown one, is CONTEST_NOT_FOUND, " +

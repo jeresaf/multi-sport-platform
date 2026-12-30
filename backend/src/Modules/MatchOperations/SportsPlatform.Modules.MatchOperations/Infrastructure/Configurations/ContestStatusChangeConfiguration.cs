@@ -20,6 +20,11 @@ internal sealed class ContestStatusChangeConfiguration : IEntityTypeConfiguratio
             table.HasCheckConstraint(
                 "ck_contest_status_changes_statuses",
                 $"from_status IN ({EnumColumns.SqlList<ContestStatus>()}) AND to_status IN ({EnumColumns.SqlList<ContestStatus>()}) AND from_status <> to_status");
+
+            // Only a start, a resume and an end need no reason (S11 D13).
+            table.HasCheckConstraint(
+                "ck_contest_status_changes_reason",
+                "reason IS NOT NULL OR (to_status = 'LIVE' AND from_status <> 'ENDED') OR (from_status = 'LIVE' AND to_status = 'ENDED')");
             table.HasCheckConstraint("ck_contest_status_changes_actor_kind", $"actor_kind IN ({EnumColumns.SqlList<ActorKind>()})");
         });
         builder.IsAppendOnly();

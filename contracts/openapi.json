@@ -26031,7 +26031,7 @@
           "Contests"
         ],
         "summary": "Get a contest",
-        "description": "One published contest with its competition, edition, place in the structure, sides, schedule, venue and status, and its `version` (also the `ETag`). One postponed, or cancelled while postponed, has no `schedule`. `startingSoon`: it hasn't started and does so within the organisation's setting; `late`: it hasn't started more than 15 minutes after its planned start. `rulesVersion` is the version of the edition's rules in force at its planned start, or the current one without a `schedule`; once that has passed and it is still to start, the one in force now. `readiness`, null unless it is still to start, has each check with whether it PASSED, FAILED or is OVERRIDDEN and what is missing in `problems`: its sides and the edition always, and what the rules ask for (approved lineups that are still valid, officials without another contest at that time, a venue that is open). `scheduleVersions` and `statusChanges` are its history, newest first. A draft, or an unknown one, is CONTEST_NOT_FOUND, or AUTH_FORBIDDEN to someone whose role isn't tenant-wide: neither is under a competition. Available while the tenant is read-only.",
+        "description": "One published contest with its competition, edition, place in the structure, sides, schedule, venue and status, and its `version` (also the `ETag`). One postponed, or cancelled while postponed, has no `schedule`. `startingSoon`: it hasn't started and does so within the organisation's setting; `late`: it hasn't started more than 15 minutes after its planned start. `rulesVersion` is the version of the edition's rules in force at its planned start, or the current one without a `schedule`; once that has passed and it is still to start, the one in force now. The start fixes it, with `startedAt` and `coverage`. `readiness`, null unless it is still to start, has each check with whether it PASSED, FAILED or is OVERRIDDEN and what is missing in `problems`: its sides and the edition always, and what the rules ask for (approved lineups that are still valid, officials without another contest at that time, a venue that is open). `scheduleVersions` and `statusChanges` are its history, newest first. A draft, or an unknown one, is CONTEST_NOT_FOUND, or AUTH_FORBIDDEN to someone whose role isn't tenant-wide: neither is under a competition. Available while the tenant is read-only.",
         "operationId": "GetContest",
         "parameters": [
           {
@@ -27746,6 +27746,132 @@
               "AUTH_CSRF_REQUIRED",
               "AUTH_FORBIDDEN",
               "AUTH_TENANT_FORBIDDEN",
+              "TENANT_BLOCKED",
+              "TENANT_PROVISIONING",
+              "TENANT_READ_ONLY"
+            ]
+          }
+        }
+      }
+    },
+    "/api/admin/v1/contests/{contestId}/start": {
+      "post": {
+        "tags": [
+          "Contests"
+        ],
+        "summary": "Start a contest",
+        "description": "NOT_STARTED or DELAYED → LIVE, on the contest's own day or later (409 CONTEST_START_TOO_EARLY). Each readiness check must have passed or be overridden: 409 CONTEST_NOT_READY answers `readiness` as GET does, judged by the rules in force now. Locks the approved lineups for good and fixes `startedAt`, `rulesVersion` and `coverage`: the rules' own, or BASIC when that is lower and a side has no approved lineup. Any other status is CONTEST_STATUS_INVALID. An archived competition (FIXTURE_COMPETITION_ARCHIVED) and a cancelled edition (FIXTURE_EDITION_STATUS_INVALID) start nothing. Send `If-Match` from the last read to get 409 CONTEST_CONCURRENCY_CONFLICT if the contest changed since. Answers the contest as GET does.",
+        "operationId": "StartContest",
+        "parameters": [
+          {
+            "name": "contestId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "The `ETag` of the last read (or `*`). If the resource changed since, the change fails with 409 `*_CONCURRENCY_CONFLICT`; a body `version`, if also sent, must match too.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "The resource's `version`, quoted (a strong entity tag). Send it back as `If-Match`.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContestResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem Details; `code`: `VALIDATION_INVALID_REQUEST`, `VALIDATION_MALFORMED_REQUEST`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "VALIDATION_INVALID_REQUEST",
+              "VALIDATION_MALFORMED_REQUEST"
+            ]
+          },
+          "404": {
+            "description": "Problem Details; `code`: `CONTEST_NOT_FOUND`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "CONTEST_NOT_FOUND"
+            ]
+          },
+          "409": {
+            "description": "Problem Details; `code`: `CONTEST_CONCURRENCY_CONFLICT`, `CONTEST_NOT_READY`, `CONTEST_START_TOO_EARLY`, `CONTEST_STATUS_INVALID`, `FIXTURE_COMPETITION_ARCHIVED`, `FIXTURE_EDITION_STATUS_INVALID`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContestNotReadyProblem"
+                }
+              }
+            },
+            "x-error-codes": [
+              "CONTEST_CONCURRENCY_CONFLICT",
+              "CONTEST_NOT_READY",
+              "CONTEST_START_TOO_EARLY",
+              "CONTEST_STATUS_INVALID",
+              "FIXTURE_COMPETITION_ARCHIVED",
+              "FIXTURE_EDITION_STATUS_INVALID"
+            ]
+          },
+          "401": {
+            "description": "Problem Details; `code`: `AUTH_UNAUTHENTICATED`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_UNAUTHENTICATED"
+            ]
+          },
+          "403": {
+            "description": "Problem Details; `code`: `AUTH_CSRF_REQUIRED`, `AUTH_FORBIDDEN`, `AUTH_TENANT_FORBIDDEN`, `ENTITLEMENT_REQUIRED`, `TENANT_BLOCKED`, `TENANT_PROVISIONING`, `TENANT_READ_ONLY`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "AUTH_CSRF_REQUIRED",
+              "AUTH_FORBIDDEN",
+              "AUTH_TENANT_FORBIDDEN",
+              "ENTITLEMENT_REQUIRED",
               "TENANT_BLOCKED",
               "TENANT_PROVISIONING",
               "TENANT_READ_ONLY"
@@ -33951,6 +34077,84 @@
         },
         "description": "A published contest on the board. `localDate` is its day in `timeZone`. A postponed one has no `schedule`; it\nstays on the last day it had, and `previousStartsAt` is when it was to start. `rescheduled` says it was moved since\nit was published, with `previousStartsAt` when its time changed. `startingSoon` and `late` are derived, as of\nthe answer. `officialFlags` are the kinds of problem its officials have (S11 D5), which their list details.\n`failedChecks` are the readiness checks it fails (S11 D10), empty unless it is still to start; an approved lineup counts\nwithout being judged again, so the contest's own read may add one."
       },
+      "ContestNotReadyProblem": {
+        "required": [
+          "code",
+          "correlationId"
+        ],
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "detail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "instance": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "readiness": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ContestReadinessResponse"
+              }
+            ]
+          },
+          "code": {
+            "type": "string",
+            "description": "Stable error code, `<AREA>_<CONDITION>` (contracts/errors.json). Clients branch on it."
+          },
+          "correlationId": {
+            "type": "string",
+            "description": "The request's correlation ID (also the `X-Correlation-Id` response header)."
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "required": [
+                "field",
+                "code"
+              ],
+              "type": "object",
+              "properties": {
+                "field": {
+                  "type": "string"
+                },
+                "code": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Validation failures, one per field: `field` (camelCase) and `code`."
+          }
+        },
+        "description": "`CONTEST_NOT_READY`: every check, the failing ones with what is missing."
+      },
       "ContestOfficialResponse": {
         "required": [
           "id",
@@ -34071,7 +34275,10 @@
           "status",
           "startingSoon",
           "late",
+          "startedAt",
+          "endedAt",
           "rulesVersion",
+          "coverage",
           "readiness",
           "scheduleVersions",
           "statusChanges",
@@ -34130,9 +34337,33 @@
           "late": {
             "type": "boolean"
           },
+          "startedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "endedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
           "rulesVersion": {
             "type": "integer",
             "format": "int32"
+          },
+          "coverage": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CoverageLevel"
+              }
+            ]
           },
           "readiness": {
             "oneOf": [
@@ -34161,7 +34392,7 @@
             "format": "uint32"
           }
         },
-        "description": "A published contest as its own page shows it (S11 D2). `schedule` is null while it is postponed, or when it was cancelled then. `startingSoon` and\n`late` are derived, as of the answer. `rulesVersion`: the version of the edition's rules in force at its planned\nstart, or the current one without a schedule; once that has passed and it is still to start, the one in force now.\n`readiness` is null unless it is still to start. The histories are newest first."
+        "description": "A published contest as its own page shows it (S11 D2). `schedule` is null while it is postponed, or when it was cancelled then. `startingSoon` and\n`late` are derived, as of the answer. `rulesVersion`: the version of the edition's rules in force at its planned\nstart, or the current one without a schedule; once that has passed and it is still to start, the one in force now.\nIt is fixed at the start, with `startedAt` and `coverage`, null before it; `endedAt` is null until it has ended, and\nwhen it was abandoned. `readiness` is null unless it is still to start. The histories are newest first."
       },
       "ContestShape": {
         "enum": [
@@ -37458,7 +37689,10 @@
             "$ref": "#/components/schemas/ContestStatus"
           },
           "reason": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "publicNote": {
             "type": [
@@ -37478,7 +37712,7 @@
             "format": "date-time"
           }
         },
-        "description": "A change of a published fixture's status (S10 D14): postponed, cancelled, or on again by a reschedule, with its\n`reason` (never public) and the `publicNote` fans may read."
+        "description": "A change of a published fixture's status (S10 D14): postponed, cancelled, or on again by a reschedule, with its\n`reason` (never public; null for a start, S11 D13) and the `publicNote` fans may read."
       },
       "FixtureTeamResponse": {
         "required": [
