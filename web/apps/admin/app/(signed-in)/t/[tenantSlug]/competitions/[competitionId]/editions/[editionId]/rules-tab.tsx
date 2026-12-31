@@ -10,6 +10,7 @@ import { Button } from "@msp/ui/components/button";
 import { useRef, useState } from "react";
 import { Loading } from "@/components/loading";
 import { ProblemAlert } from "@/components/problem-alert";
+import { RefreshAlert, unread } from "@/components/refresh-alert";
 import { RulesetRules } from "@/components/rulesets/ruleset-template-view";
 import { UnavailableNote } from "@/components/unavailable-note";
 import { Facts, ViewerSection } from "@/components/viewer/facts";
@@ -55,8 +56,9 @@ export function RulesTab({
   const [announcement, setAnnouncement] = useState("");
   const amended = useRef(false);
 
-  if (rules.isError || template.isError) {
-    return <ProblemAlert error={rules.error ?? template.error} />;
+  const failed = unread([rules, template]);
+  if (failed) {
+    return <ProblemAlert error={failed.error} />;
   }
   if (!rules.data || !template.data || !snapshot) {
     return <Loading />;
@@ -84,6 +86,7 @@ export function RulesTab({
       <p role="status" className="sr-only">
         {announcement}
       </p>
+      <RefreshAlert reads={[rules, template]} />
       <div className="grid gap-2">
         <p className="text-muted-foreground">
           {read.frozen

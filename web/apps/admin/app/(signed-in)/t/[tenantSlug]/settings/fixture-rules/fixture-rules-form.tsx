@@ -13,6 +13,7 @@ import { UnavailableNote } from "@/components/unavailable-note";
 import { isConcurrencyConflict } from "@/lib/concurrency";
 import { applyFieldErrors, needsAlert } from "@/lib/form-errors";
 import { useHydrated } from "@/lib/hydrated";
+import { useSettingsBasis } from "@/lib/settings-form";
 import { useTenantWorkspace } from "@/lib/tenant-workspace";
 import { useSaveFixturePolicy, type ConflictHandling, type FixturePolicy } from "./fixture-rules-data";
 
@@ -81,9 +82,9 @@ export function FixtureRulesForm({
   const hydrated = useHydrated();
   const { tenant } = useTenantWorkspace();
   const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: toValues(policy) });
-  const { reset, setError } = form;
-  useEffect(() => reset(toValues(policy)), [policy, reset]);
-  const save = useSaveFixturePolicy(policy.version);
+  const { setError } = form;
+  const { basis, start, giveUp } = useSettingsBasis(policy, form, toValues);
+  const save = useSaveFixturePolicy(basis.version);
   useEffect(() => applyFieldErrors(save.error, fields, setError), [save.error, setError]);
   const { isDirty, errors } = form.formState;
   const refusal = editable ? null : unavailable;
@@ -95,7 +96,7 @@ export function FixtureRulesForm({
         entrantGapMinutes: Number(values.entrantGapMinutes),
         venueBufferMinutes: Number(values.venueBufferMinutes),
       },
-      { onSuccess: (saved) => reset(toValues(saved)) },
+      { onSuccess: start },
     ),
   );
 
@@ -112,6 +113,7 @@ export function FixtureRulesForm({
         <ConflictAlert
           onReload={() => {
             save.reset();
+            giveUp();
             onReload();
           }}
         />

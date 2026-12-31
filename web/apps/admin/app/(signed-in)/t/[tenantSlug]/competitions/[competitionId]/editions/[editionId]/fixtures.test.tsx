@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { readOnlyCapabilities, tenantCapabilities } from "@/test/capabilities";
 import { competitionAnswers, drawnStructure, editionDetail, herons, kestrels, nomads, series, swifts } from "@/test/competitions";
 import { conflicting, fixture, fixtureRound, fixtureSide, schedule, slot } from "@/test/fixtures";
+import { reconnect } from "@/test/reconnect";
 import { fakeApi, problem, renderWithQuery, type Answer, type Answers, type RecordedRequest } from "@/test/render";
 import TenantWorkspaceLayout from "../../../../layout";
 import CompetitionLayout from "../../layout";
@@ -1078,5 +1079,36 @@ describe("Changes to a published fixture", () => {
     expect(button).toHaveProperty("disabled", true);
     expect(reasonOf(button)).toMatch(/^The edition is cancelled/);
     expect(panel().getByRole("button", { name: `History: ${kestrelsNomads}` })).toHaveProperty("disabled", false);
+  });
+});
+
+describe("what is being typed, when the page is read again behind it", () => {
+  const changer = tenantCapabilities([...planner, "fixture.reschedule", "contest.postpone", "contest.cancel"]);
+  const base = {
+    [`GET ${editionPath}/structure`]: { status: 200, body: drawnStructure({ status: "PUBLISHED" }) },
+    [`GET ${editionPath}/registrations`]: { status: 200, body: { items: [nomads, kestrels, swifts] } },
+  };
+  it("keeps a typed reason when a reconnect's read of the rounds fails", async () => {
+    let fail = false;
+    const shown = fixture({ publication: "PUBLISHED", version: 7 });
+    await open({
+      tenantWide: changer,
+      fixtures: [shown],
+      answers: {
+        ...base,
+        [`GET ${fixturesPath}/rounds`]: () =>
+          fail
+            ? { status: 503, body: problem("PLATFORM_UNAVAILABLE", 503) }
+            : { status: 200, body: { ...published, items: [fixtureRound(1, { drafts: 0, published: 1 })] } },
+      },
+    });
+    await press("Reschedule: Kisaasi Kestrels FC v Nakawa Nomads FC");
+    type("Reason", "The venue is booked on Saturday");
+    fail = true;
+    await reconnect();
+    fail = false;
+    await reconnect();
+    const reason = screen.queryByRole("dialog") ? (dialog().getByLabelText("Reason") as HTMLTextAreaElement).value : "(dialog gone)";
+    expect(reason).toBe("The venue is booked on Saturday");
   });
 });

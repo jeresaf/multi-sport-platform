@@ -3,6 +3,7 @@
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { readOnlyCapabilities, tenantCapabilities } from "@/test/capabilities";
+import { reconnect } from "@/test/reconnect";
 import { fakeApi, problem, renderWithQuery, type Answer } from "@/test/render";
 import TenantWorkspaceLayout from "../../layout";
 import OrganisationPage from "./page";
@@ -180,5 +181,41 @@ describe("changedSettings", () => {
     expect(changedSettings(settings, values)).toEqual({
       currencyCode: "KES",
     });
+  });
+});
+
+describe("what is being typed, when the page is read again behind it", () => {
+  it("keeps a typed change when a reconnect reads someone else's change to another setting", async () => {
+    let shown: object = settings;
+    const requests = open(["tenant.settings.read", "tenant.settings.update"], {
+      "GET /api/admin/v1/tenant/settings": () => ({ status: 200, body: shown }),
+      "PATCH /api/admin/v1/tenant/settings": { status: 409, body: problem("TENANT_CONCURRENCY_CONFLICT", 409) },
+    });
+    const language = (await screen.findByLabelText(/^Language/)) as HTMLInputElement;
+    fireEvent.change(language, { target: { value: "sw-KE" } });
+    shown = { ...settings, startingSoonMinutes: 45, version: 4 };
+    await reconnect();
+    expect((screen.getByLabelText(/^Language/) as HTMLInputElement).value).toBe("sw-KE");
+    // Saved from the version it started from: the other change is a conflict, not undone unseen.
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(requests.some(({ method }) => method === "PATCH")).toBe(true));
+    const patch = requests.find(({ method }) => method === "PATCH")!;
+    expect(patch.headers.get("If-Match")).toBe('"3"');
+    expect(patch.body).toEqual({ defaultLocale: "sw-KE" });
+    expect(await screen.findByText("This record changed since you opened it")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Reload" }));
+    await waitFor(() => expect((screen.getByLabelText(/^Language/) as HTMLInputElement).value).toBe(settings.defaultLocale));
+    expect(screen.queryByText("This record changed since you opened it")).toBeNull();
+  });
+
+  it("takes someone else's change when nothing is typed", async () => {
+    let shown: object = settings;
+    open(["tenant.settings.read", "tenant.settings.update"], {
+      "GET /api/admin/v1/tenant/settings": () => ({ status: 200, body: shown }),
+    });
+    await screen.findByLabelText(/^Language/);
+    shown = { ...settings, defaultLocale: "sw-KE", version: 4 };
+    await reconnect();
+    await waitFor(() => expect((screen.getByLabelText(/^Language/) as HTMLInputElement).value).toBe("sw-KE"));
   });
 });
