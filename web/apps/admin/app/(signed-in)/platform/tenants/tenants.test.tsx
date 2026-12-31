@@ -550,3 +550,21 @@ describe("inviting a tenant's owner", () => {
     expect(screen.queryByRole("button", { name: "Invite an owner" })).toBeNull();
   });
 });
+
+describe("what is being typed, when the page is read again behind it", () => {
+  it("keeps a typed reason when a reconnect's read fails", async () => {
+    let fail = false;
+    openDetail(kmsa, adminActions, {
+      [`GET ${detailPath(kmsa)}`]: () => (fail ? { status: 503, body: problem("PLATFORM_UNAVAILABLE", 503) } : { status: 200, body: kmsa }),
+    });
+    fireEvent.click(await screen.findByRole("button", { name: "Suspend" }));
+    fireEvent.change(within(screen.getByRole("dialog")).getByRole("textbox"), { target: { value: "Payment overdue" } });
+    fail = true;
+    await reconnect();
+    // What was read stays, said to be possibly out of date.
+    expect(screen.getByText("This page may be out of date")).toBeTruthy();
+    fail = false;
+    await reconnect();
+    expect(screen.queryByRole("dialog") ? (within(screen.getByRole("dialog")).getByRole("textbox") as HTMLTextAreaElement).value : "(dialog gone)").toBe("Payment overdue");
+  });
+});

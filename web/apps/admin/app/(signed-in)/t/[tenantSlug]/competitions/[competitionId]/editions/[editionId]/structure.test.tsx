@@ -531,6 +531,27 @@ describe("Who reads and changes the structure", () => {
   });
 });
 
+describe("what is being typed, when the page is read again behind it", () => {
+  it("keeps a typed override reason when a reconnect's structure read fails", async () => {
+    let fail = false;
+    open({
+      answers: {
+        [`GET ${editionPath}/structure`]: () =>
+          fail ? { status: 503, body: problem("PLATFORM_UNAVAILABLE", 503) } : { status: 200, body: drawnStructure() },
+      },
+    });
+    const button = await screen.findByRole("button", { name: "Override the draw" });
+    await waitFor(() => expect(button.hasAttribute("disabled")).toBe(false));
+    fireEvent.click(button);
+    fireEvent.change(dialog().getByLabelText("Reason"), { target: { value: "Board decision, 30 January" } });
+    fail = true;
+    await reconnect();
+    fail = false;
+    await reconnect();
+    expect((screen.queryByLabelText("Reason") as HTMLTextAreaElement | null)?.value).toBe("Board decision, 30 January");
+  });
+});
+
 describe("an order refused because the entrants changed", () => {
   it("reads the entrants again when a draw's order is refused", async () => {
     let registrations = [kestrels, nomads, herons];

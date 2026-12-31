@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Loading } from "@/components/loading";
 import { ProblemAlert } from "@/components/problem-alert";
+import { RefreshAlert, unread } from "@/components/refresh-alert";
 import { ForbiddenView } from "@/components/status-page";
 import { UnavailableNote } from "@/components/unavailable-note";
 import { BackLink } from "@/components/viewer/facts";
@@ -65,7 +66,7 @@ export default function AddTeamPage() {
     preset.data && acceptsNewChildren(preset.data.status)
       ? { id: preset.data.id, name: preset.data.displayName }
       : null;
-  const waiting = tenantSports.isPending || (preset.wanted && preset.isPending);
+  const waiting = tenantSports.isPending || (preset.wanted && preset.isPending && !preset.isFetchedAfterMount);
 
   return (
     <section className="grid grid-cols-[minmax(0,1fr)] gap-6">
@@ -77,11 +78,12 @@ export default function AddTeamPage() {
           the teams you already have. Other names, identifiers, the logo and the badge are added on its page.
         </p>
       </header>
+      <RefreshAlert reads={[tenantSports]} />
       {!allowed ? (
         <UnavailableNote id="add-team-unavailable" reason={reason!} />
       ) : !can("tenant.sport.read") ? (
         <p className="text-muted-foreground">Adding a team needs access to your enabled sports.</p>
-      ) : tenantSports.isError ? (
+      ) : unread([tenantSports]) ? (
         <ProblemAlert error={tenantSports.error} />
       ) : waiting ? (
         <Loading />

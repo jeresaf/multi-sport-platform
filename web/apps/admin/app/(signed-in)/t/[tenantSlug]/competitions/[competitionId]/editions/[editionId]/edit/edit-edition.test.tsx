@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readOnlyCapabilities, tenantCapabilities } from "@/test/capabilities";
 import { competitionAnswers, createdStatus, editionDetail, moses, series } from "@/test/competitions";
 import { ladder, showdown } from "@/test/formats";
+import { reconnect } from "@/test/reconnect";
 import { fakeApi, problem, renderWithQuery, type Answer, type Answers, type RecordedRequest } from "@/test/render";
 import { quickBout, ringLeague } from "@/test/ruleset-templates";
 import { ringball } from "@/test/sport-definitions";
@@ -395,5 +396,33 @@ describe("Who edits an edition", () => {
     await screen.findByRole("heading", { level: 1, name: "2027" });
     expect(screen.queryByRole("link", { name: "Edit edition" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Edit edition" })).toBeNull();
+  });
+});
+
+describe("what is being typed, when the page is read again behind it", () => {
+  it("keeps what was typed when a reconnect reads a newer version", async () => {
+    let shown: Edition = draft;
+    open({ answers: { [`GET ${editionPath}`]: () => ({ status: 200, body: shown }) } });
+    await stepHeading("Basics");
+    type("Label", "2027 Season A");
+    shown = { ...draft, version: draft.version + 1 };
+    await reconnect();
+    expect((screen.getByLabelText("Label") as HTMLInputElement).value).toBe("2027 Season A");
+  });
+
+  it("keeps what was typed when a reconnect's read fails", async () => {
+    let fail = false;
+    open({
+      answers: {
+        [`GET ${editionPath}`]: () => (fail ? { status: 503, body: problem("PLATFORM_UNAVAILABLE", 503) } : { status: 200, body: draft }),
+      },
+    });
+    await stepHeading("Basics");
+    type("Label", "2027 Season A");
+    fail = true;
+    await reconnect();
+    fail = false;
+    await reconnect();
+    expect((screen.getByLabelText("Label") as HTMLInputElement).value).toBe("2027 Season A");
   });
 });
