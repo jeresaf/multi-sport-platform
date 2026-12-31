@@ -31,7 +31,7 @@ export function useTenantTimeZoneOnceRead(): { timeZone: string; isLoading: bool
   const settings = useTenantSettings();
   return {
     timeZone: settings.data?.timeZone ?? "UTC",
-    isLoading: settings.isLoading || (settings.isError && settings.isFetching),
+    isLoading: settings.data === undefined && settings.isFetching && !settings.isFetchedAfterMount,
   };
 }
 

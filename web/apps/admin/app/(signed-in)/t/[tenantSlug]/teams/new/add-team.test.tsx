@@ -9,6 +9,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { readOnlyCapabilities } from "@/test/capabilities";
 import { listItem as organisationItem, ntinda, organisation, seeta } from "@/test/organisations";
 import { pressEnter } from "@/test/press-enter";
+import { reconnect } from "@/test/reconnect";
 import { fakeApi, problem, renderWithQuery, type Answers, type RecordedRequest } from "@/test/render";
 import { candidate, listPage, meteors, sparrows, team, teamAnswers, tenantSport, tenantSports } from "@/test/teams";
 import { bukoto, kisaasi as kisaasiGround, listItem as venueItem, venue } from "@/test/venues";
@@ -453,5 +454,18 @@ describe("Teams directory: Add team", () => {
     await screen.findByRole("heading", { name: "Teams" });
     expect(screen.queryByRole("link", { name: "Add team" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Add team" })).toBeNull();
+  });
+});
+
+describe("what is being typed, when the page is read again behind it", () => {
+  it("keeps what was typed when a reconnect's read of the enabled sports fails", async () => {
+    let fail = false;
+    open({ "GET /api/admin/v1/tenant/sports": () => (fail ? { status: 503, body: problem("PLATFORM_UNAVAILABLE", 503) } : (sports as never)) });
+    await fill();
+    fail = true;
+    await reconnect();
+    fail = false;
+    await reconnect();
+    expect((screen.queryByLabelText("Name") as HTMLInputElement | null)?.value).toBe("Kiwatule Kites FC");
   });
 });
