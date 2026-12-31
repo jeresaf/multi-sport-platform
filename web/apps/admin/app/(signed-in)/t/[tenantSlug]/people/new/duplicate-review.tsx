@@ -210,7 +210,7 @@ export function DuplicateReview({
             <Button type="submit" disabled={busy}>
               {busy ? words.busy : words.proceed}
             </Button>
-            <Button type="button" variant="outline" onClick={onChangeDetails}>
+            <Button type="button" variant="outline" disabled={busy} onClick={onChangeDetails}>
               Change the details
             </Button>
           </div>
