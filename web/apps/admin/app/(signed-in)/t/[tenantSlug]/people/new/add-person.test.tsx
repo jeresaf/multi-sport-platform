@@ -531,6 +531,45 @@ describe("add person: the duplicate review", () => {
   });
 });
 
+describe("add person: while it saves", () => {
+  /** The create doesn't answer until told to (a slow connection). */
+  function slowCreate() {
+    const answerNow = globalThis.fetch;
+    let answer = () => {};
+    const told = new Promise<void>((resolve) => (answer = resolve));
+    vi.stubGlobal("fetch", async (request: Request) => {
+      const response = await answerNow(request);
+      if (request.method === "POST" && request.url.endsWith("/people")) await told;
+      return response;
+    });
+    return () => answer();
+  }
+
+  // Going back forgot the save under way: going on from there sent a second one, and the person was added twice.
+  it("doesn't go back from the details", async () => {
+    const requests = open();
+    const answer = slowCreate();
+    await submitDetails();
+    await waitFor(() => expect(creates(requests)).toHaveLength(1));
+    expect(screen.getByRole("button", { name: "Back" })).toHaveProperty("disabled", true);
+    answer();
+    await waitFor(() => expect(navigation.push).toHaveBeenCalled());
+    expect(creates(requests)).toHaveLength(1);
+  });
+
+  it("doesn't go back from the review", async () => {
+    const requests = open(actions, { "POST /api/admin/v1/people/duplicate-check": checked([candidate()]) });
+    const answer = slowCreate();
+    await submitDetails();
+    fireEvent.change(await screen.findByRole("textbox"), { target: { value: "Different parents" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add as a new person" }));
+    await waitFor(() => expect(creates(requests)).toHaveLength(1));
+    expect(screen.getByRole("button", { name: "Change the details" })).toHaveProperty("disabled", true);
+    answer();
+    await waitFor(() => expect(navigation.push).toHaveBeenCalled());
+  });
+});
+
 describe("add person: access", () => {
   it("is refused without person.create", async () => {
     const requests = open(["person.read"]);

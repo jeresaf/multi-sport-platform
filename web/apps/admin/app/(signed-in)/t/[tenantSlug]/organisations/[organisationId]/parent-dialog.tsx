@@ -18,6 +18,7 @@ import { ProblemAlert } from "@/components/problem-alert";
 import { StatusBadge } from "@/components/status-badge";
 import { humanizeCode } from "@/lib/codes";
 import { applyFieldErrors, needsAlert } from "@/lib/form-errors";
+import { searchOnEnter } from "@/lib/search-on-enter";
 import {
   acceptsNewChildren,
   useParentCandidates,
@@ -140,6 +141,7 @@ export function ParentDialog({
             type="search"
             value={typed}
             onChange={(event) => setTyped(event.target.value)}
+            onKeyDown={searchOnEnter(setQ)}
             placeholder="Name, alias or identifier"
             autoComplete="off"
             aria-describedby="parent-search-hint"

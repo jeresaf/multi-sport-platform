@@ -8,6 +8,7 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-libra
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { readOnlyCapabilities } from "@/test/capabilities";
 import { listItem as organisationItem, ntinda, organisation, seeta } from "@/test/organisations";
+import { pressEnter } from "@/test/press-enter";
 import { reconnect } from "@/test/reconnect";
 import { fakeApi, problem, renderWithQuery, type Answers, type RecordedRequest } from "@/test/render";
 import { candidate, listPage, meteors, sparrows, team, teamAnswers, tenantSport, tenantSports } from "@/test/teams";
@@ -432,6 +433,17 @@ describe("Teams directory: Add team", () => {
   it("links to the form for whoever may add one", async () => {
     open({}, registrar, <TeamsPage />);
     expect((await screen.findByRole("link", { name: "Add team" })).getAttribute("href")).toBe("/t/kmsa/teams/new");
+  });
+
+  it("searches on Enter without adding the team, its organisation not yet chosen", async () => {
+    const requests = open();
+    await fill();
+    await waitFor(() => expect(checks(requests).length).toBeGreaterThan(0));
+    const box = screen.getByLabelText("Find an organisation");
+    fireEvent.change(box, { target: { value: "Ntinda" } });
+    pressEnter(box);
+    expect(await screen.findByRole("button", { name: `Choose ${ntinda.displayName}` })).toBeTruthy();
+    expect(creates(requests)).toHaveLength(0);
   });
 
   it("is disabled with the reason on a read-only tenant, and not shown to a viewer", async () => {
