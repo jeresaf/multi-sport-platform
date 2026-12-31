@@ -20,6 +20,7 @@ import {
   summary,
 } from "@/test/organisations";
 import { tenantId } from "@/test/venues";
+import { pressEnter } from "@/test/press-enter";
 import { fakeApi, problem, renderWithQuery, type Answers, type RecordedRequest } from "@/test/render";
 import TenantWorkspaceLayout from "../../layout";
 import type { Organisation, OrganisationStatus } from "../organisations-data";
@@ -369,6 +370,24 @@ describe("Organisation parent", () => {
     fireEvent.change(within(dialog()).getByLabelText("Find the parent"), { target: { value: text } });
     await act(() => vi.advanceTimersByTimeAsync(300));
   };
+
+  it("searches on Enter without saving the parent chosen before", async () => {
+    const requests = open(organisation(), registrar, {
+      [`POST ${parentPath}`]: { status: 200, body: organisation({ parent: summary(kisaasi), version: 4 }) },
+    });
+    await loaded();
+    fireEvent.click(screen.getByRole("button", { name: "Set parent" }));
+    await search("Kis");
+    fireEvent.click(await within(dialog()).findByLabelText("Kisaasi Kestrels SC"));
+    fireEvent.change(within(dialog()).getByLabelText("Reason"), { target: { value: "Merged." } });
+    const box = within(dialog()).getByLabelText("Find the parent");
+    fireEvent.change(box, { target: { value: "Seeta" } });
+    pressEnter(box);
+    // At once, not after the pause; the organisation chosen before isn't saved.
+    await waitFor(() => expect(requests.some(({ search: query }) => new URLSearchParams(query).get("q") === "Seeta")).toBe(true));
+    await act(() => vi.advanceTimersByTimeAsync(300));
+    expect(requests.filter(({ method }) => method === "POST")).toHaveLength(0);
+  });
 
   it("finds a parent by search, leaves out itself and its members, and sends the choice, the reason and the version", async () => {
     const shown = organisation({ children: [summary(academy)] });

@@ -353,7 +353,8 @@ export function AddPersonFlow({
             <Button type="submit" disabled={save.isPending}>
               {save.isPending ? "Checking…" : "Check and add"}
             </Button>
-            <Button type="button" variant="outline" onClick={() => setStep("name")}>
+            {/* Not while the save runs: going on from there again would add the person twice. */}
+            <Button type="button" variant="outline" disabled={save.isPending} onClick={() => setStep("name")}>
               Back
             </Button>
           </div>
