@@ -15,6 +15,7 @@ import { Loading } from "@/components/loading";
 import { ProblemAlert } from "@/components/problem-alert";
 import { article } from "@/components/registry/duplicate-panel";
 import { StatusBadge } from "@/components/status-badge";
+import { searchOnEnter } from "@/lib/search-on-enter";
 
 /** How long the search waits after the last key, as the directories' search does. */
 export const recordSearchDelay = 300;
@@ -158,6 +159,7 @@ export function RecordSearchField<T extends Found>({
               setTyped(event.target.value);
               setSaid("");
             }}
+            onKeyDown={searchOnEnter(setQ)}
             placeholder={placeholder}
             autoComplete="off"
           />
