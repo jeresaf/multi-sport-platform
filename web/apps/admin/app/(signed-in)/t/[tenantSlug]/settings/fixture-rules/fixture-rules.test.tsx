@@ -3,6 +3,7 @@
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { readOnlyCapabilities, tenantCapabilities } from "@/test/capabilities";
+import { reconnect } from "@/test/reconnect";
 import { fakeApi, problem, renderWithQuery, type Answer } from "@/test/render";
 import TenantWorkspaceLayout from "../../layout";
 import FixtureRulesPage from "./page";
@@ -135,5 +136,17 @@ describe("fixture rules", () => {
     const requests = open(["team.read"]);
     expect(await screen.findByText("You can't open this page")).toBeTruthy();
     expect(requests.some((request) => request.path === path)).toBe(false);
+  });
+});
+
+describe("what is being typed, when the page is read again behind it", () => {
+  it("keeps typed minutes when a reconnect reads someone else's change", async () => {
+    let shown: object = defaults;
+    open(both, { [`GET ${path}`]: () => ({ status: 200, body: shown }) });
+    await screen.findByLabelText(teamGap);
+    fireEvent.change(field(teamGap), { target: { value: "2880" } });
+    shown = { ...defaults, venueBufferMinutes: 30, version: 1 };
+    await reconnect();
+    expect(field(teamGap).value).toBe("2880");
   });
 });

@@ -9,6 +9,7 @@ import { useRef, useState, type ReactNode } from "react";
 import { ActionDialog } from "@/components/action-dialog";
 import { Loading } from "@/components/loading";
 import { ProblemAlert } from "@/components/problem-alert";
+import { RefreshAlert } from "@/components/refresh-alert";
 import { StatusBadge } from "@/components/status-badge";
 import { ForbiddenView, NotFoundView } from "@/components/status-page";
 import { api, call, isApiProblem } from "@/lib/api";
@@ -112,17 +113,18 @@ export default function TenantPage() {
   if (!can("tenant.read")) {
     return <ForbiddenView />;
   }
-  if (tenant.isPending) {
-    return <Loading />;
+  if (isApiProblem(tenant.error) && tenant.error.status === 404) {
+    return <NotFoundView />;
   }
-  if (tenant.isError) {
-    return isApiProblem(tenant.error) && tenant.error.status === 404 ? (
-      <NotFoundView />
-    ) : (
-      <ProblemAlert error={tenant.error} />
-    );
+  if (!tenant.data) {
+    return tenant.error ? <ProblemAlert error={tenant.error} /> : <Loading />;
   }
-  return <TenantDetail tenant={tenant.data} />;
+  return (
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
+      <RefreshAlert reads={[tenant]} />
+      <TenantDetail tenant={tenant.data} />
+    </div>
+  );
 }
 
 function TenantDetail({ tenant }: Readonly<{ tenant: Tenant }>) {

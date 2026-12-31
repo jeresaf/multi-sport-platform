@@ -256,6 +256,7 @@ at the start of every review.
 | 2026-12-30 | FIX-04 | #243 | A subscription period starts from 2000-01-01 and ends by 2100-12-31: assign and renew name the field, and the database refuses others (migration `SubscriptionPeriodRange`) | A period to 9999-12-31 took its tenant down. No period without an end (owner) |
 | 2026-12-30 | FIX-05 | #244 | Admin: a change acts on what was shown. Publish fixtures sends the drafts listed (`contestIds`), Publish structure the draw its dialog opened on, and a tenant's lifecycle change the version its dialog opened on | At most 2,000 drafts are published at once (the API's limit): the dialog then asks for a round |
 | 2026-12-30 | FIX-06 | #245 | Admin: Enter in a search box inside a form searches at once instead of sending the form (`lib/search-on-enter.ts`); Add person can't go back while its save runs, which added the person twice | — |
+| 2026-12-30 | FIX-07 | #246 | Admin: what is being typed survives the page being read again behind it. A failed refresh keeps the page and says so above it (`RefreshAlert`, `unread`); settings forms keep a change being made and save it from the version it started from (`useSettingsBasis`); Edit edition keeps the edition it opened on | — |
 
 ## Deviations from spec (agreed)
 
