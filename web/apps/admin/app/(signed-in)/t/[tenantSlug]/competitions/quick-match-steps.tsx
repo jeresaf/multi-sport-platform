@@ -7,6 +7,7 @@ import { z } from "zod";
 import { FormField } from "@/components/form-field";
 import { Loading } from "@/components/loading";
 import { ProblemAlert } from "@/components/problem-alert";
+import { unread } from "@/components/refresh-alert";
 import { RecordSearchField } from "@/components/registry/record-search-field";
 import { RuleChoices, type RuleChoice } from "@/components/rule-choices";
 import { SelectField } from "@/components/select-field";
@@ -121,7 +122,7 @@ export function ChooseCompetition({
             />
           )}
         />
-      ) : tenantSports.isError ? (
+      ) : unread([tenantSports]) ? (
         <ProblemAlert error={tenantSports.error} />
       ) : tenantSports.isPending ? (
         <Loading />

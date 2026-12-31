@@ -1,7 +1,6 @@
 "use client";
 
 import { Button } from "@msp/ui/components/button";
-import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { ConflictAlert } from "@/components/conflict-alert";
 import { ProblemAlert } from "@/components/problem-alert";
@@ -9,6 +8,7 @@ import { RuleChoices, type RuleChoice } from "@/components/rule-choices";
 import { UnavailableNote } from "@/components/unavailable-note";
 import { isConcurrencyConflict } from "@/lib/concurrency";
 import { useHydrated } from "@/lib/hydrated";
+import { useSettingsBasis } from "@/lib/settings-form";
 import { useTenantWorkspace } from "@/lib/tenant-workspace";
 import {
   useSaveTeamPolicy,
@@ -66,13 +66,13 @@ export function TeamRulesForm({
   const hydrated = useHydrated();
   const { tenant } = useTenantWorkspace();
   const form = useForm<TeamRules>({ defaultValues: toRules(policy) });
-  const { reset } = form;
-  useEffect(() => reset(toRules(policy)), [policy, reset]);
-  const save = useSaveTeamPolicy(policy.version);
+  const { basis, start, giveUp } = useSettingsBasis(policy, form, toRules);
+  const save = useSaveTeamPolicy(basis.version);
   const { isDirty } = form.formState;
   const refusal = editable ? null : unavailable;
   const reload = () => {
     save.reset();
+    giveUp();
     onReload();
   };
 
@@ -80,7 +80,7 @@ export function TeamRulesForm({
     <form
       className="grid gap-6"
       noValidate
-      onSubmit={form.handleSubmit((rules) => save.mutate(rules))}
+      onSubmit={form.handleSubmit((rules) => save.mutate(rules, { onSuccess: start }))}
       aria-describedby={editable ? undefined : noteId}
     >
       {editable ? null : refusal ? (

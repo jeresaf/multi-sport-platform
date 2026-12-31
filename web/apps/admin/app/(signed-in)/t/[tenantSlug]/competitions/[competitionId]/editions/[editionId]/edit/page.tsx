@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import { useState } from "react";
 import { Loading } from "@/components/loading";
 import { ProblemAlert } from "@/components/problem-alert";
+import { RefreshAlert, unread } from "@/components/refresh-alert";
 import { ForbiddenView, NotFoundView } from "@/components/status-page";
 import { UnavailableNote } from "@/components/unavailable-note";
 import { BackLink } from "@/components/viewer/facts";
@@ -17,7 +18,7 @@ import { useRulesetTemplates } from "../../../../../rules-templates/rules-templa
 import { useSportVariants } from "../../../../../sports/sports-data";
 import { editionsClosedNote, useCompetition } from "../../../../competitions-data";
 import { NewCompetitionWizard } from "../../../../new/wizard";
-import { editEditionAction, editionEditable, editionQueryKey, useEdition } from "../../edition-data";
+import { editEditionAction, editionEditable, editionQueryKey, useEdition, type Edition } from "../../edition-data";
 import { takesAmendment } from "../../rules-data";
 
 /**
@@ -39,14 +40,14 @@ export default function EditEditionPage() {
   const templates = useRulesetTemplates();
   // The wizard starts once the edition has been read since the page opened (a cached one may be older than its
   // version) and never resets what is being typed; only Reload, after a conflict, starts it over.
-  const [started, setStarted] = useState(false);
+  const [opened, setOpened] = useState<Edition | null>(null);
   const [reloading, setReloading] = useState(false);
   const [round, setRound] = useState(0);
-  if (!started && !reloading && edition.isFetchedAfterMount && edition.isSuccess && !edition.isFetching) {
-    setStarted(true);
+  if (!opened && !reloading && edition.isFetchedAfterMount && edition.isSuccess && !edition.isFetching) {
+    setOpened(edition.data);
   }
   const reload = async () => {
-    setStarted(false);
+    setOpened(null);
     setReloading(true);
     try {
       await queryClient.refetchQueries({ queryKey: editionQueryKey(tenant.tenantId, competitionId, editionId), exact: true });
@@ -69,8 +70,10 @@ export default function EditEditionPage() {
 
   const editionHref = `${tenantPath(tenant.slug)}/competitions/${competitionId}/editions/${editionId}`;
   const back = <BackLink href={editionHref}>{edition.data?.label ?? "Back"}</BackLink>;
-  const failed = [edition, competition, formats, templates].find((query) => query.isError && !reloading);
-  const data = edition.data;
+  const reads = [edition, competition, formats, templates];
+  const failed = reloading ? null : unread(reads);
+  // Once started, the edition as the page opened on it: one read since is another version, which the save reports.
+  const data = opened ?? edition.data;
   const owner = competition.data;
   const closed =
     data && owner && refusal === null
@@ -97,17 +100,18 @@ export default function EditEditionPage() {
             : "Its days, format and rules, and how teams enter: everything can change while the edition is a draft."}
         </p>
       </header>
+      <RefreshAlert reads={reloading ? [] : reads} />
       {refusal !== null ? (
         <UnavailableNote id="edit-edition-unavailable" reason={refusal} />
       ) : failed ? (
         <ProblemAlert error={failed.error} />
-      ) : !started || !data || !owner || !sport || formats.isPending || templates.isPending ? (
+      ) : !opened || !data || !owner || !sport || formats.isPending || templates.isPending ? (
         <Loading />
       ) : closed ? (
         <p className="text-muted-foreground">{closed}</p>
       ) : (
         <NewCompetitionWizard
-          key={`${data.version}-${round}`}
+          key={round}
           competition={owner}
           edition={data}
           choices={{ sports: [sport], formats: formats.data?.items ?? [], templates: templates.data?.items ?? [] }}
