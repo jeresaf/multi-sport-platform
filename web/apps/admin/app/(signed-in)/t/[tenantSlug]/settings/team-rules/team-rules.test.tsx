@@ -3,6 +3,7 @@
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { readOnlyCapabilities, tenantCapabilities } from "@/test/capabilities";
+import { reconnect } from "@/test/reconnect";
 import { fakeApi, problem, renderWithQuery, type Answer } from "@/test/render";
 import TenantWorkspaceLayout from "../../layout";
 import TeamRulesPage from "./page";
@@ -142,5 +143,16 @@ describe("team rules", () => {
 
     expect(await screen.findByText("You can't open this page")).toBeTruthy();
     expect(requests.some((request) => request.path === "/api/admin/v1/team-policies")).toBe(false);
+  });
+});
+
+describe("what is being typed, when the page is read again behind it", () => {
+  it("keeps a choice made when a reconnect reads someone else's change", async () => {
+    let shown: object = defaults;
+    open(both, { "GET /api/admin/v1/team-policies": () => ({ status: 200, body: shown }) });
+    fireEvent.click(await screen.findByRole("radio", { name: "Warn, then allow" }));
+    shown = { membershipConcurrency: "ANY", shirtNumberClash: "REFUSE", version: 1 };
+    await reconnect();
+    expect(checked("Warn, then allow")).toBe(true);
   });
 });

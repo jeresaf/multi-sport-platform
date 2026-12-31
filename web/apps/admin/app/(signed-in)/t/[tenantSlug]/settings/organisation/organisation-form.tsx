@@ -6,7 +6,6 @@ import { Button } from "@msp/ui/components/button";
 import { Checkbox } from "@msp/ui/components/checkbox";
 import { Label } from "@msp/ui/components/label";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useEffect } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { ConflictAlert } from "@/components/conflict-alert";
@@ -20,6 +19,7 @@ import { ifMatch, isConcurrencyConflict } from "@/lib/concurrency";
 import { applyFieldErrors, needsAlert } from "@/lib/form-errors";
 import { useHydrated } from "@/lib/hydrated";
 import { useCurrencies, useTimeZones } from "@/lib/reference-data";
+import { useSettingsBasis } from "@/lib/settings-form";
 import { settingsQueryKey } from "@/lib/tenant-settings";
 import { useTenantWorkspace } from "@/lib/tenant-workspace";
 
@@ -103,31 +103,34 @@ export function OrganisationForm({
   const currencies = useCurrencies();
 
   const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: toValues(settings) });
-  const { reset } = form;
-  useEffect(() => reset(toValues(settings)), [settings, reset]);
+  const { basis, start, giveUp } = useSettingsBasis(settings, form, toValues);
 
   const save = useMutation({
     mutationFn: (values: Values) =>
       call(
         client.PATCH("/api/admin/v1/tenant/settings", {
-          params: { header: ifMatch(settings.version) },
-          body: changedSettings(settings, values),
+          params: { header: ifMatch(basis.version) },
+          body: changedSettings(basis, values),
         }),
       ),
-    onSuccess: (saved) => queryClient.setQueryData(settingsQueryKey(tenant.tenantId), saved),
+    onSuccess: (saved) => {
+      queryClient.setQueryData(settingsQueryKey(tenant.tenantId), saved);
+      start(saved);
+    },
     onError: (error) => applyFieldErrors(error, fields, form.setError),
   });
 
   const { errors, isDirty } = form.formState;
   const consent = useWatch({ control: form.control, name: "minorRegistrationConsent" });
   // Until the lists load each shows the saved value alone; a saved value missing from its list (withdrawn since) stays.
-  const zoneOptions = withSaved(timeZones.data?.items ?? [], { code: settings.timeZone });
+  const zoneOptions = withSaved(timeZones.data?.items ?? [], { code: basis.timeZone });
   const currencyOptions = withSaved(currencies.data?.items ?? [], {
-    code: settings.currencyCode,
-    name: settings.currencyCode,
+    code: basis.currencyCode,
+    name: basis.currencyCode,
   });
   const reload = () => {
     save.reset();
+    giveUp();
     onReload();
   };
   const refusal = editable ? null : unavailable;

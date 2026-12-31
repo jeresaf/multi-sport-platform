@@ -19,6 +19,7 @@ import {
   series,
 } from "@/test/competitions";
 import { ladder, showdown } from "@/test/formats";
+import { reconnect } from "@/test/reconnect";
 import { fakeApi, problem, renderWithQuery, type Answer, type Answers, type RecordedRequest } from "@/test/render";
 import { quickBout, ringLeague } from "@/test/ruleset-templates";
 import { ringball } from "@/test/sport-definitions";
@@ -360,5 +361,23 @@ describe("The edition's Rules tab", () => {
     open({ tenantWide: tenantCapabilities(everyMember), atCompetition: manager, me: moses });
     await current();
     expect(amendButton().hasAttribute("disabled")).toBe(false);
+  });
+});
+
+describe("what is being typed, when the page is read again behind it", () => {
+  it("keeps the typed reason when a reconnect's read of the rules fails", async () => {
+    let fail = false;
+    open({ rules: () => (fail ? { status: 503, body: problem("PLATFORM_UNAVAILABLE", 503) } : { status: 200, body: frozen }), tenantWide: tenantCapabilities(manager) });
+    await current();
+    await waitFor(() => expect(amendButton().hasAttribute("disabled")).toBe(false));
+    fireEvent.click(amendButton());
+    fireEvent.change(dialog().getByLabelText(/^Reason/), { target: { value: "Agreed at the council of 12 March" } });
+    fail = true;
+    await reconnect();
+    fail = false;
+    await reconnect();
+    expect(screen.queryByRole("dialog") ? (dialog().getByLabelText(/^Reason/) as HTMLTextAreaElement).value : "(dialog gone)").toBe(
+      "Agreed at the council of 12 March",
+    );
   });
 });
