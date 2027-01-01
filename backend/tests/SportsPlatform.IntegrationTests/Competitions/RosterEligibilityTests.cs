@@ -235,6 +235,27 @@ public sealed class RosterEligibilityTests(PostgresFixture fixture) : EditionsTe
     }
 
     [Fact]
+    public async Task Moving_the_edition_s_start_evaluates_its_rosters_again()
+    {
+        var s = await SetUpAsync(("eligibility.max_age", 26));
+        var ronald = await PlayerAsync(s, _ronaldKizito, "12");
+        EligibilityOf(await AddEntryAsync(s.Owner, s.Path, new { personId = ronald }), ronald).ShouldBe("ELIGIBLE []");
+        var body = Edition2027();
+        var overrides = (Dictionary<string, object?>)((Dictionary<string, object?>)body["rules"]!)["overrides"]!;
+        overrides["roster.min"] = 11;
+        overrides["eligibility.max_age"] = 26;
+
+        // After his birthday: 27 on the edition's new start.
+        body["startDate"] = "2027-05-08";
+        using var moved = await s.Owner.PutAsJsonAsync(EditionPath(s.League, s.Edition), body, TestContext.Current.CancellationToken);
+        await OkAsync(moved);
+
+        var roster = await s.Owner.GetFromJsonAsync<JsonElement>(s.Path, TestContext.Current.CancellationToken);
+        EligibilityOf(roster, ronald).ShouldBe("INELIGIBLE [AGE_OUT_OF_RANGE]");
+        EligibilityOf(roster, s.Players[0]).ShouldBe("ELIGIBLE []");
+    }
+
+    [Fact]
     public async Task A_recheck_records_a_consent_given_after_the_entry_was_added()
     {
         var s = await SetUpAsync(("eligibility.minor_consent_required", "REQUIRED"));

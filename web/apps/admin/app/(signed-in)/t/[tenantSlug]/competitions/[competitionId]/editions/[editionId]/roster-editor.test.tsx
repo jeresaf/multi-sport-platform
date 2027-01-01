@@ -350,6 +350,19 @@ describe("The roster editor", () => {
     expect(await within(dialog()).findByText("The rules ask for at least 3 entries.")).toBeTruthy();
   });
 
+  it("says how many entries the rules take when an amendment lowered the limit", async () => {
+    render({
+      roster: ready,
+      answers: { [`POST ${rosterPath}/submit`]: { status: 422, body: problem("ROSTER_TOO_LARGE", 422) } },
+    });
+    await loaded();
+    fireEvent.click(screen.getByRole("button", { name: "Submit roster" }));
+    press("Submit");
+    expect(
+      await within(dialog()).findByText(`The rules take at most ${ready.limits.max} entries: remove some, then submit again.`),
+    ).toBeTruthy();
+  });
+
   it("offers Reload when the roster changed since the page showed it", async () => {
     render({
       roster: ready,
