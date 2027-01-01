@@ -193,6 +193,39 @@ public sealed class RosterTests(PostgresFixture fixture) : EditionsTest(fixture)
         await full.ShouldBeProblemAsync(HttpStatusCode.Conflict, "ROSTER_FULL");
     }
 
+    [Theory]
+    [InlineData("withdraw")]
+    [InlineData("disqualify")]
+    public async Task A_removed_entrant_s_player_can_join_a_team_still_in(string move)
+    {
+        var s = await SetUpAsync();
+        await AddEntryAsync(s.Owner, s.Path, new { personId = s.John });
+        using var removed = await s.Owner.PostAsJsonAsync(
+            DecisionPath(s.League, s.Edition, s.Registration, move),
+            move == "withdraw" ? new { } : (object)new { reason = "Broke the entry rules" },
+            Ct);
+        removed.StatusCode.ShouldBe(HttpStatusCode.OK, await removed.Content.ReadAsStringAsync(Ct));
+
+        var ntinda = await TeamAsync(s.Tenant, "Ntinda United FC");
+        await SaveMembershipAsync(App.Services, s.Tenant, ntinda, s.John, Football, "9", null);
+        var registration = IdOf(await EnterTeamAsync(s.Owner, s.League, s.Edition, ntinda));
+        var roster = RosterPath(s.League, s.Edition, await RosterIdAsync(s.Owner, s.League, s.Edition, registration));
+        using var added = await s.Owner.PostAsJsonAsync($"{roster}/entries", new { personId = s.John }, Ct);
+
+        added.StatusCode.ShouldBe(HttpStatusCode.OK, await added.Content.ReadAsStringAsync(Ct));
+    }
+
+    [Fact]
+    public async Task A_membership_s_position_the_edition_s_sport_version_lacks_is_left_out_not_refused()
+    {
+        var s = await SetUpAsync();
+        var denis = await PlayerAsync(s.Tenant, s.Kestrels, DenisOpoka, "11", "LIBERO");
+
+        var roster = await AddEntryAsync(s.Owner, s.Path, new { personId = denis });
+
+        roster.GetProperty("entries").EnumerateArray().Single().GetProperty("position").ValueKind.ShouldBe(JsonValueKind.Null);
+    }
+
     [Fact]
     public async Task An_entry_s_number_and_position_change_a_removed_entry_stays_and_the_person_may_be_added_again()
     {

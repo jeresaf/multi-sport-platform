@@ -415,6 +415,8 @@ export function SubmitRosterDialog({
           </div>
         ) : isApiProblem(submit.error, "ROSTER_TOO_SMALL") ? (
           `The rules ask for at least ${roster.limits.min} entries.`
+        ) : isApiProblem(submit.error, "ROSTER_TOO_LARGE") ? (
+          `The rules take at most ${roster.limits.max} entries: remove some, then submit again.`
         ) : undefined
       }
       onConfirm={() =>
