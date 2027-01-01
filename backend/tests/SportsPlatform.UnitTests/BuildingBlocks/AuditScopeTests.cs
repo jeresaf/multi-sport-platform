@@ -36,6 +36,16 @@ public sealed class AuditScopeTests
         Should.Throw<ArgumentException>(() => scope.RecordOnSave(AuditOutcome.Success, CommonErrors.UnexpectedError));
     }
 
+    /// <summary>A refused action's entry is written whatever its reason holds: the database stores no NUL.</summary>
+    [Fact]
+    public void A_reason_is_kept_without_the_characters_the_database_cannot_store()
+    {
+        var scope = new AuditScope(SystemActor.Instance, new TenantContext(), new CorrelationContext(), new FixedClock(_now));
+        scope.Begin(_redrive, AuditSource.Api);
+
+        scope.Describe("OutboxMessage", Guid.CreateVersion7(), "Board\0 decision\uFFFE").CreateRecord(AuditOutcome.Failure).Reason.ShouldBe("Board decision");
+    }
+
     [Fact]
     public void Record_carries_the_action_actor_correlation_and_description()
     {

@@ -48,6 +48,13 @@ public static class StrictJsonBody
             return false;
         }
 
+        // Text that isn't Unicode can't be read, not even to name it in the answer.
+        if (!RequestText.IsReadable(body))
+        {
+            problem = CommonErrors.MalformedRequest.ToProblem("The request body has text that isn't valid Unicode.");
+            return false;
+        }
+
         var comparer = options.PropertyNameCaseInsensitive ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
         var typeInfo = options.GetTypeInfo(typeof(TRequest));
         if (typeInfo.Properties.FirstOrDefault(p => p.IsRequired) is { } required)
