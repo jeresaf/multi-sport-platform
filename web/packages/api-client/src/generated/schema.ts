@@ -3277,7 +3277,7 @@ export interface paths {
         put?: never;
         /**
          * Submit a roster
-         * @description DRAFT or REOPENED → SUBMITTED, for the competition to approve; straight on to APPROVED when the edition's current rules don't require approval (`roster.requiresApproval` false: two history rows). A roster with fewer active entries than the rules' `roster.min` is 422 ROSTER_TOO_SMALL. Records the rules version it was checked against (null before the edition's rules are frozen). Every active entry's eligibility is evaluated again first; one that is INELIGIBLE is 422 ROSTER_INELIGIBLE_ENTRIES, listing them with their reasons in `ineligibleEntries` (CONDITIONAL passes). The body is optional. A roster of another edition is ROSTER_NOT_FOUND and an edition of another competition EDITION_NOT_FOUND. Any other move is 409 ROSTER_STATUS_INVALID. The team must still be an entrant (else 409 ROSTER_ENTRANT_REMOVED), the competition not archived (COMPETITION_ARCHIVED) and the edition not cancelled (EDITION_STATUS_INVALID). Send `version` or `If-Match` from the last read to get 409 ROSTER_CONCURRENCY_CONFLICT if the roster changed since. Answers the roster as GET …/rosters/{rosterId} does.
+         * @description DRAFT or REOPENED → SUBMITTED, for the competition to approve; straight on to APPROVED when the edition's current rules don't require approval (`roster.requiresApproval` false: two history rows). A roster with fewer active entries than the rules' `roster.min` is 422 ROSTER_TOO_SMALL, one with more than their `roster.max` (an amendment lowered it) 422 ROSTER_TOO_LARGE. Records the rules version it was checked against (null before the edition's rules are frozen). Every active entry's eligibility is evaluated again first; one that is INELIGIBLE is 422 ROSTER_INELIGIBLE_ENTRIES, listing them with their reasons in `ineligibleEntries` (CONDITIONAL passes). The body is optional. A roster of another edition is ROSTER_NOT_FOUND and an edition of another competition EDITION_NOT_FOUND. Any other move is 409 ROSTER_STATUS_INVALID. The team must still be an entrant (else 409 ROSTER_ENTRANT_REMOVED), the competition not archived (COMPETITION_ARCHIVED) and the edition not cancelled (EDITION_STATUS_INVALID). Send `version` or `If-Match` from the last read to get 409 ROSTER_CONCURRENCY_CONFLICT if the roster changed since. Answers the roster as GET …/rosters/{rosterId} does.
          */
         post: operations["SubmitRoster"];
         delete?: never;
@@ -3637,7 +3637,7 @@ export interface paths {
         put?: never;
         /**
          * Submit the team's roster
-         * @description DRAFT or REOPENED → SUBMITTED, for the competition to approve; straight on to APPROVED when the edition's current rules don't require approval (`roster.requiresApproval` false: two history rows). A roster with fewer active entries than the rules' `roster.min` is 422 ROSTER_TOO_SMALL. Records the rules version it was checked against (null before the edition's rules are frozen). Every active entry's eligibility is evaluated again first; one that is INELIGIBLE is 422 ROSTER_INELIGIBLE_ENTRIES, listing them with their reasons in `ineligibleEntries` (CONDITIONAL passes). The body is optional. Through the team's routes a team that isn't the organisation's is COMPETITION_TEAM_NOT_FOUND and another team's roster ROSTER_NOT_FOUND. Any other move is 409 ROSTER_STATUS_INVALID. The team must still be an entrant (else 409 ROSTER_ENTRANT_REMOVED), the competition not archived (COMPETITION_ARCHIVED) and the edition not cancelled (EDITION_STATUS_INVALID). Send `version` or `If-Match` from the last read to get 409 ROSTER_CONCURRENCY_CONFLICT if the roster changed since. Answers the roster as GET …/rosters/{rosterId} does.
+         * @description DRAFT or REOPENED → SUBMITTED, for the competition to approve; straight on to APPROVED when the edition's current rules don't require approval (`roster.requiresApproval` false: two history rows). A roster with fewer active entries than the rules' `roster.min` is 422 ROSTER_TOO_SMALL, one with more than their `roster.max` (an amendment lowered it) 422 ROSTER_TOO_LARGE. Records the rules version it was checked against (null before the edition's rules are frozen). Every active entry's eligibility is evaluated again first; one that is INELIGIBLE is 422 ROSTER_INELIGIBLE_ENTRIES, listing them with their reasons in `ineligibleEntries` (CONDITIONAL passes). The body is optional. Through the team's routes a team that isn't the organisation's is COMPETITION_TEAM_NOT_FOUND and another team's roster ROSTER_NOT_FOUND. Any other move is 409 ROSTER_STATUS_INVALID. The team must still be an entrant (else 409 ROSTER_ENTRANT_REMOVED), the competition not archived (COMPETITION_ARCHIVED) and the edition not cancelled (EDITION_STATUS_INVALID). Send `version` or `If-Match` from the last read to get 409 ROSTER_CONCURRENCY_CONFLICT if the roster changed since. Answers the roster as GET …/rosters/{rosterId} does.
          */
         post: operations["SubmitTeamRoster"];
         delete?: never;
@@ -23097,7 +23097,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Problem Details; `code`: `ROSTER_INELIGIBLE_ENTRIES`, `ROSTER_TOO_SMALL` */
+            /** @description Problem Details; `code`: `ROSTER_INELIGIBLE_ENTRIES`, `ROSTER_TOO_LARGE`, `ROSTER_TOO_SMALL` */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -24370,7 +24370,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Problem Details; `code`: `ROSTER_INELIGIBLE_ENTRIES`, `ROSTER_TOO_SMALL` */
+            /** @description Problem Details; `code`: `ROSTER_INELIGIBLE_ENTRIES`, `ROSTER_TOO_LARGE`, `ROSTER_TOO_SMALL` */
             422: {
                 headers: {
                     [name: string]: unknown;

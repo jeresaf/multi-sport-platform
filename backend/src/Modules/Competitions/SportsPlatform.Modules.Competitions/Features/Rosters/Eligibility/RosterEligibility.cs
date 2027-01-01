@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using SportsPlatform.BuildingBlocks.Tenancy;
 using SportsPlatform.Modules.Competitions.Domain.Editions;
+using SportsPlatform.Modules.Competitions.Domain.Registrations;
 using SportsPlatform.Modules.Competitions.Domain.Rosters;
 using SportsPlatform.Modules.Competitions.Domain.Rosters.Eligibility;
 using SportsPlatform.Modules.Competitions.Infrastructure;
@@ -40,6 +41,31 @@ public sealed class RosterEligibility(
             edition, roster, [.. entries.Where(e => e.IsActive)], RosterChanges.DayOf(edition, today), cancellationToken);
         context.AddRange(evaluations.Values);
         return evaluations;
+    }
+
+    /// <summary>
+    /// Evaluates every active entry of <paramref name="edition"/>'s rosters again, its dates changed: the roster's day and,
+    /// without a reference date in the rules, the day ages are counted on moved with them. Not a removed entrant's, nor of an
+    /// edition that has ended (as when a membership changes). Call under the rosters lock.
+    /// </summary>
+    public async Task EvaluateEditionAsync(Edition edition, DateOnly today, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(edition);
+        if (edition.EndDate < today)
+        {
+            return;
+        }
+
+        var rosters = await context.Set<Roster>()
+            .Include(r => r.Entries)
+            .Where(r => r.EditionId == edition.Id
+                && r.Entries.Any(e => e.Status == RosterEntryStatus.Active)
+                && context.Set<Registration>().Any(g => g.Id == r.RegistrationId && g.Status == RegistrationStatus.Approved))
+            .ToListAsync(cancellationToken);
+        foreach (var roster in rosters)
+        {
+            await EvaluateAsync(edition, roster, roster.Entries, today, cancellationToken);
+        }
     }
 
     /// <summary>

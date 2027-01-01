@@ -6,6 +6,7 @@ using SportsPlatform.BuildingBlocks.Api;
 using SportsPlatform.BuildingBlocks.Auditing;
 using SportsPlatform.BuildingBlocks.Tenancy;
 using SportsPlatform.Modules.Competitions.Domain.Editions;
+using SportsPlatform.Modules.Competitions.Domain.Registrations;
 using SportsPlatform.Modules.Competitions.Domain.Rosters;
 using SportsPlatform.Modules.Competitions.Features.Rosters.Eligibility;
 using SportsPlatform.Modules.Competitions.Infrastructure;
@@ -120,10 +121,17 @@ public sealed class RosterEntriesHandler(
             }
 
             var shirtNumber = request.ShirtNumber ?? player.ShirtNumber;
-            var position = request.Position?.Trim() ?? player.Position;
+            var position = request.Position?.Trim();
             if (await PositionRefusalAsync(rules, position, cancellationToken) is { } unknown)
             {
                 return unknown;
+            }
+
+            // The membership's, unless the sport version the rules pin doesn't have it: nobody asked for it here, so the
+            // entry has no position instead of being refused.
+            if (position is null && player.Position is { } usual && await IsPositionAsync(rules, usual, cancellationToken))
+            {
+                position = usual;
             }
 
             if (await OtherRosterRefusalAsync(roster, personId, cancellationToken) is { } elsewhere)
@@ -241,26 +249,28 @@ public sealed class RosterEntriesHandler(
     /// <summary><c>ROSTER_POSITION_UNKNOWN</c> on <c>position</c> when it isn't a position of the sport version the rules pin.</summary>
     private async Task<ProblemHttpResult?> PositionRefusalAsync(RulesSnapshot rules, string? position, CancellationToken cancellationToken)
     {
-        if (position is null)
-        {
-            return null;
-        }
-
-        var definition = await definitions.GetAsync(rules.Sport.Variant, rules.Sport.Version, cancellationToken)
-            ?? throw new InvalidOperationException("The sport definition an edition's rules pin exists.");
-        return definition.Positions.Any(p => string.Equals(p.Code, position, StringComparison.Ordinal))
+        return position is null || await IsPositionAsync(rules, position, cancellationToken)
             ? null
             : new FieldRefusal(CompetitionsErrors.RosterPositionUnknown, _positionField).ToProblem();
     }
 
+    private async Task<bool> IsPositionAsync(RulesSnapshot rules, string position, CancellationToken cancellationToken)
+    {
+        var definition = await definitions.GetAsync(rules.Sport.Variant, rules.Sport.Version, cancellationToken)
+            ?? throw new InvalidOperationException("The sport definition an edition's rules pin exists.");
+        return definition.Positions.Any(p => string.Equals(p.Code, position, StringComparison.Ordinal));
+    }
+
     /// <summary>
     /// <c>ROSTER_PERSON_ON_ANOTHER_ROSTER</c> on <c>personId</c>, with the other roster and its team in <c>heldBy</c>, when
-    /// the person is active on another roster of the edition (D10). Call under the rosters lock.
+    /// the person is active on another roster of the edition (D10). The roster of a team that was withdrawn or disqualified
+    /// doesn't count: it takes no changes, so the person could never be taken off it. Call under the rosters lock.
     /// </summary>
     private async Task<ProblemHttpResult?> OtherRosterRefusalAsync(Roster roster, Guid personId, CancellationToken cancellationToken)
     {
         var other = await context.Set<Roster>().AsNoTracking()
             .Where(r => r.EditionId == roster.EditionId && r.Id != roster.Id
+                && context.Set<Registration>().Any(g => g.Id == r.RegistrationId && g.Status == RegistrationStatus.Approved)
                 && r.Entries.Any(e => e.PersonId == personId && e.Status == RosterEntryStatus.Active))
             .Select(r => new { r.Id, r.TeamId })
             .FirstOrDefaultAsync(cancellationToken);

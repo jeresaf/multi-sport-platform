@@ -213,6 +213,7 @@ the message is the default title and may change.
 | `ROSTER_POSITION_UNKNOWN` | 422 | The position isn't one of the sport's. | Competitions |
 | `ROSTER_SHIRT_NUMBER_TAKEN` | 409 | Another player on the roster wears this number. | Competitions |
 | `ROSTER_STATUS_INVALID` | 409 | The roster's status doesn't allow this: entries change only while it is a draft or reopened. | Competitions |
+| `ROSTER_TOO_LARGE` | 422 | The roster has more players than the edition's rules allow. | Competitions |
 | `ROSTER_TOO_SMALL` | 422 | The roster has fewer players than the edition's rules require. | Competitions |
 | `RULESET_INCOMPATIBLE_FORMAT` | 422 | The ruleset template doesn't work with this format, or this version of it. | SportsConfiguration |
 | `RULESET_PARAMETER_OUT_OF_RANGE` | 422 | A rule's value is of the wrong type, outside its bounds or not one the template allows, or it doesn't fit the other rules. | SportsConfiguration |

@@ -200,6 +200,30 @@ public sealed class RosterLifecycleTests(PostgresFixture fixture) : EditionsTest
     }
 
     [Fact]
+    public async Task A_roster_above_an_amended_maximum_is_not_submitted_until_players_are_removed()
+    {
+        var s = await SetUpAsync(onRoster: 12, openRegistration: true);
+        // The least roster.max football takes with no bench: its eleven starters.
+        using var amended = await s.Owner.PostAsJsonAsync(
+            AmendmentsPath(s.League, s.Edition),
+            new
+            {
+                overrides = new Dictionary<string, object> { ["roster.min"] = 11, ["roster.max"] = 11, ["lineup.bench_max"] = 0 },
+                reason = "Smaller squads",
+            },
+            Ct);
+        amended.StatusCode.ShouldBe(HttpStatusCode.OK, await amended.Content.ReadAsStringAsync(Ct));
+
+        using var refused = await MoveAsync(s.Owner, s.Path, "submit");
+
+        await refused.ShouldBeProblemAsync(HttpStatusCode.UnprocessableEntity, "ROSTER_TOO_LARGE");
+        var entry = (await s.Owner.GetFromJsonAsync<JsonElement>(s.Path, Ct)).GetProperty("entries")[0].GetProperty("id").GetGuid();
+        using var removed = await s.Owner.PostAsJsonAsync($"{s.Path}/entries/{entry}/remove", new { reason = "Smaller squads" }, Ct);
+        removed.StatusCode.ShouldBe(HttpStatusCode.OK, await removed.Content.ReadAsStringAsync(Ct));
+        (await MovedAsync(s.Owner, s.Path, "submit")).GetProperty("status").GetString().ShouldBe("SUBMITTED");
+    }
+
+    [Fact]
     public async Task A_team_manager_submits_through_the_team_s_door_and_only_the_competition_decides()
     {
         var s = await SetUpAsync(onRoster: 11);

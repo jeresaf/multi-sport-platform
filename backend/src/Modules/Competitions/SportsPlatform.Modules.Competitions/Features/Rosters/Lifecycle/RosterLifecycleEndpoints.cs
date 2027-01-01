@@ -46,13 +46,15 @@ internal static class RosterLifecycleEndpoints
             .WithDescription(
                 "DRAFT or REOPENED → SUBMITTED, for the competition to approve; straight on to APPROVED when the edition's current " +
                 "rules don't require approval (`roster.requiresApproval` false: two history rows). A roster with fewer active " +
-                "entries than the rules' `roster.min` is 422 ROSTER_TOO_SMALL. Records the rules version it was checked against " +
+                "entries than the rules' `roster.min` is 422 ROSTER_TOO_SMALL, one with more than their `roster.max` (an amendment " +
+                "lowered it) 422 ROSTER_TOO_LARGE. Records the rules version it was checked against " +
                 "(null before the edition's rules are frozen). Every active entry's eligibility is evaluated again first; one that is " +
                 "INELIGIBLE is 422 ROSTER_INELIGIBLE_ENTRIES, listing them with their reasons in `ineligibleEntries` (CONDITIONAL " +
                 "passes). The body is optional. " + doorNote + " " + _common)
             .Move(
                 CompetitionsActions.RosterSubmit, competitionDoor, CommonErrors.InvalidRequest,
-                [.. _errors, .. doorErrors, CompetitionsErrors.RosterTooSmall, CompetitionsErrors.RosterIneligibleEntries])
+                [.. _errors, .. doorErrors, CompetitionsErrors.RosterTooSmall, CompetitionsErrors.RosterTooLarge,
+                    CompetitionsErrors.RosterIneligibleEntries])
             .ProducesProblem<RosterIneligibleProblem>(StatusCodes.Status422UnprocessableEntity)
             .ValidateRequest<RosterMoveRequest>(CommonErrors.InvalidRequest);
     }
