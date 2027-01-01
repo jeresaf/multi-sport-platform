@@ -84,6 +84,14 @@ public sealed class StrictJsonBodyTests
     public void A_body_that_is_not_one_object_is_malformed(string body) =>
         Read(body, out _).ShouldNotBeNull().ProblemDetails.Extensions["code"].ShouldBe("VALIDATION_MALFORMED_REQUEST");
 
+    [Theory]
+    [InlineData("""{"name":"\ud800"}""")]
+    [InlineData("""{"\ud800":1}""")]
+    [InlineData("""{"surface":"\ud800"}""")]
+    [InlineData("""{"name":["\ud800"]}""")]
+    public void Text_that_is_not_Unicode_is_malformed(string body) =>
+        Read(body, out _).ShouldNotBeNull().ProblemDetails.Extensions["code"].ShouldBe("VALIDATION_MALFORMED_REQUEST");
+
     [Fact]
     public void A_property_converter_applies_to_its_member()
     {

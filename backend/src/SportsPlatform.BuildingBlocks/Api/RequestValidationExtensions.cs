@@ -20,7 +20,7 @@ public sealed record ValidatesRequestMetadata(Type RequestType);
 
 /// <summary>
 /// Checks a request's shape with its FluentValidation validator (<c>IValidator&lt;TRequest&gt;</c>, registered by the
-/// module) before the handler runs. Authorization runs earlier, so a caller without the action never learns how a
+/// module) before the handler runs, and refuses text no field may have (<see cref="RequestText"/>). Authorization runs earlier, so a caller without the action never learns how a
 /// request is validated.
 /// </summary>
 public static class RequestValidationExtensions
@@ -32,6 +32,7 @@ public static class RequestValidationExtensions
     /// the entry carries <paramref name="error"/>'s code. Also documents <paramref name="error"/> in OpenAPI.
     /// </summary>
     public static RouteHandlerBuilder ValidateRequest<TRequest>(this RouteHandlerBuilder builder, Error error)
+        where TRequest : notnull
     {
         ArgumentNullException.ThrowIfNull(builder);
         ArgumentNullException.ThrowIfNull(error);
@@ -56,9 +57,20 @@ public static class RequestValidationExtensions
     /// <see cref="StrictJsonBody"/>): null when valid, otherwise <paramref name="error"/> as Problem Details.
     /// </summary>
     public static async Task<ProblemHttpResult?> ValidateRequestAsync<TRequest>(this HttpContext context, TRequest request, Error error)
+        where TRequest : notnull
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(error);
+
+        // First: a validator, and what runs after it, may take the text for valid Unicode. The same for every field, so no
+        // validator has to say it.
+        if (RequestText.RefusedFields(request) is { Count: > 0 } refused)
+        {
+            var problem = error.ToProblem("Text can't have control characters or characters that aren't valid Unicode.");
+            problem.ProblemDetails.Extensions[ProblemFields.Errors] =
+                refused.Distinct().Select(field => new FieldError(FieldName(field), error.Code)).ToList();
+            return problem;
+        }
 
         var validator = context.RequestServices.GetRequiredService<IValidator<TRequest>>();
         var result = await validator.ValidateAsync(request, context.RequestAborted);

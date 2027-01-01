@@ -1,5 +1,6 @@
 using System.Threading.RateLimiting;
 using Microsoft.Extensions.Options;
+using SportsPlatform.BuildingBlocks.Api;
 
 namespace SportsPlatform.Modules.Identity.Infrastructure.RateLimiting;
 
@@ -33,11 +34,14 @@ public sealed class EmailRateLimiter : IDisposable
         return limiter.AttemptAcquire(Normalize(email));
     }
 
-    /// <summary>The same normalisation as Identity's <c>UpperInvariantLookupNormalizer</c>, after trimming.</summary>
+    /// <summary>
+    /// The same normalisation as Identity's <c>UpperInvariantLookupNormalizer</c>, after trimming. The limit is taken before
+    /// the request is validated, so text that can't be normalised loses what can't be.
+    /// </summary>
     public static string Normalize(string email)
     {
         ArgumentNullException.ThrowIfNull(email);
-        return email.Trim().Normalize().ToUpperInvariant();
+        return RequestText.Strip(email).Trim().Normalize().ToUpperInvariant();
     }
 
     /// <summary>A fixed window without a queue: a request over the limit is refused at once.</summary>
