@@ -167,6 +167,10 @@ public static class CompetitionsErrors
     public static readonly Error RosterTooSmall = new(
         "ROSTER_TOO_SMALL", "The roster has fewer players than the edition's rules require.", ErrorKind.Unprocessable);
 
+    /// <summary>At submit: an amendment lowered <c>roster.max</c> after the players were added.</summary>
+    public static readonly Error RosterTooLarge = new(
+        "ROSTER_TOO_LARGE", "The roster has more players than the edition's rules allow.", ErrorKind.Unprocessable);
+
     public static readonly Error RosterIneligibleEntries = new(
         "ROSTER_INELIGIBLE_ENTRIES", "Some players on the roster aren't eligible.", ErrorKind.Unprocessable);
 
