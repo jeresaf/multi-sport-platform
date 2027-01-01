@@ -1,5 +1,6 @@
 using SportsPlatform.BuildingBlocks.Actions;
 using SportsPlatform.BuildingBlocks.Actors;
+using SportsPlatform.BuildingBlocks.Api;
 using SportsPlatform.BuildingBlocks.Messaging;
 using SportsPlatform.BuildingBlocks.Results;
 using SportsPlatform.BuildingBlocks.Tenancy;
@@ -57,7 +58,8 @@ public sealed class AuditScope(ICurrentActor actor, ITenantContext tenant, Corre
     }
 
     /// <summary>
-    /// What the action touched and why. <paramref name="metadata"/> is serialized now, with personal data masked
+    /// What the action touched and why. A reason is kept without the characters the database can't store: a refused action's
+    /// entry is written too, whatever was sent. <paramref name="metadata"/> is serialized now, with personal data masked
     /// (<see cref="AuditMetadata"/>). <paramref name="targetTenantId"/> is the tenant a platform action works on when
     /// the scope has none (a platform read filtered to one tenant); with a scope tenant it must be that tenant.
     /// </summary>
@@ -77,7 +79,7 @@ public sealed class AuditScope(ICurrentActor actor, ITenantContext tenant, Corre
 
         _entityType = entityType ?? _entityType;
         _entityId = entityId ?? _entityId;
-        _reason = reason is null ? _reason : Truncate(reason.Trim(), AuditRecord.ReasonMaxLength);
+        _reason = reason is null ? _reason : Truncate(RequestText.Strip(reason).Trim(), AuditRecord.ReasonMaxLength);
         _metadata = metadata is null ? _metadata : AuditMetadata.Serialize(metadata);
         _targetTenantId = targetTenantId ?? _targetTenantId;
         return this;

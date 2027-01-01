@@ -1,6 +1,7 @@
 using System.Buffers.Text;
 using System.Globalization;
 using System.Text;
+using SportsPlatform.BuildingBlocks.Api;
 using SportsPlatform.Modules.Registry.Domain.People;
 
 namespace SportsPlatform.Modules.Registry.Features.People;
@@ -41,6 +42,7 @@ public sealed record PersonCursor(string LastNameKey, string FirstNameKey, Guid 
         if (parts.Length != 3
             || parts[0].Length is 0 or > PersonBiodata.NameMaxLength
             || parts[1].Length is 0 or > PersonBiodata.NameMaxLength
+            || !RequestText.IsAllowed(decoded)
             || !Guid.TryParseExact(parts[2], "N", out var id))
         {
             return false;
