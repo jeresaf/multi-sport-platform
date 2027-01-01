@@ -1,6 +1,7 @@
 using FluentValidation;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Metadata;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using SportsPlatform.BuildingBlocks.Api;
@@ -45,6 +46,24 @@ public sealed class RequestValidatorRulesTests
 
         endpoints.ShouldContain(endpoint => endpoint.Metadata.GetMetadata<ValidatesRequestMetadata>() != null);
         RequestValidatorRules.Validate(endpoints, factory.Services.GetRequiredService<IServiceProviderIsService>()).ShouldBeEmpty();
+    }
+
+    /// <summary>Text no field may have is refused where a request is validated, so every request with text has to be.</summary>
+    [Fact]
+    public void Every_request_with_text_is_validated()
+    {
+        using var factory = new HostOnlyApp();
+        var unvalidated = factory.Services.GetRequiredService<EndpointDataSource>().Endpoints
+            .Where(endpoint => endpoint.Metadata.GetMetadata<ValidatesRequestMetadata>() is null
+                && endpoint.Metadata.GetMetadata<StrictJsonBodyMetadata>() is null
+                && endpoint.Metadata.GetMetadata<IAcceptsMetadata>() is { } accepts
+                && accepts.ContentTypes.Contains("application/json")
+                // A request of numbers and IDs only (a version) has no text.
+                && accepts.RequestType?.GetProperties().Any(property => !property.PropertyType.IsValueType) != false)
+            .Select(endpoint => endpoint.DisplayName)
+            .ToList();
+
+        unvalidated.ShouldBeEmpty();
     }
 
     public sealed record FixtureRequest(string? HomeTeam);
