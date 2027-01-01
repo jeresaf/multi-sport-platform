@@ -1243,6 +1243,12 @@
       "owner": "Competitions"
     },
     {
+      "code": "ROSTER_TOO_LARGE",
+      "status": 422,
+      "message": "The roster has more players than the edition's rules allow.",
+      "owner": "Competitions"
+    },
+    {
       "code": "ROSTER_TOO_SMALL",
       "status": 422,
       "message": "The roster has fewer players than the edition's rules require.",
