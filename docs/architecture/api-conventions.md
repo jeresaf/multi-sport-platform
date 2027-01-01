@@ -127,6 +127,9 @@ Modules call each other in-process through Contracts, never over HTTP.
   (`SportsPlatform.BuildingBlocks.Api`): each unknown, wrongly typed or repeated key is an `errors` entry with the
   endpoint's code (`VALIDATION_INVALID_REQUEST`), named as sent; a body that isn't one JSON object is still
   `VALIDATION_MALFORMED_REQUEST`. Enum values are read case-insensitively.
+- Text can't have control characters (a tab and line breaks aside), noncharacters (U+FFFE) or half of a surrogate pair:
+  `ValidateRequest` refuses them in any field of any request, with the endpoint's validation error naming the field, so
+  no validator repeats the rule. JSON that escapes half a pair, and a cursor that holds such text, are 400 too.
 - Never leak stack traces or internal details; they go to logs with the correlation ID.
 
 ## Correlation ID
