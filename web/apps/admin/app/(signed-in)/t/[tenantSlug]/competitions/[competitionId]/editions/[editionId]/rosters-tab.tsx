@@ -8,7 +8,7 @@ import { Button } from "@msp/ui/components/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@msp/ui/components/table";
 import { Lock } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ActionDialog } from "@/components/action-dialog";
 import { Loading } from "@/components/loading";
 import { ProblemAlert } from "@/components/problem-alert";
@@ -48,6 +48,8 @@ export function RostersTab({
   const rosters = useRosters(edition);
   const lockAll = useLockAllRosters(edition);
   const [confirming, setConfirming] = useState(false);
+  // A ref: the dialog closes with the handlers of its last render, before the answer.
+  const locked = useRef(false);
   const [announcement, setAnnouncement] = useState("");
 
   const closed =
@@ -173,6 +175,7 @@ export function RostersTab({
           onConfirm={() =>
             lockAll.mutate(undefined, {
               onSuccess: (answer) => {
+                locked.current = true;
                 const before = new Set(items.filter((item) => item.status === "LOCKED").map((item) => item.id));
                 const count = answer.items.filter((item) => item.status === "LOCKED" && !before.has(item.id)).length;
                 setAnnouncement(count === 1 ? "1 roster locked." : `${count} rosters locked.`);
@@ -180,6 +183,14 @@ export function RostersTab({
               },
             })
           }
+          onCloseAutoFocus={(event) => {
+            // Once all are locked its button is disabled: the focus goes to the list instead of nowhere.
+            if (locked.current) {
+              locked.current = false;
+              event.preventDefault();
+              document.getElementById("rosters-list")?.focus();
+            }
+          }}
           onReload={() => {
             void rosters.refetch();
             setConfirming(false);

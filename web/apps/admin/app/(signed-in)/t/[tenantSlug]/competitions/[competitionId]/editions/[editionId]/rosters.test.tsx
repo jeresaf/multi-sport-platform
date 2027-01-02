@@ -462,3 +462,26 @@ describe("A roster's page", () => {
     expect(await screen.findByText(/Page not found/i)).toBeTruthy();
   });
 });
+
+describe("after Lock all", () => {
+  it("gives the focus to the list, since its own button is disabled", async () => {
+    let locked = false;
+    const after = () => rosterList.map((item) => (item.status === "APPROVED" ? { ...item, status: "LOCKED" as const } : item));
+    render("tab", {
+      answers: {
+        [`GET ${rostersPath}`]: () => ({ status: 200, body: { items: locked ? after() : rosterList } }),
+        [`POST ${rostersPath}/lock`]: () => {
+          locked = true;
+          return { status: 200, body: { items: after() } };
+        },
+      },
+    });
+    const button = await screen.findByRole("button", { name: "Lock all approved rosters" });
+    await waitFor(() => expect(button.hasAttribute("disabled")).toBe(false));
+    button.focus();
+    fireEvent.click(button);
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Lock all" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(document.activeElement?.id).toBe("rosters-list"));
+  });
+});

@@ -304,6 +304,8 @@ describe("consent", () => {
     await waitFor(() =>
       expect(requests.filter((request) => request.path === `/api/admin/v1/people/${nakato.id}`).length).toBe(2),
     );
+    // What someone else changed may be a consent: the private read too, once (it is audited).
+    await waitFor(() => expect(requests.filter((request) => request.path.endsWith("/private"))).toHaveLength(2));
   });
 
   it("withdraws part of a consent with a reason and focuses the record that carries the rest", async () => {

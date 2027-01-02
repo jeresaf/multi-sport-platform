@@ -1,6 +1,7 @@
 import type { components } from "@msp/api-client";
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { reconnect } from "@/test/reconnect";
 import { fakeApi, problem, renderWithQuery, type Answer } from "@/test/render";
 import { AcceptInvitation } from "./accept-invitation";
 
@@ -220,5 +221,40 @@ describe("AcceptInvitation", () => {
           "The invitation is for brian.ssemakula@kmsa.example and works until 27 October 2026.",
       ),
     ).toBeTruthy();
+  });
+});
+
+describe("once the invitation is accepted", () => {
+  it("still says You've joined after a reconnect", async () => {
+    let accepted = false;
+    fakeApi({
+      "POST /api/account/v1/invitations/lookup": () =>
+        accepted ? { status: 409, body: problem("AUTH_INVITATION_ALREADY_ACCEPTED", 409) } : invitation(true),
+      "GET /api/account/v1/me": signedInAs("brian.ssemakula@kmsa.example"),
+      "POST /api/account/v1/invitations/accept": () => {
+        accepted = true;
+        return { status: 200, body: { tenantId: "0199a3f0-0000-7000-8000-00000000000a", membershipId: "0199a3f0-0000-7000-8000-00000000000b" } };
+      },
+    });
+    openLink();
+    fireEvent.click(await screen.findByRole("button", { name: "Accept invitation" }));
+    expect(await screen.findByRole("link", { name: "Continue" })).toBeTruthy();
+    await reconnect();
+    expect(screen.getByRole("heading").textContent).toBe("You've joined Kampala Metro Sports Association");
+  });
+
+  it("reads the user's organisations again once accepted, so Continue finds the new one", async () => {
+    const requests = fakeApi({
+      "POST /api/account/v1/invitations/lookup": invitation(true),
+      "GET /api/account/v1/me": signedInAs("brian.ssemakula@kmsa.example"),
+      "POST /api/account/v1/invitations/accept": {
+        status: 200,
+        body: { tenantId: "0199a3f0-0000-7000-8000-00000000000a", membershipId: "0199a3f0-0000-7000-8000-00000000000b" },
+      },
+    });
+    openLink();
+    fireEvent.click(await screen.findByRole("button", { name: "Accept invitation" }));
+    await screen.findByRole("link", { name: "Continue" });
+    await waitFor(() => expect(requests.filter((request) => request.path === "/api/account/v1/me")).toHaveLength(2));
   });
 });

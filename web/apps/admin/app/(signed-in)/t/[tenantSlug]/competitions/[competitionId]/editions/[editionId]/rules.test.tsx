@@ -381,3 +381,30 @@ describe("what is being typed, when the page is read again behind it", () => {
     );
   });
 });
+
+describe("the Rules tab after a move", () => {
+  it("shows the frozen rules after Open registration, with the Rules tab open", async () => {
+    let shown: Edition = draftEdition;
+    let rules: EditionRules = draft;
+    const requests = open({
+      shown,
+      rules: () => ({ status: 200, body: rules }),
+      tenantWide: tenantCapabilities([...manager, "edition.registration.open"]),
+      answers: {
+        [`GET ${editionPath}`]: () => ({ status: 200, body: shown }),
+        [`POST ${editionPath}/registration/open`]: () => {
+          shown = { ...draftEdition, status: "REGISTRATION_OPEN", version: 5, rules: { ...draftEdition.rules, currentVersion: 1 } };
+          rules = { frozen: true, currentVersion: 1, draft: null, versions: [rulesV1] };
+          return { status: 200, body: shown };
+        },
+      },
+    });
+    await screen.findByRole("heading", { name: "Draft rules" });
+    fireEvent.click(await screen.findByRole("button", { name: "Open registration" }));
+    fireEvent.click(dialog().getByRole("button", { name: "Open registration" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(await screen.findByRole("heading", { name: "Version 1 (current)" })).toBeTruthy();
+    expect(requests.filter((request) => request.path === `${editionPath}/rules`)).toHaveLength(2);
+    expect(panel().queryByText("Reading the rules…")).toBeNull();
+  });
+});

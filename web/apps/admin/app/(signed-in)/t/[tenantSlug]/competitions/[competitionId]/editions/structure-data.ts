@@ -10,7 +10,7 @@ import { useTenantWorkspace } from "@/lib/tenant-workspace";
 import { competitionQueryKey } from "../../competitions-data";
 import { editionQueryKey, type Edition } from "./edition-data";
 import { fixturesQueryKey } from "./fixture-data";
-import type { EditionRef } from "./registration-data";
+import { registrationsQueryKey, type EditionRef } from "./registration-data";
 import { editionRulesQueryKey } from "./rules-data";
 
 type Schemas = components["schemas"];
@@ -238,13 +238,17 @@ export function useReopenStructure(edition: EditionRef) {
   });
 }
 
-/** Reads the structure and the edition again (after a refusal that says another draw replaced the one shown). */
+/**
+ * Reads the structure, the entrants and the edition again (after a refusal that says another draw replaced the one shown,
+ * or that the order isn't of the entrants now).
+ */
 export function useReloadStructure(edition: EditionRef) {
   const { tenant } = useTenantWorkspace();
   const queryClient = useQueryClient();
   return () =>
     Promise.all([
       queryClient.invalidateQueries({ queryKey: structureQueryKey(tenant.tenantId, edition.competitionId, edition.id) }),
+      queryClient.invalidateQueries({ queryKey: registrationsQueryKey(tenant.tenantId, edition.competitionId, edition.id) }),
       queryClient.invalidateQueries({
         queryKey: editionQueryKey(tenant.tenantId, edition.competitionId, edition.id),
         exact: true,

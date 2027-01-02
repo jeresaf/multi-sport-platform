@@ -9,7 +9,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { call } from "@/lib/api";
 import { ifMatch } from "@/lib/concurrency";
 import { useTenantWorkspace } from "@/lib/tenant-workspace";
-import { personQueryKey, type Person, type ProfileKind } from "../people-data";
+import { personPrivateQueryKey, personQueryKey, type Person, type ProfileKind } from "../people-data";
 
 type Schemas = components["schemas"];
 export type ProfileStatus = Schemas["ProfileStatus"];
@@ -73,11 +73,18 @@ export function useKeepPerson() {
   };
 }
 
-/** Reads the person again (after a concurrency conflict, or a refusal that says the page is out of date). */
+/**
+ * Reads the person again (after a concurrency conflict, or a refusal that says the page is out of date), with the private
+ * read, which is otherwise kept for the visit: what someone else changed may be a consent.
+ */
 export function useReloadPerson(personId: string) {
   const { tenant } = useTenantWorkspace();
   const queryClient = useQueryClient();
-  return () => queryClient.invalidateQueries({ queryKey: personQueryKey(tenant.tenantId, personId) });
+  return () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: personQueryKey(tenant.tenantId, personId) }),
+      queryClient.invalidateQueries({ queryKey: personPrivateQueryKey(tenant.tenantId, personId) }),
+    ]);
 }
 
 /** Creates an athlete profile (`variant` set) or replaces an existing one's details (`profileId` set). */

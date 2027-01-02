@@ -142,6 +142,8 @@ describe("add person: the name first", () => {
     expect(link.getAttribute("href")).toBe(`/t/kmsa/people/${john.id}`);
     expect(screen.getByText("Born 1998")).toBeTruthy();
     expect(screen.getByText(/The first 10 are shown/)).toBeTruthy();
+    // Heard as seen: there are more than those listed.
+    expect(screen.getByText(/^More than 10 people already registered/)).toBeTruthy();
     const search = new URLSearchParams(sent(requests, "GET", "/api/admin/v1/people").at(-1)!.search);
     expect(search.get("limit")).toBe("10");
   });

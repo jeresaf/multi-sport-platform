@@ -551,3 +551,39 @@ describe("what is being typed, when the page is read again behind it", () => {
     expect((screen.queryByLabelText("Reason") as HTMLTextAreaElement | null)?.value).toBe("Board decision, 30 January");
   });
 });
+
+describe("an order refused because the entrants changed", () => {
+  it("reads the entrants again when a draw's order is refused", async () => {
+    let registrations = [kestrels, nomads, herons];
+    const requests = open({
+      answers: {
+        [`GET ${editionPath}/registrations`]: () => ({ status: 200, body: { items: registrations } }),
+        [`POST ${editionPath}/structure/draw/override`]: {
+          status: 400,
+          body: problem("VALIDATION_FAILED", 400, {
+            errors: [{ field: "order", code: "VALIDATION_INVALID", message: "Give each approved entrant once." }],
+          }),
+        },
+      },
+    });
+    await screen.findByRole("heading", { name: "Drawn, not published" });
+    const button = await screen.findByRole("button", { name: "Override the draw" });
+    await waitFor(() => expect(button.hasAttribute("disabled")).toBe(false));
+    fireEvent.click(button);
+    fireEvent.change(dialog().getByLabelText("Reason"), { target: { value: "Board decision" } });
+    registrations = [kestrels, nomads, herons, extra("d1", "Kyebando Ravens FC")];
+    const before = requests.filter((request) => request.path === `${editionPath}/registrations`).length;
+    fireEvent.click(dialog().getByRole("button", { name: "Draw in this order" }));
+    await waitFor(() => expect(posts(requests, "/draw/override")).toHaveLength(1));
+    expect(await dialog().findByText(/close this and open it again/)).toBeTruthy();
+    // Close and open again: the order must now have the new entrant.
+    fireEvent.click(dialog().getByRole("button", { name: "Cancel" }));
+    await waitFor(() =>
+      expect(requests.filter((request) => request.path === `${editionPath}/registrations`)).toHaveLength(before + 1),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    fireEvent.click(await screen.findByRole("button", { name: "Override the draw" }));
+    const after = requests.filter((request) => request.path === `${editionPath}/registrations`).length;
+    expect({ newReads: after - before, lines: lines().length }).toEqual({ newReads: 1, lines: 4 });
+  });
+});
