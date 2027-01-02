@@ -11,12 +11,8 @@ public sealed partial class DatabaseHealthCheck(IConfiguration configuration, IL
     {
         try
         {
-            var connectionString = configuration.GetConnectionString(ConnectionStringNames.App);
-            if (string.IsNullOrWhiteSpace(connectionString))
-            {
-                throw new InvalidOperationException($"Connection string '{ConnectionStringNames.App}' is not configured.");
-            }
-
+            // The modules' own string, so the check shares their pool.
+            var connectionString = PersistenceServiceCollectionExtensions.RequiredConnectionString(configuration, ConnectionStringNames.App);
             await using var connection = new NpgsqlConnection(connectionString);
             await connection.OpenAsync(cancellationToken);
             await using var command = new NpgsqlCommand("SELECT 1", connection);

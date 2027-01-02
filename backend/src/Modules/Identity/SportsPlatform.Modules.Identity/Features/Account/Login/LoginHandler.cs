@@ -19,9 +19,6 @@ public sealed class LoginHandler(
     AuditScope audit,
     TimeProvider timeProvider)
 {
-    // A save that loses a race with another sign-in of the same user is retried, so no failed attempt goes uncounted.
-    private const int _saveAttempts = 3;
-
     // Hashed in place of a check Identity skips (unknown email, locked or unconfirmed account), so every refusal takes as
     // long as a wrong password.
     private static readonly User _nobody = User.Create("nobody@invalid.example", emailConfirmed: false);
@@ -52,10 +49,23 @@ public sealed class LoginHandler(
         if (result.Succeeded)
         {
             // Saves the reset failed-attempt count (and commits the entry) before the cookie is issued. A lost race is
-            // retried rather than answered with a 409, which an unknown email could never get.
-            if (!await SaveAsync(user, () => users.ResetAccessFailedCountAsync(user), cancellationToken))
+            // applied again rather than answered with a 409, which an unknown email could never get.
+            if (!await context.SaveCurrentAsync(
+                    user,
+                    async () =>
+                    {
+                        // Wrong passwords sent at the same time locked the account first.
+                        if (await users.IsLockedOutAsync(user))
+                        {
+                            return false;
+                        }
+
+                        _ = await users.ResetAccessFailedCountAsync(user);
+                        return true;
+                    },
+                    cancellationToken))
             {
-                // Still conflicting after the retries: refused like any sign-in, on purpose; a 409 would tell the caller
+                // Refused like any sign-in, on purpose; a 409 would tell the caller
                 // the account exists. The user tries again.
                 return Result.Failure(IdentityErrors.InvalidCredentials);
             }
@@ -70,40 +80,18 @@ public sealed class LoginHandler(
         audit.Describe(metadata: new LoginFailure(reason));
         audit.RecordOnSave(AuditOutcome.Denied, IdentityErrors.InvalidCredentials);
         // A save that still fails leaves the entry to the audit middleware (DENIED, from the 401).
-        _ = await SaveAsync(
+        _ = await context.SaveCurrentAsync(
             user,
             async () =>
             {
-                if (reason == LoginFailureReason.WrongPassword)
+                if (reason == LoginFailureReason.WrongPassword && !await users.IsLockedOutAsync(user))
                 {
                     _ = await users.AccessFailedAsync(user);
                 }
+
+                return true;
             },
             cancellationToken);
         return Result.Failure(IdentityErrors.InvalidCredentials);
-    }
-
-    /// <summary>
-    /// Saves; when another request changed the user first, reloads it, applies <paramref name="reapply"/> to the current
-    /// row and saves again.
-    /// </summary>
-    private async Task<bool> SaveAsync(User user, Func<Task> reapply, CancellationToken cancellationToken)
-    {
-        for (var attempt = 1; ; attempt++)
-        {
-            var saved = await context.SaveChangesResultAsync(cancellationToken);
-            if (saved.IsSuccess)
-            {
-                return true;
-            }
-
-            if (saved.Error != IdentityErrors.ConcurrencyConflict || attempt == _saveAttempts)
-            {
-                return false;
-            }
-
-            await context.Entry(user).ReloadAsync(cancellationToken);
-            await reapply();
-        }
     }
 }
