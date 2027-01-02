@@ -133,6 +133,18 @@ transaction. Concurrent commands on the same key queue on the lock, and each rea
   with `CancellationToken.None` after the save, so a client hanging up can't roll back an audited change.
 - One key per rule and owner (usually the tenant); never hold two keys at once.
 
+### Connections
+
+A command holds its connection while it waits for a lock, and the one that has the lock may need a second to read another
+module. So that a burst can't take every connection and leave nobody able to finish:
+
+- State-changing requests wait for their turn before they open one (`WriteLimits`, an endpoint filter): 8 at a time per
+  tenant and 32 per instance; a signed-in user's requests outside a tenant run one at a time. One that waits 10 seconds is
+  `503 PLATFORM_BUSY` with `Retry-After`, and changed nothing.
+- One instance's pools are at most 60 connections (`App`) and 20 (`Platform`), under PostgreSQL's default limit of 100. With
+  several instances, set `Maximum Pool Size` in each connection string so that they fit together, and keep
+  `WriteLimits:Total` at about half the `App` pool.
+
 ## Aggregate versions and child rows
 
 An aggregate's version is its root row's `xmin`. A change to only a child row (an alias, a role assignment) doesn't

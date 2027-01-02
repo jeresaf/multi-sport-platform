@@ -4,6 +4,7 @@ using SportsPlatform.BuildingBlocks.Actions;
 using SportsPlatform.BuildingBlocks.Api;
 using SportsPlatform.BuildingBlocks.Entitlements;
 using SportsPlatform.BuildingBlocks.Results;
+using SportsPlatform.Host.Api;
 using SportsPlatform.Host.Authorization;
 using SportsPlatform.Modules.Platform;
 using SportsPlatform.Modules.Platform.Contracts.Media;
@@ -15,7 +16,7 @@ namespace SportsPlatform.Host.OpenApi;
 /// <summary>
 /// Documents the 401s and 403s the pipeline answers before an endpoint runs, which a module can't declare itself: an
 /// action that needs a user can be <c>AUTH_UNAUTHENTICATED</c> (S03 D4); a state-changing request
-/// <c>AUTH_CSRF_REQUIRED</c> (D7); a platform or tenant action <c>AUTH_FORBIDDEN</c> (the evaluator), and a tenant action
+/// <c>AUTH_CSRF_REQUIRED</c> (D7) and, unless it may be anonymous, <c>PLATFORM_BUSY</c> (<see cref="WriteLimits"/>); a platform or tenant action <c>AUTH_FORBIDDEN</c> (the evaluator), and a tenant action
 /// also <c>AUTH_TENANT_FORBIDDEN</c> (tenant resolution), <c>TENANT_PROVISIONING</c> and, unless the action is available
 /// when blocked, <c>TENANT_BLOCKED</c> (access mode, Tenancy's codes; S03 D11), unless available when read-only,
 /// <c>TENANT_READ_ONLY</c> (S04 D8) and, when it names a boolean or level entitlement, <c>ENTITLEMENT_REQUIRED</c> (step 2,
@@ -98,6 +99,10 @@ internal static class PipelineErrorDocumentation
         if (changesState)
         {
             yield return AuthorizationErrors.CsrfRequired;
+            if (!action.AllowsAnonymous)
+            {
+                yield return CommonErrors.Busy;
+            }
         }
 
         if (action.Scope != ActionScope.Account)
