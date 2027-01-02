@@ -31,6 +31,7 @@ public sealed class SmtpOptions
 
     public string? Password { get; set; }
 
+    /// <summary>For the whole email, from connecting to the server's answer.</summary>
     public int TimeoutSeconds { get; set; } = 30;
 }
 
