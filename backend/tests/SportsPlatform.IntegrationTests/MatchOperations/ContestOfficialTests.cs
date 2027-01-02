@@ -187,7 +187,7 @@ public sealed class ContestOfficialTests(PostgresFixture fixture) : OfficialsTes
     }
 
     [Fact]
-    public async Task A_contest_that_is_off_holds_no_official_and_a_postponed_one_keeps_and_takes_them()
+    public async Task A_contest_that_is_off_or_over_holds_no_official_and_a_postponed_one_keeps_and_takes_them()
     {
         var setup = await PublishedAsync(entrants: 4);
         var contests = await ContestsAsync(setup.Tenant);
@@ -202,7 +202,7 @@ public sealed class ContestOfficialTests(PostgresFixture fixture) : OfficialsTes
         await AssignedAsync(setup.Owner, first, richard, Referee);
 
         await RemoveAllAsync(setup.Owner, sameTime);
-        foreach (var (status, holds) in new[] { ("ABANDONED", false), ("CANCELLED", false), ("LIVE", true), ("ENDED", true) })
+        foreach (var (status, holds) in new[] { ("ABANDONED", false), ("CANCELLED", false), ("LIVE", true), ("ENDED", false), ("CLOSED", false) })
         {
             await PublishContestAsync(setup, first, status);
             await SameTimeAsync(first, sameTime);

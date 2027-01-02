@@ -86,7 +86,7 @@ public sealed class ContestOfficialFlagTests(PostgresFixture fixture) : Official
 
         foreach (var (status, atFirst, atOther) in new[]
         {
-            ("NOT_STARTED", "CONFLICT", "CONFLICT"), ("LIVE", "CONFLICT", "CONFLICT"), ("ENDED", "CONFLICT", ""),
+            ("NOT_STARTED", "CONFLICT", "CONFLICT"), ("LIVE", "CONFLICT", "CONFLICT"), ("ENDED", "", ""), ("CLOSED", "", ""),
             ("CANCELLED", "", ""), ("ABANDONED", "", ""), ("DELAYED", "CONFLICT", "CONFLICT"),
         })
         {

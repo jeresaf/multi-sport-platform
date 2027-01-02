@@ -44,14 +44,23 @@ public sealed record ContestSchedule
 
         var zone = TimeZoneInfo.FindSystemTimeZoneById(timeZone);
         var local = date.ToDateTime(time);
-        if (zone.IsInvalidTime(local))
+
+        // Each offset in use around that time, tried back: an instant counts when the clocks show the time then. .NET's own
+        // IsInvalidTime misses a skipped time in the zones whose rule changes that year (America/Vancouver, 2026).
+        DateTimeOffset[] shown =
+        [
+            .. new[] { local.AddDays(-1), local, local.AddDays(1) }
+                .Select(zone.GetUtcOffset)
+                .Distinct()
+                .Select(offset => new DateTimeOffset(local, offset).ToUniversalTime())
+                .Where(instant => TimeZoneInfo.ConvertTime(instant, zone).DateTime == local),
+        ];
+        if (shown.Length == 0)
         {
             return null;
         }
 
-        // The larger offset is the clocks' first pass.
-        var offset = zone.IsAmbiguousTime(local) ? zone.GetAmbiguousTimeOffsets(local).Max() : zone.GetUtcOffset(local);
-        var startsAt = new DateTimeOffset(local, offset).ToUniversalTime();
+        var startsAt = shown.Min();
         return new ContestSchedule(startsAt, timeZone, date, startsAt + duration);
     }
 

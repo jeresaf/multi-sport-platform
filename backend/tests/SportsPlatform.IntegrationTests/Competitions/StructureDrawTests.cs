@@ -203,6 +203,34 @@ public sealed class StructureDrawTests(PostgresFixture fixture) : EditionsTest(f
         (await DrawAsync(setup.Owner, setup.League, setup.Edition, new { })).GetProperty("stale").GetBoolean().ShouldBeFalse();
     }
 
+    // The rules are frozen when registration opens, so they can't be changed once a team withdraws.
+    [Fact]
+    public async Task A_cup_with_a_third_place_contest_is_still_drawn_when_three_teams_are_left()
+    {
+        var (tenant, owner) = await FootballTenantAsync("kmsa", IdentityRoles.TenantOwner);
+        var league = await LeagueAsync(owner);
+        var body = Edition2027();
+        var rules = (Dictionary<string, object?>)body["rules"]!;
+        rules["template"] = new { code = "FOOTBALL_CUP" };
+        rules["format"] = new { code = "KNOCKOUT", parameters = new { seeding = "RANDOM", third_place_contest = true } };
+        rules["overrides"] = new Dictionary<string, object?>();
+        var edition = IdOf(await CreateEditionAsync(owner, league, body));
+        var registrations = new List<Guid>();
+        foreach (var name in _teams.Take(4))
+        {
+            var team = (await TeamRequests.SaveTeamAsync(App.Services, tenant, name, Football)).Id;
+            registrations.Add(IdOf(await EnterTeamAsync(owner, league, edition, team)));
+        }
+
+        RoundCodesOf(await DrawAsync(owner, league, edition, new { })).ShouldBe(["SEMI_FINALS", "THIRD_PLACE", "FINAL"]);
+
+        await DecideAsync(owner, league, edition, registrations[3], "withdraw");
+        RoundCodesOf(await DrawAsync(owner, league, edition, new { })).ShouldBe(["SEMI_FINALS", "FINAL"]);
+
+        static IEnumerable<string?> RoundCodesOf(JsonElement structure) => structure.GetProperty("stages").EnumerateArray()
+            .SelectMany(s => s.GetProperty("rounds").EnumerateArray()).Select(r => r.GetProperty("code").GetString());
+    }
+
     [Fact]
     public async Task The_draw_is_refused_on_a_published_structure_a_cancelled_edition_another_competition_s_edition_and_an_archived_competition()
     {

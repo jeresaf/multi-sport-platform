@@ -105,7 +105,8 @@ specifications 24 and 25.
   CONTEST_STATUS_INVALID`).
   - Refused: a person who isn't `ACTIVE`, or has no `ACTIVE` official profile with that role for the variant (`422
     OFFICIAL_NOT_QUALIFIED`); another assignment whose contest overlaps in time, from start to planned end, unless that
-    contest is `POSTPONED`, `CANCELLED` or `ABANDONED` (`409 OFFICIAL_CONFLICT`, naming the other contest only by its
+    contest is `POSTPONED`, `CANCELLED`, `ABANDONED`, `ENDED` or `CLOSED` (owner, 2026-12-30: an official is free once
+    their earlier contest has ended) (`409 OFFICIAL_CONFLICT`, naming the other contest only by its
     time to a caller who can't read it).
   - Needs `reviewed: true` (`422 OFFICIAL_REVIEW_REQUIRED`, listing them): `LICENCE_EXPIRED` on the contest's day, and
     `TEAM_INVOLVED`, a player or staff member of one of the two teams on that day.
