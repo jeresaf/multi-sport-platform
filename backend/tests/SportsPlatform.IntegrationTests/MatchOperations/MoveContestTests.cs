@@ -288,17 +288,17 @@ public sealed class MoveContestTests(PostgresFixture fixture) : LineupsTest(fixt
         await start.ShouldBeProblemAsync(HttpStatusCode.Forbidden, "TENANT_READ_ONLY");
     }
 
-    // D14: both wait on the contest's row, so the second is judged by what the first committed.
+    // D14: both wait on the contest's row before reading it, so the second is judged by the status the first committed. Without
+    // If-Match, whose refusal would hide a read made before the lock.
     [Theory]
     [InlineData("LIVE", "end", "interrupt")]
     [InlineData("LIVE", "end", "end")]
-    [InlineData("NOT_STARTED", "delay", "cancel")]
+    [InlineData("NOT_STARTED", "delay", "delay")]
     public async Task Of_two_moves_at_once_that_exclude_each_other_the_first_counts(string status, string first, string second)
     {
         var setup = await PublishedAsync(entrants: 2);
         var contest = (await ContestsAsync(setup.Tenant))[0].Id;
         await PutInAsync(setup, contest, status);
-        var version = VersionOf(await ContestAsync(setup, contest));
 
         HttpResponseMessage[] answers = [];
         await ExecuteAsync(setup.Tenant, async holding =>
@@ -307,8 +307,8 @@ public sealed class MoveContestTests(PostgresFixture fixture) : LineupsTest(fixt
             await holding.Database.ExecuteSqlAsync($"SELECT 1 FROM operations.contests WHERE id = {contest} FOR UPDATE", Ct);
             Task<HttpResponseMessage>[] running =
             [
-                setup.Owner.SendAsync(MoveRequest(MovePath(setup, contest, first), first, version), Ct),
-                setup.Owner.SendAsync(MoveRequest(MovePath(setup, contest, second), second, version), Ct),
+                setup.Owner.SendAsync(MoveRequest(MovePath(setup, contest, first), first), Ct),
+                setup.Owner.SendAsync(MoveRequest(MovePath(setup, contest, second), second), Ct),
             ];
             var deadline = DateTimeOffset.UtcNow.AddSeconds(30);
             while (await WaitingOnRowsAsync(holding) < running.Length)
@@ -323,7 +323,8 @@ public sealed class MoveContestTests(PostgresFixture fixture) : LineupsTest(fixt
             answers = await Task.WhenAll(running);
         });
 
-        answers.Select(a => a.StatusCode).ShouldBe([HttpStatusCode.OK, HttpStatusCode.Conflict], ignoreOrder: true);
+        answers.Count(a => a.StatusCode == HttpStatusCode.OK).ShouldBe(1);
+        await answers.Single(a => a.StatusCode != HttpStatusCode.OK).ShouldBeProblemAsync(HttpStatusCode.Conflict, "CONTEST_STATUS_INVALID");
         (await InTenantAsync(setup.Tenant, context => context.Set<ContestStatusChange>().CountAsync(Ct))).ShouldBe(1);
         Array.ForEach(answers, a => a.Dispose());
     }

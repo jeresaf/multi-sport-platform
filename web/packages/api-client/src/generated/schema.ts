@@ -5450,7 +5450,7 @@ export interface components {
             version?: null | number;
         };
         /**
-         * @description Why a published fixture is postponed or cancelled (S10 D14): the reason is kept permanently and must not contain personal
+         * @description Why a published fixture is postponed or cancelled (S10 D14), or moved in another way that needs a reason (S11 D13): the reason is kept permanently and must not contain personal
          *     data; `publicNote` is what fans may read.
          */
         ChangeContestStatusRequest: {

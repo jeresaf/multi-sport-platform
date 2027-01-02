@@ -593,3 +593,6 @@ plan, the rest the builder's)
 - `contest.reopen` is refused on a read-only tenant, and `contest.delay` too, since a start would be.
 - An end is never stored before the start, should two servers' clocks differ.
 - No migration: T5b's constraints already allow these moves.
+- Reopening doesn't check officials again: an official freed by the end and since assigned elsewhere at that time stays on both, and the
+  officials' read shows the conflict.
+- The Fixtures tab offers Postpone and Cancel only for a contest that hasn't started. T6 adds them for a delayed one, with the other moves.
