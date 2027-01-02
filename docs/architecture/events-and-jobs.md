@@ -85,18 +85,20 @@ OutboxProcessor (hosted service, polls ~500 ms, batches, FOR UPDATE SKIP LOCKED)
   stored in the inbox: never rename it. Each delivery gets its own scope (tenant and correlation set from the
   envelope) and a transaction on `TContext`: skip if the inbox has the message, else handle, add the inbox row, save,
   commit. The consumer changes data through `TContext` and does not commit itself.
-- **Processor.** `OutboxProcessor.ProcessOnceAsync` takes each module in turn (a module that fails is logged and
-  skipped): in one transaction it claims up to `BatchSize` due `PENDING` messages (`next_attempt_at <= now`, by
+- **Processor.** `OutboxProcessor.ProcessModuleOnceAsync` takes one module (`ProcessOnceAsync` each in turn, for tests
+  and tools; a module that fails is logged and skipped): in one transaction it claims up to `BatchSize` due `PENDING` messages (`next_attempt_at <= now`, by
   `sequence`, `FOR UPDATE SKIP LOCKED`) that have no earlier message of the same aggregate still un-`PROCESSED`,
   delivers each to its consumers, records the outcome and commits. A message is `PROCESSED` when every consumer succeeded
   (or there is none). Any failure (exception, unreadable payload) is a failed attempt: retried after 2, 4, 8 … s
   (capped at 5 min), `FAILED` after `MaxAttempts` (state machine in docs/domain/state-machines.md). Consumers that
   already succeeded are skipped on retry by their inbox. `last_error` keeps consumer, exception type and message
   (2,000 characters), so exception messages must not contain personal data.
-- **Hosting.** The Platform module's hosted service calls the processor every `PollInterval`, and again straight
+- **Hosting.** The Platform module's hosted service polls each module on its own, so a slow consumer (an email the
+  mail server doesn't take) holds up its own module only: it calls the processor every `PollInterval`, and again straight
   away while a call attempted something (so a burst for one aggregate doesn't wait a tick per message). Settings (section
   `Outbox`): `Enabled` (true; false in `Testing`, where tests call the processor), `PollInterval` (500 ms),
-  `BatchSize` (50), `MaxAttempts` (10). A module whose outbox can't be processed (database down, schema not
+  `BatchSize` (50), `MaxBatchTime` (10 s; what a batch hasn't delivered by then stays due for the next), `MaxAttempts`
+  (10). An email has `Email:Smtp:TimeoutSeconds` (30) in all, from connecting to the server's answer. A module whose outbox can't be processed (database down, schema not
   migrated) is logged and skipped for 1, 2, 4 … 30 s (`OutboxModuleBackoff`), reset by its first success; the other
   modules keep their normal pace. A message with no consumers is logged at Debug.
 - **Ordering.** A batch holds at most one message per aggregate, so an aggregate's messages are delivered one per
@@ -123,7 +125,7 @@ OutboxProcessor (hosted service, polls ~500 ms, batches, FOR UPDATE SKIP LOCKED)
   through that module's DbContext, never across schemas; the Platform module maps the endpoints. Fix the cause before
   re-driving: a message that fails again ends `FAILED` again after `MaxAttempts`.
 - **Sizing.** The claim transaction stays open while its batch is delivered, and every delivery uses a second
-  connection: count about two pooled connections per poll.
+  connection: count about two pooled connections per module.
 
 ### Audit as built (S01-T6a)
 
