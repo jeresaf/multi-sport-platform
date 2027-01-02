@@ -4,7 +4,7 @@ using FluentValidation;
 namespace SportsPlatform.Modules.MatchOperations.Features.Fixtures.ChangeContestStatus;
 
 /// <summary>
-/// Why a published fixture is postponed or cancelled (S10 D14): the reason is kept permanently and must not contain personal
+/// Why a published fixture is postponed or cancelled (S10 D14), or moved in another way that needs a reason (S11 D13): the reason is kept permanently and must not contain personal
 /// data; <c>publicNote</c> is what fans may read.
 /// </summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]

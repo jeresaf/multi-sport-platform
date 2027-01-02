@@ -13,6 +13,7 @@ using SportsPlatform.Modules.MatchOperations.Features.Contests;
 using SportsPlatform.Modules.MatchOperations.Features.Contests.GetContest;
 using SportsPlatform.Modules.MatchOperations.Features.Contests.Lineups;
 using SportsPlatform.Modules.MatchOperations.Features.Contests.ListContests;
+using SportsPlatform.Modules.MatchOperations.Features.Contests.MoveContest;
 using SportsPlatform.Modules.MatchOperations.Features.Contests.Officials;
 using SportsPlatform.Modules.MatchOperations.Features.Contests.Readiness;
 using SportsPlatform.Modules.MatchOperations.Features.Contests.StartContest;
@@ -130,6 +131,7 @@ public sealed class MatchOperationsModule : IModule
         services.AddSingleton<IValidator<OverrideReadinessRequest>, OverrideReadinessRequestValidator>();
         services.AddScoped<OverrideReadinessHandler>();
         services.AddScoped<StartContestHandler>();
+        services.AddScoped<MoveContestHandler>();
         services.AddSeeder<DemoFixtureSeeder>();
     }
 
@@ -167,6 +169,7 @@ public sealed class MatchOperationsModule : IModule
         ListLineupHistoryEndpoint.Map(contest);
         OverrideReadinessEndpoint.Map(contest);
         StartContestEndpoint.Map(contest);
+        MoveContestEndpoints.Map(contest);
         ListContestsEndpoints.Map(groups.Admin);
 
         var policies = FixturePoliciesEndpoints.Group(groups.Admin);

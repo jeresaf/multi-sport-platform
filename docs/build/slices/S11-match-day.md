@@ -352,13 +352,13 @@ Acceptance:
       edition not in progress can't be overridden (tests).
 - [x] Starting locks the approved lineups, leaves an unapproved one as it is, and records the rules version and
       coverage; an amendment made after the start changes neither (tests).
-- [ ] Every pair of statuses is tested: allowed moves write history, audit and event; the rest change nothing (tests).
+- [x] Every pair of statuses is tested: allowed moves write history, audit and event; the rest change nothing (tests).
 - [x] A start and a cancellation at once can't both succeed (test).
 - [x] Cancelling an edition with a live contest abandons it, once (test).
 - [ ] The first start locks both teams' approved rosters, once, and skips any other status, a removed entrant and a
       cancelled edition without failing (tests).
-- [ ] A cancelled edition's ended contest can't be reopened; an archived competition's live one can be ended (tests).
-- [ ] On a read-only tenant a live contest can be ended and no contest can be started (tests).
+- [x] A cancelled edition's ended contest can't be reopened; an archived competition's live one can be ended (tests).
+- [x] On a read-only tenant a live contest can be ended and no contest can be started (tests).
 
 ### T6 — Admin screens (~5 PRs, about 3,000 lines)
 Deliver:
@@ -584,3 +584,15 @@ plan, the rest the builder's)
 - The database refuses a start time without a rules version and coverage, and a contest being played without them. It allows a contest that is over without any of the three,
   since past results are entered by hand (`contest.record_historical_result`).
 - D15's reopen guard is tested; nothing had to be built.
+
+**S11-T5c** (2027-01-02; the defaults are the owner's on T5c's plan, the rest the builder's)
+- Only the start names `LIVE_SCORING`: a match that was started can finish after a change of plan.
+- Reopening clears the end time and keeps the start time, rules version, coverage and locked lineups. It has no time limit until results
+  come with S13.
+- A past contest entered by hand has no start, so it can't be reopened to `LIVE`.
+- `contest.reopen` is refused on a read-only tenant, and `contest.delay` too, since a start would be.
+- An end is never stored before the start, should two servers' clocks differ.
+- No migration: T5b's constraints already allow these moves.
+- Reopening doesn't check officials again: an official freed by the end and since assigned elsewhere at that time stays on both, and the
+  officials' read shows the conflict.
+- The Fixtures tab offers Postpone and Cancel only for a contest that hasn't started. T6 adds them for a delayed one, with the other moves.

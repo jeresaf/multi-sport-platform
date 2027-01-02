@@ -371,7 +371,11 @@ granted with `lineup.read` and scopable as `contest.read`. S11-T4b2: `lineup.lat
 S11-T5a: `contest.readiness.override` (`REQUIRED_WITH_REASON`), granted with `contest.read` and scopable as it is, for
 `TENANT_OWNER`, `TENANT_ADMIN` and `COMPETITION_MANAGER`, never a scorer. S11-T5b: `contest.start` (`REQUIRED`, entitlement
 `LIVE_SCORING`) for the same roles and `SCORER`, granted with `contest.read`; not on a read-only tenant. `contest.abandon`
-(`REQUIRED_WITH_REASON`) for the managers only: until its endpoint comes with T5c, only the system uses it, for a cancelled edition.
+(`REQUIRED_WITH_REASON`) for the managers only; the system uses it too, for a cancelled edition. S11-T5c: `contest.delay`, `.interrupt`
+(`REQUIRED_WITH_REASON`), `.resume` and `.end` (`REQUIRED`) for the managers and `SCORER`; `contest.suspend` and `.reopen`
+(`REQUIRED_WITH_REASON`) for the managers only. All are granted with `contest.read` and scopable as it is, and none names an entitlement, so a
+match that was started can finish after a change of plan. `.interrupt`, `.resume`, `.suspend`, `.abandon` and `.end` stay available while
+read-only (Q96); `.start`, `.delay` and `.reopen` don't.
 S11-T4c: `TEAM_MANAGER` holds `lineup.read`, `.candidates`, `.update` and `.submit` at its team, for the team's own door
 `/teams/{teamId}/contests/{contestId}/lineup`, and never `.approve`, `.return` or `.late_change`. A role at a team doesn't reach the
 contest's door (Q99): that is `403 AUTH_FORBIDDEN`, and a contest the team isn't in is `404 CONTEST_NOT_FOUND` at the team's. The

@@ -270,7 +270,7 @@
     {
       "code": "contest.cancel",
       "module": "Match Operations",
-      "description": "Cancel a published fixture that hasn't started or is postponed, with a reason; it can't be undone, only replaced.",
+      "description": "Cancel a published fixture that hasn't started, or is delayed or postponed, with a reason; it can't be undone, only replaced.",
       "scope": "TENANT",
       "scopableBy": [
         "TENANT",
@@ -284,6 +284,63 @@
       "availableWhenReadOnly": false,
       "grantedToEveryMember": false,
       "since": "S10"
+    },
+    {
+      "code": "contest.delay",
+      "module": "Match Operations",
+      "description": "Delay a published fixture that hasn't started, with a reason: it starts later than planned.",
+      "scope": "TENANT",
+      "scopableBy": [
+        "TENANT",
+        "COMPETITION",
+        "CONTEST"
+      ],
+      "audit": "REQUIRED_WITH_REASON",
+      "entitlement": null,
+      "idempotent": false,
+      "allowsAnonymous": false,
+      "availableWhenBlocked": false,
+      "availableWhenReadOnly": false,
+      "grantedToEveryMember": false,
+      "since": "S11"
+    },
+    {
+      "code": "contest.end",
+      "module": "Match Operations",
+      "description": "End a fixture that is being played.",
+      "scope": "TENANT",
+      "scopableBy": [
+        "TENANT",
+        "COMPETITION",
+        "CONTEST"
+      ],
+      "audit": "REQUIRED",
+      "entitlement": null,
+      "idempotent": false,
+      "allowsAnonymous": false,
+      "availableWhenBlocked": false,
+      "availableWhenReadOnly": true,
+      "grantedToEveryMember": false,
+      "since": "S11"
+    },
+    {
+      "code": "contest.interrupt",
+      "module": "Match Operations",
+      "description": "Interrupt a fixture that is being played, with a reason: play is expected to go on.",
+      "scope": "TENANT",
+      "scopableBy": [
+        "TENANT",
+        "COMPETITION",
+        "CONTEST"
+      ],
+      "audit": "REQUIRED_WITH_REASON",
+      "entitlement": null,
+      "idempotent": false,
+      "allowsAnonymous": false,
+      "availableWhenBlocked": false,
+      "availableWhenReadOnly": true,
+      "grantedToEveryMember": false,
+      "since": "S11"
     },
     {
       "code": "contest.official.assign",
@@ -345,7 +402,7 @@
     {
       "code": "contest.postpone",
       "module": "Match Operations",
-      "description": "Postpone a published fixture that hasn't started, with a reason: it has no date until it is rescheduled.",
+      "description": "Postpone a published fixture that hasn't started or is delayed, with a reason: it has no date until it is rescheduled.",
       "scope": "TENANT",
       "scopableBy": [
         "TENANT",
@@ -399,6 +456,44 @@
       "since": "S11"
     },
     {
+      "code": "contest.reopen",
+      "module": "Match Operations",
+      "description": "Take a fixture back to being played after its end, with a reason, for example when it was ended by mistake.",
+      "scope": "TENANT",
+      "scopableBy": [
+        "TENANT",
+        "COMPETITION",
+        "CONTEST"
+      ],
+      "audit": "REQUIRED_WITH_REASON",
+      "entitlement": null,
+      "idempotent": false,
+      "allowsAnonymous": false,
+      "availableWhenBlocked": false,
+      "availableWhenReadOnly": false,
+      "grantedToEveryMember": false,
+      "since": "S11"
+    },
+    {
+      "code": "contest.resume",
+      "module": "Match Operations",
+      "description": "Resume a fixture that was interrupted or suspended.",
+      "scope": "TENANT",
+      "scopableBy": [
+        "TENANT",
+        "COMPETITION",
+        "CONTEST"
+      ],
+      "audit": "REQUIRED",
+      "entitlement": null,
+      "idempotent": false,
+      "allowsAnonymous": false,
+      "availableWhenBlocked": false,
+      "availableWhenReadOnly": true,
+      "grantedToEveryMember": false,
+      "since": "S11"
+    },
+    {
       "code": "contest.start",
       "module": "Match Operations",
       "description": "Start a published fixture that is ready: its approved lineups are locked, and its rules version and coverage fixed.",
@@ -414,6 +509,25 @@
       "allowsAnonymous": false,
       "availableWhenBlocked": false,
       "availableWhenReadOnly": false,
+      "grantedToEveryMember": false,
+      "since": "S11"
+    },
+    {
+      "code": "contest.suspend",
+      "module": "Match Operations",
+      "description": "Suspend an interrupted fixture, with a reason: it isn't known when play goes on.",
+      "scope": "TENANT",
+      "scopableBy": [
+        "TENANT",
+        "COMPETITION",
+        "CONTEST"
+      ],
+      "audit": "REQUIRED_WITH_REASON",
+      "entitlement": null,
+      "idempotent": false,
+      "allowsAnonymous": false,
+      "availableWhenBlocked": false,
+      "availableWhenReadOnly": true,
       "grantedToEveryMember": false,
       "since": "S11"
     },

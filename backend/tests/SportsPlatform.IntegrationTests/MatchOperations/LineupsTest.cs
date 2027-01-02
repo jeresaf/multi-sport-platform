@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SportsPlatform.BuildingBlocks.Actions;
 using SportsPlatform.BuildingBlocks.Actors;
+using SportsPlatform.BuildingBlocks.Persistence;
 using SportsPlatform.BuildingBlocks.Tenancy;
 using SportsPlatform.IntegrationTests.Api;
 using SportsPlatform.IntegrationTests.Audit;
@@ -14,6 +15,7 @@ using SportsPlatform.IntegrationTests.Identity;
 using SportsPlatform.IntegrationTests.Infrastructure;
 using SportsPlatform.IntegrationTests.Registry;
 using SportsPlatform.IntegrationTests.TeamOperations;
+using SportsPlatform.IntegrationTests.Tenancy;
 using SportsPlatform.Modules.Competitions.Domain.Editions;
 using SportsPlatform.Modules.Competitions.Infrastructure;
 using SportsPlatform.Modules.MatchOperations.Domain;
@@ -24,6 +26,7 @@ using SportsPlatform.Modules.Registry.Domain.People.Profiles;
 using SportsPlatform.Modules.SportsConfiguration.Contracts.Hashing;
 using SportsPlatform.Modules.TeamOperations.Domain.PlayerMemberships;
 using SportsPlatform.Modules.TeamOperations.Infrastructure;
+using SportsPlatform.Modules.Tenancy.Features.Access;
 using static SportsPlatform.IntegrationTests.Competitions.EditionRequests;
 using static SportsPlatform.IntegrationTests.Identity.MembershipTestData;
 
@@ -120,6 +123,21 @@ public abstract class LineupsTest(PostgresFixture fixture) : FixturesTest(fixtur
 
     protected async Task<HttpClient> MemberAsync(Setup setup, string mailbox, string role, AssignmentScope scope, Guid? id = null) =>
         App.ClientFor((await CreateMemberAsync(App.Services, setup.Tenant, mailbox, Ct, (role, scope, id))).UserId, setup.Tenant);
+
+    /// <summary>Overrides the plan's <c>LIVE_SCORING</c>: off first, then on again.</summary>
+    protected async Task SetLiveScoringAsync(Setup setup, bool on)
+    {
+        await ExecuteAsync(
+            DatabaseRoles.App,
+            $"SELECT set_config('app.tenant_id', '{setup.Tenant}', false); " +
+            (on
+                ? "UPDATE tenancy.tenant_entitlement_overrides SET value = '{\"enabled\": true}' WHERE entitlement_code = 'LIVE_SCORING'"
+                : "INSERT INTO tenancy.tenant_entitlement_overrides (id, tenant_id, entitlement_code, value, reason, " +
+                  "created_at, created_by, updated_at, updated_by) " +
+                  $"VALUES ('{Guid.CreateVersion7()}', '{setup.Tenant}', 'LIVE_SCORING', '{{\"enabled\": false}}', 'Results only this season', " +
+                  $"now(), '{TenantTestData.StaffId}', now(), '{TenantTestData.StaffId}')"));
+        App.Services.GetRequiredService<TenantAccessCache>().Clear(setup.Tenant);
+    }
 
     protected async Task<List<AuditEntry>> LineupAuditAsync()
     {

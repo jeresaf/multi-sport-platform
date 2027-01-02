@@ -476,7 +476,12 @@ set by the result workflow; a replay is a new contest linked by `replay_of_conte
 
 **As built (S11-T5b):** `contest.start` moves `NOT_STARTED` or `DELAYED` to `LIVE` once the contest is ready (`409 CONTEST_NOT_READY`) and its
 day has come where it is played (`409 CONTEST_START_TOO_EARLY`). It fixes the start time, the rules version and the coverage. Cancelling an edition
-cancels its contests that haven't started and moves those being played to `ABANDONED`, as the system. A start has no reason. The other moves come with S11-T5c.
+cancels its contests that haven't started and moves those being played to `ABANDONED`, as the system. A start has no reason.
+
+**As built (S11-T5c):** the other moves above, each an action of its own; resuming and ending take no reason either. A delayed contest keeps its
+schedule and is rescheduled only once postponed. `ENDED → LIVE` clears the end time and keeps what the start fixed; a past contest entered by hand
+was never started here and can't be reopened. A cancelled edition's contests take no move. An archived competition's may finish, but aren't delayed
+or reopened. `CLOSED` and the moves around a result come with S13.
 
 ### Readiness (derived, as built in S11-T5a)
 

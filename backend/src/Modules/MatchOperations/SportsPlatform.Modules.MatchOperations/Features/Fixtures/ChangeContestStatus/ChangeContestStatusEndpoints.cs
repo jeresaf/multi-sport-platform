@@ -30,13 +30,13 @@ internal static class ChangeContestStatusEndpoints
             fixtures.MapPost("/{contestId:guid}/postpone", Move(ContestStatus.Postponed)),
             "PostponeFixture",
             "Postpone a published fixture",
-            "A fixture that hasn't started has no date until it is rescheduled; its last one stays in `scheduleVersions`.",
+            "A fixture that hasn't started, or is delayed, has no date until it is rescheduled; its last one stays in `scheduleVersions`.",
             MatchOperationsActions.ContestPostpone);
         Describe(
             fixtures.MapPost("/{contestId:guid}/cancel", Move(ContestStatus.Cancelled)),
             "CancelFixture",
             "Cancel a published fixture",
-            "A fixture that hasn't started, or is postponed, is off for good. Once every fixture of its pairing is cancelled, POST " +
+            "A fixture that hasn't started, or is delayed or postponed, is off for good. Once every fixture of its pairing is cancelled, POST " +
             "…/fixtures adds a replacement.",
             MatchOperationsActions.ContestCancel);
     }

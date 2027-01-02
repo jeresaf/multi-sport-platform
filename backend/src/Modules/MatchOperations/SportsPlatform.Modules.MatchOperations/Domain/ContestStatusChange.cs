@@ -38,7 +38,7 @@ public sealed class ContestStatusChange : Entity, ITenantOwned
 
     public ContestStatus ToStatus { get; private set; }
 
-    /// <summary>For the organisation only; null for a start, which needs none (S11 D13).</summary>
+    /// <summary>For the organisation only; null for a start, a resume and an end, which need none (S11 D13).</summary>
     public string? Reason { get; private set; }
 
     /// <summary>What fans may read of it.</summary>

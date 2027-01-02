@@ -6,15 +6,14 @@ at the start of every review.
 ## Now
 
 - **Current slice:** S11 — Match day (docs/build/slices/S11-match-day.md, written by the S10 slice review). S00–S10 are done
-- **Current task:** S11-T5b — starting a contest (in review)
-- **Next:** S11-T5c — the other moves
+- **Current task:** S11-T5c — the other moves (in review)
+- **Next:** S11-T5d — the first-contest roster lock
 - **Blocked on:** —
 
 ## Next up
 
-1. S11-T5c — the other moves (S11 D13, D18)
-2. S11-T5d — the first-contest roster lock (S11 D16)
-3. S11-T6 — admin screens (S11 D22)
+1. S11-T5d — the first-contest roster lock (S11 D16)
+2. S11-T6 — admin screens (S11 D22)
 
 ## Log
 
@@ -263,6 +262,7 @@ at the start of every review.
 | 2026-12-30 | FIX-11 | #250 | A slow mail server no longer holds up other modules' events: each module's outbox is polled on its own, a batch stops after 10 s (`Outbox:MaxBatchTime`), an email has its timeout in all | Identity's own events still wait behind its slow emails, up to 10 s and one email at a time |
 | 2026-12-30 | FIX-12 | #251 | A knockout with a third-place contest is drawn without it below four entrants; officials are free once their earlier contest has ended; clock times skipped in zones whose rules change are refused; demo seeding runs again after an edition is cancelled and its label reused; invitations only to addresses an email can be sent to | Review of PRs 190–240, step 12 (backend). Published fixtures outside changed edition dates stay unflagged, as S10 D10 says (drafts only) |
 | 2026-12-30 | FIX-13 | #252 | The Rules tab shows the frozen rules after a move; a refused draw order reads the entrants again; no role chosen twice; searches say when a record is already chosen or more were found; a cancelled fixture promises no venue or time; numbers kept as typed; You've joined stays after a reconnect; Reload reads consents again | Review of PRs 190–240, step 12 (web) |
+| 2027-01-02 | S11-T5c | #253 | `POST /contests/{contestId}/{delay\|interrupt\|resume\|suspend\|abandon\|end\|reopen}`, each its own action with history, audit and `ContestStatusChanged.V1`; the scorer suspends, abandons and reopens nothing; what a started match needs to finish works while read-only and in an archived competition; a delayed contest can be postponed | The start alone names `LIVE_SCORING`; reopening has no time limit until S13; a past match entered by hand isn't reopened (owner). No migration, error code, event or package. Screens come with T6 |
 
 ## Deviations from spec (agreed)
 
