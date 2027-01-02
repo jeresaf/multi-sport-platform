@@ -105,26 +105,67 @@ public sealed class ContestTests
         contest.DomainEvents.OfType<ContestMoved>().ShouldHaveSingleItem().OldStartsAt.ShouldBe(schedule.StartsAt);
     }
 
-    // docs/domain/state-machines.md, contest status; the moves of S11-T5c join them.
+    // docs/domain/state-machines.md, contest status; closing and what follows a result come with S13.
     [Fact]
     public void A_contest_moves_only_as_its_status_allows()
     {
         (ContestStatus From, ContestStatus To)[] allowed =
         [
             (ContestStatus.NotStarted, ContestStatus.Live), (ContestStatus.Delayed, ContestStatus.Live),
-            (ContestStatus.NotStarted, ContestStatus.Postponed),
+            (ContestStatus.NotStarted, ContestStatus.Delayed),
+            (ContestStatus.NotStarted, ContestStatus.Postponed), (ContestStatus.Delayed, ContestStatus.Postponed),
             (ContestStatus.NotStarted, ContestStatus.Cancelled), (ContestStatus.Delayed, ContestStatus.Cancelled), (ContestStatus.Postponed, ContestStatus.Cancelled),
+            (ContestStatus.Live, ContestStatus.Interrupted), (ContestStatus.Interrupted, ContestStatus.Suspended),
+            (ContestStatus.Interrupted, ContestStatus.Live), (ContestStatus.Suspended, ContestStatus.Live),
+            (ContestStatus.Live, ContestStatus.Ended), (ContestStatus.Ended, ContestStatus.Live),
             (ContestStatus.Live, ContestStatus.Abandoned), (ContestStatus.Interrupted, ContestStatus.Abandoned), (ContestStatus.Suspended, ContestStatus.Abandoned),
         ];
         var statuses = Enum.GetValues<ContestStatus>();
 
         (from f in statuses from t in statuses where In(f).CanChangeTo(t) select (f, t)).ShouldBe(allowed, ignoreOrder: true);
         statuses.Where(s => In(s).CanStart).ShouldBe([ContestStatus.NotStarted, ContestStatus.Delayed], ignoreOrder: true);
+        statuses.Where(s => In(s).CanResume).ShouldBe([ContestStatus.Interrupted, ContestStatus.Suspended], ignoreOrder: true);
+        statuses.Where(s => In(s).CanReopen).ShouldBe([ContestStatus.Ended]);
+        In(ContestStatus.Ended, started: false).CanReopen.ShouldBeFalse("a past contest entered by hand was never played here");
         Add(Planned(null, _swifts, _kestrels)).CanStart.ShouldBeFalse("a draft doesn't start");
         foreach (var status in statuses.Except([ContestStatus.NotStarted, ContestStatus.Delayed]))
         {
             Should.Throw<InvalidOperationException>(() => In(status).Start(1, CoverageLevel.Basic, SystemActor.Instance, _now));
         }
+
+        // Three moves lead to LIVE, each from its own statuses.
+        Should.Throw<InvalidOperationException>(() => In(ContestStatus.Ended).Resume(SystemActor.Instance, _now));
+        Should.Throw<InvalidOperationException>(() => In(ContestStatus.NotStarted).Resume(SystemActor.Instance, _now));
+        Should.Throw<InvalidOperationException>(() => In(ContestStatus.Suspended).Reopen("Ended by mistake", null, SystemActor.Instance, _now));
+    }
+
+    [Fact]
+    public void A_contest_ended_by_mistake_goes_on_as_it_was_started_and_ends_again()
+    {
+        var contest = Published();
+        contest.Delay(" Late bus ", " Starts late ", SystemActor.Instance, _now);
+        contest.Start(2, CoverageLevel.Standard, SystemActor.Instance, _now);
+        contest.Interrupt("Lightning", null, SystemActor.Instance, _now.AddMinutes(10));
+        contest.Suspend("More lightning", null, SystemActor.Instance, _now.AddMinutes(20));
+        contest.Resume(SystemActor.Instance, _now.AddMinutes(60));
+        contest.End(SystemActor.Instance, _now.AddMinutes(90));
+        contest.EndedAt.ShouldBe(_now.AddMinutes(90));
+        Should.Throw<ArgumentException>(() => contest.Reopen(" ", null, SystemActor.Instance, _now));
+
+        contest.Reopen("Ended by mistake", null, SystemActor.Instance, _now.AddMinutes(91));
+        (contest.Status, contest.StartedAt, contest.EndedAt, contest.RulesVersion, contest.Coverage)
+            .ShouldBe((ContestStatus.Live, _now, null, 2, CoverageLevel.Standard));
+
+        // By another server's clock, behind the one that started it.
+        contest.End(SystemActor.Instance, _now.AddSeconds(-1));
+        contest.EndedAt.ShouldBe(_now);
+        contest.StatusChanges.Select(c => (c.ToStatus, c.Reason, c.PublicNote)).ShouldBe(
+        [
+            (ContestStatus.Delayed, "Late bus", "Starts late"), (ContestStatus.Live, null, null), (ContestStatus.Interrupted, "Lightning", null),
+            (ContestStatus.Suspended, "More lightning", null), (ContestStatus.Live, null, null), (ContestStatus.Ended, null, null),
+            (ContestStatus.Live, "Ended by mistake", null), (ContestStatus.Ended, null, null),
+        ]);
+        contest.DomainEvents.OfType<ContestStatusMoved>().Count().ShouldBe(8);
     }
 
     [Fact]
@@ -170,11 +211,16 @@ public sealed class ContestTests
         return contest;
     }
 
-    // Some statuses have no move that leads there yet.
-    private static Contest In(ContestStatus status)
+    // Some statuses have no move that leads there yet. One that has started has its start, unless it was entered by hand.
+    private static Contest In(ContestStatus status, bool started = true)
     {
         var contest = Published();
         typeof(Contest).GetProperty(nameof(Contest.Status))!.SetValue(contest, status);
+        if (started && contest.HasStarted)
+        {
+            typeof(Contest).GetProperty(nameof(Contest.StartedAt))!.SetValue(contest, _now);
+        }
+
         return contest;
     }
 

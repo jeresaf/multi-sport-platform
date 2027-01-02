@@ -60,10 +60,69 @@ public static class MatchOperationsActions
         scopableBy: _contestScopes,
         grantedWith: ["contest.read"]);
 
-    // Its endpoint comes with S11-T5c. Until then only a cancelled edition's contests are abandoned, by the system (D15).
+    // The moves after the start name no entitlement, and those a match needs to finish stay available while read-only (S11 D18):
+    // a match that was started is never stuck. The system abandons a cancelled edition's contests too (D15).
     public static readonly ActionDefinition ContestAbandon = new(
         "contest.abandon",
         "Abandon a fixture that is being played, or was interrupted or suspended, with a reason: it isn't played on.",
+        ActionScope.Tenant,
+        AuditRequirement.RequiredWithReason,
+        since: "S11",
+        scopableBy: _contestScopes,
+        availableWhenReadOnly: true,
+        grantedWith: ["contest.read"]);
+
+    public static readonly ActionDefinition ContestDelay = new(
+        "contest.delay",
+        "Delay a published fixture that hasn't started, with a reason: it starts later than planned.",
+        ActionScope.Tenant,
+        AuditRequirement.RequiredWithReason,
+        since: "S11",
+        scopableBy: _contestScopes,
+        grantedWith: ["contest.read"]);
+
+    public static readonly ActionDefinition ContestEnd = new(
+        "contest.end",
+        "End a fixture that is being played.",
+        ActionScope.Tenant,
+        AuditRequirement.Required,
+        since: "S11",
+        scopableBy: _contestScopes,
+        availableWhenReadOnly: true,
+        grantedWith: ["contest.read"]);
+
+    public static readonly ActionDefinition ContestInterrupt = new(
+        "contest.interrupt",
+        "Interrupt a fixture that is being played, with a reason: play is expected to go on.",
+        ActionScope.Tenant,
+        AuditRequirement.RequiredWithReason,
+        since: "S11",
+        scopableBy: _contestScopes,
+        availableWhenReadOnly: true,
+        grantedWith: ["contest.read"]);
+
+    public static readonly ActionDefinition ContestReopen = new(
+        "contest.reopen",
+        "Take a fixture back to being played after its end, with a reason, for example when it was ended by mistake.",
+        ActionScope.Tenant,
+        AuditRequirement.RequiredWithReason,
+        since: "S11",
+        scopableBy: _contestScopes,
+        grantedWith: ["contest.read"]);
+
+    public static readonly ActionDefinition ContestResume = new(
+        "contest.resume",
+        "Resume a fixture that was interrupted or suspended.",
+        ActionScope.Tenant,
+        AuditRequirement.Required,
+        since: "S11",
+        scopableBy: _contestScopes,
+        availableWhenReadOnly: true,
+        grantedWith: ["contest.read"]);
+
+    public static readonly ActionDefinition ContestSuspend = new(
+        "contest.suspend",
+        "Suspend an interrupted fixture, with a reason: it isn't known when play goes on.",
         ActionScope.Tenant,
         AuditRequirement.RequiredWithReason,
         since: "S11",
@@ -193,7 +252,7 @@ public static class MatchOperationsActions
 
     public static readonly ActionDefinition ContestPostpone = new(
         "contest.postpone",
-        "Postpone a published fixture that hasn't started, with a reason: it has no date until it is rescheduled.",
+        "Postpone a published fixture that hasn't started or is delayed, with a reason: it has no date until it is rescheduled.",
         ActionScope.Tenant,
         AuditRequirement.RequiredWithReason,
         since: "S10",
@@ -202,7 +261,7 @@ public static class MatchOperationsActions
 
     public static readonly ActionDefinition ContestCancel = new(
         "contest.cancel",
-        "Cancel a published fixture that hasn't started or is postponed, with a reason; it can't be undone, only replaced.",
+        "Cancel a published fixture that hasn't started, or is delayed or postponed, with a reason; it can't be undone, only replaced.",
         ActionScope.Tenant,
         AuditRequirement.RequiredWithReason,
         since: "S10",

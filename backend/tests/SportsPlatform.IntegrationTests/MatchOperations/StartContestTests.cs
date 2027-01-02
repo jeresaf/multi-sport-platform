@@ -3,7 +3,6 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
 using SportsPlatform.BuildingBlocks.Actions;
 using SportsPlatform.BuildingBlocks.Auditing;
 using SportsPlatform.BuildingBlocks.Persistence;
@@ -13,10 +12,8 @@ using SportsPlatform.IntegrationTests.Audit;
 using SportsPlatform.IntegrationTests.Identity;
 using SportsPlatform.IntegrationTests.Infrastructure;
 using SportsPlatform.IntegrationTests.Registry;
-using SportsPlatform.IntegrationTests.Tenancy;
 using SportsPlatform.Modules.Identity.Domain.Roles;
 using SportsPlatform.Modules.MatchOperations.Domain;
-using SportsPlatform.Modules.Tenancy.Features.Access;
 using static SportsPlatform.IntegrationTests.Competitions.CompetitionRequests;
 using static SportsPlatform.IntegrationTests.Competitions.EditionRequests;
 using static SportsPlatform.IntegrationTests.Competitions.RegistrationRequests;
@@ -306,19 +303,5 @@ public sealed class StartContestTests(PostgresFixture fixture) : LineupsTest(fix
     {
         await AccountTestData.DeliverOutboxAsync(App.Services, Ct);
         return [.. (await AuditTestData.EntriesAsync(App.Services, Ct)).Where(e => e.ActionCode == "contest.start")];
-    }
-
-    private async Task SetLiveScoringAsync(Setup setup, bool on)
-    {
-        await ExecuteAsync(
-            DatabaseRoles.App,
-            $"SELECT set_config('app.tenant_id', '{setup.Tenant}', false); " +
-            (on
-                ? "UPDATE tenancy.tenant_entitlement_overrides SET value = '{\"enabled\": true}' WHERE entitlement_code = 'LIVE_SCORING'"
-                : "INSERT INTO tenancy.tenant_entitlement_overrides (id, tenant_id, entitlement_code, value, reason, " +
-                  "created_at, created_by, updated_at, updated_by) " +
-                  $"VALUES ('{Guid.CreateVersion7()}', '{setup.Tenant}', 'LIVE_SCORING', '{{\"enabled\": false}}', 'Results only this season', " +
-                  $"now(), '{TenantTestData.StaffId}', now(), '{TenantTestData.StaffId}')"));
-        App.Services.GetRequiredService<TenantAccessCache>().Clear(setup.Tenant);
     }
 }

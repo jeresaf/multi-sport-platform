@@ -580,6 +580,9 @@ manager's overrides in `operations.contest_readiness_overrides` (append-only), e
 the rules in force, locks the approved lineups and stores `started_at`, `rules_version` and `coverage`. Every read of a contest's
 rules version uses the stored one from then on. Postponing, cancelling, rescheduling and `operations.edition_cancelled` lock the same rows after
 `operations.fixtures:<tenantId>`, so a start and a cancellation can't both succeed. The consumer abandons the contests being played.
+**As built (S11-T5c):** `POST /contests/{contestId}/{delay|interrupt|resume|suspend|abandon|end|reopen}`, one handler (`MoveContestHandler`) that
+locks the contest's row as the start does, each with a row in `contest_status_changes`, an audit entry and `ContestStatusChanged.V1`. Postponing
+and cancelling stay at the fixture's address and also take a delayed contest.
 **DEMO seed (S10-T8a):** `operations.demo.fixtures` (order 60, after Competitions' editions) from the embedded
 `Seed/Demo/Data/demo-fixtures.json`, through the module's own commands as the system (docs/product/pilot-customer.md,
 "Demo fixtures").

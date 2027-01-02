@@ -11,7 +11,15 @@ public sealed class FixtureEditions(ICompetitionDirectory competitions, ICompeti
     /// The edition, read after the command's lock: <c>FIXTURE_EDITION_NOT_FOUND</c> when the competition has no such
     /// edition, <c>FIXTURE_COMPETITION_ARCHIVED</c>, or <c>FIXTURE_EDITION_STATUS_INVALID</c> for a cancelled one.
     /// </summary>
-    public async Task<Result<EditionStructureView>> FindForChangeAsync(Guid competitionId, Guid editionId, CancellationToken cancellationToken)
+    public Task<Result<EditionStructureView>> FindForChangeAsync(Guid competitionId, Guid editionId, CancellationToken cancellationToken) =>
+        FindAsync(competitionId, editionId, evenArchived: false, cancellationToken);
+
+    /// <summary>As <see cref="FindForChangeAsync"/>, in an archived competition too: a contest that has started may finish (S11 D13).</summary>
+    public Task<Result<EditionStructureView>> FindToFinishAsync(Guid competitionId, Guid editionId, CancellationToken cancellationToken) =>
+        FindAsync(competitionId, editionId, evenArchived: true, cancellationToken);
+
+    private async Task<Result<EditionStructureView>> FindAsync(
+        Guid competitionId, Guid editionId, bool evenArchived, CancellationToken cancellationToken)
     {
         var found = (await competitions.GetEditionsAsync([editionId], cancellationToken)).SingleOrDefault();
         if (found is null || found.Competition.Id != competitionId)
@@ -19,7 +27,7 @@ public sealed class FixtureEditions(ICompetitionDirectory competitions, ICompeti
             return MatchOperationsErrors.FixtureEditionNotFound;
         }
 
-        if (found.Competition.IsArchived)
+        if (found.Competition.IsArchived && !evenArchived)
         {
             return MatchOperationsErrors.FixtureCompetitionArchived;
         }

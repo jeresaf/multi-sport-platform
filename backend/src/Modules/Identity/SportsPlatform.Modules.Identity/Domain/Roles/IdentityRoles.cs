@@ -123,7 +123,7 @@ public static class IdentityRoles
     private static readonly string[] _competitionReads = ["competition.read", "edition.read", "registration.read", "roster.read", "stage.read", _fixtureRead, "contest.read", "lineup.read"];
 
     // What a scorer does with a contest itself (S11 D19); those who run the competition too.
-    private static readonly string[] _contestMoves = ["contest.start"];
+    private static readonly string[] _contestMoves = ["contest.start", "contest.delay", "contest.interrupt", "contest.resume", "contest.end"];
 
     // Entering a lineup at the contest's door (S11 D19): who runs the competition, and the contest's scorer, who may have it on paper.
     private static readonly string[] _lineupChanges = ["lineup.candidates", "lineup.late_change", "lineup.submit", "lineup.update"];
@@ -157,7 +157,7 @@ public static class IdentityRoles
     private static readonly string[] _fixtureChanges =
         ["fixture.generate", "fixture.create", "fixture.discard", "fixture.schedule", "fixture.publish", "fixture.reschedule", "fixture.venue_candidates",
         "contest.postpone", "contest.cancel", "contest.official.candidates", "contest.official.assign", "contest.official.remove", "contest.readiness.override",
-        "contest.abandon", .. _contestMoves, .. _lineupChanges, "lineup.approve", "lineup.return"];
+        "contest.suspend", "contest.abandon", "contest.reopen", .. _contestMoves, .. _lineupChanges, "lineup.approve", "lineup.return"];
 
     // What a team manager does at their team (S08 D13, Q65): read it, set and remove its logo and badge, and every
     // player-membership and staff-assignment action on it; not the team's other edits, nor people and profiles.
