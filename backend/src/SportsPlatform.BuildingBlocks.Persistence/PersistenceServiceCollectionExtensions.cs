@@ -1,7 +1,9 @@
+using System.Data.Common;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Npgsql;
 using SportsPlatform.BuildingBlocks.Auditing;
 using SportsPlatform.BuildingBlocks.Messaging;
 using SportsPlatform.BuildingBlocks.Persistence.Messaging;
@@ -73,8 +75,32 @@ public static class PersistenceServiceCollectionExtensions
                 provider.GetRequiredService<TenantConnectionInterceptor>()));
     }
 
-    internal static string RequiredConnectionString(IConfiguration configuration, string name) =>
-        configuration.GetConnectionString(name) is { Length: > 0 } value
-            ? value
+    // Together under PostgreSQL's usual 100, with room for migrations and an administrator. Npgsql's own default is 100 for
+    // each of the two, so a burst got "too many clients" from the server instead of waiting for a free connection.
+    private const int _appPoolSize = 60;
+    private const int _platformPoolSize = 20;
+
+    /// <summary>
+    /// The connection string <paramref name="name"/>, with its pool's size unless it sets its own (a deployment with several
+    /// instances shares the server's limit between them: data-conventions.md, Connections).
+    /// </summary>
+    public static string RequiredConnectionString(IConfiguration configuration, string name)
+    {
+        ArgumentNullException.ThrowIfNull(configuration);
+        var value = configuration.GetConnectionString(name) is { Length: > 0 } configured
+            ? configured
             : throw new InvalidOperationException($"Connection string '{name}' is not configured.");
+
+        // The plain builder knows only the keys that were written.
+        var written = new DbConnectionStringBuilder { ConnectionString = value };
+        if (written.ContainsKey("Maximum Pool Size") || written.ContainsKey("MaxPoolSize") || name == ConnectionStringNames.Migrator)
+        {
+            return value;
+        }
+
+        return new NpgsqlConnectionStringBuilder(value)
+        {
+            MaxPoolSize = name == ConnectionStringNames.Platform ? _platformPoolSize : _appPoolSize,
+        }.ConnectionString;
+    }
 }
