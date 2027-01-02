@@ -153,6 +153,23 @@ public sealed class DemoCompetitionSeederTests(PostgresFixture fixture) : Databa
     }
 
     [Fact]
+    public async Task A_cancelled_edition_s_label_used_again_does_not_stop_a_rerun()
+    {
+        await SeedDemoAsync(App);
+        var before = (await CompetitionsAsync(_kmsaId)).Single(c => c.Competition.Slug == "metro-women-s-league");
+        App.Authorization.AllowAll();
+        using (var client = App.CreateClient().AsUser(TenantTestData.StaffId, memberOf: [_kmsaId]))
+        {
+            client.DefaultRequestHeaders.Add("X-Tenant-Id", _kmsaId.ToString());
+            await EditionRequests.CancelEditionAsync(client, before.Competition.Id, before.Edition.Id, "Set up wrongly");
+            await EditionRequests.CreateEditionAsync(client, before.Competition.Id, EditionRequests.Edition2027());
+        }
+
+        await using var rerun = WithSeeder(App, new RerunSeeder());
+        await Should.NotThrowAsync(() => SeedDemoAsync(rerun));
+    }
+
+    [Fact]
     public async Task A_run_that_stopped_partway_is_resumed_where_it_stopped()
     {
         // An earlier run got as far as opening the league's registration and entering four teams (before the real seeder).

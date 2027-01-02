@@ -36,6 +36,18 @@ public sealed class ContestScheduleTests
     [InlineData("01:59")]
     public void A_time_the_clocks_skip_is_none(string time) => At("2027-03-28", time, "Europe/London").ShouldBeNull();
 
+    // .NET's IsInvalidTime says these exist: the zones' rules change that year.
+    [Theory]
+    [InlineData("America/Vancouver", "2026-03-08")]
+    [InlineData("America/Edmonton", "2026-03-08")]
+    [InlineData("America/Inuvik", "2026-03-08")]
+    public void A_skipped_time_is_none_in_a_zone_whose_rules_change(string timeZone, string date)
+    {
+        At(date, "02:00", timeZone).ShouldBeNull();
+        At(date, "02:30", timeZone).ShouldBeNull();
+        At(date, "03:00", timeZone).ShouldNotBeNull();
+    }
+
     [Theory]
     [InlineData("0001-01-01")]
     [InlineData("9999-12-31")]

@@ -220,8 +220,10 @@ public sealed class DemoCompetitionSeeder : ISeeder
 
         private async Task<Guid> EditionAsync(Guid competitionId, CancellationToken cancellationToken)
         {
+            // A cancelled edition gives its label back, so two may have it: the one still on, or the last one cancelled.
             if (await QueryAsync((c, ct) => c.Set<Edition>().Where(e => e.CompetitionId == competitionId && e.Label == Demo.Label)
-                    .Select(e => (Guid?)e.Id).SingleOrDefaultAsync(ct), cancellationToken) is { } existing)
+                    .OrderBy(e => e.Status == EditionStatus.Cancelled).ThenByDescending(e => e.Id)
+                    .Select(e => (Guid?)e.Id).FirstOrDefaultAsync(ct), cancellationToken) is { } existing)
             {
                 return existing;
             }
