@@ -1,4 +1,6 @@
+using System.Net;
 using System.Net.Http.Json;
+using System.Net.Sockets;
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -80,11 +82,48 @@ public sealed class SmtpEmailSenderTests(MailpitFixture mailpit) : IClassFixture
         _logger.Entries.ShouldBeEmpty();
     }
 
-    private SmtpEmailSender Sender(SmtpSecurity security) => new(
+    [Fact]
+    public async Task A_server_that_answers_a_little_at_a_time_is_given_up_on()
+    {
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(Ct);
+        var dripping = DripAsync(listener, stop.Token);
+        var sender = Sender(SmtpSecurity.None, IPAddress.Loopback.ToString(), ((IPEndPoint)listener.LocalEndpoint).Port, timeoutSeconds: 1);
+
+        var exception = await Should.ThrowAsync<EmailDeliveryException>(
+            () => sender.SendAsync(_invitation, Ct).WaitAsync(TimeSpan.FromSeconds(10), Ct));
+
+        exception.Message.ShouldContain("TimeoutException");
+        await stop.CancelAsync();
+        await dripping;
+
+        // A greeting that never ends: each line comes well within the client's own timeout.
+        static async Task DripAsync(TcpListener listener, CancellationToken cancellationToken)
+        {
+            try
+            {
+                using var client = await listener.AcceptTcpClientAsync(cancellationToken);
+                while (true)
+                {
+                    await client.GetStream().WriteAsync("220-mail.kmsa.example\r\n"u8.ToArray(), cancellationToken);
+                    await Task.Delay(200, cancellationToken);
+                }
+            }
+            catch (Exception exception) when (exception is OperationCanceledException or IOException)
+            {
+                // The test is over, or the sender hung up.
+            }
+        }
+    }
+
+    private SmtpEmailSender Sender(SmtpSecurity security) => Sender(security, mailpit.Host, mailpit.Smtp, timeoutSeconds: 10);
+
+    private SmtpEmailSender Sender(SmtpSecurity security, string host, int port, int timeoutSeconds) => new(
         Options.Create(new EmailOptions
         {
             From = "no-reply@sportsplatform.localhost",
-            Smtp = new SmtpOptions { Host = mailpit.Host, Port = mailpit.Smtp, Security = security, TimeoutSeconds = 10 },
+            Smtp = new SmtpOptions { Host = host, Port = port, Security = security, TimeoutSeconds = timeoutSeconds },
         }),
         _logger);
 
